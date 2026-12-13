@@ -131,7 +131,10 @@ describe('layer boundary: eslint enforces it', () => {
 
     const specifiersFor = async (filePath: string) => {
       const config = await eslint.calculateConfigForFile(filePath)
-      const rule = config.rules['no-restricted-imports']
+      if (!config) {
+        throw new Error(`ESLint resolved no config for ${filePath}`)
+      }
+      const rule = config.rules?.['no-restricted-imports']
       const options = Array.isArray(rule) ? rule[1] : rule
       return JSON.stringify((options as { patterns?: unknown[] } | undefined)?.patterns ?? [])
     }
