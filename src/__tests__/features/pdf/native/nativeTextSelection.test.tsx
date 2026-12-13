@@ -4,7 +4,7 @@
  * Everything under test here is production code: the real `usePdfTextActions`, the
  * real `extractSelectedText` and the real `collectTextItems` / `orderTextItems`,
  * driven against the markup the native viewer actually produces. Only PDF.js is
- * faked, so "the spans PDF.js writes are the spans QuizLab reads" is the claim
+ * faked, so "the spans PDF.js writes are the spans StudyNative reads" is the claim
  * under test rather than an assumption.
  *
  * The behaviours pinned here are the ones a renderer swap silently breaks, and the

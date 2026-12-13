@@ -168,7 +168,7 @@ async function applyImageViaCdpUnlocked(
 
     // Benzersiz aktarım kimliği dosya adına da işlenir: aynı adlı eski bir
     // ek, yeni aktarımın dosya adı kanıtı olamaz.
-    const fileName = `quizlab-${uploadToken.replaceAll('-', '').slice(0, 12)}.${MIME_TO_EXTENSION[decoded.mimeType] ?? 'bin'}`
+    const fileName = `studynative-${uploadToken.replaceAll('-', '').slice(0, 12)}.${MIME_TO_EXTENSION[decoded.mimeType] ?? 'bin'}`
     const fileExtension = (fileName.split('.').at(-1) || '').toLowerCase()
     directory = cdpUploadDirectory(randomUUID())
     const filePath = `${directory}/${fileName}`

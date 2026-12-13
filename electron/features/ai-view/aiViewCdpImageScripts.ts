@@ -19,7 +19,7 @@ const ATTACHMENT_SELECTOR =
  * kanıt iki katmana ayrılır; kimlikler sayfa içinde kalır.
  */
 const ATTACHMENT_IDENTITY_FN = `
-    const quizlabDigestText = (value) => {
+    const studynativeDigestText = (value) => {
       const text = String(value || '');
       if (text.length <= 300) return text;
       let hash = 5381;
@@ -29,13 +29,13 @@ const ATTACHMENT_IDENTITY_FN = `
       }
       return text.length + ':' + hash.toString(36) + ':' + text.slice(0, 64) + ':' + text.slice(-64);
     };
-    const quizlabLabelText = (value) => String(value || '').replace(/\\s+/g, ' ').trim().slice(0, 300);
+    const studynativeLabelText = (value) => String(value || '').replace(/\\s+/g, ' ').trim().slice(0, 300);
     // Dosya adı kökleri: sunucu büyük görselleri yeniden kodlarken uzantıyı
     // (PNG -> WebP) ve kopya sonekini değiştirebilir. Kök korunuyorsa aynı
     // ek yeniden adlandırılmış sayılır; rastgele aktarım kimliği kökte kalır.
     // Bir etiket birden fazla dosya adı taşıyabilir; hepsi çıkarılır ki
     // aktarım kimliği ikinci/sonraki adda olsa da eşleşsin.
-    const quizlabFileStems = (value) => {
+    const studynativeFileStems = (value) => {
       const stems = [];
       const pattern = /([^\\s/\\\\]+?)\\.([a-z0-9]{1,8})(?=[\\s)\\].,;:]|$)/gi;
       const text = String(value || '');
@@ -46,7 +46,7 @@ const ATTACHMENT_IDENTITY_FN = `
       }
       return stems;
     };
-    const quizlabAttachmentIdentity = (node) => {
+    const studynativeAttachmentIdentity = (node) => {
       try {
         const img = node.tagName === 'IMG'
           ? node
@@ -55,17 +55,17 @@ const ATTACHMENT_IDENTITY_FN = `
         if (img) { try { src = img.getAttribute('src') || img.src || ''; } catch (_) { src = ''; } }
         const isBlob = /^blob:/i.test(src);
         // data: URL önizlemesi yeniden oluşturmada aynı kalır: kararlı.
-        const sourceKey = src && !isBlob ? 's:' + quizlabDigestText(src) : '';
+        const sourceKey = src && !isBlob ? 's:' + studynativeDigestText(src) : '';
         let dataText = '';
         try { dataText = Object.values(node.dataset || {}).join(' '); } catch (_) { dataText = ''; }
-        const labelText = quizlabLabelText([
+        const labelText = studynativeLabelText([
           node.getAttribute('alt') || '',
           node.getAttribute('aria-label') || '',
           dataText
         ].join(' '));
-        const nodeText = quizlabLabelText(node.textContent || '');
+        const nodeText = studynativeLabelText(node.textContent || '');
         const fileStems = [
-          ...new Set([...quizlabFileStems(labelText), ...quizlabFileStems(nodeText)])
+          ...new Set([...studynativeFileStems(labelText), ...studynativeFileStems(nodeText)])
         ];
         const keys = [];
         if (sourceKey && labelText) keys.push('sl:' + sourceKey + '|' + labelText);
@@ -81,13 +81,13 @@ const ATTACHMENT_IDENTITY_FN = `
         const dims = nw > 0 && nh > 0 ? nw + 'x' + nh : '';
         // Zayıf kimlik yalnızca yapısal: sınıf adı yükleme durumuyla değişir.
         const weak = (node.tagName || '') + '|' + (img ? 'img' : 'node') + '|' + dims;
-        const blobKey = isBlob ? quizlabDigestText(src) : '';
+        const blobKey = isBlob ? studynativeDigestText(src) : '';
         return { keys, weak, full: keys.join('~') + '||' + weak + '||' + blobKey };
       } catch (_) {
         return { keys: [], weak: '', full: '' };
       }
     };
-    const quizlabWeakCompatible = (a, b) => {
+    const studynativeWeakCompatible = (a, b) => {
       if (!a || !b) return false;
       const pa = a.split('|');
       const pb = b.split('|');
@@ -287,7 +287,7 @@ export function probeFileInputExpression(
     };
     try {
       probe.baselineElements = Array.from(scopeRoot.querySelectorAll(attachmentSelector));
-      probe.baselineIdentities = probe.baselineElements.map(quizlabAttachmentIdentity);
+      probe.baselineIdentities = probe.baselineElements.map(studynativeAttachmentIdentity);
     } catch (_) {}
     // Dosya-kanıtı kaydı: olay anında girişin dosyaları okunabiliyorsa
     // benzersiz aktarım adıyla eşleşme aranır. Çerçeve dosyaları olaydan
@@ -322,9 +322,9 @@ export function probeFileInputExpression(
       candidateCount: totalCandidates,
       fileNamePresent: (() => {
         try {
-          const expectedStems = quizlabFileStems(fileName);
+          const expectedStems = studynativeFileStems(fileName);
           if (!expectedStems.length) return (scopeRoot.textContent || '').includes(fileName);
-          const presentStems = quizlabFileStems(scopeRoot.textContent || '');
+          const presentStems = studynativeFileStems(scopeRoot.textContent || '');
           return expectedStems.some((stem) => presentStems.includes(stem));
         } catch (_) { return false; }
       })()
@@ -419,7 +419,7 @@ export function probeStateExpression(
       try {
         const current = Array.from(scopeRoot.querySelectorAll(attachmentSelector));
         attachments = current.length;
-        const expectedStems = quizlabFileStems(fileName);
+        const expectedStems = studynativeFileStems(fileName);
         const labelOf = (node) => {
           const alt = node.getAttribute('alt') || '';
           const title = node.getAttribute('title') || '';
@@ -431,7 +431,7 @@ export function probeStateExpression(
         };
         const hasTransferStem = (value) => {
           if (!expectedStems.length) return String(value || '').includes(fileName);
-          const stems = quizlabFileStems(value);
+          const stems = studynativeFileStems(value);
           return expectedStems.some((stem) => stems.includes(stem));
         };
         // Kanıt, ekin kendi gövdesinden okunur. Kaldırma düğmesi gibi iç
@@ -469,7 +469,7 @@ export function probeStateExpression(
           : null;
         let fresh;
         if (baselineIdentities) {
-          const identities = current.map(quizlabAttachmentIdentity);
+          const identities = current.map(studynativeAttachmentIdentity);
           const used = new Array(identities.length).fill(false);
           const hasStable = (identity) => Array.isArray(identity.keys) && identity.keys.length > 0;
           const matched = new Array(baselineIdentities.length).fill(false);
@@ -495,7 +495,7 @@ export function probeStateExpression(
             const base = baselineIdentities[b];
             if (!base || typeof base !== 'object' || hasStable(base) || !base.weak) continue;
             const index = identities.findIndex(
-              (candidate, i) => !used[i] && quizlabWeakCompatible(base.weak, candidate.weak)
+              (candidate, i) => !used[i] && studynativeWeakCompatible(base.weak, candidate.weak)
             );
             if (index >= 0) { used[index] = true; matched[b] = true; }
           }
@@ -539,9 +539,9 @@ export function probeStateExpression(
     let filenamePresent = false;
     if (scopeRoot) {
       try {
-        const expectedStems = quizlabFileStems(fileName);
+        const expectedStems = studynativeFileStems(fileName);
         if (expectedStems.length) {
-          const presentStems = quizlabFileStems(scopeRoot.textContent || '');
+          const presentStems = studynativeFileStems(scopeRoot.textContent || '');
           filenamePresent = expectedStems.some((stem) => presentStems.includes(stem));
         } else {
           filenamePresent = (scopeRoot.textContent || '').includes(fileName);

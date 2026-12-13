@@ -16,7 +16,7 @@
  *
  *   theme      → HeroUI token defaults, generated from `@theme`/`@theme inline`
  *   base       → resets, theme variable overrides, element defaults
- *   components → HeroUI component styles, then QuizLab structural modules
+ *   components → HeroUI component styles, then StudyNative structural modules
  *   utilities  → Tailwind utilities, which must beat component styling
  *
  * `_theme.css` declares its own `@layer base` block, so it is imported without
@@ -26,7 +26,7 @@
  */
 
 /*
- * QuizLab application theme layer.
+ * StudyNative application theme layer.
  *
  * Everything below only *extends* the HeroUI theme contract: type scale,
  * app-specific radii/z-index/motion aliases and a few density helpers. Colour,
@@ -138,7 +138,7 @@
      second owner for the same property. The body defaults live in `_base.css`
      together with the font-smoothing decision (`_fonts.css`). */
 
-  /* QuizLab is dark-only. `color-scheme` lets native form controls and
+  /* StudyNative is dark-only. `color-scheme` lets native form controls and
      scrollbars follow the same fixed palette. */
   html {
     @apply font-sans;

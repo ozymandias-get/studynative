@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  QUIZLAB_DEV_EXTENSION_ORIGIN,
-  QUIZLAB_EXTENSION_ORIGIN
+  STUDYNATIVE_DEV_EXTENSION_ORIGIN,
+  STUDYNATIVE_EXTENSION_ORIGIN
 } from '../../../../shared/constants/extensionRelease.js'
 
 const mockAppGetPath = vi.hoisted(() =>
   vi.fn((name: string) => {
-    if (name === 'userData') return '/tmp/quizlab-userdata'
+    if (name === 'userData') return '/tmp/studynative-userdata'
     return `/tmp/${name}`
   })
 )
@@ -1006,8 +1006,8 @@ describe('NativeMessagingManager', () => {
   })
 
   describe('bridge origin validation', () => {
-    const EXTENSION_ORIGIN = QUIZLAB_EXTENSION_ORIGIN
-    const DEV_EXTENSION_ORIGIN = QUIZLAB_DEV_EXTENSION_ORIGIN
+    const EXTENSION_ORIGIN = STUDYNATIVE_EXTENSION_ORIGIN
+    const DEV_EXTENSION_ORIGIN = STUDYNATIVE_DEV_EXTENSION_ORIGIN
 
     beforeEach(async () => {
       await manager.initialize()
@@ -1225,7 +1225,7 @@ describe('NativeMessagingManager', () => {
       await manager.initialize()
       ;(
         manager as unknown as { _expectedExtensionOrigin: string | null }
-      )._expectedExtensionOrigin = QUIZLAB_EXTENSION_ORIGIN
+      )._expectedExtensionOrigin = STUDYNATIVE_EXTENSION_ORIGIN
     })
 
     function request(url: string, origin: string | undefined) {
@@ -1235,7 +1235,7 @@ describe('NativeMessagingManager', () => {
     it('marks the extension as connected when a request comes from its origin', () => {
       expect(manager.connectionStatus).toBe('connecting')
 
-      request('/api/health', QUIZLAB_EXTENSION_ORIGIN)
+      request('/api/health', STUDYNATIVE_EXTENSION_ORIGIN)
 
       expect(manager.connectionStatus).toBe('connected')
     })
@@ -1255,12 +1255,12 @@ describe('NativeMessagingManager', () => {
       await manager.initialize()
       ;(
         manager as unknown as { _expectedExtensionOrigin: string | null }
-      )._expectedExtensionOrigin = QUIZLAB_EXTENSION_ORIGIN
+      )._expectedExtensionOrigin = STUDYNATIVE_EXTENSION_ORIGIN
     })
 
     function requestHealth(version?: string) {
       return invokeRequest('/api/health', {
-        origin: QUIZLAB_EXTENSION_ORIGIN,
+        origin: STUDYNATIVE_EXTENSION_ORIGIN,
         ...(version === undefined ? {} : { 'x-protocol-version': version })
       })
     }

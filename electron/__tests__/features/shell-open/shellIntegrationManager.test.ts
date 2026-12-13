@@ -18,8 +18,8 @@ const SHELL_COMMAND_KEY = `${SHELL_KEY}\\command`
 const LEGACY_CLSID_KEY = 'HKCU\\Software\\Classes\\CLSID\\{C7D9E4A1-5B2F-4C8D-9E1F-2A3B4C5D6E7F}'
 const PREFERENCE_KEY = 'HKCU\\Software\\Quizlab Reader\\Integrations'
 const PREFERENCE_VALUE = 'PdfContextMenu'
-const EXE = 'C:\\Users\\Test\\AppData\\Local\\Programs\\Quizlab Reader\\Quizlab Reader.exe'
-const OLD_EXE = 'C:\\Old\\Quizlab Reader\\Quizlab Reader.exe'
+const EXE = 'C:\\Users\\Test\\AppData\\Local\\Programs\\StudyNative\\StudyNative.exe'
+const OLD_EXE = 'C:\\Old\\StudyNative\\StudyNative.exe'
 const VALID_COMMAND = `"${EXE}" "%1"`
 
 vi.mock('electron', () => ({
@@ -123,7 +123,7 @@ function createAdapter(options: AdapterOptions = {}) {
   return { adapter, run, query, exists, keys }
 }
 
-function installedRegistry(command = VALID_COMMAND, label = 'Open with QuizLab') {
+function installedRegistry(command = VALID_COMMAND, label = 'Open with StudyNative') {
   return {
     [SHELL_KEY]: { status: 'ok' as const, value: label },
     [SHELL_COMMAND_KEY]: { status: 'ok' as const, value: command }
@@ -131,7 +131,7 @@ function installedRegistry(command = VALID_COMMAND, label = 'Open with QuizLab')
 }
 
 describe('parseShellCommand', () => {
-  it('accepts the exact command QuizLab writes, including spaces in the path', () => {
+  it('accepts the exact command StudyNative writes, including spaces in the path', () => {
     expect(parseShellCommand(VALID_COMMAND)).toEqual({ executable: EXE })
   })
 
@@ -146,7 +146,7 @@ describe('parseShellCommand', () => {
   })
 
   it('rejects unquoted executables and broken quotes', () => {
-    expect(parseShellCommand('C:\\QuizLab\\QuizlabReader.exe "%1"')).toBeNull()
+    expect(parseShellCommand('C:\\StudyNative\\QuizlabReader.exe "%1"')).toBeNull()
     expect(parseShellCommand(`"${EXE}`)).toBeNull()
     expect(parseShellCommand(`"${EXE}" "%1`)).toBeNull()
     expect(parseShellCommand('   ')).toBeNull()
@@ -157,9 +157,9 @@ describe('extractRegistryValue', () => {
   it('returns the label from a /ve response', () => {
     expect(
       extractRegistryValue(
-        'HKEY_CURRENT_USER\\Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\QuizlabReader\n    (Default)    REG_SZ    Open with QuizLab\n'
+        'HKEY_CURRENT_USER\\Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\QuizlabReader\n    (Default)    REG_SZ    Open with StudyNative\n'
       )
-    ).toBe('Open with QuizLab')
+    ).toBe('Open with StudyNative')
   })
 
   it('treats the localized "(value not set)" placeholder as no value', () => {
@@ -200,7 +200,7 @@ describe('shell integration status', () => {
       installed: true,
       state: 'enabled',
       canModify: true,
-      label: 'Open with QuizLab'
+      label: 'Open with StudyNative'
     })
   })
 
@@ -291,7 +291,7 @@ describe('shell integration status', () => {
   it('does not confuse a command read failure with a disabled entry', async () => {
     const { adapter } = createAdapter({
       registry: {
-        [SHELL_KEY]: { status: 'ok', value: 'Open with QuizLab' },
+        [SHELL_KEY]: { status: 'ok', value: 'Open with StudyNative' },
         [SHELL_COMMAND_KEY]: { status: 'error', value: null }
       }
     })
@@ -334,12 +334,12 @@ describe('shell integration mutations', () => {
     const { adapter, run, query } = createAdapter()
 
     await expect(
-      createShellIntegrationManager(adapter).install('Open with QuizLab')
+      createShellIntegrationManager(adapter).install('Open with StudyNative')
     ).resolves.toEqual({ success: true })
 
     expect(run.mock.calls.map(([args]) => args)).toEqual([
       ['add', PREFERENCE_KEY, '/v', PREFERENCE_VALUE, '/d', '1', '/f'],
-      ['add', SHELL_KEY, '/ve', '/d', 'Open with QuizLab', '/f'],
+      ['add', SHELL_KEY, '/ve', '/d', 'Open with StudyNative', '/f'],
       ['add', SHELL_KEY, '/v', 'Icon', '/d', `${EXE},0`, '/f'],
       ['add', SHELL_COMMAND_KEY, '/ve', '/d', VALID_COMMAND, '/f']
     ])
@@ -433,7 +433,7 @@ describe('partial operation recovery', () => {
     })
     const manager = createShellIntegrationManager(adapter)
 
-    await expect(manager.install('Open with QuizLab')).resolves.toMatchObject({
+    await expect(manager.install('Open with StudyNative')).resolves.toMatchObject({
       success: false
     })
 
@@ -443,7 +443,7 @@ describe('partial operation recovery', () => {
     })
     await expect(query(SHELL_KEY)).resolves.toEqual({
       status: 'ok',
-      value: 'Open with QuizLab'
+      value: 'Open with StudyNative'
     })
     await expect(query(SHELL_COMMAND_KEY)).resolves.toEqual({
       status: 'missing',
@@ -459,12 +459,12 @@ describe('partial operation recovery', () => {
     })
     const manager = createShellIntegrationManager(adapter)
 
-    await expect(manager.install('Open with QuizLab')).resolves.toMatchObject({
+    await expect(manager.install('Open with StudyNative')).resolves.toMatchObject({
       success: false
     })
     failCommand = false
 
-    await expect(manager.install('Open with QuizLab')).resolves.toEqual({ success: true })
+    await expect(manager.install('Open with StudyNative')).resolves.toEqual({ success: true })
     await expect(manager.getStatus()).resolves.toMatchObject({ state: 'enabled' })
   })
 
@@ -476,7 +476,7 @@ describe('partial operation recovery', () => {
     })
     const manager = createShellIntegrationManager(adapter)
 
-    await expect(manager.install('Open with QuizLab')).resolves.toMatchObject({
+    await expect(manager.install('Open with StudyNative')).resolves.toMatchObject({
       success: false
     })
     await expect(query(PREFERENCE_KEY, PREFERENCE_VALUE)).resolves.toEqual({
@@ -485,7 +485,7 @@ describe('partial operation recovery', () => {
     })
 
     failPreference = false
-    await expect(manager.install('Open with QuizLab')).resolves.toEqual({ success: true })
+    await expect(manager.install('Open with StudyNative')).resolves.toEqual({ success: true })
     await expect(query(PREFERENCE_KEY, PREFERENCE_VALUE)).resolves.toEqual({
       status: 'ok',
       value: '1'
@@ -499,7 +499,7 @@ describe('partial operation recovery', () => {
     })
 
     await expect(
-      createShellIntegrationManager(adapter).install('Open with QuizLab')
+      createShellIntegrationManager(adapter).install('Open with StudyNative')
     ).resolves.toMatchObject({ success: false })
 
     expect(run.mock.calls.some(([args]) => args[0] === 'add' && args[1] !== PREFERENCE_KEY)).toBe(
@@ -513,7 +513,7 @@ describe('partial operation recovery', () => {
     })
 
     await expect(
-      createShellIntegrationManager(adapter).install('Open with QuizLab')
+      createShellIntegrationManager(adapter).install('Open with StudyNative')
     ).resolves.toMatchObject({ success: false, error: 'preference_verification_failed' })
 
     expect(run.mock.calls.some(([args]) => args[0] === 'add' && args[1] !== PREFERENCE_KEY)).toBe(
@@ -532,7 +532,7 @@ describe('partial operation recovery', () => {
     })
     const manager = createShellIntegrationManager(adapter)
 
-    await expect(manager.install('Open with QuizLab')).resolves.toEqual({
+    await expect(manager.install('Open with StudyNative')).resolves.toEqual({
       success: false,
       error: 'verification_failed'
     })

@@ -71,7 +71,7 @@ function pdfjsAssets(): Plugin {
   let resolvedOutDir = path.resolve(rootDir, 'dist')
 
   return {
-    name: 'quizlab:pdfjs-assets',
+    name: 'studynative:pdfjs-assets',
 
     configResolved(config) {
       resolvedOutDir = path.resolve(config.root, config.build.outDir)

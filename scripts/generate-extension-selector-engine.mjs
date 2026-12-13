@@ -18,7 +18,10 @@ import { build } from 'esbuild'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ENTRY = path.join(ROOT, 'electron/features/automation/selectorEngine/buildSelectorEngine.ts')
-const TARGET = path.join(ROOT, 'extensions/quizlab-session-extension/content/selector-engine.js')
+const TARGET = path.join(
+  ROOT,
+  'extensions/studynative-session-extension/content/selector-engine.js'
+)
 const BUILD_DIR = path.join(ROOT, '.cache/extension-selector-engine')
 const BUILT_MODULE = path.join(BUILD_DIR, 'builder.mjs')
 

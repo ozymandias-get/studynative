@@ -510,7 +510,7 @@ describe('useNativePdfAnnotationLayer', () => {
       serveDocument(
         createFakeDocument({
           numPages: 12,
-          // A 0-based index of 6 is QuizLab's page 7.
+          // A 0-based index of 6 is StudyNative's page 7.
           annotations: { 1: [internalLink('a', 6)] }
         })
       )

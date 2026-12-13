@@ -97,7 +97,7 @@ function handlerFor(channel: string) {
 }
 
 async function makeProfile(): Promise<string> {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-handler-'))
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-handler-'))
   const partitionCache = path.join(root, 'Partitions', 'ai_chatgpt', 'Cache')
   const rootCache = path.join(root, 'Cache')
   await fs.mkdir(partitionCache, { recursive: true })

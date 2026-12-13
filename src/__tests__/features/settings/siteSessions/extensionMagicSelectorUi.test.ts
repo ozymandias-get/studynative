@@ -5,16 +5,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createSidePanelStorage, loadSidePanel } from './sidePanelVmHarness'
 
-const sidepanelHtml = readFileSync('extensions/quizlab-session-extension/sidepanel.html', 'utf8')
+const sidepanelHtml = readFileSync(
+  'extensions/studynative-session-extension/sidepanel.html',
+  'utf8'
+)
 const pickerDomSource = readFileSync(
-  'extensions/quizlab-session-extension/content/pickerDom.js',
+  'extensions/studynative-session-extension/content/pickerDom.js',
   'utf8'
 )
 const engineSource = readFileSync(
-  'extensions/quizlab-session-extension/content/selector-engine.js',
+  'extensions/studynative-session-extension/content/selector-engine.js',
   'utf8'
 )
-const pickerSource = readFileSync('extensions/quizlab-session-extension/content/picker.js', 'utf8')
+const pickerSource = readFileSync(
+  'extensions/studynative-session-extension/content/picker.js',
+  'utf8'
+)
 
 interface PanelSetupOptions {
   stored?: Record<string, unknown>
@@ -338,13 +344,13 @@ describe('In-page Magic Selector (content/picker.js)', () => {
     // then the picker; the VM has no script list, so the same files are
     // evaluated in the same order in one context here.
     vm.runInContext(pickerDomSource, context, {
-      filename: 'extensions/quizlab-session-extension/content/pickerDom.js'
+      filename: 'extensions/studynative-session-extension/content/pickerDom.js'
     })
     vm.runInContext(engineSource, context, {
-      filename: 'extensions/quizlab-session-extension/content/selector-engine.js'
+      filename: 'extensions/studynative-session-extension/content/selector-engine.js'
     })
     vm.runInContext(pickerSource, context, {
-      filename: 'extensions/quizlab-session-extension/content/picker.js'
+      filename: 'extensions/studynative-session-extension/content/picker.js'
     })
     if (typeof ctx.__quizlabPickerCleanup === 'function') {
       cleanups.push(ctx.__quizlabPickerCleanup as () => void)

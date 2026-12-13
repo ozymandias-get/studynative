@@ -14,7 +14,7 @@
  * (`.textLayer`), reduced to the parts a read-only text layer needs. Search
  * highlights live in `nativePdfSearchLayer.css`, and the annotation layer has its
  * own stylesheet in `nativePdfAnnotationLayer.css`.
- * Selection presentation below is QuizLab's rather than PDF.js's — see the note
+ * Selection presentation below is StudyNative's rather than PDF.js's — see the note
  * above it.
  *
  * ## Scope
@@ -38,7 +38,7 @@
  *
  * The `::selection` block below is the one place where this file is *not* a
  * transcription: PDF.js's own default is a fixed 25% blue, which cannot honour a
- * user preference QuizLab actually has. So the colour is the user's
+ * user preference StudyNative actually has. So the colour is the user's
  * (`--selection-color-source`, from the `selectionColor` setting) and the alpha is
  * this surface's, derived in CSS rather than hard-coded. Everything else about
  * selection stays exactly as it was — browser-painted geometry, transparent run

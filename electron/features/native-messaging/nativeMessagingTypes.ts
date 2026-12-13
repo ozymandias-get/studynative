@@ -1,4 +1,4 @@
-import type { QuizlabEnvironment } from '../../../shared/constants/extensionRelease.js'
+import type { StudyNativeEnvironment } from '../../../shared/constants/extensionRelease.js'
 
 /**
  * The ports the bridge may listen on, per environment.
@@ -18,26 +18,28 @@ export interface BridgePortRange {
   end: number
 }
 
-const BRIDGE_PORT_RANGES: Readonly<Record<QuizlabEnvironment, BridgePortRange>> = {
+const BRIDGE_PORT_RANGES: Readonly<Record<StudyNativeEnvironment, BridgePortRange>> = {
   prod: { start: 51999, end: 52009 },
   dev: { start: 52010, end: 52020 }
 }
 
 /** The ports one environment may use. */
-export function resolveBridgePortRange(environment: QuizlabEnvironment): BridgePortRange {
+export function resolveBridgePortRange(environment: StudyNativeEnvironment): BridgePortRange {
   return BRIDGE_PORT_RANGES[environment]
 }
 
 /**
  * The first port a bridge tries.
  *
- * `QUIZLAB_EXTENSION_BRIDGE_PORT` still overrides the port for local debugging,
- * but only inside the range of the running environment. A value from the other
- * environment's range is ignored instead of moving the bridge out of its range.
+ * `STUDYNATIVE_EXTENSION_BRIDGE_PORT` still overrides the port for local
+ * debugging, but only inside the range of the running environment. A value from
+ * the other environment's range is ignored instead of moving the bridge out of
+ * its range. The legacy `QUIZLAB_EXTENSION_BRIDGE_PORT` name is accepted too.
  */
 export function resolveBridgePort(
-  environment: QuizlabEnvironment,
-  raw: string | undefined = process.env.QUIZLAB_EXTENSION_BRIDGE_PORT
+  environment: StudyNativeEnvironment,
+  raw: string | undefined = process.env.STUDYNATIVE_EXTENSION_BRIDGE_PORT ??
+    process.env.QUIZLAB_EXTENSION_BRIDGE_PORT
 ): number {
   const range = resolveBridgePortRange(environment)
   const value = raw?.trim()

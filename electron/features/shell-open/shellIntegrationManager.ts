@@ -10,7 +10,10 @@ const execFileAsync = promisify(execFile)
 
 // Per-user Explorer context-menu konumu. HKCU kullanıldığı için UAC
 // gerekmez ve varsayılan PDF handler'ına dokunulmaz — sadece sağ tıkta
-// ek bir "QuizLab ile Aç" girdisi çıkar.
+// ek bir "StudyNative ile Aç" girdisi çıkar.
+// The registry key name stays `QuizlabReader`: it is the permanent technical
+// identity of the existing shell verb. Renaming it would leave the old entry
+// behind and register a second right-click item for the same app.
 const SHELL_KEY = 'HKCU\\Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\QuizlabReader'
 const SHELL_COMMAND_KEY = `${SHELL_KEY}\\command`
 
@@ -27,6 +30,8 @@ const LEGACY_SHELL_EXT_CLSID_KEY =
  * tek kaynağı olmaya devam eder. Installer güncelleme sırasında bu değeri
  * okuyarak kapalı bir entegrasyonu yeniden açmaz.
  */
+// The key keeps the original folder name so an existing opt-out survives the
+// rename and the installer/app read the same value.
 const PREFERENCE_KEY = 'HKCU\\Software\\Quizlab Reader\\Integrations'
 const PREFERENCE_VALUE = 'PdfContextMenu'
 
@@ -67,10 +72,10 @@ export interface ParsedShellCommand {
 }
 
 /**
- * QuizLab writes exactly one shape:
+ * StudyNative writes exactly one shape:
  *   "<executable>" "%1"
  * Anything else — unquoted paths, single-quoted `%1`, extra arguments, a
- * missing file argument — is not executable by Explorer the way QuizLab
+ * missing file argument — is not executable by Explorer the way StudyNative
  * expects and is reported as `repair`.
  */
 const SHELL_COMMAND_PATTERN = /^\s*"([^"]+)"\s+"%1"\s*$/
@@ -84,7 +89,7 @@ export function parseShellCommand(raw: string): ParsedShellCommand | null {
 
 export function getShellMenuLabel(locale?: string): string {
   const lang = (locale || app.getLocale()).toLowerCase()
-  return lang.startsWith('tr') ? 'QuizLab ile Aç' : 'Open with QuizLab'
+  return lang.startsWith('tr') ? 'StudyNative ile Aç' : 'Open with StudyNative'
 }
 
 function currentExePath(): string {

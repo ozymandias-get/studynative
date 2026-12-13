@@ -47,7 +47,7 @@ export interface FocusExpectation {
  * 2 = END_TO_END (`Range.compareBoundaryPoints` how sabitleri).
  */
 const EDITABLE_SELECTION_STATE_FN = `
-    const quizlabEditableSelectionState = (el, appendMode) => {
+    const studynativeEditableSelectionState = (el, appendMode) => {
       try {
         const selection = window.getSelection();
         if (!selection || selection.rangeCount === 0) return null;
@@ -156,7 +156,7 @@ export function prepareFieldExpression(
       nodeId,
       selectionStart: null,
       selectionEnd: null,
-      editableSelection: quizlabEditableSelectionState(el, appendMode)
+      editableSelection: studynativeEditableSelectionState(el, appendMode)
     };
 })()`
 }
@@ -204,7 +204,7 @@ export function focusCheckExpression(
               && el.selectionEnd === expectation.selectionEnd;
           }
         } else if (expectation.editableSelection === 'collapsed-at-end' || expectation.editableSelection === 'full') {
-          selectionOk = quizlabEditableSelectionState(el, expectation.appendMode === true) === expectation.editableSelection;
+          selectionOk = studynativeEditableSelectionState(el, expectation.appendMode === true) === expectation.editableSelection;
         }
       } catch (_) { selectionOk = true; }
     }

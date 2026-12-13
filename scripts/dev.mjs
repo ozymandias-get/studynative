@@ -4,7 +4,7 @@ import { ensureElectronRuntime } from './ensure-electron-runtime.mjs'
 
 const DEV_SERVER_URL = 'http://localhost:5173/'
 const DEV_SERVER_TIMEOUT_MS = 30000
-const DEV_SERVER_MARKERS = ['Quizlab Reader', '/app/main.tsx']
+const DEV_SERVER_MARKERS = ['StudyNative', '/app/main.tsx']
 const isWindows = process.platform === 'win32'
 const windowsShell = process.env.ComSpec || 'cmd.exe'
 

@@ -1,4 +1,4 @@
-# Quizlab Site Session Bridge
+# StudyNative Site Session Bridge
 
 The app's web chat services have local brand icons and Chrome session targets.
 Gemini, AI Studio, Google Drive and NotebookLM share the **Google** target and
@@ -10,12 +10,12 @@ This folder is the only copy of the extension code. The app prepares one of two
 builds from it; the build is decided by the manifest `key`, because Chrome
 derives the extension id from that key:
 
-|              | Release build                 | Development build                   |
-| ------------ | ----------------------------- | ----------------------------------- |
-| Chrome name  | `Quizlab Site Session Bridge` | `Quizlab Site Session Bridge (Dev)` |
-| Prepared by  | the installed app             | `npm run dev`                       |
-| Bridge ports | `51999-52009`                 | `52010-52020`                       |
-| Pairs with   | the installed app only        | the development app only            |
+|              | Release build                     | Development build                       |
+| ------------ | --------------------------------- | --------------------------------------- |
+| Chrome name  | `StudyNative Site Session Bridge` | `StudyNative Site Session Bridge (Dev)` |
+| Prepared by  | the installed app                 | `npm run dev`                           |
+| Bridge ports | `51999-52009`                     | `52010-52020`                           |
+| Pairs with   | the installed app only            | the development app only                |
 
 Both builds can be loaded in the same Chrome profile at the same time. They have
 different ids, so `chrome.storage.local` (pairing code, profile name, queue) is
@@ -31,18 +31,18 @@ secret belongs in the repository.
 
 ## Install the extension from the app
 
-The extension ships inside Quizlab Reader; there is no separate download.
+The extension ships inside StudyNative; there is no separate download.
 
-1. In Quizlab, open **Settings → AI Platforms → Chrome Integration** and press
+1. In StudyNative, open **Settings → AI Platforms → Chrome Integration** and press
    **Install** (**Eklentiyi kur**). The app copies the bundled extension to a
    stable folder under its user-data directory and puts that folder's path on the
    clipboard.
 2. Open `chrome://extensions`, enable Developer mode and choose **Load
    unpacked**. Paste the copied path into the folder picker.
-3. In Quizlab press **Eşleştir** and copy the pairing code.
+3. In StudyNative press **Eşleştir** and copy the pairing code.
 4. Open the extension side panel, paste the code and press **Eşleştir**.
 5. Sign in to the desired service in Chrome.
-6. In Quizlab, enable that service's switch. This is separate from enabling
+6. In StudyNative, enable that service's switch. This is separate from enabling
    its platform in **AI Platforms**.
 7. In the extension side panel, press **İzin ver** for a new service and grant the
    requested site domains. Then import its session.
@@ -55,7 +55,7 @@ to run the new files.
 
 ## Magic Picker
 
-The side panel can also pick the elements Quizlab's automation targets. The
+The side panel can also pick the elements StudyNative's automation targets. The
 feature is part of this extension; there is no second extension and no extra
 build. The panel labels the tool **Magic Selector**; the app's documentation
 calls it the **Magic Picker**.
@@ -66,9 +66,9 @@ calls it the **Magic Picker**.
 3. Move the pointer over the page and click the element. The click never reaches
    the page: no message is sent, no file dialog opens and no link is followed.
    `Esc` cancels.
-4. Confirm the pick in the page panel. The selector is sent to Quizlab, which
+4. Confirm the pick in the page panel. The selector is sent to StudyNative, which
    validates it and stores it as a staged candidate. The first real send
-   verifies it in Quizlab's own DOM; a working primary selector stays untouched
+   verifies it in StudyNative's own DOM; a working primary selector stays untouched
    until the staged candidate earns promotion through real successes.
 
 The page-side picker is injected on demand (`content/picker.js` plus the
@@ -79,7 +79,7 @@ generated from the Electron picker sources with
 `npm run generate:extension-engine`; `npm run ci:check-extension-engine` fails
 when the committed file is stale.
 
-The transfer never opens the AI site in Quizlab. The app only validates the
+The transfer never opens the AI site in StudyNative. The app only validates the
 signed payload and writes the staged candidates, so no view, active tab, PDF
 surface or focus changes and the target site does not have to be open. The
 selectors are verified the first time the user sends a real message, and the
@@ -99,7 +99,7 @@ generated engine in read-only mode:
    only after the user's text is left for the first real send.
 
 The result is sent through the same pair transfer with a bounded `discovery`
-evidence block. Quizlab validates that evidence, keeps a working primary and
+evidence block. StudyNative validates that evidence, keeps a working primary and
 stages the new locators as candidates without opening the site. A send control
 that only appears after text insertion is therefore still transferable: the
 first real send resolves it in the app's own DOM. When the automatic pass cannot
@@ -117,11 +117,13 @@ same staged transfer path as a manual pick.
 
 1. Run `npm run dev`. The development app prepares its own folder under the
    development user-data directory (`…/Quizlab Reader Dev/extension/
-quizlab-session-extension-dev`) on every start.
+quizlab-session-extension-dev`) on every start. The folder names are kept from
+   the earlier branding so the app keeps finding existing data and the Chrome
+   extension folder the user already loaded.
 2. Open **Settings → AI Platforms → Chrome Integration → Install extension**
    in the development app and copy the reported path.
 3. Load that folder once in `chrome://extensions` (Developer mode → Load
-   unpacked). Chrome shows it as **Quizlab Site Session Bridge (Dev)**.
+   unpacked). Chrome shows it as **StudyNative Site Session Bridge (Dev)**.
 4. Pair this build once with the development app's code. The release pairing is
    untouched; the two builds keep separate secrets and separate Chrome storage.
 5. After a source change, restart `npm run dev` so the folder is refreshed, then
@@ -137,13 +139,13 @@ talking to its own app.
 
 Each Chrome profile has its own `chrome.storage.local`, so the same extension
 folder can be loaded in every profile and each copy pairs independently with the
-same Quizlab install. Quizlab assigns a permanent number to the first verified
+same StudyNative install. StudyNative assigns a permanent number to the first verified
 request of a profile (**Profil 1**, **Profil 2**, ...). The number never moves,
 is never reused after a removal, and the extension cannot pick it. The name field
-in the side panel (**Bu Chrome profili**) and the rename control in Quizlab write
+in the side panel (**Bu Chrome profili**) and the rename control in StudyNative write
 the same custom name; clearing it restores the numbered default.
 
-Quizlab imports sessions from the selected profile only and refuses signed
+StudyNative imports sessions from the selected profile only and refuses signed
 packets from the other profiles, so two signed-in Chrome profiles never
 overwrite each other. Switching the source also forgets the sessions the app
 imported from the previous profile, so the old account is not left signed in
@@ -157,7 +159,7 @@ another profile automatically.
 The app never writes a secret into the extension package and never hands the
 pairing code out over HTTP. The extension stores the code in
 `chrome.storage.local`, and every site-list and cookie request is signed with
-it. Only targets enabled in Quizlab are sent to the extension. The worker
+it. Only targets enabled in StudyNative are sent to the extension. The worker
 checks permission before reading cookies, reports missing permission without
 reading the cookie jar, and signs each site's packet separately. The app
 validates the site, enabled switch and cookie domain before writing to that
@@ -173,7 +175,7 @@ allowlist lives in `shared/constants/siteSessionStorage.ts`. The bridge never
 copies the whole localStorage, sessionStorage, IndexedDB, browser device keys or
 partitioned third-party cookies. A service which binds authentication to those
 stores, requires re-verification, or rejects embedded browsers can still require
-manual sign-in in Quizlab. An imported status confirms the write, not a
+manual sign-in in StudyNative. An imported status confirms the write, not a
 successful authenticated visit to the service.
 
 Domain configuration is in `shared/constants/siteSessionCookieDomains.ts` and

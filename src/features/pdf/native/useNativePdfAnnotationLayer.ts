@@ -10,7 +10,7 @@
  * `<textarea>` for a multiline text field, a `<select>` for a choice), draws border
  * styles, honours hidden and optional-content entries, and turns a link annotation
  * into an anchor wired to a link service. Re-implementing any of that would be a
- * rewrite, so — exactly as with `TextLayer` — QuizLab renders the *behaviour
+ * rewrite, so — exactly as with `TextLayer` — StudyNative renders the *behaviour
  * around* the layer and lets PDF.js render the geometry.
  *
  * ## The API that actually exists in 6.x

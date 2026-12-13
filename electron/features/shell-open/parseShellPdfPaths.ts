@@ -1,9 +1,9 @@
 import path from 'path'
 
 /**
- * Windows "QuizLab ile Aç" (sağ tık) akışı için argv ayrıştırıcı.
+ * Windows "StudyNative ile Aç" (sağ tık) akışı için argv ayrıştırıcı.
  *
- * Explorer, seçili her PDF için uygulamayı `"...Quizlab Reader.exe" "%1"`
+ * Explorer, seçili her PDF için uygulamayı `"...StudyNative.exe" "%1"`
  * komutuyla başlatır. Bu fonksiyon process.argv içinden gerçek PDF
  * dosyalarını ayıklar; Electron/dev bayraklarını ve kurulum
  * argümanlarını (squirrel, --*) eler.

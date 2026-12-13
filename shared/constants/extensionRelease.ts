@@ -24,7 +24,7 @@
  */
 
 /** Which of the two builds of the extension is in play. */
-export type QuizlabEnvironment = 'prod' | 'dev'
+export type StudyNativeEnvironment = 'prod' | 'dev'
 
 /**
  * The id Chrome derives from the public key pinned in the release manifest.
@@ -33,13 +33,13 @@ export type QuizlabEnvironment = 'prod' | 'dev'
  * the app even if it knows the pairing code. The constant is checked against
  * the manifest by the extension contract test.
  */
-export const QUIZLAB_EXTENSION_ID = 'follalbajmbjmkejipfikekdiodbkggp'
+export const STUDYNATIVE_EXTENSION_ID = 'follalbajmbjmkejipfikekdiodbkggp'
 
 /** The origin of the extension, as the browser reports it on every request. */
-export const QUIZLAB_EXTENSION_ORIGIN = `chrome-extension://${QUIZLAB_EXTENSION_ID}`
+export const STUDYNATIVE_EXTENSION_ORIGIN = `chrome-extension://${STUDYNATIVE_EXTENSION_ID}`
 
 /** The name Chrome shows for the release build. */
-const RELEASE_EXTENSION_NAME = 'Quizlab Site Session Bridge'
+const RELEASE_EXTENSION_NAME = 'StudyNative Site Session Bridge'
 
 /**
  * The public key of the development build.
@@ -49,7 +49,7 @@ const RELEASE_EXTENSION_NAME = 'Quizlab Site Session Bridge'
  * extension with it. Chrome derives the id from this value exactly the same way
  * it derives the release id.
  */
-export const QUIZLAB_DEV_EXTENSION_PUBLIC_KEY =
+export const STUDYNATIVE_DEV_EXTENSION_PUBLIC_KEY =
   // eslint-disable-next-line no-secrets/no-secrets -- a manifest public key pins the extension id; it is not a secret
   'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoWb+4eu6RIsFv8IKW6VkJ2fKsto1YnARjkeDcM9L3zzVZVsVwCyfN4B94sUO1ZghoKOcGZYsJAJfpxR/ZdmCrA+xY6+qA8+U9DTeiYuRhDc3+A830tB7VTETdPAU/3vhe1bVbguC/S1O1aP4bRadXEu0oPmI6V3RaRNz9FhtOtxjoqLJqvrvmzei7F4H99zpvqmYan+s2xRPeVHasJ+5sVwPSKVdwtfsVbtDzab+qsQZM6KichbTEwGC3js6FlCoipvYJ54kQQUvywLQFUSeaKStWkyV7tWITQp4xqesC9moD5je14xquOvQry9JWOyxP+KoWD6/Vp5do4IgbveYiwIDAQAB'
 
@@ -59,29 +59,29 @@ export const QUIZLAB_DEV_EXTENSION_PUBLIC_KEY =
  * The extension contract test re-derives it from the key, so the constant and
  * the key cannot drift apart.
  */
-export const QUIZLAB_DEV_EXTENSION_ID = 'coonffpgfklpknbbkpilpcjjfjndheic'
+export const STUDYNATIVE_DEV_EXTENSION_ID = 'coonffpgfklpknbbkpilpcjjfjndheic'
 
 /** The dev origin the dev bridge accepts. */
-export const QUIZLAB_DEV_EXTENSION_ORIGIN = `chrome-extension://${QUIZLAB_DEV_EXTENSION_ID}`
+export const STUDYNATIVE_DEV_EXTENSION_ORIGIN = `chrome-extension://${STUDYNATIVE_DEV_EXTENSION_ID}`
 
 /** The name Chrome shows for the development build. */
-export const QUIZLAB_DEV_EXTENSION_NAME = 'Quizlab Site Session Bridge (Dev)'
+export const STUDYNATIVE_DEV_EXTENSION_NAME = 'StudyNative Site Session Bridge (Dev)'
 
 /** The description written into the generated dev manifest. */
-export const QUIZLAB_DEV_EXTENSION_DESCRIPTION =
-  'Development build: shares session cookies and allowlisted site storage with the local Quizlab Reader development app only.'
+export const STUDYNATIVE_DEV_EXTENSION_DESCRIPTION =
+  'Development build: shares session cookies and allowlisted site storage with the local StudyNative development app only.'
 
 /** The id of the build one environment uses. */
-export function extensionIdForEnvironment(environment: QuizlabEnvironment): string {
-  return environment === 'dev' ? QUIZLAB_DEV_EXTENSION_ID : QUIZLAB_EXTENSION_ID
+export function extensionIdForEnvironment(environment: StudyNativeEnvironment): string {
+  return environment === 'dev' ? STUDYNATIVE_DEV_EXTENSION_ID : STUDYNATIVE_EXTENSION_ID
 }
 
 /** The origin the bridge of one environment accepts. */
-export function extensionOriginForEnvironment(environment: QuizlabEnvironment): string {
-  return environment === 'dev' ? QUIZLAB_DEV_EXTENSION_ORIGIN : QUIZLAB_EXTENSION_ORIGIN
+export function extensionOriginForEnvironment(environment: StudyNativeEnvironment): string {
+  return environment === 'dev' ? STUDYNATIVE_DEV_EXTENSION_ORIGIN : STUDYNATIVE_EXTENSION_ORIGIN
 }
 
 /** The display name of the build one environment uses. */
-export function extensionNameForEnvironment(environment: QuizlabEnvironment): string {
-  return environment === 'dev' ? QUIZLAB_DEV_EXTENSION_NAME : RELEASE_EXTENSION_NAME
+export function extensionNameForEnvironment(environment: StudyNativeEnvironment): string {
+  return environment === 'dev' ? STUDYNATIVE_DEV_EXTENSION_NAME : RELEASE_EXTENSION_NAME
 }

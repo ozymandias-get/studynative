@@ -1,5 +1,5 @@
 /**
- * Quizlab magic selector engine — GENERATED FILE, DO NOT EDIT.
+ * StudyNative magic selector engine — GENERATED FILE, DO NOT EDIT.
  *
  * Source of truth: electron/features/automation/lib/dom/pickerDomRuntime.ts and
  * electron/features/automation/pickerScript/targeting.ts. Regenerate with

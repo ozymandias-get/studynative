@@ -8,7 +8,10 @@ import {
   getSiteSessionCookieDomains
 } from '../../../../shared/constants/siteSessionCookieDomains.js'
 
-const MANIFEST_PATH = path.join(process.cwd(), 'extensions/quizlab-session-extension/manifest.json')
+const MANIFEST_PATH = path.join(
+  process.cwd(),
+  'extensions/studynative-session-extension/manifest.json'
+)
 
 interface SessionExtensionManifest {
   host_permissions?: string[]

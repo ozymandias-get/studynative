@@ -14,7 +14,7 @@ const generateWaitForSubmitReadyScript = vi.fn()
 vi.mock('electron', () => ({
   app: {
     isPackaged: false,
-    getPath: vi.fn(() => '/tmp/quizlab-test')
+    getPath: vi.fn(() => '/tmp/studynative-test')
   },
   ipcMain: {
     handle: ipcHandle

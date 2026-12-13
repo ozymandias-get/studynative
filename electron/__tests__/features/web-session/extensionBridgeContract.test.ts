@@ -6,8 +6,8 @@ import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { ADDITIONAL_AI_CHAT_PLATFORMS } from '../../../../shared/constants/aiChatCatalog.js'
 import {
-  QUIZLAB_DEV_EXTENSION_ID,
-  QUIZLAB_DEV_EXTENSION_ORIGIN
+  STUDYNATIVE_DEV_EXTENSION_ID,
+  STUDYNATIVE_DEV_EXTENSION_ORIGIN
 } from '../../../../shared/constants/extensionRelease.js'
 import {
   SELECTOR_REQUEST_ID_HEADER,
@@ -25,12 +25,15 @@ import {
 
 const BACKGROUND_PATH = path.join(
   process.cwd(),
-  'extensions/quizlab-session-extension/background.js'
+  'extensions/studynative-session-extension/background.js'
 )
-const MANIFEST_PATH = path.join(process.cwd(), 'extensions/quizlab-session-extension/manifest.json')
+const MANIFEST_PATH = path.join(
+  process.cwd(),
+  'extensions/studynative-session-extension/manifest.json'
+)
 const PICKER_PATH = path.join(
   process.cwd(),
-  'extensions/quizlab-session-extension/content/picker.js'
+  'extensions/studynative-session-extension/content/picker.js'
 )
 
 const source = readFileSync(BACKGROUND_PATH, 'utf-8')
@@ -46,7 +49,10 @@ const workerSource = [
     'lib/bridgeLifecycle.js',
     'lib/magicSelector.js'
   ].map((file) =>
-    readFileSync(path.join(process.cwd(), 'extensions/quizlab-session-extension', file), 'utf-8')
+    readFileSync(
+      path.join(process.cwd(), 'extensions/studynative-session-extension', file),
+      'utf-8'
+    )
   )
 ].join('\n')
 const manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf-8')) as {
@@ -70,10 +76,10 @@ const MANIFEST_ALL_PATTERNS = [
 ]
 
 const BRIDGE_SECRET = 'ab'.repeat(32)
-const EXTENSION_ID = 'quizlab-test-extension'
+const EXTENSION_ID = 'studynative-test-extension'
 const EXTENSION_ORIGIN = `chrome-extension://${EXTENSION_ID}`
-const DEV_EXTENSION_ID = QUIZLAB_DEV_EXTENSION_ID
-const DEV_EXTENSION_ORIGIN = QUIZLAB_DEV_EXTENSION_ORIGIN
+const DEV_EXTENSION_ID = STUDYNATIVE_DEV_EXTENSION_ID
+const DEV_EXTENSION_ORIGIN = STUDYNATIVE_DEV_EXTENSION_ORIGIN
 const TEST_PROFILE_ID = 'test-profile-1234'
 const TEST_PROFILE_NAME = 'Test Chrome'
 const SCAN_ALARM = 'quizlabScan'

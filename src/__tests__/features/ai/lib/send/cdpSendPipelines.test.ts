@@ -511,7 +511,7 @@ describe('image pipeline CDP path', () => {
     electronApiMocks.aiView.applyImageViaCdp.mockResolvedValue({
       status: 'applied',
       uploadToken: 'token-1',
-      fileName: 'quizlab-abc123.png'
+      fileName: 'studynative-abc123.png'
     })
     electronApiMocks.aiView.applyTextViaCdp.mockResolvedValue({ status: 'applied' })
     const params = imageParams(content, 1)
@@ -598,7 +598,7 @@ describe('image pipeline CDP path', () => {
     electronApiMocks.aiView.applyImageViaCdp.mockResolvedValue({
       status: 'applied',
       uploadToken: 'token-1',
-      fileName: 'quizlab-mixed.png'
+      fileName: 'studynative-mixed.png'
     })
     // Prompt CDP kanalı hedefe dokunmadı: metin DOM yoluyla yazılır.
     electronApiMocks.aiView.applyTextViaCdp.mockResolvedValue({
@@ -625,7 +625,7 @@ describe('image pipeline CDP path', () => {
       verifyResult: 'attachment_verified',
       isBlobPreviewOnly: true,
       uploadToken: 'token-blob',
-      fileName: 'quizlab-blob.png'
+      fileName: 'studynative-blob.png'
     })
     electronApiMocks.aiView.applyTextViaCdp.mockResolvedValue({ status: 'applied' })
     const params = imageParams(content, 1)

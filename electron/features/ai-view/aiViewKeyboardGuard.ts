@@ -5,7 +5,7 @@ import { AI_REGISTRY } from '../ai/aiManager.js'
 /**
  * Keeps one provider keyboard binding out of the embedded guest page.
  *
- * ChatGPT's web app binds `Ctrl+Shift+S` to its own sidebar toggle. QuizLab has
+ * ChatGPT's web app binds `Ctrl+Shift+S` to its own sidebar toggle. StudyNative has
  * no app-level shortcut on that combination inside a managed view: the crop
  * screenshot belongs to the PDF surface, and the PDF viewer lives in the main
  * renderer, never in a managed `WebContentsView`. So while a provider view has

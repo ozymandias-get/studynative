@@ -20,7 +20,7 @@ const getStatus = vi.fn(async () => ({
   supported: true,
   installed: false,
   label: null,
-  exePath: 'C:\\App\\Quizlab Reader.exe',
+  exePath: 'C:\\App\\StudyNative.exe',
   state: 'disabled' as const,
   canModify: true
 }))
@@ -41,7 +41,7 @@ vi.mock('../../../app/window/security.js', () => ({
 
 vi.mock('../../../features/shell-open/shellIntegrationManager.js', () => ({
   getShellMenuLabel: (locale?: string) =>
-    locale?.toLowerCase().startsWith('tr') ? 'QuizLab ile Aç' : 'Open with QuizLab',
+    locale?.toLowerCase().startsWith('tr') ? 'StudyNative ile Aç' : 'Open with StudyNative',
   getShellIntegrationStatus: getStatus,
   installShellIntegration: install,
   removeShellIntegration: remove
@@ -80,7 +80,7 @@ describe('shellOpenHandlers', () => {
 
     await handler({ sender: mainWebContents, senderFrame: mainWebContents.mainFrame }, 'tr')
 
-    expect(install).toHaveBeenCalledWith('QuizLab ile Aç')
+    expect(install).toHaveBeenCalledWith('StudyNative ile Aç')
   })
 
   it('rejects an untrusted sender before touching the registry', async () => {

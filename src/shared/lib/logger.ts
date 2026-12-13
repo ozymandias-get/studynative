@@ -171,7 +171,7 @@ export function createIssueLogReport(params: { appVersion: string; language: str
       : 'No buffered logs yet.'
 
   return [
-    '# Quizlab Reader Error Report',
+    '# StudyNative Error Report',
     '',
     '## Environment',
     `- App Version: ${params.appVersion}`,

@@ -539,7 +539,7 @@ async function startSelectorPick(tabId, field, auto = false) {
       files: ['content/pickerDom.js', 'content/selector-engine.js', 'content/picker.js']
     })
   } catch (error) {
-    console.warn('[Quizlab Bridge] The picker could not be injected:', errorMessage(error))
+    console.warn('[StudyNative Bridge] The picker could not be injected:', errorMessage(error))
     return selectorInjectionFailure(target, error)
   }
 
@@ -573,14 +573,14 @@ async function startSelectorPick(tabId, field, auto = false) {
       } catch (fallbackError) {
         await updateSelectorSession(sessionId, { state: 'failed', outcome: 'cannot_inject' })
         console.warn(
-          '[Quizlab Bridge] The picker did not accept init:',
+          '[StudyNative Bridge] The picker did not accept init:',
           errorMessage(fallbackError)
         )
         return { success: false, error: 'cannot_inject', detail: errorMessage(fallbackError) }
       }
     } else {
       await updateSelectorSession(sessionId, { state: 'failed', outcome: 'cannot_inject' })
-      console.warn('[Quizlab Bridge] The picker did not accept init:', detail)
+      console.warn('[StudyNative Bridge] The picker did not accept init:', detail)
       return { success: false, error: 'cannot_inject', detail }
     }
   }
@@ -777,13 +777,13 @@ async function postSelectorPick(session, payload) {
     return { state: SELECTOR_REJECTED, reason: error || `status_${response.status}` }
   } catch (error) {
     // AbortSignal.timeout rejects with a TimeoutError, not a network error.
-    // Mixing the two told the user QuizLab was closed while it was still
+    // Mixing the two told the user StudyNative was closed while it was still
     // working, and hid the one actionable difference: retry versus reconnect.
     if (error && error.name === 'TimeoutError') {
-      console.warn('[Quizlab Bridge] The pick timed out')
+      console.warn('[StudyNative Bridge] The pick timed out')
       return { state: SELECTOR_TIMEOUT }
     }
-    console.warn('[Quizlab Bridge] The pick could not be sent:', errorMessage(error))
+    console.warn('[StudyNative Bridge] The pick could not be sent:', errorMessage(error))
     return { state: SELECTOR_UNREACHABLE }
   }
 }

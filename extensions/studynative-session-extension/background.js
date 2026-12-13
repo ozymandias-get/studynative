@@ -1,5 +1,5 @@
 /**
- * The site session bridge of the Quizlab Reader Chrome extension.
+ * The site session bridge of the StudyNative Chrome extension.
  *
  * The extension does not know which sites the app wants: it asks the app over
  * the loopback bridge, reads the cookies of the sites the app names and hands
@@ -122,7 +122,7 @@ const SYNC_UNREACHABLE = 'unreachable'
 const SYNC_REFUSED = 'refused'
 /** This Chrome profile is not the cookie source the user selected. */
 const SYNC_NOT_SELECTED = 'not_selected'
-/** The user removed this profile in QuizLab; only an explicit pair revives it. */
+/** The user removed this profile in StudyNative; only an explicit pair revives it. */
 const SYNC_REVOKED = 'revoked'
 /** The app answered, but the pairing code it was signed with is not its own. */
 const SYNC_UNAUTHORIZED = 'unauthorized'
@@ -158,9 +158,9 @@ let bridgeSecret = null
 let profileId = null
 /** The name the user gave this Chrome profile. */
 let profileName = DEFAULT_PROFILE_NAME
-/** The permanent number QuizLab assigned to this profile, when it knows it. */
+/** The permanent number StudyNative assigned to this profile, when it knows it. */
 let profileNumber = null
-/** Whether QuizLab removed this profile; only the pair action can clear it. */
+/** Whether StudyNative removed this profile; only the pair action can clear it. */
 let isProfileRevoked = false
 /** Whether the app rejected the pairing code the worker currently holds. */
 let isPairingInvalid = false
@@ -251,7 +251,7 @@ function getExtensionOrigin() {
 /**
  * The automatic display name of a numbered profile.
  *
- * QuizLab owns the number; the extension only renders it. A custom name always
+ * StudyNative owns the number; the extension only renders it. A custom name always
  * wins, and clearing the custom name falls back to this value.
  */
 function defaultProfileName(number) {
@@ -266,7 +266,7 @@ async function persistProfileName(name) {
   try {
     await chrome.storage.local.set({ [PROFILE_NAME_KEY]: normalized })
   } catch (error) {
-    console.warn('[Quizlab Bridge] The profile name could not be saved:', errorMessage(error))
+    console.warn('[StudyNative Bridge] The profile name could not be saved:', errorMessage(error))
   }
   await applyActionIdentity()
 }
@@ -321,7 +321,10 @@ async function ensureProfileIdentity() {
     }
     await applyActionIdentity()
   } catch (error) {
-    console.warn('[Quizlab Bridge] The profile identity could not be read:', errorMessage(error))
+    console.warn(
+      '[StudyNative Bridge] The profile identity could not be read:',
+      errorMessage(error)
+    )
   }
 }
 
@@ -330,10 +333,10 @@ async function applyActionIdentity() {
   if (!chrome.action) return
   try {
     const build = EXTENSION_ENVIRONMENT === 'dev' ? ' (Dev)' : ''
-    const revoked = isProfileRevoked ? " — QuizLab'dan kaldırıldı" : ''
+    const revoked = isProfileRevoked ? " — StudyNative'den kaldırıldı" : ''
     const title = profileName
-      ? `Quizlab Site Sessions${build} — ${profileName}${revoked}`
-      : `Quizlab Site Sessions${build}${revoked}`
+      ? `StudyNative Site Sessions${build} — ${profileName}${revoked}`
+      : `StudyNative Site Sessions${build}${revoked}`
     await chrome.action.setTitle({ title })
     const badge = profileName.replaceAll(/\s+/g, '').slice(0, 4).toUpperCase()
     await chrome.action.setBadgeText({ text: badge })
@@ -345,7 +348,7 @@ async function applyActionIdentity() {
       })
     }
   } catch (error) {
-    console.warn('[Quizlab Bridge] The profile name could not be shown:', errorMessage(error))
+    console.warn('[StudyNative Bridge] The profile name could not be shown:', errorMessage(error))
   }
 }
 
@@ -472,7 +475,7 @@ async function readPersistedState() {
       selectorLastOutcome = stored[SELECTOR_LAST_OUTCOME_KEY]
     }
   } catch (error) {
-    console.warn('[Quizlab Bridge] The saved state could not be read:', errorMessage(error))
+    console.warn('[StudyNative Bridge] The saved state could not be read:', errorMessage(error))
   }
   // Preferences and the pairing code survive browser restarts; transient
   // bridge state does not.
@@ -510,7 +513,7 @@ async function persistState(values) {
   try {
     await area.set(values)
   } catch (error) {
-    console.warn('[Quizlab Bridge] The state could not be saved:', errorMessage(error))
+    console.warn('[StudyNative Bridge] The state could not be saved:', errorMessage(error))
   }
 }
 
@@ -613,7 +616,7 @@ function enableSidePanelOnActionClick() {
     .setPanelBehavior({ openPanelOnActionClick: true })
     .catch((error) =>
       console.warn(
-        '[Quizlab Bridge] The side panel behaviour could not be set:',
+        '[StudyNative Bridge] The side panel behaviour could not be set:',
         errorMessage(error)
       )
     )
@@ -676,7 +679,7 @@ function applyWakeUpFilter() {
     // A filter that Chrome does not accept must not take the worker down: the
     // alarm wakes it up anyway.
     console.warn(
-      '[Quizlab Bridge] The navigation wake-up could not be registered:',
+      '[StudyNative Bridge] The navigation wake-up could not be registered:',
       errorMessage(error)
     )
   }
@@ -696,7 +699,7 @@ if (chrome.runtime?.onMessage?.addListener) {
               await chrome.storage.local.set({ autoSync: isEnabled })
           } catch (error) {
             console.warn(
-              '[Quizlab Bridge] The automatic sync preference could not be saved:',
+              '[StudyNative Bridge] The automatic sync preference could not be saved:',
               errorMessage(error)
             )
             return { success: false, settingsSaved: false }

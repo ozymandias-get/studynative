@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { stubRect } from './guestTestHelpers'
 
-const EXTENSION_DIR = path.join(process.cwd(), 'extensions/quizlab-session-extension/content')
+const EXTENSION_DIR = path.join(process.cwd(), 'extensions/studynative-session-extension/content')
 const ENGINE_SOURCE = readFileSync(path.join(EXTENSION_DIR, 'selector-engine.js'), 'utf-8')
 const PICKER_DOM_SOURCE = readFileSync(path.join(EXTENSION_DIR, 'pickerDom.js'), 'utf-8')
 const PICKER_SOURCE = readFileSync(path.join(EXTENSION_DIR, 'picker.js'), 'utf-8')
@@ -495,7 +495,7 @@ describe('chrome magic selector content script', () => {
       vi.advanceTimersByTime(200)
       pointerDown(sendBtn)
 
-      // Review panel appears with QuizLab'a Aktar
+      // Review panel appears with StudyNative'e Aktar
       const ui = (
         globalThis as {
           __quizlabPickerTestUi?: { panel?: HTMLElement; panelTitle?: HTMLElement }

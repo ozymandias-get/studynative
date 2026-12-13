@@ -446,7 +446,7 @@ interface NativePdfSearchHighlightOptions {
  *
  * The element contract is `data-native-pdf-search-highlight` +
  * `data-native-pdf-search-index` (this rectangle) + `data-native-pdf-search-match`
- * (the logical match it belongs to) — all QuizLab's own attributes, so the
+ * (the logical match it belongs to) — all StudyNative's own attributes, so the
  * overlay depends on no viewer package's class names.
  */
 export function renderNativePdfSearchHighlights(

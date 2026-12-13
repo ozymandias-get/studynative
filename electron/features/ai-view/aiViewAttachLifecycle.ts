@@ -257,7 +257,7 @@ function attachResolved(
     applyUserAgent(webContents)
     applyRemoteContentSecurity({ webContents, partition: target.partition })
     // ChatGPT's sidebar toggle is the one guest binding that collides with a
-    // QuizLab shortcut. Only that provider gets a guard; every other site keeps
+    // StudyNative shortcut. Only that provider gets a guard; every other site keeps
     // its own keyboard behaviour. The PDF screenshot accelerator is untouched:
     // it lives on the PDF context menu in the main renderer, not in a guest view.
     if (isChatGptViewPartition(target.partition)) {

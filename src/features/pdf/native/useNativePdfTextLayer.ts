@@ -10,7 +10,7 @@
  * `markedContent` nesting a tagged PDF implies. PDF.js implements all of it in
  * `TextLayer`, and the browser's own selection + `Ctrl+C` copy only produce
  * correct results if that geometry is real. Re-implementing it would be a
- * rewrite, so QuizLab renders its own *selection behaviour* around PDF.js's
+ * rewrite, so StudyNative renders its own *selection behaviour* around PDF.js's
  * renderer — the same division of labour the canvas path uses.
  *
  * ## The API that actually exists in 6.x

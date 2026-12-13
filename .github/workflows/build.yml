@@ -278,7 +278,7 @@ jobs:
       - name: Package Chrome extension
         run: |
           cd extensions
-          zip -r ../artifacts/quizlab-session-extension.zip quizlab-session-extension
+          zip -r ../artifacts/studynative-session-extension.zip studynative-session-extension
 
       - name: Create Release
         uses: softprops/action-gh-release@v3
@@ -288,15 +288,15 @@ jobs:
           prerelease: false
           generate_release_notes: true
           body: |
-            ## Quizlab Reader ${{ github.ref_name }}
+            ## StudyNative ${{ github.ref_name }}
 
             ### Download
 
-            **Windows:** `QuizLab-Setup-*-x64.exe` — run the installer (per-user, no admin required).
+            **Windows:** `StudyNative-Setup-*-x64.exe` — run the installer (per-user, no admin required).
 
             **Linux:** `*.AppImage` (run directly) or `*.deb` (install with dpkg).
 
-            **Chrome extension:** `quizlab-session-extension.zip` — unzip it, open
+            **Chrome extension:** `studynative-session-extension.zip` — unzip it, open
             `chrome://extensions`, enable Developer mode, choose **Load unpacked**
             and select the unzipped folder. Pair it with the code shown in
             **Settings → Session Import**.

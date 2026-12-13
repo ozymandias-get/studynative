@@ -15,7 +15,7 @@
  *  - one rectangle per run a match touches, never a rectangle over the whole match
  *  - the gap between two runs draws nothing
  *  - geometry is measured with a `Range` and made page-relative, never estimated
- *  - the highlight DOM is QuizLab's, with the legacy fade-in and reduced-motion
+ *  - the highlight DOM is StudyNative's, with the legacy fade-in and reduced-motion
  *    semantics preserved
  */
 import {

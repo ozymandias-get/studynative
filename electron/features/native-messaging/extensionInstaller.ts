@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 
-import type { QuizlabEnvironment } from '../../../shared/constants/extensionRelease.js'
+import type { StudyNativeEnvironment } from '../../../shared/constants/extensionRelease.js'
 import type { NativeMessagingExtensionInstallResult } from '../../../shared/types/nativeMessaging.js'
 import { Logger } from '../../core/logger.js'
 import { type InspectedBundle, inspectExtensionBundle } from './extensionBundleInspector.js'
@@ -19,7 +19,7 @@ import {
  * Both builds are prepared from this one folder; the variant only changes the
  * identity written into the copied manifest and the folder the copy lands in.
  */
-const EXTENSION_FOLDER = 'quizlab-session-extension'
+const EXTENSION_FOLDER = 'studynative-session-extension'
 
 /** How often a rename that Windows reports as locked is retried. */
 const RENAME_ATTEMPTS = 3
@@ -33,7 +33,7 @@ export interface ExtensionInstallerOptions {
   /** The app version whose bundle is being installed. */
   appVersion: string
   /** The build that is prepared from the source folder. */
-  environment: QuizlabEnvironment
+  environment: StudyNativeEnvironment
 }
 
 /** The marker written after a successful swap. */
@@ -46,7 +46,7 @@ interface InstallMarker {
 /**
  * Where the extension ships inside the running app.
  *
- * A packaged build copies `extensions/quizlab-session-extension` to
+ * A packaged build copies `extensions/studynative-session-extension` to
  * `resources/extension` (see the electron-builder `extraResources` entry).
  * `npm run dev:electron` reads the repository folder instead.
  */
@@ -66,7 +66,7 @@ function bundledExtensionSourceDirectory(): string {
  * release build.
  */
 function installedExtensionDirectory(
-  environment: QuizlabEnvironment,
+  environment: StudyNativeEnvironment,
   userDataPath: string = app.getPath('userData')
 ): string {
   return path.join(userDataPath, 'extension', resolveExtensionVariant(environment).folderName)
@@ -111,7 +111,7 @@ export class BundledExtensionInstaller {
   }
 
   /** The build this installer prepares. */
-  get environment(): QuizlabEnvironment {
+  get environment(): StudyNativeEnvironment {
     return this.variant.environment
   }
 
@@ -407,11 +407,11 @@ export class BundledExtensionInstaller {
 }
 
 /** One installer per build, so a dev install never shares state with the release. */
-const sharedInstallers = new Map<QuizlabEnvironment, BundledExtensionInstaller>()
+const sharedInstallers = new Map<StudyNativeEnvironment, BundledExtensionInstaller>()
 
 /** The installer the app uses for one build. */
 export function getBundledExtensionInstaller(
-  environment: QuizlabEnvironment = 'prod'
+  environment: StudyNativeEnvironment = 'prod'
 ): BundledExtensionInstaller {
   let installer = sharedInstallers.get(environment)
   if (!installer) {

@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createExtensionVmContext } from '../../extensionVmHarness.js'
 
-const SOURCE = readFileSync('extensions/quizlab-session-extension/background.js', 'utf8')
+const SOURCE = readFileSync('extensions/studynative-session-extension/background.js', 'utf8')
 
 const SECRET = 'a'.repeat(64)
 const OTHER_SECRET = 'b'.repeat(64)
@@ -239,7 +239,7 @@ function createHarness(options: HarnessOptions = {}) {
 
   const chrome = {
     runtime: {
-      id: 'quizlab-test-extension',
+      id: 'studynative-test-extension',
       onMessage: {
         addListener: (fn: (typeof listeners.message)[number]) => listeners.message.push(fn)
       },
@@ -821,7 +821,7 @@ describe('the extension worker', () => {
     expect(worker.storage.local.profileName).toBe('Profil 1')
   })
 
-  it('stops every automatic loop when QuizLab removed the profile', async () => {
+  it('stops every automatic loop when StudyNative removed the profile', async () => {
     const worker = createHarness()
     await worker.settle()
     expect(worker.alarms.has(HEARTBEAT_ALARM)).toBe(true)

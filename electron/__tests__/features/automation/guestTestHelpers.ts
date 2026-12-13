@@ -11,7 +11,7 @@ import path from 'node:path'
 
 const ENGINE_PATH = path.join(
   process.cwd(),
-  'extensions/quizlab-session-extension/content/selector-engine.js'
+  'extensions/studynative-session-extension/content/selector-engine.js'
 )
 
 /** Loads the generated classic script and returns its public surface. */

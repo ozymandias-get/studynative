@@ -22,7 +22,7 @@ import type { SiteSessionConfigFile } from '../../../features/web-session/siteSe
 import { deriveSiteSessionStatus } from '../../../features/web-session/siteSessionStatus.js'
 
 /** The user data folder the app keeps its state in. */
-const USER_DATA = path.join(os.tmpdir(), 'quizlab-user-data')
+const USER_DATA = path.join(os.tmpdir(), 'studynative-user-data')
 
 const configVersion = async (config: SiteSessionConfig): Promise<number> =>
   (await config.read()).configVersion

@@ -1,4 +1,4 @@
-import type { QuizlabEnvironment } from '../constants/extensionRelease.js'
+import type { StudyNativeEnvironment } from '../constants/extensionRelease.js'
 import type { SiteSessionWipeStatus } from './siteSession.js'
 
 export type NativeMessagingConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
@@ -31,7 +31,7 @@ export interface NativeMessagingExtensionInfo {
    * The settings page uses it to name the build the user has to load: the
    * development app only talks to its own development extension.
    */
-  environment: QuizlabEnvironment
+  environment: StudyNativeEnvironment
   /**
    * Whether the extension has proved that it holds the pairing code.
    *

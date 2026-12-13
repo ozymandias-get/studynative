@@ -4,12 +4,12 @@ import path from 'node:path'
 import vm from 'node:vm'
 
 import {
-  QUIZLAB_DEV_EXTENSION_ID,
-  QUIZLAB_DEV_EXTENSION_NAME,
-  QUIZLAB_DEV_EXTENSION_ORIGIN,
-  QUIZLAB_DEV_EXTENSION_PUBLIC_KEY,
-  QUIZLAB_EXTENSION_ID,
-  QUIZLAB_EXTENSION_ORIGIN,
+  STUDYNATIVE_DEV_EXTENSION_ID,
+  STUDYNATIVE_DEV_EXTENSION_NAME,
+  STUDYNATIVE_DEV_EXTENSION_ORIGIN,
+  STUDYNATIVE_DEV_EXTENSION_PUBLIC_KEY,
+  STUDYNATIVE_EXTENSION_ID,
+  STUDYNATIVE_EXTENSION_ORIGIN,
   extensionOriginForEnvironment
 } from '../../../../shared/constants/extensionRelease.js'
 import { deriveExtensionIdFromKey } from '../../../features/native-messaging/nativeMessagingOrigin.js'
@@ -22,7 +22,7 @@ import {
   runExtensionScripts
 } from '../../extensionVmHarness.js'
 
-const EXT_DIR = path.join(process.cwd(), 'extensions/quizlab-session-extension')
+const EXT_DIR = path.join(process.cwd(), 'extensions/studynative-session-extension')
 const MANIFEST_PATH = path.join(EXT_DIR, 'manifest.json')
 const PANEL_HTML_PATH = path.join(EXT_DIR, 'sidepanel.html')
 const PANEL_JS_PATH = path.join(EXT_DIR, 'sidepanel.js')
@@ -297,7 +297,7 @@ function createHarness(options: PopupHarnessOptions = {}): PopupHarness {
   }
 
   const fakeChrome = {
-    runtime: { id: 'quizlab-popup-test' },
+    runtime: { id: 'studynative-popup-test' },
     storage: buildStorage(),
     permissions: {
       contains: async (query: { origins?: string[] }) => {
@@ -431,22 +431,22 @@ describe('extension side panel', () => {
 
   it('keeps the pinned Origin allowlist in sync with the manifest key', () => {
     const derived = deriveExtensionIdFromKey(manifest.key ?? '')
-    expect(derived).toBe(QUIZLAB_EXTENSION_ID)
-    expect(`chrome-extension://${derived}`).toBe(QUIZLAB_EXTENSION_ORIGIN)
+    expect(derived).toBe(STUDYNATIVE_EXTENSION_ID)
+    expect(`chrome-extension://${derived}`).toBe(STUDYNATIVE_EXTENSION_ORIGIN)
   })
 
   it('pins a separate stable identity for the development build', () => {
     // The dev build is the same source with another manifest key. The key is
     // public and the id derived from it must never move: the dev source folder
     // has to keep the same Chrome identity between two `npm run dev` runs.
-    const derived = deriveExtensionIdFromKey(QUIZLAB_DEV_EXTENSION_PUBLIC_KEY)
-    expect(derived).toBe(QUIZLAB_DEV_EXTENSION_ID)
-    expect(`chrome-extension://${derived}`).toBe(QUIZLAB_DEV_EXTENSION_ORIGIN)
-    expect(QUIZLAB_DEV_EXTENSION_ID).not.toBe(QUIZLAB_EXTENSION_ID)
-    expect(QUIZLAB_DEV_EXTENSION_NAME).toBe('Quizlab Site Session Bridge (Dev)')
+    const derived = deriveExtensionIdFromKey(STUDYNATIVE_DEV_EXTENSION_PUBLIC_KEY)
+    expect(derived).toBe(STUDYNATIVE_DEV_EXTENSION_ID)
+    expect(`chrome-extension://${derived}`).toBe(STUDYNATIVE_DEV_EXTENSION_ORIGIN)
+    expect(STUDYNATIVE_DEV_EXTENSION_ID).not.toBe(STUDYNATIVE_EXTENSION_ID)
+    expect(STUDYNATIVE_DEV_EXTENSION_NAME).toBe('StudyNative Site Session Bridge (Dev)')
     // The bridge of each environment accepts exactly one of the two origins.
-    expect(extensionOriginForEnvironment('prod')).toBe(QUIZLAB_EXTENSION_ORIGIN)
-    expect(extensionOriginForEnvironment('dev')).toBe(QUIZLAB_DEV_EXTENSION_ORIGIN)
+    expect(extensionOriginForEnvironment('prod')).toBe(STUDYNATIVE_EXTENSION_ORIGIN)
+    expect(extensionOriginForEnvironment('dev')).toBe(STUDYNATIVE_DEV_EXTENSION_ORIGIN)
   })
 
   it('keeps the identity of the extension', () => {
@@ -527,7 +527,7 @@ describe('extension side panel', () => {
     expect(pkg.build?.extraResources).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          from: 'extensions/quizlab-session-extension',
+          from: 'extensions/studynative-session-extension',
           to: 'extension'
         })
       ])
@@ -538,7 +538,7 @@ describe('extension side panel', () => {
   })
 
   it('speaks about sites in general and not about Google alone', () => {
-    expect(manifest.name).toBe('Quizlab Site Session Bridge')
+    expect(manifest.name).toBe('StudyNative Site Session Bridge')
     expect(manifest.description).not.toContain('Google')
     expect(manifest.description?.toLowerCase()).toContain('site')
   })
@@ -714,7 +714,7 @@ describe('extension side panel behaviour', () => {
     await harness.settle()
 
     expect(harness.list.children).toHaveLength(0)
-    expect(harness.status.textContent).toContain('Quizlab Reader')
+    expect(harness.status.textContent).toContain('StudyNative')
   })
 
   it('never reads a cookie', async () => {

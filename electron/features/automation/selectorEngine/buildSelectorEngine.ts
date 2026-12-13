@@ -8,7 +8,7 @@
  * extension loads before its own content script.
  *
  * `scripts/generate-extension-selector-engine.mjs` bundles this module and
- * writes the result to `extensions/quizlab-session-extension/content/selector-engine.js`.
+ * writes the result to `extensions/studynative-session-extension/content/selector-engine.js`.
  * The generated file is committed so the folder Chrome loads is complete, and
  * the drift check fails when it no longer matches this source.
  */
@@ -31,7 +31,7 @@ import { buildPickerTargetingBlock } from '../pickerScript/targeting.js'
  * the second copy of the algorithm.
  */
 const HEADER = `/**
- * Quizlab magic selector engine — GENERATED FILE, DO NOT EDIT.
+ * StudyNative magic selector engine — GENERATED FILE, DO NOT EDIT.
  *
  * Source of truth: electron/features/automation/lib/dom/pickerDomRuntime.ts and
  * electron/features/automation/pickerScript/targeting.ts. Regenerate with

@@ -45,7 +45,7 @@ async function readCookies(domain) {
     return Array.isArray(found) ? found : []
   } catch (error) {
     console.warn(
-      '[Quizlab Bridge] The cookies of',
+      '[StudyNative Bridge] The cookies of',
       domain,
       'could not be read:',
       errorMessage(error)
@@ -66,7 +66,7 @@ async function containsAnyOrigin(patterns) {
       if (await chrome.permissions.contains({ origins: [pattern] })) return true
     } catch (error) {
       console.warn(
-        '[Quizlab Bridge] The permission of',
+        '[StudyNative Bridge] The permission of',
         pattern,
         'could not be read:',
         errorMessage(error)
@@ -245,7 +245,7 @@ async function readTargetLocalStorage(target, allowTemporaryTab = false) {
   } catch {
     // The raw error can carry a page URL. The site id and the outcome are
     // enough for the log; no storage key or value is ever logged.
-    console.warn('[Quizlab Bridge] The browser storage of', target.siteId, 'could not be read.')
+    console.warn('[StudyNative Bridge] The browser storage of', target.siteId, 'could not be read.')
     return { entries: [], tabOpen: false }
   } finally {
     if (createdTabId !== null) {
@@ -253,7 +253,7 @@ async function readTargetLocalStorage(target, allowTemporaryTab = false) {
         await chrome.tabs.remove(createdTabId)
       } catch {
         // The tab may already be gone; nothing else to release.
-        console.warn('[Quizlab Bridge] The temporary storage tab could not be closed.')
+        console.warn('[StudyNative Bridge] The temporary storage tab could not be closed.')
       }
     }
   }

@@ -359,7 +359,7 @@ describe('nativePdfLinkService', () => {
       ['file', 'file:///etc/passwd'],
       ['vbscript', 'vbscript:msgbox(1)'],
       ['ftp', 'ftp://example.com/file'],
-      ['custom', 'quizlab-action:run']
+      ['custom', 'studynative-action:run']
     ])('never opens a %s URL and leaves no href for the browser', (_label, url) => {
       const { service, openExternal } = createHarness({ numPages: 12 })
       const link = anchor()

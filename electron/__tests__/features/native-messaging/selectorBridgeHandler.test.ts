@@ -61,7 +61,7 @@ const SITE = {
 }
 
 vi.mock('electron', () => ({
-  app: { isPackaged: false, getPath: vi.fn(() => '/tmp/quizlab-userdata') },
+  app: { isPackaged: false, getPath: vi.fn(() => '/tmp/studynative-userdata') },
   BrowserWindow: { getAllWindows: vi.fn(() => []) }
 }))
 

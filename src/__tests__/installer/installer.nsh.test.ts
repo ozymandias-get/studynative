@@ -21,8 +21,8 @@ const customInstall = installer.slice(
   installer.indexOf('!macro customUnInstall')
 )
 const unknownBranch = customInstall.slice(
-  customInstall.indexOf('$QuizlabPdfMenuPreference == "unknown"'),
-  customInstall.indexOf('${ElseIf} $QuizlabPdfMenuPreference == "0"')
+  customInstall.indexOf('$StudyNativePdfMenuPreference == "unknown"'),
+  customInstall.indexOf('${ElseIf} $StudyNativePdfMenuPreference == "0"')
 )
 
 const nsisTemplates = join(ROOT, 'node_modules', 'app-builder-lib', 'templates', 'nsis')
@@ -42,13 +42,13 @@ describe('installer.nsh context-menu preference', () => {
     for (const literal of [
       '${INSTALL_REGISTRY_KEY}',
       '${UNINSTALL_REGISTRY_KEY}',
-      '$QuizlabHadPreviousInstall',
-      '$QuizlabPdfMenuPreference',
+      '$StudyNativeHadPreviousInstall',
+      '$StudyNativePdfMenuPreference',
       'EnumRegKey $0 HKCU "Software" 0',
-      'StrCpy $QuizlabPdfMenuPreference "unknown"',
-      'ReadRegStr $QuizlabPdfMenuLabel HKCU "${QUIZLAB_PDF_MENU_KEY}" ""',
-      `ReadRegStr $QuizlabPdfMenuCommand HKCU "\${QUIZLAB_PDF_MENU_KEY}\\command" ""`,
-      '${OrIf} $QuizlabPdfMenuCommand != ""',
+      'StrCpy $StudyNativePdfMenuPreference "unknown"',
+      'ReadRegStr $StudyNativePdfMenuLabel HKCU "${STUDYNATIVE_PDF_MENU_KEY}" ""',
+      `ReadRegStr $StudyNativePdfMenuCommand HKCU "\${STUDYNATIVE_PDF_MENU_KEY}\\command" ""`,
+      '${OrIf} $StudyNativePdfMenuCommand != ""',
       'EnumRegKey $1 HKCU "Software\\Classes\\SystemFileAssociations\\.pdf\\shell" $0',
       'StrCmp $1 "QuizlabReader"'
     ]) {
@@ -60,63 +60,69 @@ describe('installer.nsh context-menu preference', () => {
     expect(installer).toContain(
       'Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\QuizlabReader'
     )
+    // The preference key keeps its original name so an existing opt-out is
+    // still honoured after the rebrand.
+    expect(installer).toContain('Software\\Quizlab Reader\\Integrations')
     expect(installer).not.toMatch(/WriteReg(?:Str|DWORD|ExpandStr)\s+HKLM/i)
     expect(installer).not.toMatch(/SetRegView\s+64/i)
-    expect(installer).toMatch(/\$QuizlabPdfMenuPreference == "0"/)
-    expect(installer).toContain('DeleteRegKey HKCU "${QUIZLAB_PDF_MENU_KEY}"')
+    expect(installer).toMatch(/\$StudyNativePdfMenuPreference == "0"/)
+    expect(installer).toContain('DeleteRegKey HKCU "${STUDYNATIVE_PDF_MENU_KEY}"')
     expect(installer).toContain(
-      'WriteRegStr HKCU "${QUIZLAB_INTEGRATIONS_KEY}" "${QUIZLAB_PDF_MENU_PREF}" "0"'
+      'WriteRegStr HKCU "${STUDYNATIVE_INTEGRATIONS_KEY}" "${STUDYNATIVE_PDF_MENU_PREF}" "0"'
     )
   })
 
   it('records the preference before changing the verb in either branch', () => {
     const disabledPref = indexOfOrFail(
       customInstall,
-      'WriteRegStr HKCU "${QUIZLAB_INTEGRATIONS_KEY}" "${QUIZLAB_PDF_MENU_PREF}" "0"'
+      'WriteRegStr HKCU "${STUDYNATIVE_INTEGRATIONS_KEY}" "${STUDYNATIVE_PDF_MENU_PREF}" "0"'
     )
-    const deleteVerb = indexOfOrFail(customInstall, 'DeleteRegKey HKCU "${QUIZLAB_PDF_MENU_KEY}"')
+    const deleteVerb = indexOfOrFail(
+      customInstall,
+      'DeleteRegKey HKCU "${STUDYNATIVE_PDF_MENU_KEY}"'
+    )
     const enabledPref = indexOfOrFail(
       customInstall,
-      'WriteRegStr HKCU "${QUIZLAB_INTEGRATIONS_KEY}" "${QUIZLAB_PDF_MENU_PREF}" "1"'
+      'WriteRegStr HKCU "${STUDYNATIVE_INTEGRATIONS_KEY}" "${STUDYNATIVE_PDF_MENU_PREF}" "1"'
     )
     const enabledBranch = customInstall.slice(enabledPref)
 
     expect(disabledPref).toBeLessThan(deleteVerb)
     expect(enabledBranch).toContain(
-      'WriteRegStr HKCU "${QUIZLAB_PDF_MENU_KEY}" "" "$QuizlabPdfMenuLabel"'
+      'WriteRegStr HKCU "${STUDYNATIVE_PDF_MENU_KEY}" "" "$StudyNativePdfMenuLabel"'
     )
   })
 
   it('keeps explicit 0/1 stronger than the coarse hive probe', () => {
-    const explicitZero = indexOfOrFail(customInit, '$QuizlabPdfMenuPreference == "0"')
-    const explicitOne = indexOfOrFail(customInit, '$QuizlabPdfMenuPreference == "1"')
-    const unreadable = indexOfOrFail(customInit, '$QuizlabRegistryReadable == "0"')
+    const explicitZero = indexOfOrFail(customInit, '$StudyNativePdfMenuPreference == "0"')
+    const explicitOne = indexOfOrFail(customInit, '$StudyNativePdfMenuPreference == "1"')
+    const unreadable = indexOfOrFail(customInit, '$StudyNativeRegistryReadable == "0"')
 
     expect(explicitZero).toBeLessThan(unreadable)
     expect(explicitOne).toBeLessThan(unreadable)
   })
 
   it('recovers with the current command instead of restoring an unverified one', () => {
-    expect(unknownBranch).toContain('$QuizlabPdfMenuCommand != ""')
+    expect(unknownBranch).toContain('$StudyNativePdfMenuCommand != ""')
     expect(unknownBranch).toContain(
-      `WriteRegStr HKCU "\${QUIZLAB_PDF_MENU_KEY}\\command" "" '"$INSTDIR\\Quizlab Reader.exe" "%1"'`
+      `WriteRegStr HKCU "\${STUDYNATIVE_PDF_MENU_KEY}\\command" "" '"$INSTDIR\\\${APP_EXECUTABLE_FILENAME}" "%1"'`
     )
     expect(unknownBranch).toContain(
-      'WriteRegStr HKCU "${QUIZLAB_PDF_MENU_KEY}" "Icon" "$INSTDIR\\Quizlab Reader.exe,0"'
+      'WriteRegStr HKCU "${STUDYNATIVE_PDF_MENU_KEY}" "Icon" "$INSTDIR\\${APP_EXECUTABLE_FILENAME},0"'
     )
     expect(unknownBranch).not.toContain(
-      `WriteRegStr HKCU "\${QUIZLAB_PDF_MENU_KEY}\\command" "" "$QuizlabPdfMenuCommand"`
+      `WriteRegStr HKCU "\${STUDYNATIVE_PDF_MENU_KEY}\\command" "" "$StudyNativePdfMenuCommand"`
     )
-    expect(unknownBranch).not.toContain('QUIZLAB_INTEGRATIONS_KEY')
-    expect(installer).not.toContain('$QuizlabPdfMenuIcon')
+    expect(unknownBranch).not.toContain('STUDYNATIVE_INTEGRATIONS_KEY')
+    expect(installer).not.toContain('$StudyNativePdfMenuIcon')
   })
 
   it('rewrites an enabled entry to the current install directory with %1', () => {
     expect(installer).toContain(
-      `WriteRegStr HKCU "\${QUIZLAB_PDF_MENU_KEY}\\command" "" '"$INSTDIR\\Quizlab Reader.exe" "%1"'`
+      `WriteRegStr HKCU "\${STUDYNATIVE_PDF_MENU_KEY}\\command" "" '"$INSTDIR\\\${APP_EXECUTABLE_FILENAME}" "%1"'`
     )
     expect(installer).toContain(
-      'WriteRegStr HKCU "${QUIZLAB_INTEGRATIONS_KEY}" "${QUIZLAB_PDF_MENU_PREF}" "1"'
+      'WriteRegStr HKCU "${STUDYNATIVE_INTEGRATIONS_KEY}" "${STUDYNATIVE_PDF_MENU_PREF}" "1"'
     )
   })
 
@@ -124,9 +130,9 @@ describe('installer.nsh context-menu preference', () => {
     const uninstall = installer.slice(installer.indexOf('!macro customUnInstall'))
     const clearPreference = indexOfOrFail(
       uninstall,
-      'DeleteRegValue HKCU "${QUIZLAB_INTEGRATIONS_KEY}" "${QUIZLAB_PDF_MENU_PREF}"'
+      'DeleteRegValue HKCU "${STUDYNATIVE_INTEGRATIONS_KEY}" "${STUDYNATIVE_PDF_MENU_PREF}"'
     )
-    const deleteVerb = indexOfOrFail(uninstall, 'DeleteRegKey HKCU "${QUIZLAB_PDF_MENU_KEY}"')
+    const deleteVerb = indexOfOrFail(uninstall, 'DeleteRegKey HKCU "${STUDYNATIVE_PDF_MENU_KEY}"')
 
     expect(clearPreference).toBeLessThan(deleteVerb)
     expect(installer).toContain(

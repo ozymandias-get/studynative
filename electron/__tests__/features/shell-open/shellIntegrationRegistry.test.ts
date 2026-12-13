@@ -23,7 +23,7 @@ const SHELL_KEY = `${SHELL_PARENT_KEY}\\QuizlabReader`
 const SHELL_COMMAND_KEY = `${SHELL_KEY}\\command`
 const PREFERENCE_KEY = 'HKCU\\Software\\Quizlab Reader\\Integrations'
 const PREFERENCE_VALUE = 'PdfContextMenu'
-const EXE = 'C:\\Apps\\Quizlab Reader.exe'
+const EXE = 'C:\\Apps\\StudyNative.exe'
 
 vi.mock('electron', () => ({
   app: {
@@ -111,11 +111,11 @@ function productionAdapter(
 
 describe('production registry query classification', () => {
   it('reads a valid default value', async () => {
-    const query = queryWith(readableChain({ [SHELL_KEY]: { default: 'Open with QuizLab' } }))
+    const query = queryWith(readableChain({ [SHELL_KEY]: { default: 'Open with StudyNative' } }))
 
     await expect(query(SHELL_KEY)).resolves.toEqual({
       status: 'ok',
-      value: 'Open with QuizLab'
+      value: 'Open with StudyNative'
     })
   })
 
@@ -221,7 +221,7 @@ describe('production registry query classification', () => {
 describe('manager with the production query', () => {
   it('reports an unreadable command subkey as unknown, not repair', async () => {
     const tree = readableChain({
-      [SHELL_KEY]: { default: 'Open with QuizLab', children: ['command'] },
+      [SHELL_KEY]: { default: 'Open with StudyNative', children: ['command'] },
       [SHELL_COMMAND_KEY]: { readable: false }
     })
 

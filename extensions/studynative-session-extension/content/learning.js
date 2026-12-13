@@ -9,7 +9,7 @@
  *   - message text, keystrokes, clipboard and IME payloads are never read;
  *   - only booleans ("was the composer edited", "did it become empty") and
  *     element identity attributes are kept;
- *   - nothing is sent anywhere except the existing QuizLab bridge transfer,
+ *   - nothing is sent anywhere except the existing StudyNative bridge transfer,
  *     which stores the pair as staged candidates for first-use validation;
  *   - the session ends on timeout, navigation, cancel or a successful send.
  *
@@ -68,7 +68,7 @@
       'padding:8px 10px;border-radius:10px;background:#18181b;color:#fafafa;font:12px/1.3 system-ui,sans-serif;' +
       'box-shadow:0 6px 24px rgba(0,0,0,.28);'
     const text = document.createElement('span')
-    text.textContent = 'QuizLab öğreniyor · gönderiminizi izliyor'
+    text.textContent = 'StudyNative öğreniyor · gönderiminizi izliyor'
     const stop = document.createElement('button')
     stop.type = 'button'
     stop.textContent = 'Durdur'

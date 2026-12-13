@@ -35,7 +35,7 @@ function BrowserFallback() {
             variant="default"
             size="lg"
             onClick={() => {
-              window.location.href = 'https://github.com/ozymandias-get/quizlab'
+              window.location.href = 'https://github.com/ozymandias-get/studynative'
             }}
             className="w-full gap-2"
           >

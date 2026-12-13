@@ -816,7 +816,7 @@ describe('CDP file input scope resolution', () => {
     container.appendChild(input)
     // Önceki aktarım henüz yer tutucu durumunda: ikinci aktarımın başlangıç
     // parmak izi bu geçici durumu yakalar.
-    const previousLoading = appendLoadingAttachment(container, 'quizlab-previous123456.png')
+    const previousLoading = appendLoadingAttachment(container, 'studynative-previous123456.png')
     document.body.appendChild(container)
 
     const harness: ScopeHarness = { evaluated: [], states: [], setFilesCalls: [] }
@@ -831,7 +831,7 @@ describe('CDP file input scope resolution', () => {
       if (pollIndex !== 2) return
       // İlk görsel WebP'ye çevrildi, ikinci görsel de tamamlandı.
       previousLoading.remove()
-      appendFinalAttachment(container, 'quizlab-previous123456.png', 'previous-final')
+      appendFinalAttachment(container, 'studynative-previous123456.png', 'previous-final')
       if (currentLoading) {
         currentLoading.remove()
         currentLoading = null

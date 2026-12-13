@@ -2,11 +2,11 @@ import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 
-import type { QuizlabEnvironment } from '../../../shared/constants/extensionRelease.js'
+import type { StudyNativeEnvironment } from '../../../shared/constants/extensionRelease.js'
 import { Logger } from '../../core/logger.js'
 
 /**
- * Which of the two Quizlab applications is running.
+ * Which of the two StudyNative applications is running.
  *
  * The packaged app and the `npm run dev` app are the same build system with two
  * different life cycles: an installed EXE is production, a checkout started by
@@ -14,7 +14,7 @@ import { Logger } from '../../core/logger.js'
  * process the user started, so both apps can run at once without anyone having
  * to pick a side.
  */
-export function resolveBridgeEnvironment(): QuizlabEnvironment {
+export function resolveBridgeEnvironment(): StudyNativeEnvironment {
   return app.isPackaged ? 'prod' : 'dev'
 }
 
@@ -22,8 +22,10 @@ export function resolveBridgeEnvironment(): QuizlabEnvironment {
  * The file that records which environment owns a user data folder.
  *
  * The default folders of the two apps are different (`Quizlab Reader` and
- * `Quizlab Reader Dev`), so this file only ever matters when the user points
- * both builds at one folder with `QUIZLAB_PROFILE` or `QUIZLAB_USER_DATA_DIR`.
+ * `Quizlab Reader Dev`; the names are kept from the earlier branding so
+ * existing data stays in place), so this file only ever matters when the user points
+ * both builds at one folder with `STUDYNATIVE_PROFILE` or
+ * `STUDYNATIVE_USER_DATA_DIR` (the legacy `QUIZLAB_*` names also work).
  * In that case the pairing secret, the Chrome profile selection and the installed
  * extension folder would be shared, which is exactly the mixing this feature
  * exists to prevent. The first build that opens the folder claims it; the other
@@ -36,10 +38,10 @@ export interface BridgeEnvironmentClaim {
   /** Whether the running environment may use the folder. */
   ok: boolean
   /** The environment that claimed the folder, when it was another one. */
-  owner?: QuizlabEnvironment
+  owner?: StudyNativeEnvironment
 }
 
-function parseOwner(raw: string): QuizlabEnvironment | null {
+function parseOwner(raw: string): StudyNativeEnvironment | null {
   try {
     const parsed = JSON.parse(raw) as { environment?: unknown }
     if (parsed?.environment === 'dev' || parsed?.environment === 'prod') {
@@ -51,7 +53,7 @@ function parseOwner(raw: string): QuizlabEnvironment | null {
   }
 }
 
-function markerContent(environment: QuizlabEnvironment): string {
+function markerContent(environment: StudyNativeEnvironment): string {
   return JSON.stringify({ environment }, null, 2)
 }
 
@@ -60,7 +62,7 @@ function temporaryMarkerPath(markerPath: string): string {
 }
 
 type MarkerRead =
-  | { kind: 'ok'; owner: QuizlabEnvironment | null }
+  | { kind: 'ok'; owner: StudyNativeEnvironment | null }
   | { kind: 'missing' }
   | { kind: 'error'; error: unknown }
 
@@ -82,7 +84,7 @@ async function readMarker(markerPath: string): Promise<MarkerRead> {
  * half-written marker behind.
  */
 async function replaceMarker(
-  environment: QuizlabEnvironment,
+  environment: StudyNativeEnvironment,
   markerPath: string
 ): Promise<BridgeEnvironmentClaim> {
   const temporary = temporaryMarkerPath(markerPath)
@@ -108,7 +110,7 @@ async function replaceMarker(
  * the owner; the loser sees `EEXIST` and reads the winner's marker.
  */
 async function createMarkerExclusively(
-  environment: QuizlabEnvironment,
+  environment: StudyNativeEnvironment,
   userDataPath: string,
   markerPath: string
 ): Promise<BridgeEnvironmentClaim> {
@@ -154,7 +156,7 @@ async function createMarkerExclusively(
  * other environment is a hard stop too.
  */
 export async function claimBridgeEnvironment(
-  environment: QuizlabEnvironment,
+  environment: StudyNativeEnvironment,
   userDataPath: string = app.getPath('userData')
 ): Promise<BridgeEnvironmentClaim> {
   const markerPath = path.join(userDataPath, BRIDGE_ENVIRONMENT_FILE)

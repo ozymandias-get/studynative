@@ -1290,7 +1290,7 @@ describe('AiSendComposer (compact draft)', () => {
                 id: 'i1',
                 type: 'image',
                 dataUrl: 'data:image/png;base64,AAA',
-                blobUrl: 'blob:quizlab/preview-1',
+                blobUrl: 'blob:studynative/preview-1',
                 source: null,
                 createdAt: 1
               }
@@ -1306,7 +1306,7 @@ describe('AiSendComposer (compact draft)', () => {
       const preview = screen.getByTestId('ai-draft-preview')
       const image = preview.querySelector('img')
       // Kuyruğun ürettiği blob URL kullanılır; dataUrl yeniden encode edilmez.
-      expect(image).toHaveAttribute('src', 'blob:quizlab/preview-1')
+      expect(image).toHaveAttribute('src', 'blob:studynative/preview-1')
       expect(container.innerHTML).not.toContain('data:image/png')
     })
 
@@ -1370,7 +1370,7 @@ describe('AiSendComposer (compact draft)', () => {
       rerender(
         <TooltipProvider delayDuration={0}>
           <AiSendComposer
-            items={[{ ...baseItem, blobUrl: 'blob:quizlab/late-preview' }] as never}
+            items={[{ ...baseItem, blobUrl: 'blob:studynative/late-preview' }] as never}
             onClearAll={vi.fn()}
             onSend={vi.fn()}
           />
@@ -1378,7 +1378,7 @@ describe('AiSendComposer (compact draft)', () => {
       )
 
       const lateImage = preview().querySelector('img') as HTMLImageElement
-      expect(lateImage).toHaveAttribute('src', 'blob:quizlab/late-preview')
+      expect(lateImage).toHaveAttribute('src', 'blob:studynative/late-preview')
       expect(preview()).toHaveTextContent('ai_draft_preview_preparing')
 
       fireEvent.load(lateImage)

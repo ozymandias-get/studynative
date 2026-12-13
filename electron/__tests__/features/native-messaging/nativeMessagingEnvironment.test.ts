@@ -21,7 +21,7 @@ describe('the bridge environment of a user data folder', () => {
   let userDataPath: string
 
   beforeEach(async () => {
-    userDataPath = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-env-'))
+    userDataPath = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-env-'))
   })
 
   async function marker(): Promise<{ environment: string }> {
@@ -45,7 +45,7 @@ describe('the bridge environment of a user data folder', () => {
   it('refuses a folder that belongs to the other environment', async () => {
     await claimBridgeEnvironment('prod', userDataPath)
 
-    // A shared QUIZLAB_USER_DATA_DIR would otherwise hand the release pairing
+    // A shared STUDYNATIVE_USER_DATA_DIR would otherwise hand the release pairing
     // secret and the Chrome profile selection to the development build.
     await expect(claimBridgeEnvironment('dev', userDataPath)).resolves.toEqual({
       ok: false,

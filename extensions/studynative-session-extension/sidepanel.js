@@ -1,5 +1,5 @@
 /**
- * The side panel of the Quizlab Reader site session extension.
+ * The side panel of the StudyNative site session extension.
  *
  * The extension reads the cookies of the sites the app names and drives the
  * on-demand Magic Selector on supported AI tabs.
@@ -16,7 +16,7 @@ const LIST_ID = 'sites'
 
 /** What the sessions panel says to the user. */
 const TEXTS = {
-  appMissing: 'Önce Quizlab Reader uygulamasını açın ve site oturumunu etkinleştirin.',
+  appMissing: 'Önce StudyNative uygulamasını açın ve site oturumunu etkinleştirin.',
   noSite: 'İzin gerektiren site yok.',
   allGranted: 'Bütün siteler için izin verilmiş.',
   someMissing: 'Bazı siteler için izin gerekiyor.',
@@ -63,7 +63,7 @@ async function hasPermission(host) {
       if (!(await chrome.permissions.contains({ origins: [pattern] }))) return false
     } catch (error) {
       console.warn(
-        '[Quizlab Panel] The permission of',
+        '[StudyNative Panel] The permission of',
         pattern,
         'could not be read:',
         errorMessage(error)
@@ -111,7 +111,7 @@ async function readTargets() {
     if (!Array.isArray(targets)) return null
     return targets
   } catch (error) {
-    console.warn('[Quizlab Panel] The site list could not be read:', errorMessage(error))
+    console.warn('[StudyNative Panel] The site list could not be read:', errorMessage(error))
     return null
   }
 }
@@ -198,7 +198,7 @@ async function onGranted(granted) {
 }
 
 function onFailed(error) {
-  console.warn('[Quizlab Panel] The permission could not be requested:', errorMessage(error))
+  console.warn('[StudyNative Panel] The permission could not be requested:', errorMessage(error))
   setStatus(TEXTS.failed)
 }
 
@@ -260,7 +260,7 @@ async function render() {
     await initSelectorControls()
     await renderSites()
   } catch (error) {
-    console.warn('[Quizlab Panel] The panel could not be rendered:', errorMessage(error))
+    console.warn('[StudyNative Panel] The panel could not be rendered:', errorMessage(error))
     setStatus(TEXTS.failed)
   }
 }

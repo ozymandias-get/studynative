@@ -10,7 +10,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const EXTENSION_DIR = path.join(process.cwd(), 'extensions/quizlab-session-extension/content')
+const EXTENSION_DIR = path.join(process.cwd(), 'extensions/studynative-session-extension/content')
 const ENGINE_SOURCE = readFileSync(path.join(EXTENSION_DIR, 'selector-engine.js'), 'utf-8')
 const PICKER_DOM_SOURCE = readFileSync(path.join(EXTENSION_DIR, 'pickerDom.js'), 'utf-8')
 const LEARNING_SOURCE = readFileSync(path.join(EXTENSION_DIR, 'learning.js'), 'utf-8')

@@ -12,7 +12,7 @@ const getAppPath = (...parts: string[]) => {
 /**
  * Native window chrome for the single, always-dark product surface.
  *
- * QuizLab ships one dark theme, so the window background and the Windows
+ * StudyNative ships one dark theme, so the window background and the Windows
  * caption glyphs are fixed constants instead of following a renderer mode over
  * IPC. `nativeTheme.themeSource` stays `system` on purpose: changing it would
  * also change `prefers-color-scheme` inside the external AI sites, overriding

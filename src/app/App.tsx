@@ -75,7 +75,7 @@ function App() {
       confirmFileMismatch
     })
 
-  // Windows Explorer sağ-tık "QuizLab ile Aç" ile gelen PDF'leri karşıla.
+  // Windows Explorer sağ-tık "StudyNative ile Aç" ile gelen PDF'leri karşıla.
   useShellOpenPdf()
 
   const combinedLeftPanelProps = useMemo(
@@ -144,7 +144,9 @@ function App() {
         className="app-drag-region window-controls-safe flex h-9 shrink-0 items-center select-none"
       >
         <div className="flex min-w-0 flex-1 items-center px-3 sm:px-4">
-          <span className="text-ql-12 tracking-ql-tight text-muted/80 font-medium">QuizLab</span>
+          <span className="text-ql-12 tracking-ql-tight text-muted/80 font-medium">
+            StudyNative
+          </span>
         </div>
       </header>
 

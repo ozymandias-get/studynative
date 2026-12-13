@@ -1,5 +1,5 @@
 /**
- * The requests this worker makes to the QuizLab bridge and the pairing-code
+ * The requests this worker makes to the StudyNative bridge and the pairing-code
  * handling behind them: asking for the site list, the health probe, giving
  * this profile its name, repairing a removed profile, and remembering the
  * pairing code the user pasted.
@@ -64,7 +64,7 @@ async function requestSiteList(port, secret) {
         return { outcome: 'revoked' }
       }
       console.warn(
-        '[Quizlab Bridge] The site list request on port',
+        '[StudyNative Bridge] The site list request on port',
         port,
         'answered with',
         response.status
@@ -73,7 +73,7 @@ async function requestSiteList(port, secret) {
     }
     if (!response.ok) {
       console.warn(
-        '[Quizlab Bridge] The site list request on port',
+        '[StudyNative Bridge] The site list request on port',
         port,
         'answered with',
         response.status
@@ -89,7 +89,7 @@ async function requestSiteList(port, secret) {
       // The app speaks an older protocol: it cannot read the per-site packets,
       // so no site may be treated as readable.
       console.warn(
-        '[Quizlab Bridge] The app speaks the protocol',
+        '[StudyNative Bridge] The app speaks the protocol',
         protocolVersion,
         'and cannot read the per-site packets'
       )
@@ -122,7 +122,7 @@ async function requestSiteList(port, secret) {
       }
     }
   } catch (error) {
-    console.warn('[Quizlab Bridge] The site list request failed:', errorMessage(error))
+    console.warn('[StudyNative Bridge] The site list request failed:', errorMessage(error))
     return { outcome: 'error' }
   }
 }
@@ -159,7 +159,7 @@ async function fetchHealth(port) {
     })
     if (!response.ok) {
       console.warn(
-        '[Quizlab Bridge] The health check on port',
+        '[StudyNative Bridge] The health check on port',
         port,
         'answered with',
         response.status
@@ -171,7 +171,7 @@ async function fetchHealth(port) {
     if (!acceptsBridgeEnvironment(data.environment)) {
       // Another app listens here: not ours, whatever the port says.
       console.warn(
-        '[Quizlab Bridge] Ignored a bridge of the',
+        '[StudyNative Bridge] Ignored a bridge of the',
         String(data.environment),
         'environment on port',
         port
@@ -189,7 +189,7 @@ function isPairingCode(value) {
   return typeof value === 'string' && /^[0-9a-f]{64}$/i.test(value.trim())
 }
 
-/** Gives this profile a custom name in QuizLab, or clears it with an empty one. */
+/** Gives this profile a custom name in StudyNative, or clears it with an empty one. */
 async function requestProfileName(name, port, secret) {
   const body = JSON.stringify({ name })
   const headers = { ...baseHeaders(), 'Content-Type': 'application/json' }
@@ -232,7 +232,7 @@ async function requestProfileName(name, port, secret) {
         typeof data.profileName === 'string' ? normalizeProfileName(data.profileName) : null
     }
   } catch (error) {
-    console.warn('[Quizlab Bridge] The profile name request failed:', errorMessage(error))
+    console.warn('[StudyNative Bridge] The profile name request failed:', errorMessage(error))
     return { outcome: 'error' }
   }
 }
@@ -279,7 +279,7 @@ async function repairRevokedProfile(secret) {
       await persistProfileName(defaultProfileName(data.profileNumber))
       return { outcome: 'ok', settingsSaved }
     } catch (error) {
-      console.warn('[Quizlab Bridge] The profile repair request failed:', errorMessage(error))
+      console.warn('[StudyNative Bridge] The profile repair request failed:', errorMessage(error))
     }
   }
   return { outcome: 'unreachable' }
@@ -299,7 +299,7 @@ async function rememberSecret(secret) {
     await chrome.storage.local.set({ bridgeSecret: secret })
     return true
   } catch (error) {
-    console.warn('[Quizlab Bridge] The pairing code could not be saved:', errorMessage(error))
+    console.warn('[StudyNative Bridge] The pairing code could not be saved:', errorMessage(error))
     return false
   }
 }

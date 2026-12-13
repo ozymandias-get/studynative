@@ -1,12 +1,12 @@
 /*
- * QuizLab UI 2.0 — central theme.
+ * StudyNative UI 2.0 — central theme.
  *
  * This is the single source of truth for colour, elevation, radius and focus.
  * It overrides HeroUI's semantic variables rather than adding a parallel color
  * system: every `bg-surface`, `text-muted`, `border-border`, `bg-default`,
  * `bg-danger-soft` utility and every HeroUI component reads these values.
  *
- * QuizLab ships one dark theme. The tokens therefore live on `:root`; the root
+ * StudyNative ships one dark theme. The tokens therefore live on `:root`; the root
  * element still carries the `dark` class so HeroUI's own dark component layer
  * matches the same surface.
  *
@@ -19,7 +19,7 @@
 
 @layer base {
   /*
-   * QuizLab Obsidian Dark.
+   * StudyNative Obsidian Dark.
    *
    * Deeper than HeroUI's default dark theme: near-black canvas, neutral
    * graphite surfaces, and solid hairlines instead of translucent white. The
@@ -136,7 +136,7 @@
  * `:focus`/`:focus-within`. That is the wrong cue for editable fields: Chromium
  * reports `:focus-visible` for a mouse click inside a text control, so the ring
  * cannot be limited to keyboard users and reads as a second border while
- * typing. QuizLab keeps HeroUI's existing 1px neutral border shift
+ * typing. StudyNative keeps HeroUI's existing 1px neutral border shift
  * (`--field-border-focus`) instead; it never changes layout and never paints
  * outside the field.
  *
@@ -172,7 +172,7 @@
  * hairline. The surface matrix in DESIGN.md §2 requires one border on menus,
  * popovers, dropdowns and tooltips. Without it, an overlay on a dialog is
  * separated only by a soft shadow. These are HeroUI's public BEM roots: a
- * component that owns its own edge (QuizLab's MenuSurface) is not in this list
+ * component that owns its own edge (StudyNative's MenuSurface) is not in this list
  * and keeps its single border.
  */
 @layer components {

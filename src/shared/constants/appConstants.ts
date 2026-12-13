@@ -4,6 +4,6 @@ export const TOAST_DURATION = {
 } as const
 
 export const APP_CONSTANTS = {
-  GITHUB_RELEASES_URL: 'https://github.com/ozymandias-get/quizlab/releases/latest',
-  GITHUB_REPO_URL: 'https://github.com/ozymandias-get/quizlab'
+  GITHUB_RELEASES_URL: 'https://github.com/ozymandias-get/studynative/releases/latest',
+  GITHUB_REPO_URL: 'https://github.com/ozymandias-get/studynative'
 } as const

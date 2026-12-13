@@ -1,15 +1,15 @@
 import {
   extensionIdForEnvironment,
   extensionNameForEnvironment,
-  QUIZLAB_DEV_EXTENSION_DESCRIPTION,
-  QUIZLAB_DEV_EXTENSION_PUBLIC_KEY,
-  type QuizlabEnvironment
+  STUDYNATIVE_DEV_EXTENSION_DESCRIPTION,
+  STUDYNATIVE_DEV_EXTENSION_PUBLIC_KEY,
+  type StudyNativeEnvironment
 } from '../../../shared/constants/extensionRelease.js'
 
 /**
  * The two builds made from one extension source folder.
  *
- * The source folder `extensions/quizlab-session-extension` stays the only copy
+ * The source folder `extensions/studynative-session-extension` stays the only copy
  * of the code. A build is produced by copying that folder and, for the
  * development build, replacing the manifest identity: the name, the description
  * and the public key whose hash becomes the Chrome extension id.
@@ -19,7 +19,7 @@ import {
  * build by accident.
  */
 export interface ExtensionVariant {
-  environment: QuizlabEnvironment
+  environment: StudyNativeEnvironment
   /** The id Chrome will derive from the manifest key. */
   extensionId: string
   /** The name Chrome shows for this build. */
@@ -41,7 +41,7 @@ export interface ExtensionVariant {
 const PROD_FOLDER = 'quizlab-session-extension'
 const DEV_FOLDER = 'quizlab-session-extension-dev'
 
-export function resolveExtensionVariant(environment: QuizlabEnvironment): ExtensionVariant {
+export function resolveExtensionVariant(environment: StudyNativeEnvironment): ExtensionVariant {
   if (environment === 'dev') {
     return {
       environment,
@@ -85,8 +85,8 @@ export function buildDevManifestText(
   const manifest: Record<string, unknown> = {
     ...sourceManifest,
     name: extensionName,
-    description: QUIZLAB_DEV_EXTENSION_DESCRIPTION,
-    key: QUIZLAB_DEV_EXTENSION_PUBLIC_KEY
+    description: STUDYNATIVE_DEV_EXTENSION_DESCRIPTION,
+    key: STUDYNATIVE_DEV_EXTENSION_PUBLIC_KEY
   }
   return `${JSON.stringify(manifest, null, 2)}\n`
 }

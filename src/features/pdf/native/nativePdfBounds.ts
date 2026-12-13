@@ -7,7 +7,7 @@
  *
  * ## Page indexing
  *
- * QuizLab's public page state is **1-based** (`currentPage` in `1..totalPages`,
+ * StudyNative's public page state is **1-based** (`currentPage` in `1..totalPages`,
  * which is what the toolbar renders and what reading progress persists). PDF.js
  * `getPage()` is 1-based too, so nothing on the page path converts: there is no
  * 0-based number to reconcile. The only 0-based value that reaches the viewer

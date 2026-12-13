@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Quizlab Site Session Bridge",
+  "name": "StudyNative Site Session Bridge",
   "version": "1.7.0",
-  "description": "Shares the session cookies and allowlisted site storage of the AI sites you use with Quizlab Reader for workspace access, and picks the elements its automations target.",
+  "description": "Shares the session cookies and allowlisted site storage of the AI sites you use with StudyNative for workspace access, and picks the elements its automations target.",
   "permissions": [
     "cookies",
     "alarms",
@@ -43,7 +43,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Quizlab Site Sessions"
+    "default_title": "StudyNative Site Sessions"
   },
   "side_panel": {
     "default_path": "sidepanel.html"

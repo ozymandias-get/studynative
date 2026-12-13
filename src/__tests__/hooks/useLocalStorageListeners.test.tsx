@@ -30,8 +30,8 @@ describe('useLocalStorage listener lifecycle', () => {
   }
 
   it.each([
-    ['useLocalStorage', () => useLocalStorage<boolean>('quizlab_test_listen', false)],
-    ['useLocalStorageBoolean', () => useLocalStorageBoolean('quizlab_test_bool', false)]
+    ['useLocalStorage', () => useLocalStorage<boolean>('studynative_test_listen', false)],
+    ['useLocalStorageBoolean', () => useLocalStorageBoolean('studynative_test_bool', false)]
   ])('%s does not re-register storage listeners across re-renders', (_name, useHook) => {
     const { result, rerender } = renderHook(() => useHook())
 
@@ -48,13 +48,13 @@ describe('useLocalStorage listener lifecycle', () => {
     })
     expect(
       localStorage.getItem(
-        _name === 'useLocalStorage' ? 'quizlab_test_listen' : 'quizlab_test_bool'
+        _name === 'useLocalStorage' ? 'studynative_test_listen' : 'studynative_test_bool'
       )
     ).toBe('true')
   })
 
   it('keeps a stable setter identity across re-renders', () => {
-    const { result, rerender } = renderHook(() => useLocalStorage('quizlab_test_setter', 'a'))
+    const { result, rerender } = renderHook(() => useLocalStorage('studynative_test_setter', 'a'))
     const firstSetter = result.current[1]
 
     for (let i = 0; i < 10; i++) rerender()
@@ -63,8 +63,8 @@ describe('useLocalStorage listener lifecycle', () => {
   })
 
   it('still syncs same-tab writes from another hook instance', () => {
-    const { result: writer } = renderHook(() => useLocalStorage('quizlab_test_sync', 'a'))
-    const { result: reader } = renderHook(() => useLocalStorage('quizlab_test_sync', 'a'))
+    const { result: writer } = renderHook(() => useLocalStorage('studynative_test_sync', 'a'))
+    const { result: reader } = renderHook(() => useLocalStorage('studynative_test_sync', 'a'))
 
     act(() => {
       writer.current[1]('updated')
@@ -74,7 +74,7 @@ describe('useLocalStorage listener lifecycle', () => {
   })
 
   it('removes its listeners on unmount', () => {
-    const { unmount } = renderHook(() => useLocalStorage('quizlab_test_unmount', false))
+    const { unmount } = renderHook(() => useLocalStorage('studynative_test_unmount', false))
 
     expect(syncListenerOps().added).toBe(2)
     unmount()
@@ -83,8 +83,8 @@ describe('useLocalStorage listener lifecycle', () => {
 
   it('adds and removes exactly one listener pair per mounted consumer', () => {
     function Pair() {
-      useLocalStorage('quizlab_test_a', false)
-      useLocalStorage('quizlab_test_b', false)
+      useLocalStorage('studynative_test_a', false)
+      useLocalStorage('studynative_test_b', false)
       return null
     }
 

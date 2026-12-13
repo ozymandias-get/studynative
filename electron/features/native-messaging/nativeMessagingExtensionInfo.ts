@@ -4,7 +4,7 @@ import type {
   NativeMessagingExtensionProfile
 } from '@shared-core/types'
 
-import type { QuizlabEnvironment } from '../../../shared/constants/extensionRelease.js'
+import type { StudyNativeEnvironment } from '../../../shared/constants/extensionRelease.js'
 
 /**
  * What the app knows about one Chrome profile's extension.
@@ -36,7 +36,7 @@ export interface ExtensionStateView {
   readonly extensionLastSeenAt: number
   readonly extensionProtocolVersion: number | null
   readonly paired: boolean
-  readonly environment: QuizlabEnvironment
+  readonly environment: StudyNativeEnvironment
   readonly waitingSince: number | null
   readonly profilesPersistenceError: string | null
 }

@@ -84,7 +84,7 @@ function armGate(target: string): Promise<void> {
 
 describe('live partition safety', () => {
   it('does not delete expired files from a live partition', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-live-ttl-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-live-ttl-'))
     try {
       const file = await makeOldCacheFile(root, 'ai_chatgpt')
       const release = registerLivePartition('persist:ai_chatgpt')
@@ -103,7 +103,7 @@ describe('live partition safety', () => {
   })
 
   it('refuses to trim a live partition even when a caller asks for it', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-live-trim-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-live-trim-'))
     try {
       const file = await makeOldCacheFile(root, 'ai_chatgpt')
       const release = registerLivePartition('persist:ai_chatgpt')
@@ -124,7 +124,7 @@ describe('live partition safety', () => {
   })
 
   it('keeps expired files when ownership changes during collection', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-live-ttl-race-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-live-ttl-race-'))
     try {
       const file = await makeOldCacheFile(root, 'ai_chatgpt')
       const entered = armGate('ai_chatgpt')
@@ -145,7 +145,7 @@ describe('live partition safety', () => {
   })
 
   it('keeps files when ownership changes during size measurement', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-live-trim-race-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-live-trim-race-'))
     try {
       const file = await makeOldCacheFile(root, 'ai_chatgpt')
       const entered = armGate('ai_chatgpt')
@@ -166,7 +166,7 @@ describe('live partition safety', () => {
   })
 
   it('does not trim a live partition through the size-limit sweep', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-live-enforce-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-live-enforce-'))
     try {
       const file = await makeOldCacheFile(root, 'ai_chatgpt')
       const release = registerLivePartition('persist:ai_chatgpt')

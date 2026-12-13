@@ -84,7 +84,7 @@ async function flushOnce(): Promise<void> {
     await fs.promises.mkdir(logDir, { recursive: true })
 
     const dateStr = new Date().toISOString().slice(0, 10)
-    const logFile = path.join(logDir, `quizlab-${dateStr}.log`)
+    const logFile = path.join(logDir, `studynative-${dateStr}.log`)
 
     const lines = entries.map((e) => `[${e.timestamp}] [${e.level.toUpperCase()}] ${e.message}`)
     await fs.promises.appendFile(logFile, lines.join('\n') + '\n', 'utf-8')
@@ -141,7 +141,11 @@ async function cleanOldLogs(): Promise<void> {
 
     await Promise.all(
       files.map(async (file) => {
-        if (!file.startsWith('quizlab-') || !file.endsWith('.log')) return
+        // Keep cleaning the log files written before the rename so they do not
+        // accumulate forever next to the new ones.
+        const isLogFile =
+          (file.startsWith('studynative-') || file.startsWith('quizlab-')) && file.endsWith('.log')
+        if (!isLogFile) return
         const filePath = path.join(logDir, file)
         try {
           const stat = await fs.promises.stat(filePath)

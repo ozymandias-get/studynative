@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const SECRET = 'bridge-secret-for-the-test'
-const EXTENSION_ORIGIN = 'chrome-extension://quizlab-test-extension'
+const EXTENSION_ORIGIN = 'chrome-extension://studynative-test-extension'
 const PROFILE_ID = 'test-profile-1234'
 const PROFILE_NAME = 'Test%20Chrome'
 const SITE_LIST_PATH = '/api/sites'
@@ -25,7 +25,7 @@ vi.mock('../../../features/native-messaging/selectorBridge.js', () => ({
 }))
 
 vi.mock('electron', () => ({
-  app: { isPackaged: false, getPath: vi.fn(() => '/tmp/quizlab-userdata') },
+  app: { isPackaged: false, getPath: vi.fn(() => '/tmp/studynative-userdata') },
   BrowserWindow: { getAllWindows: vi.fn(() => []) }
 }))
 

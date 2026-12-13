@@ -16,7 +16,7 @@
  * therefore reported as a transfer, never as a verified sign-in. The app has no
  * reliable, per-site login probe, so the neutral "not verified" states are the
  * truthful ones. In particular, a browser-storage site is not permanently
- * marked "sign in required": after the user signs in inside QuizLab the row
+ * marked "sign in required": after the user signs in inside StudyNative the row
  * must not keep claiming that the sign-in is still missing.
  */
 

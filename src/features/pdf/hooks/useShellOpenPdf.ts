@@ -10,7 +10,7 @@ import { usePdfTabStore } from '../store/usePdfTabStore'
 import { useReadingProgressPersistence } from './useReadingProgressPersistence'
 
 /**
- * Windows Explorer sağ-tık "QuizLab ile Aç" akışını karşılar.
+ * Windows Explorer sağ-tık "StudyNative ile Aç" akışını karşılar.
  *
  * Main process, Explorer'dan gelen her PDF yolu için `onShellOpenPdf`
  * olayını tetikler. Her dosya mevcut sekmeler korunarak YENİ sekmede

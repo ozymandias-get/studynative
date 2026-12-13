@@ -1,6 +1,10 @@
 import { app } from 'electron'
 import path from 'path'
 
+// The folder names are permanent technical identities. Renaming them would
+// move every existing user data directory (settings, PDF history, reading
+// progress, AI sessions and the Chrome extension copy), so the StudyNative
+// build keeps reading and writing the folders the QuizLab builds created.
 const DEFAULT_STABLE_NAME = 'Quizlab Reader'
 const DEFAULT_DEV_NAME = 'Quizlab Reader Dev'
 
@@ -9,8 +13,11 @@ let profileName: string | null = null
 export function resolveUserDataProfile(): void {
   if (profileName !== null) return
 
-  const envProfile = process.env.QUIZLAB_PROFILE?.trim()
-  const envUserDataDir = process.env.QUIZLAB_USER_DATA_DIR?.trim()
+  // The STUDYNATIVE_* names are the current ones; the QUIZLAB_* names stay as
+  // accepted aliases so existing scripts and shells keep working unchanged.
+  const envProfile = process.env.STUDYNATIVE_PROFILE?.trim() || process.env.QUIZLAB_PROFILE?.trim()
+  const envUserDataDir =
+    process.env.STUDYNATIVE_USER_DATA_DIR?.trim() || process.env.QUIZLAB_USER_DATA_DIR?.trim()
 
   if (envUserDataDir) {
     const resolved = path.resolve(envUserDataDir)

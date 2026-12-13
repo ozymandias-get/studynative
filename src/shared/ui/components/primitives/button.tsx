@@ -4,7 +4,7 @@ import { Button as HeroButton } from '@heroui/react'
 import * as React from 'react'
 
 /**
- * QuizLab button.
+ * StudyNative button.
  *
  * HeroUI owns the interaction model (React Aria press/focus/disabled) and the
  * colour system. This wrapper only maps the app's variant/size names

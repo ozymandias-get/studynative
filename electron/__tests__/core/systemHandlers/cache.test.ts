@@ -135,7 +135,7 @@ describe('systemHandlers/cache', () => {
   })
 
   it('does not clear root cache while clearing a single partition', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-root-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-root-'))
     try {
       const rootCache = path.join(root, 'Cache')
       const partitionCache = path.join(root, 'Partitions', 'ai_chatgpt', 'Cache')
@@ -153,7 +153,7 @@ describe('systemHandlers/cache', () => {
   })
 
   it('retries a locked cache directory before giving up', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-retry-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-retry-'))
     const cacheDir = path.join(root, 'Cache')
     await fs.mkdir(cacheDir, { recursive: true })
     const originalRm = fs.rm.bind(fs)
@@ -181,7 +181,7 @@ describe('systemHandlers/cache', () => {
   })
 
   it('does not fail the whole cleanup when one directory stays locked', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-locked-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-locked-'))
     const cacheDir = path.join(root, 'Cache')
     const lockedDir = path.join(root, 'Code Cache')
     await fs.mkdir(cacheDir, { recursive: true })
@@ -206,7 +206,7 @@ describe('systemHandlers/cache', () => {
   })
 
   it('counts an already missing directory as a no-op, not as removed work', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-missing-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-missing-'))
     try {
       const { clearSafeCacheDirectories } = await import('../../../core/systemHandlers/cache.js')
       const result = await clearSafeCacheDirectories(root, new Set(), true)
@@ -218,7 +218,7 @@ describe('systemHandlers/cache', () => {
   })
 
   it('counts one locked existing directory as blocked when the others are absent', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-locked-only-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-locked-only-'))
     const lockedDir = path.join(root, 'Cache')
     await fs.mkdir(lockedDir, { recursive: true })
     const originalRm = fs.rm.bind(fs)
@@ -240,7 +240,7 @@ describe('systemHandlers/cache', () => {
   })
 
   it('reports a real error when it is the only existing target', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-error-only-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-error-only-'))
     const brokenDir = path.join(root, 'Cache')
     await fs.mkdir(brokenDir, { recursive: true })
     const originalRm = fs.rm.bind(fs)
@@ -262,7 +262,7 @@ describe('systemHandlers/cache', () => {
   })
 
   it('reports a real filesystem error separately from a retryable lock', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-error-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-error-'))
     const cacheDir = path.join(root, 'Cache')
     const brokenDir = path.join(root, 'Code Cache')
     await fs.mkdir(cacheDir, { recursive: true })
@@ -286,7 +286,7 @@ describe('systemHandlers/cache', () => {
   })
 
   it('skips a partition that became live before the directory sweep ran', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-live-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-live-'))
     try {
       const partitionCache = path.join(root, 'Partitions', 'ai_chatgpt', 'Cache')
       await fs.mkdir(partitionCache, { recursive: true })
@@ -309,7 +309,7 @@ describe('systemHandlers/cache', () => {
   })
 
   it('finds persisted custom partitions for cache cleanup and ignores unknown ones', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-partitions-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-partitions-'))
     try {
       for (const name of ['ai_custom_example', 'other_partition', 'pdf_viewer']) {
         await fs.mkdir(path.join(root, 'Partitions', name), { recursive: true })

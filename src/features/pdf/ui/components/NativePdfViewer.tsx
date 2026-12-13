@@ -28,7 +28,7 @@
  * `textLayer` 1, `annotationLayer` 2, and `PDFPageView#addLayer` inserts them in
  * exactly that sequence.
  *
- * The search layer is the fourth and is **not** a PDF.js layer: it is QuizLab's own
+ * The search layer is the fourth and is **not** a PDF.js layer: it is StudyNative's own
  * highlight overlay, since PDF.js's own find highlights need the web viewer's page views
  * (see `nativePdfSearch.ts`). It is declared last in the DOM and painted between the
  * text layer and the annotation layer by its `z-index`, which is asserted as a contract
@@ -110,7 +110,7 @@
  * ## CSS
  *
  * No shared stylesheet is touched. The wrapper reuses `pdf-canvas-container` —
- * QuizLab's own container class, not an RPV one — because it is the
+ * StudyNative's own container class, not an RPV one — because it is the
  * GPU-containment mechanism the performance baseline depends on, and the rest is
  * Tailwind utilities. Each layer's layout contract ships next to its owner, as
  * `features/pdf/native/nativePdfTextLayer.css`,

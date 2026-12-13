@@ -24,8 +24,8 @@ vi.mock('electron', () => ({
 }))
 
 import {
-  QUIZLAB_DEV_EXTENSION_ID,
-  QUIZLAB_DEV_EXTENSION_NAME
+  STUDYNATIVE_DEV_EXTENSION_ID,
+  STUDYNATIVE_DEV_EXTENSION_NAME
 } from '../../../../shared/constants/extensionRelease.js'
 import {
   BundledExtensionInstaller,
@@ -35,7 +35,7 @@ import { deriveExtensionIdFromKey } from '../../../features/native-messaging/nat
 
 /** The public key of the extension this app accepts. */
 const PINNED_KEY = (
-  JSON.parse(readFileSync('extensions/quizlab-session-extension/manifest.json', 'utf-8')) as {
+  JSON.parse(readFileSync('extensions/studynative-session-extension/manifest.json', 'utf-8')) as {
     key: string
   }
 ).key
@@ -57,7 +57,7 @@ async function writeExtension(
   await fs.mkdir(path.join(directory, 'icons'), { recursive: true })
   const manifest = options.manifest ?? {
     manifest_version: 3,
-    name: 'Quizlab Site Session Bridge',
+    name: 'StudyNative Site Session Bridge',
     version: options.version ?? '1.4.0',
     key: PINNED_KEY,
     background: { service_worker: 'background.js' },
@@ -89,7 +89,7 @@ describe('BundledExtensionInstaller', () => {
   let targetDirectory: string
 
   beforeEach(async () => {
-    root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-extension-'))
+    root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-extension-'))
     sourceDirectory = path.join(root, 'bundle')
     targetDirectory = path.join(root, 'user-data', 'extension', 'quizlab-session-extension')
     appState.userData = path.join(root, 'user-data')
@@ -445,8 +445,8 @@ describe('BundledExtensionInstaller', () => {
       const manifest = JSON.parse(
         await fs.readFile(path.join(devTarget(), 'manifest.json'), 'utf-8')
       ) as { name: string; key: string; permissions: string[]; host_permissions: string[] }
-      expect(manifest.name).toBe(QUIZLAB_DEV_EXTENSION_NAME)
-      expect(deriveExtensionIdFromKey(manifest.key)).toBe(QUIZLAB_DEV_EXTENSION_ID)
+      expect(manifest.name).toBe(STUDYNATIVE_DEV_EXTENSION_NAME)
+      expect(deriveExtensionIdFromKey(manifest.key)).toBe(STUDYNATIVE_DEV_EXTENSION_ID)
 
       // The build is the same code and the same permission surface as the
       // release one.
@@ -532,9 +532,9 @@ describe('BundledExtensionInstaller', () => {
       const manifest = JSON.parse(
         await fs.readFile(path.join(result.path, 'manifest.json'), 'utf-8')
       ) as { name: string; version: string; key: string; background: { service_worker: string } }
-      expect(manifest.name).toBe(QUIZLAB_DEV_EXTENSION_NAME)
+      expect(manifest.name).toBe(STUDYNATIVE_DEV_EXTENSION_NAME)
       expect(manifest.version).toBe('1.7.0')
-      expect(deriveExtensionIdFromKey(manifest.key)).toBe(QUIZLAB_DEV_EXTENSION_ID)
+      expect(deriveExtensionIdFromKey(manifest.key)).toBe(STUDYNATIVE_DEV_EXTENSION_ID)
       expect(manifest.background.service_worker).toBe('background.js')
       await expect(
         fs.readFile(path.join(result.path, 'background.js'), 'utf-8')

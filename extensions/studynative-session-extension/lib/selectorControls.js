@@ -27,14 +27,14 @@ const SELECTOR_TEXTS = {
   checking: 'Kontrol ediliyor',
   connected: 'Bağlı',
   unpaired: 'Eşleştirilmedi',
-  unreachable: 'QuizLab kapalı',
+  unreachable: 'StudyNative kapalı',
   unsupported: 'Desteklenmiyor',
   emptyUnsupportedSite: 'Bu sekme Sihirli Seçici ile uyumlu değil. Desteklenen bir AI sitesini aç.',
-  emptyUnreachable: 'QuizLab uygulamasını aç ve tekrar dene.',
-  emptyUnpaired: 'Selektör göndermek için QuizLab ile eşleştir.',
+  emptyUnreachable: 'StudyNative uygulamasını aç ve tekrar dene.',
+  emptyUnpaired: 'Selektör göndermek için StudyNative ile eşleştir.',
   emptyPermission: 'Bu sitede seçim yapabilmek için tarayıcı izni gerekiyor.',
-  emptyAmbiguous: 'Bu site birden fazla QuizLab hedefiyle eşleşiyor.',
-  emptyUnsupportedVersion: 'QuizLab sürümü Sihirli Seçici’yi desteklemiyor.',
+  emptyAmbiguous: 'Bu site birden fazla StudyNative hedefiyle eşleşiyor.',
+  emptyUnsupportedVersion: 'StudyNative sürümü Sihirli Seçici’yi desteklemiyor.',
   unknownTab: 'Bu sekmede seçim yapılamaz.',
   unknownField: 'Bu site bu alanı desteklemiyor.',
   permissionDeclined: 'İzin verilmedi. Seçim başlatılamadı.',
@@ -43,14 +43,14 @@ const SELECTOR_TEXTS = {
   startedButton: 'Seçim modu açıldı: Gönderme butonu. Sayfada elementi seçin; ESC ile iptal edin.',
   startedPair:
     'Tam kurulum açıldı: Önce mesaj giriş alanını seçin, deneme metni yazın, sonra gönderme butonunu seçin.',
-  savedInput: 'Mesaj giriş alanı QuizLab’a aktarıldı. İlk kullanımda doğrulanacak.',
-  savedButton: 'Gönderme butonu QuizLab’a aktarıldı. İlk kullanımda doğrulanacak.',
-  savedPair: 'Seçiciler QuizLab’a aktarıldı. İlk kullanımda doğrulanacak.',
-  timeout: 'Aktarım zaman aşımına uğradı. QuizLab açıkken tekrar deneyin.',
-  saveFailed: 'Seçiciler kaydedilemedi. QuizLab açıkken tekrar deneyin.',
-  internalError: 'Seçim QuizLab tarafından işlenemedi. Tekrar deneyin.',
+  savedInput: 'Mesaj giriş alanı StudyNative’e aktarıldı. İlk kullanımda doğrulanacak.',
+  savedButton: 'Gönderme butonu StudyNative’e aktarıldı. İlk kullanımda doğrulanacak.',
+  savedPair: 'Seçiciler StudyNative’e aktarıldı. İlk kullanımda doğrulanacak.',
+  timeout: 'Aktarım zaman aşımına uğradı. StudyNative açıkken tekrar deneyin.',
+  saveFailed: 'Seçiciler kaydedilemedi. StudyNative açıkken tekrar deneyin.',
+  internalError: 'Seçim StudyNative tarafından işlenemedi. Tekrar deneyin.',
   rejected: 'Aktarım reddedildi. Site ve hedef alanı kontrol edin.',
-  retry: 'QuizLab bağlantısı kurulamadı.',
+  retry: 'StudyNative bağlantısı kurulamadı.',
   autoStarted:
     'Otomatik tespit açıldı: mesaj alanı ve gönderme butonu sayfadan aranıyor. Bulunamazsa manuel seçim sunulur.',
   autoInputOnly: 'Mesaj alanı bulundu. Gönderme butonu için manuel seçim gerekiyor.',
@@ -165,7 +165,7 @@ async function initSelectorControls() {
     pickInputBtn.disabled = true
     pickButtonBtn.disabled = true
     setConnection(SELECTOR_TEXTS.unreachable, 'error')
-    showEmptyState('QuizLab kapalı', SELECTOR_TEXTS.emptyUnreachable, null, null)
+    showEmptyState('StudyNative kapalı', SELECTOR_TEXTS.emptyUnreachable, null, null)
     return
   }
 
@@ -382,7 +382,7 @@ async function initSelectorControls() {
       hideNextStep()
       clearFeedback()
       setTechPreview('')
-      showEmptyState('QuizLab kapalı', SELECTOR_TEXTS.emptyUnreachable, 'Yeniden Dene', () =>
+      showEmptyState('StudyNative kapalı', SELECTOR_TEXTS.emptyUnreachable, 'Yeniden Dene', () =>
         refresh()
       )
       return
@@ -435,7 +435,7 @@ async function initSelectorControls() {
 
     if (currentConnection !== 'ok') {
       if (targetsWrap) targetsWrap.hidden = true
-      showEmptyState('QuizLab kapalı', SELECTOR_TEXTS.emptyUnreachable, 'Yeniden Dene', () =>
+      showEmptyState('StudyNative kapalı', SELECTOR_TEXTS.emptyUnreachable, 'Yeniden Dene', () =>
         refresh()
       )
       return
@@ -467,7 +467,7 @@ async function initSelectorControls() {
           }
           await refresh()
         } catch (error) {
-          console.warn('[Quizlab Panel] Permission request failed:', errorMessage(error))
+          console.warn('[StudyNative Panel] Permission request failed:', errorMessage(error))
           showFeedback(SELECTOR_TEXTS.permissionDeclined, 'error')
         }
       })
@@ -532,7 +532,7 @@ async function initSelectorControls() {
           isCurrentPermissionGranted = true
         } catch (error) {
           console.warn(
-            '[Quizlab Panel] The picker permission could not be requested:',
+            '[StudyNative Panel] The picker permission could not be requested:',
             errorMessage(error)
           )
         }

@@ -50,7 +50,7 @@
  *
  * ## Multiple viewer instances
  *
- * QuizLab can have two `PdfViewer` trees mounted at once (`LeftPanel` and the
+ * StudyNative can have two `PdfViewer` trees mounted at once (`LeftPanel` and the
  * `FocusOverlay`), and both may be showing the same file. The store is a single
  * slot, so **the most recent registration wins** — the pre-existing semantics,
  * deliberately not "the visible one wins", which would need a visibility signal

@@ -25,7 +25,7 @@ function queueSend(options) {
     .catch(() => SYNC_UNREACHABLE)
     .then(() => sendCookiesToApp(options))
     .catch((error) => {
-      console.warn('[Quizlab Bridge] The site session sync failed:', errorMessage(error))
+      console.warn('[StudyNative Bridge] The site session sync failed:', errorMessage(error))
       return SYNC_UNREACHABLE
     })
   return pendingSend
@@ -103,7 +103,7 @@ async function setPairingInvalid(invalid) {
   await persistState({ pairingInvalid: invalid })
 }
 
-/** Stops every automatic loop when QuizLab removed this profile. */
+/** Stops every automatic loop when StudyNative removed this profile. */
 function enterRevokedMode() {
   const next = alarmSwitch
     .catch(() => undefined)
@@ -117,7 +117,7 @@ function enterRevokedMode() {
 }
 
 /**
- * Remembers that this profile was removed in QuizLab.
+ * Remembers that this profile was removed in StudyNative.
  *
  * Nothing is sent again until the user pairs explicitly: a running worker that
  * kept polling would fill the bridge with refused requests. The state survives
@@ -135,7 +135,7 @@ async function setProfileRevoked(revoked) {
     await chrome.storage.local.set({ profileRevoked: revoked })
   } catch (error) {
     console.warn(
-      '[Quizlab Bridge] The revoked profile state could not be saved:',
+      '[StudyNative Bridge] The revoked profile state could not be saved:',
       errorMessage(error)
     )
   }
@@ -259,7 +259,7 @@ async function performScan(settings) {
     await enterScanMode()
     return SYNC_UNREACHABLE
   } catch (error) {
-    console.warn('[Quizlab Bridge] The bridge scan failed:', errorMessage(error))
+    console.warn('[StudyNative Bridge] The bridge scan failed:', errorMessage(error))
     await enterScanMode()
     return SYNC_UNREACHABLE
   }

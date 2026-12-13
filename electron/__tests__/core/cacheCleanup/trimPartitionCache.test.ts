@@ -11,7 +11,7 @@ import { trimPartitionCache } from '../../../core/cacheCleanup/operations.js'
 
 describe('partition cache trimming', () => {
   it('applies the target to the combined cache directories', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'quizlab-cache-test-'))
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-cache-test-'))
     try {
       const partition = path.join(root, 'Partitions', 'ai_test')
       for (const directory of ['Cache', 'Code Cache', 'GPUCache']) {

@@ -11,7 +11,7 @@
  *     that transfers both locators together without ever submitting test text.
  *
  * The picker verifies uniqueness, identity and the composer relation on this
- * page. QuizLab stores the pair as staged candidates and verifies it again on
+ * page. StudyNative stores the pair as staged candidates and verifies it again on
  * the first real send; no AI site is opened for the transfer.
  */
 ;(() => {
@@ -36,10 +36,10 @@
     confirmTitleInput: 'Mesaj giriş alanı seçildi',
     confirmTitleButton: 'Gönderme butonu seçildi',
     confirmTitlePair: 'Kurulum tamamlanmaya hazır',
-    confirmSubtitle: 'Seçilen alanı QuizLab’a aktarabilirsiniz.',
-    confirmSubtitlePair: 'İki seçim birlikte QuizLab’a aktarılır.',
-    confirm: 'QuizLab’a Gönder',
-    confirmPair: 'QuizLab’a Aktar',
+    confirmSubtitle: 'Seçilen alanı StudyNative’e aktarabilirsiniz.',
+    confirmSubtitlePair: 'İki seçim birlikte StudyNative’e aktarılır.',
+    confirm: 'StudyNative’e Gönder',
+    confirmPair: 'StudyNative’e Aktar',
     retrySend: 'Tekrar Gönder',
     retryConnect: 'Tekrar Dene',
     reselect: 'Yeniden Seç',
@@ -47,19 +47,19 @@
     reselectButton: 'Butonu Seç',
     cancel: 'İptal',
     close: 'Kapat',
-    sending: 'QuizLab’a aktarılıyor…',
-    savedInput: 'Mesaj giriş alanı QuizLab’a aktarıldı.',
-    savedButton: 'Gönderme butonu QuizLab’a aktarıldı.',
-    savedPair: 'Seçiciler QuizLab’a aktarıldı.',
+    sending: 'StudyNative’e aktarılıyor…',
+    savedInput: 'Mesaj giriş alanı StudyNative’e aktarıldı.',
+    savedButton: 'Gönderme butonu StudyNative’e aktarıldı.',
+    savedPair: 'Seçiciler StudyNative’e aktarıldı.',
     firstUseVerification: 'Seçiciler ilk kullanımda doğrulanacak.',
-    timeout: 'Aktarım zaman aşımına uğradı. QuizLab açıkken tekrar deneyin.',
-    saveFailed: 'Seçiciler kaydedilemedi. QuizLab açıkken tekrar deneyin.',
-    internalError: 'Seçim QuizLab tarafından işlenemedi. Tekrar deneyin.',
+    timeout: 'Aktarım zaman aşımına uğradı. StudyNative açıkken tekrar deneyin.',
+    saveFailed: 'Seçiciler kaydedilemedi. StudyNative açıkken tekrar deneyin.',
+    internalError: 'Seçim StudyNative tarafından işlenemedi. Tekrar deneyin.',
     pairMismatch:
       'Seçilen giriş alanı ve gönderme butonu aynı mesaj alanına ait değil. İki elementi aynı mesaj kutusunda yeniden seçin.',
-    unpaired: 'QuizLab ile eşleştirme gerekli. Yan panelden eşleştirin.',
-    rejected: 'Aktarım QuizLab tarafından reddedildi. Seçilen elementi ve siteyi kontrol edin.',
-    retry: 'QuizLab bağlantısı kurulamadı.',
+    unpaired: 'StudyNative ile eşleştirme gerekli. Yan panelden eşleştirin.',
+    rejected: 'Aktarım StudyNative tarafından reddedildi. Seçilen elementi ve siteyi kontrol edin.',
+    retry: 'StudyNative bağlantısı kurulamadı.',
     wrongKind: 'Bu alan hedef türüyle uyumlu değil. Doğru alanı seçin.',
     noSelector: 'Bu element için güvenilir bir seçici üretilemedi. Farklı bir element deneyin.',
     unsupported: 'Bu element erişilemeyen bir çerçeve veya kapalı Shadow DOM içinde.',
@@ -68,7 +68,7 @@
     toolbarAutoHint: 'Mesaj alanı ve gönderme butonu aranıyor…',
     autoReviewTitle: 'Otomatik tespit tamamlandı',
     autoReviewDetail:
-      'Mesaj giriş alanı ve gönderme butonu otomatik bulundu. QuizLab’a aktarın; ilk kullanımda doğrulanacak.',
+      'Mesaj giriş alanı ve gönderme butonu otomatik bulundu. StudyNative’e aktarın; ilk kullanımda doğrulanacak.',
     autoInputOnly:
       'Mesaj alanı otomatik bulundu. Gönderme butonu henüz görünmüyor; butonu seçmek için üzerine gelip tıklayın.',
     autoManual: 'Otomatik tespit yeterli kanıt üretemedi. Manuel seçim gerekiyor.',

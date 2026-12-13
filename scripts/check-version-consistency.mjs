@@ -14,7 +14,7 @@ const buildYml = join(root, '.github', 'workflows', 'build.yml')
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[\d.A-Za-z-]+)?(\+[\d.A-Za-z-]+)?$/
 
 const RAW_PACKAGE_JSON_ENC =
-  'https%3A%2F%2Fraw.githubusercontent.com%2Fozymandias-get%2Fquizlab%2Fmaster%2Fpackage.json'
+  'https%3A%2F%2Fraw.githubusercontent.com%2Fozymandias-get%2Fstudynative%2Fmaster%2Fpackage.json'
 const DYNAMIC_QUERY = 'query=%24.version'
 
 function fail(msg) {

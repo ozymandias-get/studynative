@@ -72,7 +72,7 @@ vi.mock('electron', () => ({
   app: {
     // A folder that does not exist: the delete path removes the partition
     // directory from disk, and `force: true` makes that a no-op.
-    getPath: vi.fn(() => '/tmp/quizlab-delete-session-test'),
+    getPath: vi.fn(() => '/tmp/studynative-delete-session-test'),
     getAppPath: vi.fn(() => ''),
     isPackaged: false,
     on: vi.fn()

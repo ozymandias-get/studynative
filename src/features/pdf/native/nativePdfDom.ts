@@ -3,11 +3,11 @@
  *
  * ## Why the selectors live here
  *
- * Once QuizLab owns the text layer, the text extractors have to be able to find
+ * Once StudyNative owns the text layer, the text extractors have to be able to find
  * it — and a *consumer* of that markup should not be the thing that knows its
  * selector strings. So the producer owns them and everyone else asks here.
  *
- * Every selector in this file is QuizLab's own vocabulary. Nothing here reuses a
+ * Every selector in this file is StudyNative's own vocabulary. Nothing here reuses a
  * third-party viewer's class names, and the native layer's stylesheets match
  * `data-native-pdf-*` only, so what the viewer emits and what the CSS styles
  * cannot drift apart behind a foreign naming scheme.
@@ -30,7 +30,7 @@
  *
  * The search highlight layer is **not** a PDF.js layer — PDF.js's own find highlights are
  * built by `PDFFindController` and handed to a page view, and this viewer declines that
- * whole stack (see `nativePdfSearch.ts`). It is QuizLab's own fourth layer, so it is
+ * whole stack (see `nativePdfSearch.ts`). It is StudyNative's own fourth layer, so it is
  * declared last in the DOM and given `z-index: 1` instead: it paints above the canvas and
  * the text layer and below the annotation layer, which is where a match tint belongs and
  * what keeps a link the topmost thing under the cursor. The DOM order is therefore *not*
@@ -55,7 +55,7 @@
  *
  * ## The annotation layer's own vocabulary
  *
- * Inside the layer the markup is PDF.js's, not QuizLab's: `section[data-annotation-id]`
+ * Inside the layer the markup is PDF.js's, not StudyNative's: `section[data-annotation-id]`
  * per annotation, `.linkAnnotation` for links, and `data-internal-link` on the
  * container of a link whose target is *inside* the document. Those three are the
  * installed library's contract rather than a structural detail of our CSS, so

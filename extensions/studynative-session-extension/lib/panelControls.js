@@ -13,7 +13,7 @@
 function applyProfileLabel(name) {
   const label = document.getElementById('profile-label')
   if (label) label.textContent = `Bu Chrome profili: ${name}`
-  document.title = `QuizLab — ${name}`
+  document.title = `StudyNative — ${name}`
 }
 
 function setSettingsDrawerOpen(open) {
@@ -118,7 +118,7 @@ async function initProfileControls() {
     if (syncButton) syncButton.disabled = revoked
     if (autoCheckbox) autoCheckbox.disabled = revoked
     if (revoked && state) {
-      state.textContent = "QuizLab'dan kaldırıldı"
+      state.textContent = "StudyNative'den kaldırıldı"
       state.dataset.saved = 'false'
     }
   }
@@ -158,17 +158,17 @@ async function initProfileControls() {
         if (response && response.error === 'profile_revoked') {
           await applyRevokedState(true)
           showFeedback(
-            "Bu profil QuizLab'dan kaldırıldı. Yeniden kullanmak için eşleştirin.",
+            "Bu profil StudyNative'den kaldırıldı. Yeniden kullanmak için eşleştirin.",
             false
           )
           return
         }
         if (response && response.error === 'bridge_unreachable') {
-          showFeedback('QuizLab açık değil. Profil adı uygulama üzerinden kaydedilir.', false)
+          showFeedback('StudyNative açık değil. Profil adı uygulama üzerinden kaydedilir.', false)
           return
         }
         if (response && response.error === 'unauthorized') {
-          showFeedback('Eşleştirme kodu QuizLab tarafından kabul edilmedi.', false)
+          showFeedback('Eşleştirme kodu StudyNative tarafından kabul edilmedi.', false)
           return
         }
         applyProfileLabel(storedName)
@@ -181,7 +181,10 @@ async function initProfileControls() {
       .catch((error) => {
         button.disabled = false
         applyProfileLabel(storedName)
-        console.warn('[Quizlab Panel] The profile name could not be saved:', errorMessage(error))
+        console.warn(
+          '[StudyNative Panel] The profile name could not be saved:',
+          errorMessage(error)
+        )
         showFeedback('Profil adı kaydedilemedi.', false)
       })
   }
@@ -244,7 +247,7 @@ async function initPairingControls() {
 
   if (rejected) {
     showFeedback(
-      'Quizlab bu eklentinin eşleştirme kodunu kabul etmiyor. Uygulamadaki yeni kodu yapıştırın.',
+      'StudyNative bu eklentinin eşleştirme kodunu kabul etmiyor. Uygulamadaki yeni kodu yapıştırın.',
       false
     )
   }
@@ -287,7 +290,7 @@ async function initPairingControls() {
             )
           } else if (response.notSelected) {
             showFeedback(
-              'Eşleştirildi. Bu Chrome profili Quizlab’da seçili değil; Ayarlar → Site Oturumları bölümünden bu profili seçin.',
+              'Eşleştirildi. Bu Chrome profili StudyNative’de seçili değil; Ayarlar → Site Oturumları bölümünden bu profili seçin.',
               false
             )
           } else if (response.result === 'refused') {
@@ -302,7 +305,7 @@ async function initPairingControls() {
             )
           } else if (response.result === 'storage_incomplete') {
             showFeedback(
-              'Eşleştirildi. Çerezler aktarıldı ancak oturum verisi doğrulanamadı; Quizlab’daki site satırını kontrol edin.',
+              'Eşleştirildi. Çerezler aktarıldı ancak oturum verisi doğrulanamadı; StudyNative’deki site satırını kontrol edin.',
               false
             )
           } else if (response.result === 'no_cookies') {
@@ -310,7 +313,10 @@ async function initPairingControls() {
           } else if (response.result === 'permission_missing') {
             showFeedback('Eşleştirildi, ancak bazı siteler için izin eksik.', false)
           } else {
-            showFeedback('Eşleştirildi. Aktarım tamamlandı; giriş durumu Quizlab’da görünür.', true)
+            showFeedback(
+              'Eşleştirildi. Aktarım tamamlandı; giriş durumu StudyNative’de görünür.',
+              true
+            )
             setSettingsDrawerOpen(false)
           }
           void renderSites()
@@ -320,14 +326,14 @@ async function initPairingControls() {
             false
           )
         } else if (response && response.error === 'bridge_unreachable') {
-          showFeedback('Quizlab’a ulaşılamadı. Uygulamanın açık olduğunu kontrol edin.', false)
+          showFeedback('StudyNative’e ulaşılamadı. Uygulamanın açık olduğunu kontrol edin.', false)
         } else {
           showFeedback('Eşleştirilemedi.', false)
         }
       })
       .catch((error) => {
         button.disabled = false
-        console.warn('[Quizlab Panel] The pairing failed:', errorMessage(error))
+        console.warn('[StudyNative Panel] The pairing failed:', errorMessage(error))
         showFeedback('Eşleştirilemedi.', false)
       })
   })
@@ -390,7 +396,7 @@ async function initImportControls() {
     } catch (error) {
       settle()
       auto.checked = isSavedAutoSyncEnabled
-      console.warn('[Quizlab Panel] The automatic sync setting failed:', errorMessage(error))
+      console.warn('[StudyNative Panel] The automatic sync setting failed:', errorMessage(error))
       showFeedback('Eşitleme ayarı kaydedilemedi.', false)
     }
   })
@@ -409,7 +415,7 @@ async function initImportControls() {
         }
         if (!error && response?.result === 'not_selected') {
           showFeedback(
-            'Bu Chrome profili Quizlab’da seçili değil. Quizlab → Ayarlar → Site Oturumları bölümünden bu profili seçin, sonra burada yeniden Aktar’a basın.',
+            'Bu Chrome profili StudyNative’de seçili değil. StudyNative → Ayarlar → Site Oturumları bölümünden bu profili seçin, sonra burada yeniden Aktar’a basın.',
             false
           )
         } else if (!error && response?.result === 'no_cookies') {
@@ -426,17 +432,17 @@ async function initImportControls() {
           )
         } else if (!error && response?.result === 'storage_incomplete') {
           showFeedback(
-            'Çerezler aktarıldı ancak oturum verisi doğrulanamadı. Quizlab’daki site satırındaki durumu kontrol edin.',
+            'Çerezler aktarıldı ancak oturum verisi doğrulanamadı. StudyNative’deki site satırındaki durumu kontrol edin.',
             false
           )
         } else if (!error && response?.success) {
           showFeedback(
-            'Aktarım tamamlandı. Giriş durumu Quizlab’daki site satırında görünür.',
+            'Aktarım tamamlandı. Giriş durumu StudyNative’deki site satırında görünür.',
             true
           )
         } else {
           showFeedback(
-            'Aktarım tamamlanamadı. Quizlab açık olmalı; site izinini ve Chrome oturumunu kontrol edin.',
+            'Aktarım tamamlanamadı. StudyNative açık olmalı; site izinini ve Chrome oturumunu kontrol edin.',
             false
           )
         }

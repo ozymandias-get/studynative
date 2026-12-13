@@ -5,7 +5,7 @@
  * stored as staged candidates; the first real AI Sender use resolves them with
  * the existing runtime lookup and promotion policy. This suite proves that a
  * staged-only config can actually send, and that the dynamic send button of a
- * pair is stored without ever being rendered in QuizLab during the transfer.
+ * pair is stored without ever being rendered in StudyNative during the transfer.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -370,7 +370,7 @@ describe('direct transfer in the real automation lookup', () => {
     expect(serialized.button.selectors).toContain('#send')
   })
 
-  it('stores a dynamic send button without needing it to exist in QuizLab at transfer time', async () => {
+  it('stores a dynamic send button without needing it to exist in StudyNative at transfer time', async () => {
     // The composer only renders the send control after text is inserted. The
     // transfer must not depend on that DOM state; the first real send inserts
     // the user's message and the existing lookup waits for the button.

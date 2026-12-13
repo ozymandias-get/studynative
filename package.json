@@ -1,15 +1,15 @@
 {
-  "name": "quizlab-reader",
+  "name": "studynative",
   "version": "7.6.2",
   "private": true,
   "engines": {
     "node": "^24.15.0 || >=26.0.0"
   },
-  "description": "AI-powered PDF reader with a split-screen workspace: read documents alongside ChatGPT, Gemini, Claude, and more via managed WebContentsView panels, automation, and local-first privacy.",
+  "description": "A desktop study workspace combining PDF reading with AI websites. No API keys required.",
   "main": "dist/electron/electron/app/index.js",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ozymandias-get/quizlab.git"
+    "url": "https://github.com/ozymandias-get/studynative.git"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
@@ -52,8 +52,8 @@
   },
   "build": {
     "appId": "com.quizlab.reader",
-    "productName": "Quizlab Reader",
-    "copyright": "Copyright (c) 2026 Quizlab Reader",
+    "productName": "StudyNative",
+    "copyright": "Copyright (c) 2026 StudyNative",
     "directories": {
       "output": "release",
       "buildResources": "resources"
@@ -73,7 +73,7 @@
         ]
       },
       {
-        "from": "extensions/quizlab-session-extension",
+        "from": "extensions/studynative-session-extension",
         "to": "extension",
         "filter": [
           "**/*"
@@ -90,8 +90,8 @@
         }
       ],
       "icon": "resources/icon.ico",
-      "artifactName": "QuizLab-Setup-${version}-x64.${ext}",
-      "executableName": "Quizlab Reader",
+      "artifactName": "StudyNative-Setup-${version}-x64.${ext}",
+      "executableName": "StudyNative",
       "requestedExecutionLevel": "asInvoker",
       "signExecutable": false,
       "forceCodeSigning": false
@@ -107,7 +107,7 @@
       "installerHeaderIcon": "resources/icon.ico",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Quizlab Reader",
+      "shortcutName": "StudyNative",
       "include": "installer/installer.nsh",
       "installerLanguages": [
         "en_US",
@@ -138,7 +138,7 @@
     "publish": {
       "provider": "github",
       "owner": "ozymandias-get",
-      "repo": "quizlab",
+      "repo": "studynative",
       "releaseType": "release"
     },
     "npmRebuild": false,
@@ -151,15 +151,21 @@
   "keywords": [
     "electron",
     "react",
+    "typescript",
+    "pdf-reader",
+    "study-tool",
+    "ai",
+    "ai-browser",
+    "no-api-key",
+    "desktop-app",
+    "chrome-extension",
     "pdf-viewer",
     "ai-assistant",
-    "study-tool",
     "gemini-ai",
     "education",
     "exam-prep",
     "active-recall",
     "pdf-annotation",
-    "typescript",
     "vite"
   ],
   "author": "ozymandias-get",

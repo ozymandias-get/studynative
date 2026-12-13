@@ -117,7 +117,7 @@ async function postPacket(packet, port, secret) {
 
     if (!response.ok) {
       console.warn(
-        '[Quizlab Bridge] The app refused the packet of',
+        '[StudyNative Bridge] The app refused the packet of',
         packet.targetId,
         'with',
         response.status
@@ -163,7 +163,7 @@ async function postPacket(packet, port, secret) {
     return isRetryable ? PACKET_RETRY : PACKET_REFUSED
   } catch (error) {
     console.warn(
-      '[Quizlab Bridge] The packet of',
+      '[StudyNative Bridge] The packet of',
       packet.targetId,
       'could not be sent:',
       errorMessage(error)
@@ -234,7 +234,7 @@ function queueRetry(siteId, summary) {
     siteRetryAttempts.delete(siteId)
     pendingSiteIds.delete(siteId)
     summary.refused += 1
-    console.warn('[Quizlab Bridge]', siteId, 'gave up after', MAX_PACKET_RETRIES, 'retries')
+    console.warn('[StudyNative Bridge]', siteId, 'gave up after', MAX_PACKET_RETRIES, 'retries')
     return
   }
   siteRetryAttempts.set(siteId, attempts)
@@ -302,7 +302,7 @@ async function pushTargets(targets, port, secret, options = {}) {
       // The state did not reach the app entirely, so the app has to be told
       // about it again when it asks for something new.
       console.warn(
-        '[Quizlab Bridge] The packet of',
+        '[StudyNative Bridge] The packet of',
         target.siteId,
         'is too large for the app; it is not pushed again'
       )
@@ -321,7 +321,7 @@ async function pushTargets(targets, port, secret, options = {}) {
     // Only the site, the domains, the outcome and the count are logged. A
     // cookie value never reaches the log.
     console.log(
-      `[Quizlab Bridge] ${target.siteId} (${target.cookieDomains.join(', ')}): ` +
+      `[StudyNative Bridge] ${target.siteId} (${target.cookieDomains.join(', ')}): ` +
         `${packet.status}, ${packet.cookies.length} cookies, ` +
         `${packet.storage?.local.length ?? 0} storage entries, ${outcome}`
     )
@@ -366,7 +366,7 @@ async function reportOutdatedOnce(list, port, secret) {
   }
   if (!isDelivered) {
     console.warn(
-      '[Quizlab Bridge] The app was not told about the old protocol; the report is repeated'
+      '[StudyNative Bridge] The app was not told about the old protocol; the report is repeated'
     )
     return
   }
@@ -375,7 +375,7 @@ async function reportOutdatedOnce(list, port, secret) {
 }
 
 /**
- * Applies the number and name QuizLab reports for this profile.
+ * Applies the number and name StudyNative reports for this profile.
  *
  * The app is the authority. The extension keeps the returned display name only
  * so its own badge and mirrored field match; it never sends its stale value
@@ -423,7 +423,7 @@ async function sendCookiesToApp(options) {
     // The app answered, so it is running; it does not know this pairing code.
     // This is not the same as "the app is not there", and the user can fix it
     // only by pairing again.
-    console.warn('[Quizlab Bridge] The app rejected the pairing code of this extension')
+    console.warn('[StudyNative Bridge] The app rejected the pairing code of this extension')
     return SYNC_UNAUTHORIZED
   }
   if (request.outcome === 'revoked') {

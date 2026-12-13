@@ -1,5 +1,5 @@
 /**
- * How a site keeps the web session that QuizLab imports.
+ * How a site keeps the web session that StudyNative imports.
  *
  * The cookie bridge can only copy cookies. A site whose sign-in lives in
  * `localStorage`, `sessionStorage`, `IndexedDB`, or a browser/device-bound key
@@ -12,7 +12,7 @@
  *   - `cookies` is used only for the sites whose cookie path this build has
  *     already exercised end to end.
  *   - `browser_storage` is a verified non-cookie sign-in. The bridge does not
- *     copy the storage: the user signs in inside QuizLab instead.
+ *     copy the storage: the user signs in inside StudyNative instead.
  *   - `oauth`, `device_bound` and `unknown` are not claimed as cookie-only
  *     successes. The row tells the user that the sign-in could not be verified.
  *

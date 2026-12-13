@@ -19,7 +19,7 @@ vi.mock('@platform/electron/api/useSystemApi', () => ({
   useOpenExternal: () => ({ mutate: mockOpenExternal })
 }))
 
-const RELEASES_URL = 'https://github.com/ozymandias-get/quizlab/releases/latest'
+const RELEASES_URL = 'https://github.com/ozymandias-get/studynative/releases/latest'
 
 describe('useSettings', () => {
   beforeEach(() => {

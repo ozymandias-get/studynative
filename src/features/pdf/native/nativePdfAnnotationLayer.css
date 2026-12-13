@@ -115,7 +115,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  /* QuizLab's own addition, not PDF.js's: an anchor with an `href` is not reliably given
+  /* StudyNative's own addition, not PDF.js's: an anchor with an `href` is not reliably given
      a pointer cursor by every engine, and a link is otherwise indistinguishable from a
      selection box until it is hovered. */
   cursor: pointer;

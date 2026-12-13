@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createExtensionVmContext } from '../../extensionVmHarness.js'
 
-const SOURCE = readFileSync('extensions/quizlab-session-extension/background.js', 'utf8')
+const SOURCE = readFileSync('extensions/studynative-session-extension/background.js', 'utf8')
 const SECRET = 'a'.repeat(64)
 const PROFILE_ID = 'profile-selector-test'
 const PORT = 51999

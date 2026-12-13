@@ -71,7 +71,7 @@ function idleShellState(overrides: Record<string, unknown> = {}) {
       supported: true,
       installed: false,
       label: null,
-      exePath: 'C:\\Apps\\Quizlab Reader.exe',
+      exePath: 'C:\\Apps\\StudyNative.exe',
       state: 'disabled',
       canModify: true
     },
@@ -165,8 +165,8 @@ describe('AboutTab', () => {
       data: {
         supported: true,
         installed: true,
-        label: 'Open with QuizLab',
-        exePath: 'C:\\Apps\\Quizlab Reader.exe',
+        label: 'Open with StudyNative',
+        exePath: 'C:\\Apps\\StudyNative.exe',
         state: 'enabled',
         canModify: true
       }
@@ -198,8 +198,8 @@ describe('AboutTab', () => {
       data: {
         supported: true,
         installed: true,
-        label: 'Open with QuizLab',
-        exePath: 'C:\\Apps\\Quizlab Reader.exe',
+        label: 'Open with StudyNative',
+        exePath: 'C:\\Apps\\StudyNative.exe',
         state: 'repair',
         canModify: true
       }
@@ -234,7 +234,7 @@ describe('AboutTab', () => {
         supported: true,
         installed: false,
         label: null,
-        exePath: 'C:\\Apps\\Quizlab Reader.exe',
+        exePath: 'C:\\Apps\\StudyNative.exe',
         state: 'unknown',
         canModify: true
       }
@@ -250,7 +250,7 @@ describe('AboutTab', () => {
       data: {
         supported: true,
         installed: true,
-        label: 'Open with QuizLab',
+        label: 'Open with StudyNative',
         exePath: 'C:\\dev\\electron.exe',
         state: 'enabled',
         canModify: false

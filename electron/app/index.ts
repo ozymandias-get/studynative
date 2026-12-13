@@ -212,7 +212,7 @@ app.commandLine.appendSwitch('enable-parallel-downloading')
 app.commandLine.appendSwitch('enable-quic')
 app.commandLine.appendSwitch('disable-gpu-process-crash-limit')
 
-if (process.env.QUIZLAB_DISABLE_GPU === '1') {
+if (process.env.STUDYNATIVE_DISABLE_GPU === '1' || process.env.QUIZLAB_DISABLE_GPU === '1') {
   app.disableHardwareAcceleration()
 }
 
@@ -226,7 +226,7 @@ let isQuitRequested = false
 async function initializeApp() {
   initLogger({ userDataPath: app.getPath('userData'), logToDisk: true })
 
-  // QuizLab is dark-only. The native source stays `system` so external AI sites
+  // StudyNative is dark-only. The native source stays `system` so external AI sites
   // keep their own `prefers-color-scheme`, while the app window and renderer are
   // painted dark by their own fixed surfaces and `color-scheme: dark`.
   nativeTheme.themeSource = 'system'

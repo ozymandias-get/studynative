@@ -17,12 +17,12 @@ describe('isPdfPath', () => {
 
 describe('extractShellPdfPaths', () => {
   it('returns empty when no pdf args', () => {
-    expect(extractShellPdfPaths(['C:\\app\\Quizlab Reader.exe'])).toEqual([])
+    expect(extractShellPdfPaths(['C:\\app\\StudyNative.exe'])).toEqual([])
   })
 
   it('extracts a quoted path with spaces and Turkish chars', () => {
     const argv = [
-      'C:\\app\\Quizlab Reader.exe',
+      'C:\\app\\StudyNative.exe',
       '"C:\\Users\\Umut Üstün\\Documents\\sınav notları.pdf"'
     ]
     expect(extractShellPdfPaths(argv)).toEqual([

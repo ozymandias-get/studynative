@@ -160,7 +160,7 @@ describe('single runtime: one PDF.js dependency', () => {
 describe('single runtime: no legacy import survives in production code', () => {
   // One sweep per legacy trace. The web-viewer row guards `pdfjs-dist/web/`:
   // PDF.js's own viewer wants the DOM and an event bus, and importing it would
-  // pull a second viewer in behind QuizLab's own page view. The class row
+  // pull a second viewer in behind StudyNative's own page view. The class row
   // guards `rpv-` emission: the native stylesheets match `data-native-pdf-*`
   // only, so a deleted viewer's class would be markup nothing styles.
   it.each([

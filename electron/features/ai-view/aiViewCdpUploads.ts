@@ -52,7 +52,7 @@ function uploadBaseDirectory(): string {
   } catch {
     flavor = 'dev'
   }
-  return join(tmpdir(), `quizlab-cdp-uploads-${flavor}`)
+  return join(tmpdir(), `studynative-cdp-uploads-${flavor}`)
 }
 
 export function cdpUploadDirectory(id: string): string {

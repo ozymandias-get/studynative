@@ -18,7 +18,7 @@ import path from 'node:path'
 import vm from 'node:vm'
 
 /** The folder Chrome loads the unpacked extension from. */
-const EXTENSION_DIR = path.join(process.cwd(), 'extensions/quizlab-session-extension')
+const EXTENSION_DIR = path.join(process.cwd(), 'extensions/studynative-session-extension')
 
 /** One captured console line, as the harnesses record it. */
 export interface CapturedLog {

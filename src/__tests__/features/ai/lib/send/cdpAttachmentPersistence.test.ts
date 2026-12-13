@@ -35,59 +35,67 @@ afterEach(() => {
 describe('hasAttachmentsPersisted', () => {
   it('accepts a server-renamed preview (png -> webp) by its transfer stem', async () => {
     installScope(`
-      <div class="composer-attachment-surface" aria-label="quizlab-abc123def456.webp">
-        <img alt="quizlab-abc123def456.webp" src="data:image/png;base64,AAAA">
+      <div class="composer-attachment-surface" aria-label="studynative-abc123def456.webp">
+        <img alt="studynative-abc123def456.webp" src="data:image/png;base64,AAAA">
       </div>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(true)
   })
 
   it('accepts a preview whose name got a copy suffix during re-encoding', async () => {
     installScope(`
-      <div class="composer-attachment-surface" aria-label="quizlab-abc123def456(1).webp">
-        <img alt="quizlab-abc123def456(1).webp" src="data:image/png;base64,AAAA">
+      <div class="composer-attachment-surface" aria-label="studynative-abc123def456(1).webp">
+        <img alt="studynative-abc123def456(1).webp" src="data:image/png;base64,AAAA">
       </div>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(true)
   })
 
   it('accepts an aria-label-only preview without alt or visible text', async () => {
     installScope(`
-      <div class="composer-attachment-surface" aria-label="quizlab-abc123def456.webp"></div>
+      <div class="composer-attachment-surface" aria-label="studynative-abc123def456.webp"></div>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(true)
   })
 
   it('still rejects a genuinely missing attachment', async () => {
     installScope(`
-      <div class="composer-attachment-surface" aria-label="quizlab-ffffffffffff.webp">
-        <img alt="quizlab-ffffffffffff.webp" src="data:image/png;base64,BBBB">
+      <div class="composer-attachment-surface" aria-label="studynative-ffffffffffff.webp">
+        <img alt="studynative-ffffffffffff.webp" src="data:image/png;base64,BBBB">
       </div>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(false)
   })
 
   it('requires every accepted attachment, not just one of them', async () => {
     installScope(`
-      <div class="composer-attachment-surface" aria-label="quizlab-abc123def456.webp"></div>
+      <div class="composer-attachment-surface" aria-label="studynative-abc123def456.webp"></div>
     `)
 
     await expect(
       hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
-        'quizlab-abc123def456.png',
-        'quizlab-999999999999.png'
+        'studynative-abc123def456.png',
+        'studynative-999999999999.png'
       ])
     ).resolves.toBe(false)
   })
@@ -96,57 +104,65 @@ describe('hasAttachmentsPersisted', () => {
     installScope(`
       <div class="composer-attachment-surface">
         <span class="composer-attachment-surface"></span>
-        <button aria-label="quizlab-abc123def456.png ekini kaldır"></button>
+        <button aria-label="studynative-abc123def456.png ekini kaldır"></button>
       </div>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(false)
   })
 
   it('does not accept an action control that is itself the only attachment-shaped node', async () => {
     installScope(`
       <button class="composer-attachment-remove"
-        aria-label="quizlab-abc123def456.png ekini kaldır"></button>
+        aria-label="studynative-abc123def456.png ekini kaldır"></button>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(false)
   })
 
   it('ignores unrelated composer text outside real attachment roots', async () => {
     installScope(`
-      <div class="unrelated-helper">quizlab-abc123def456.png</div>
+      <div class="unrelated-helper">studynative-abc123def456.png</div>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(false)
   })
 
   it('does not accept a partial or extended stem as the transferred identity', async () => {
     installScope(`
       <div class="composer-attachment-surface"
-        aria-label="quizlab-abc123def456-extra.webp"></div>
+        aria-label="studynative-abc123def456-extra.webp"></div>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(false)
   })
 
   it('finds every transfer identity when one attribute lists several file names', async () => {
     installScope(`
       <div class="composer-attachment-surface"
-        aria-label="eski-ek.png quizlab-abc123def456.webp quizlab-999999999999.webp"></div>
+        aria-label="eski-ek.png studynative-abc123def456.webp studynative-999999999999.webp"></div>
     `)
 
     await expect(
       hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
-        'quizlab-abc123def456.png',
-        'quizlab-999999999999.png'
+        'studynative-abc123def456.png',
+        'studynative-999999999999.png'
       ])
     ).resolves.toBe(true)
   })
@@ -154,35 +170,41 @@ describe('hasAttachmentsPersisted', () => {
   it('keeps label-only attachment chips working when the root itself is a control', async () => {
     installScope(`
       <button class="composer-attachment-surface"
-        aria-label="quizlab-abc123def456.webp"></button>
+        aria-label="studynative-abc123def456.webp"></button>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(true)
   })
 
   it('keeps label-only chips with visible metadata working', async () => {
     installScope(`
       <button class="composer-attachment-surface"
-        aria-label="quizlab-abc123def456.webp">quizlab-abc123def456.webp 1.2 MB</button>
+        aria-label="studynative-abc123def456.webp">studynative-abc123def456.webp 1.2 MB</button>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(true)
   })
 
   it('accepts a real root even when its nested remove control repeats the name', async () => {
     installScope(`
-      <div class="composer-attachment-surface" aria-label="quizlab-abc123def456.webp">
-        <img alt="quizlab-abc123def456.webp" src="data:image/png;base64,AAAA">
-        <button aria-label="quizlab-abc123def456.webp ekini kaldır"></button>
+      <div class="composer-attachment-surface" aria-label="studynative-abc123def456.webp">
+        <img alt="studynative-abc123def456.webp" src="data:image/png;base64,AAAA">
+        <button aria-label="studynative-abc123def456.webp ekini kaldır"></button>
       </div>
     `)
 
     await expect(
-      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, ['quizlab-abc123def456.png'])
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
     ).resolves.toBe(true)
   })
 

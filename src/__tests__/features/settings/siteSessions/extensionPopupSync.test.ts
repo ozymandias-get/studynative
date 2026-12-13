@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createSidePanelStorage, loadSidePanel } from './sidePanelVmHarness'
 
-const html = readFileSync('extensions/quizlab-session-extension/sidepanel.html', 'utf8')
+const html = readFileSync('extensions/studynative-session-extension/sidepanel.html', 'utf8')
 
 interface PopupOptions {
   /** The answer of the worker to a message. */
@@ -259,7 +259,7 @@ describe('the profile name form', () => {
 
     const banner = document.getElementById('profile-revoked') as HTMLElement
     expect(banner.hidden).toBe(false)
-    expect(banner.textContent).toContain('QuizLab')
+    expect(banner.textContent).toContain('StudyNative')
     expect((document.getElementById('sync-btn') as HTMLButtonElement).disabled).toBe(true)
   })
 

@@ -3,7 +3,7 @@
  *
  * `installed` keeps its historical meaning: a verb registration is present.
  * `state` adds what the old boolean could not express — a registration that
- * exists but no longer points at a usable QuizLab executable.
+ * exists but no longer points at a usable StudyNative executable.
  */
 type ShellIntegrationState = 'enabled' | 'disabled' | 'repair' | 'unknown' | 'unsupported'
 

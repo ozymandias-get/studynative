@@ -17,7 +17,7 @@
  * Nothing is written as a primary. The first real AI Sender use resolves the
  * staged selector in the app's own DOM, and the existing three-success policy
  * promotes it only after real sends proved it. A working primary is never
- * replaced by a transfer, and a site that is not open in QuizLab is not opened
+ * replaced by a transfer, and a site that is not open in StudyNative is not opened
  * here either.
  */
 import type {

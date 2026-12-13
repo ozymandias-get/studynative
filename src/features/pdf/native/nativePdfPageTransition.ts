@@ -3,7 +3,7 @@
  *
  * ## What this is
  *
- * QuizLab's native viewer shows one page at a time, and swapping `currentPage` replaced
+ * StudyNative's native viewer shows one page at a time, and swapping `currentPage` replaced
  * the pixels outright. This module is the whole of what was added on top of that:
  * a `transform`/`opacity` ramp on the page stack, in the direction the reader actually
  * turned. Nothing else about navigation moved.

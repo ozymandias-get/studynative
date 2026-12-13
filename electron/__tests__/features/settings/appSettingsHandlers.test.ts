@@ -17,7 +17,7 @@ const managerState: {
 vi.mock('electron', () => ({
   app: {
     isPackaged: false,
-    getPath: vi.fn(() => '/tmp/quizlab-test')
+    getPath: vi.fn(() => '/tmp/studynative-test')
   },
   ipcMain: {
     handle: ipcHandle
@@ -25,7 +25,7 @@ vi.mock('electron', () => ({
 }))
 
 vi.mock('../../../core/coreHelpers', () => ({
-  getAppSettingsPath: vi.fn(() => '/tmp/quizlab-test/app_settings.json')
+  getAppSettingsPath: vi.fn(() => '/tmp/studynative-test/app_settings.json')
 }))
 
 vi.mock('../../../app/windowManager', () => ({

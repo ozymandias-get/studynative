@@ -345,7 +345,7 @@ async function handleSiteSessionPacket(
   if (packet.status !== 'ok') {
     // Product decision: the import is a one-way transfer, not a live mirror.
     // A browser with no cookies for the site is not proof that the user wants
-    // to be signed out of QuizLab: the app cannot tell an imported cookie from
+    // to be signed out of StudyNative: the app cannot tell an imported cookie from
     // one the user typed in. The existing session is therefore kept, and the
     // row reports the state of the browser without touching the partition.
     // Sign-out synchronisation would need an opt-in and per-cookie provenance.

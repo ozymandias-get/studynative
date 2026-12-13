@@ -1,15 +1,15 @@
-; QuizLab Reader - NSIS custom installer logic (electron-builder `nsis.include`).
+; StudyNative - NSIS custom installer logic (electron-builder `nsis.include`).
 ;
 ; Install model: per-user (perMachine=false, allowElevation=false,
 ; customInstallMode=currentUser). The installer runs asInvoker, so no UAC
-; prompt appears and "Launch QuizLab" at the end starts the app in the
+; prompt appears and "Launch StudyNative" at the end starts the app in the
 ; normal user context - never elevated.
 ;
 ; Identity lock (do NOT rename - existing installs key off these values):
 ;   appId          = com.quizlab.reader
-;   productName    = Quizlab Reader
-;   executable     = Quizlab Reader.exe
-;   default dir    = %LocalAppData%\Programs\Quizlab Reader
+;   productName    = StudyNative
+;   executable     = ${APP_EXECUTABLE_FILENAME}
+;   default dir    = %LocalAppData%\Programs\StudyNative
 ;   shell verb     = SystemFileAssociations\.pdf\shell\QuizlabReader
 ;
 ; electron-builder already handles: running-app detection on upgrade,
@@ -25,19 +25,21 @@
 ; The verb key is installer/app owned and per-user. The preference value only
 ; answers "did the user deliberately turn the entry off?"; the verb key itself
 ; remains the source of truth for whether the entry exists.
-!define QUIZLAB_PDF_MENU_KEY "Software\Classes\SystemFileAssociations\.pdf\shell\QuizlabReader"
-!define QUIZLAB_INTEGRATIONS_KEY "Software\Quizlab Reader\Integrations"
-!define QUIZLAB_PDF_MENU_PREF "PdfContextMenu"
+!define STUDYNATIVE_PDF_MENU_KEY "Software\Classes\SystemFileAssociations\.pdf\shell\QuizlabReader"
+; The value keeps the original folder name so an opt-out saved by an earlier
+; build is still read after the rename.
+!define STUDYNATIVE_INTEGRATIONS_KEY "Software\Quizlab Reader\Integrations"
+!define STUDYNATIVE_PDF_MENU_PREF "PdfContextMenu"
 
-Var QuizlabHadPreviousInstall
-Var QuizlabPdfMenuPreference
-Var QuizlabPdfMenuLabel
-Var QuizlabPdfMenuCommand
-Var QuizlabPdfMenuVerbExists
-Var QuizlabRegistryReadable
+Var StudyNativeHadPreviousInstall
+Var StudyNativePdfMenuPreference
+Var StudyNativePdfMenuLabel
+Var StudyNativePdfMenuCommand
+Var StudyNativePdfMenuVerbExists
+Var StudyNativeRegistryReadable
 
 !macro customHeader
-  !system "echo QuizLab Reader custom NSIS header loaded"
+  !system "echo StudyNative custom NSIS header loaded"
 !macroend
 
 !macro preInit
@@ -50,12 +52,12 @@ Var QuizlabRegistryReadable
   ; This runs before electron-builder's old-version uninstaller, which deletes
   ; the verb key on upgrade. Capture the previous install + preference here so
   ; customInstall can tell "fresh install" from "user turned it off".
-  StrCpy $QuizlabHadPreviousInstall "0"
+  StrCpy $StudyNativeHadPreviousInstall "0"
   ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
   ReadRegStr $1 HKCU "${UNINSTALL_REGISTRY_KEY}" DisplayVersion
   ${If} $0 != ""
   ${OrIf} $1 != ""
-    StrCpy $QuizlabHadPreviousInstall "1"
+    StrCpy $StudyNativeHadPreviousInstall "1"
   ${EndIf}
 
   ; Probe read access without requiring a value that may legitimately be
@@ -64,118 +66,118 @@ Var QuizlabRegistryReadable
   ClearErrors
   EnumRegKey $0 HKCU "Software" 0
   ${If} ${Errors}
-    StrCpy $QuizlabRegistryReadable "0"
+    StrCpy $StudyNativeRegistryReadable "0"
   ${Else}
-    StrCpy $QuizlabRegistryReadable "1"
+    StrCpy $StudyNativeRegistryReadable "1"
   ${EndIf}
 
   ClearErrors
-  ReadRegStr $QuizlabPdfMenuPreference HKCU "${QUIZLAB_INTEGRATIONS_KEY}" "${QUIZLAB_PDF_MENU_PREF}"
+  ReadRegStr $StudyNativePdfMenuPreference HKCU "${STUDYNATIVE_INTEGRATIONS_KEY}" "${STUDYNATIVE_PDF_MENU_PREF}"
   ${If} ${Errors}
-    StrCpy $QuizlabPdfMenuPreference ""
+    StrCpy $StudyNativePdfMenuPreference ""
   ${EndIf}
-  ReadRegStr $QuizlabPdfMenuLabel HKCU "${QUIZLAB_PDF_MENU_KEY}" ""
-  ReadRegStr $QuizlabPdfMenuCommand HKCU "${QUIZLAB_PDF_MENU_KEY}\command" ""
+  ReadRegStr $StudyNativePdfMenuLabel HKCU "${STUDYNATIVE_PDF_MENU_KEY}" ""
+  ReadRegStr $StudyNativePdfMenuCommand HKCU "${STUDYNATIVE_PDF_MENU_KEY}\command" ""
 
   ; A label alone is not proof that the verb was intentionally disabled: an
   ; old/partial write can leave the label out while the command still exists.
   ; Either value is evidence of an existing verb. When both are missing, also
   ; check the key itself so an empty/corrupt verb is not mistaken for opt-out.
-  StrCpy $QuizlabPdfMenuVerbExists "0"
-  ${If} $QuizlabPdfMenuLabel != ""
-  ${OrIf} $QuizlabPdfMenuCommand != ""
-    StrCpy $QuizlabPdfMenuVerbExists "1"
+  StrCpy $StudyNativePdfMenuVerbExists "0"
+  ${If} $StudyNativePdfMenuLabel != ""
+  ${OrIf} $StudyNativePdfMenuCommand != ""
+    StrCpy $StudyNativePdfMenuVerbExists "1"
   ${Else}
     StrCpy $0 "0"
-    quizlab_enum_verb:
+    studynative_enum_verb:
       ClearErrors
       EnumRegKey $1 HKCU "Software\Classes\SystemFileAssociations\.pdf\shell" $0
-      IfErrors quizlab_enum_verb_done
-      StrCmp $1 "" quizlab_enum_verb_done
-      StrCmp $1 "QuizlabReader" 0 quizlab_enum_verb_next
-        StrCpy $QuizlabPdfMenuVerbExists "1"
-        Goto quizlab_enum_verb_done
-      quizlab_enum_verb_next:
+      IfErrors studynative_enum_verb_done
+      StrCmp $1 "" studynative_enum_verb_done
+      StrCmp $1 "QuizlabReader" 0 studynative_enum_verb_next
+        StrCpy $StudyNativePdfMenuVerbExists "1"
+        Goto studynative_enum_verb_done
+      studynative_enum_verb_next:
       IntOp $0 $0 + 1
-      Goto quizlab_enum_verb
-    quizlab_enum_verb_done:
+      Goto studynative_enum_verb
+    studynative_enum_verb_done:
   ${EndIf}
 
   ; An explicitly readable 0/1 wins even if the coarse hive probe failed:
   ; the value itself is stronger evidence than the probe.
-  ${If} $QuizlabPdfMenuPreference == "0"
+  ${If} $StudyNativePdfMenuPreference == "0"
     ; keep the explicit opt-out
-  ${ElseIf} $QuizlabPdfMenuPreference == "1"
+  ${ElseIf} $StudyNativePdfMenuPreference == "1"
     ; keep the explicit opt-in
-  ${ElseIf} $QuizlabRegistryReadable == "0"
+  ${ElseIf} $StudyNativeRegistryReadable == "0"
     ; No usable preference and the hive probe failed: do not guess.
-    StrCpy $QuizlabPdfMenuPreference "unknown"
+    StrCpy $StudyNativePdfMenuPreference "unknown"
   ${Else}
     ; Installs from before this preference always created the verb. An
     ; existing verb (label, command or the key itself) is migrated as enabled.
     ; Only a fully absent verb on an existing install is treated as opt-out.
     ; Fresh installs keep the historical default (enabled).
-    ${If} $QuizlabPdfMenuVerbExists == "1"
-      StrCpy $QuizlabPdfMenuPreference "1"
-    ${ElseIf} $QuizlabHadPreviousInstall == "1"
-      StrCpy $QuizlabPdfMenuPreference "0"
+    ${If} $StudyNativePdfMenuVerbExists == "1"
+      StrCpy $StudyNativePdfMenuPreference "1"
+    ${ElseIf} $StudyNativeHadPreviousInstall == "1"
+      StrCpy $StudyNativePdfMenuPreference "0"
     ${Else}
-      StrCpy $QuizlabPdfMenuPreference "1"
+      StrCpy $StudyNativePdfMenuPreference "1"
     ${EndIf}
   ${EndIf}
 !macroend
 
 !macro customInstall
-  ; --- Explorer context menu: "QuizLab ile Aç" (see docs/windows-installer.md).
+  ; --- Explorer context menu: "StudyNative ile Aç" (see docs/windows-installer.md).
   ; Per-user HKCU only (no UAC, asInvoker-safe). This does NOT hijack the
   ; default PDF handler — it only adds an extra right-click entry for .pdf
   ; files under SystemFileAssociations (ProgID-independent).
-  ${If} $QuizlabPdfMenuPreference == "unknown"
+  ${If} $StudyNativePdfMenuPreference == "unknown"
     ; The preference/state could not be read. A non-empty captured command is
     ; only evidence that a verb existed; it may point at an old install, be
-    ; malformed, or not belong to QuizLab. Never restore it verbatim. Recover
-    ; the known QuizLab command shape with the current install directory
+    ; malformed, or not belong to StudyNative. Never restore it verbatim. Recover
+    ; the known StudyNative command shape with the current install directory
     ; instead. Never invent a preference in this branch.
-    ${If} $QuizlabPdfMenuVerbExists == "1"
-    ${AndIf} $QuizlabPdfMenuCommand != ""
-      ${If} $QuizlabPdfMenuLabel == ""
+    ${If} $StudyNativePdfMenuVerbExists == "1"
+    ${AndIf} $StudyNativePdfMenuCommand != ""
+      ${If} $StudyNativePdfMenuLabel == ""
         ${If} $LANGUAGE == 1055
-          StrCpy $QuizlabPdfMenuLabel "QuizLab ile Aç"
+          StrCpy $StudyNativePdfMenuLabel "StudyNative ile Aç"
         ${Else}
-          StrCpy $QuizlabPdfMenuLabel "Open with QuizLab"
+          StrCpy $StudyNativePdfMenuLabel "Open with StudyNative"
         ${EndIf}
       ${EndIf}
-      WriteRegStr HKCU "${QUIZLAB_PDF_MENU_KEY}" "" "$QuizlabPdfMenuLabel"
-      WriteRegStr HKCU "${QUIZLAB_PDF_MENU_KEY}" "Icon" "$INSTDIR\Quizlab Reader.exe,0"
-      WriteRegStr HKCU "${QUIZLAB_PDF_MENU_KEY}\command" "" '"$INSTDIR\Quizlab Reader.exe" "%1"'
+      WriteRegStr HKCU "${STUDYNATIVE_PDF_MENU_KEY}" "" "$StudyNativePdfMenuLabel"
+      WriteRegStr HKCU "${STUDYNATIVE_PDF_MENU_KEY}" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"
+      WriteRegStr HKCU "${STUDYNATIVE_PDF_MENU_KEY}\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
     ${EndIf}
-  ${ElseIf} $QuizlabPdfMenuPreference == "0"
+  ${ElseIf} $StudyNativePdfMenuPreference == "0"
     ; Explicitly disabled by the user: an upgrade must not re-enable it.
     ; Record the intent first; if the preference cannot be written, leave the
     ; existing verb untouched rather than letting the two diverge.
     ClearErrors
-    WriteRegStr HKCU "${QUIZLAB_INTEGRATIONS_KEY}" "${QUIZLAB_PDF_MENU_PREF}" "0"
+    WriteRegStr HKCU "${STUDYNATIVE_INTEGRATIONS_KEY}" "${STUDYNATIVE_PDF_MENU_PREF}" "0"
     ${IfNot} ${Errors}
-      DeleteRegKey HKCU "${QUIZLAB_PDF_MENU_KEY}"
+      DeleteRegKey HKCU "${STUDYNATIVE_PDF_MENU_KEY}"
     ${EndIf}
   ${Else}
     ; Keep an existing label (the app can relabel from Settings) so an upgrade
     ; does not silently reset the user's language. Fresh installs use the
-    ; installer language: Turkish setup writes "QuizLab ile Aç" (LANG_TR = 1055),
-    ; every other language writes "Open with QuizLab".
-    ${If} $QuizlabPdfMenuLabel == ""
+    ; installer language: Turkish setup writes "StudyNative ile Aç" (LANG_TR = 1055),
+    ; every other language writes "Open with StudyNative".
+    ${If} $StudyNativePdfMenuLabel == ""
       ${If} $LANGUAGE == 1055
-        StrCpy $QuizlabPdfMenuLabel "QuizLab ile Aç"
+        StrCpy $StudyNativePdfMenuLabel "StudyNative ile Aç"
       ${Else}
-        StrCpy $QuizlabPdfMenuLabel "Open with QuizLab"
+        StrCpy $StudyNativePdfMenuLabel "Open with StudyNative"
       ${EndIf}
     ${EndIf}
     ClearErrors
-    WriteRegStr HKCU "${QUIZLAB_INTEGRATIONS_KEY}" "${QUIZLAB_PDF_MENU_PREF}" "1"
+    WriteRegStr HKCU "${STUDYNATIVE_INTEGRATIONS_KEY}" "${STUDYNATIVE_PDF_MENU_PREF}" "1"
     ${IfNot} ${Errors}
-      WriteRegStr HKCU "${QUIZLAB_PDF_MENU_KEY}" "" "$QuizlabPdfMenuLabel"
-      WriteRegStr HKCU "${QUIZLAB_PDF_MENU_KEY}" "Icon" "$INSTDIR\Quizlab Reader.exe,0"
-      WriteRegStr HKCU "${QUIZLAB_PDF_MENU_KEY}\command" "" '"$INSTDIR\Quizlab Reader.exe" "%1"'
+      WriteRegStr HKCU "${STUDYNATIVE_PDF_MENU_KEY}" "" "$StudyNativePdfMenuLabel"
+      WriteRegStr HKCU "${STUDYNATIVE_PDF_MENU_KEY}" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"
+      WriteRegStr HKCU "${STUDYNATIVE_PDF_MENU_KEY}\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
     ${EndIf}
   ${EndIf}
 
@@ -187,13 +189,13 @@ Var QuizlabRegistryReadable
 !macroend
 
 !macro customUnInstall
-  ; --- Explorer context menu: remove the "QuizLab ile Aç" entry. ---
+  ; --- Explorer context menu: remove the "StudyNative ile Aç" entry. ---
   ; Clear the preference first: a later fresh install is a new choice, not a
   ; resurrection of an old one. During an upgrade this runs after customInit
   ; captured the value, and customInstall writes it back.
-  DeleteRegValue HKCU "${QUIZLAB_INTEGRATIONS_KEY}" "${QUIZLAB_PDF_MENU_PREF}"
-  DeleteRegKey /ifempty HKCU "${QUIZLAB_INTEGRATIONS_KEY}"
-  DeleteRegKey HKCU "${QUIZLAB_PDF_MENU_KEY}"
+  DeleteRegValue HKCU "${STUDYNATIVE_INTEGRATIONS_KEY}" "${STUDYNATIVE_PDF_MENU_PREF}"
+  DeleteRegKey /ifempty HKCU "${STUDYNATIVE_INTEGRATIONS_KEY}"
+  DeleteRegKey HKCU "${STUDYNATIVE_PDF_MENU_KEY}"
   ; --- Legacy IExplorerCommand COM extension (removed after v6.0.4). ---
   ; Installs up to v6.0.4 registered an in-proc COM shell extension under
   ; this CLSID to give the classic verb multi-select. It is no longer

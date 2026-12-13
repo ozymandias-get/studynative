@@ -107,7 +107,7 @@ type NativePdfDestination = string | unknown[]
 /**
  * The `href` an internal destination gets.
  *
- * PDF.js uses the deprecated global `escape()`. Nothing in QuizLab parses this hash
+ * PDF.js uses the deprecated global `escape()`. Nothing in StudyNative parses this hash
  * back — the app has no in-page hash router — so the exact escaping is inert; what
  * matters is that it is a non-empty, app-local fragment, which keeps the anchor
  * focusable and lets PDF.js's `onclick → return false` cancel the navigation before
@@ -160,7 +160,7 @@ interface NativePdfLinkServiceOptions {
  * contract this file exists to implement.
  */
 export interface NativePdfLinkService {
-  /** Present because `addLinkAttributes` reads it; QuizLab always allows external links. */
+  /** Present because `addLinkAttributes` reads it; StudyNative always allows external links. */
   externalLinkEnabled: boolean
   addLinkAttributes(link: HTMLAnchorElement, url: string, newWindow?: boolean): void
   getDestinationHash(destination: NativePdfDestination): string

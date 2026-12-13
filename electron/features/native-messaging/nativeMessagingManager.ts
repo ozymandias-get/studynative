@@ -7,7 +7,7 @@ import crypto from 'crypto'
 
 import {
   extensionOriginForEnvironment,
-  type QuizlabEnvironment
+  type StudyNativeEnvironment
 } from '../../../shared/constants/extensionRelease.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { Logger } from '../../core/logger.js'
@@ -57,7 +57,7 @@ class NativeMessagingManager {
   private _connectionStatus: NativeMessagingConnectionStatus = 'disconnected'
   private _port: number = BRIDGE_PORT
   private _portRange: BridgePortRange = resolveBridgePortRange('prod')
-  private _environment: QuizlabEnvironment = 'prod'
+  private _environment: StudyNativeEnvironment = 'prod'
   private _environmentReady = false
   private _paired = false
   private _waitingSince: number | null = null
@@ -140,7 +140,7 @@ class NativeMessagingManager {
    * origin the bridge accepts, so it is resolved from the process and never
    * from a user setting.
    */
-  get environment(): QuizlabEnvironment {
+  get environment(): StudyNativeEnvironment {
     return this._environment
   }
 
@@ -148,8 +148,9 @@ class NativeMessagingManager {
    * Whether this environment claimed the user data folder.
    *
    * False means the folder belongs to the other environment (a custom
-   * `QUIZLAB_PROFILE`/`QUIZLAB_USER_DATA_DIR`). The bridge then refuses to
-   * start instead of sharing the pairing secret and the profile selection.
+   * `STUDYNATIVE_PROFILE`/`STUDYNATIVE_USER_DATA_DIR`, or the legacy `QUIZLAB_*`
+   * aliases). The bridge then refuses to start instead of sharing the pairing
+   * secret and the profile selection.
    */
   get environmentReady(): boolean {
     return this._environmentReady
@@ -533,9 +534,9 @@ class NativeMessagingManager {
     // The pairing secret, the Chrome profile selection and the prepared
     // extension folder all live in the user data directory. Before anything is
     // read or written there, the folder has to belong to this environment; a
-    // custom `QUIZLAB_PROFILE`/`QUIZLAB_USER_DATA_DIR` can otherwise point both
-    // builds at one folder and silently share the very data this feature keeps
-    // apart.
+    // custom `STUDYNATIVE_PROFILE`/`STUDYNATIVE_USER_DATA_DIR` (or a legacy
+    // `QUIZLAB_*` alias) can otherwise point both builds at one folder and
+    // silently share the very data this feature keeps apart.
     const claim = await claimBridgeEnvironment(this._environment)
     if (!claim.ok) {
       this._environmentReady = false
@@ -544,8 +545,8 @@ class NativeMessagingManager {
       Logger.error(
         claim.owner
           ? `[NativeMessaging] The user data folder belongs to the "${claim.owner}" environment; ` +
-              `the "${this._environment}" bridge will not start. Use a separate QUIZLAB_PROFILE or ` +
-              'QUIZLAB_USER_DATA_DIR for the development build.'
+              `the "${this._environment}" bridge will not start. Use a separate STUDYNATIVE_PROFILE or ` +
+              'STUDYNATIVE_USER_DATA_DIR for the development build.'
           : `[NativeMessaging] The user data folder could not be claimed for the "${this._environment}" ` +
               'environment; its marker is unreadable or corrupt. The bridge will not start.'
       )

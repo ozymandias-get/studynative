@@ -149,7 +149,7 @@ describe('Logger - createIssueLogReport', () => {
       language: 'en'
     })
     expect(typeof report).toBe('string')
-    expect(report).toContain('# Quizlab Reader Error Report')
+    expect(report).toContain('# StudyNative Error Report')
     expect(report).toContain('App Version: 1.2.3')
     expect(report).toContain('Language: en')
     expect(report).toContain('## Recent Logs')

@@ -50,7 +50,7 @@ import type { WebContents } from 'electron'
 type ManagedAiView = import('../../../features/ai-view/aiViewState.js').ManagedAiView
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
-const PNG_DATA_URL = `data:image/png;base64,${Buffer.concat([PNG_SIGNATURE, Buffer.from('quizlab')]).toString('base64')}`
+const PNG_DATA_URL = `data:image/png;base64,${Buffer.concat([PNG_SIGNATURE, Buffer.from('studynative')]).toString('base64')}`
 
 interface FakeDebuggerControl {
   fieldText: string
@@ -742,7 +742,7 @@ describe('applyImageViaCdp', () => {
     expect(result.status).toBe('applied')
     expect(result.uploadToken).toBeTruthy()
     expect(existedDuringSet).toBe(true)
-    expect(seenFilePath).toContain('quizlab-cdp-uploads')
+    expect(seenFilePath).toContain('studynative-cdp-uploads')
 
     // Bırakım anında silmez: site dosyayı hâlâ okuyor olabilir.
     expect(releaseCdpUpload(result.uploadToken as string)).toBe(true)
@@ -1058,8 +1058,8 @@ describe('applyImageViaCdp', () => {
     await applyImageViaCdp({ viewId: 'tab-1', imageDataUrl: PNG_DATA_URL })
 
     expect(seenNames).toHaveLength(2)
-    expect(seenNames[0]).toMatch(/^quizlab-[a-f0-9]{12}\.png$/)
-    expect(seenNames[1]).toMatch(/^quizlab-[a-f0-9]{12}\.png$/)
+    expect(seenNames[0]).toMatch(/^studynative-[a-f0-9]{12}\.png$/)
+    expect(seenNames[1]).toMatch(/^studynative-[a-f0-9]{12}\.png$/)
     expect(seenNames[0]).not.toBe(seenNames[1])
   })
 

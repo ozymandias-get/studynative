@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http'
 
-import type { QuizlabEnvironment } from '../../../shared/constants/extensionRelease.js'
+import type { StudyNativeEnvironment } from '../../../shared/constants/extensionRelease.js'
 import {
   PROFILE_NAME_PATH,
   PROFILE_REPAIR_PATH,
@@ -49,7 +49,7 @@ export function getOriginPolicy(manager: unknown): BridgeOriginPolicy {
  * The manager resolves it from the process. A test double that does not carry
  * the field is the release bridge, which keeps the pinned-origin behaviour.
  */
-export function readManagerEnvironment(manager: unknown): QuizlabEnvironment {
+export function readManagerEnvironment(manager: unknown): StudyNativeEnvironment {
   const value = (manager as unknown as { _environment?: unknown })._environment
   if (value === 'dev') return 'dev'
   return 'prod'

@@ -16,24 +16,24 @@ import vm from 'node:vm'
  */
 const SIDEPANEL_LIB_FILES: ReadonlyArray<readonly [string, string]> = [
   [
-    readFileSync('extensions/quizlab-session-extension/lib/hostPatterns.js', 'utf8'),
-    'extensions/quizlab-session-extension/lib/hostPatterns.js'
+    readFileSync('extensions/studynative-session-extension/lib/hostPatterns.js', 'utf8'),
+    'extensions/studynative-session-extension/lib/hostPatterns.js'
   ],
   [
-    readFileSync('extensions/quizlab-session-extension/lib/profileName.js', 'utf8'),
-    'extensions/quizlab-session-extension/lib/profileName.js'
+    readFileSync('extensions/studynative-session-extension/lib/profileName.js', 'utf8'),
+    'extensions/studynative-session-extension/lib/profileName.js'
   ],
   [
-    readFileSync('extensions/quizlab-session-extension/lib/selectorControls.js', 'utf8'),
-    'extensions/quizlab-session-extension/lib/selectorControls.js'
+    readFileSync('extensions/studynative-session-extension/lib/selectorControls.js', 'utf8'),
+    'extensions/studynative-session-extension/lib/selectorControls.js'
   ],
   [
-    readFileSync('extensions/quizlab-session-extension/lib/panelControls.js', 'utf8'),
-    'extensions/quizlab-session-extension/lib/panelControls.js'
+    readFileSync('extensions/studynative-session-extension/lib/panelControls.js', 'utf8'),
+    'extensions/studynative-session-extension/lib/panelControls.js'
   ],
   [
-    readFileSync('extensions/quizlab-session-extension/sidepanel.js', 'utf8'),
-    'extensions/quizlab-session-extension/sidepanel.js'
+    readFileSync('extensions/studynative-session-extension/sidepanel.js', 'utf8'),
+    'extensions/studynative-session-extension/sidepanel.js'
   ]
 ]
 

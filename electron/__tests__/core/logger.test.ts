@@ -324,7 +324,7 @@ describe('electron/core/logger', () => {
       const { Logger, createIssueLogReport } = await loadLogger()
       Logger.error('test error for report')
       const report = createIssueLogReport({ appVersion: '1.0.0', language: 'en' })
-      expect(report).toContain('Quizlab Reader Error Report')
+      expect(report).toContain('StudyNative Error Report')
       expect(report).toContain('App Version: 1.0.0')
       expect(report).toContain('Language: en')
       expect(report).toContain('test error for report')
