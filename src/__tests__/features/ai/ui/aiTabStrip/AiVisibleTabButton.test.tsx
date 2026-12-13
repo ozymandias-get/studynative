@@ -6,6 +6,7 @@ import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@ui/components/Icons', () => ({
+  AppIcon: ({ className }: { className?: string }) => <span className={className} aria-hidden />,
   getAiIcon: () => null
 }))
 

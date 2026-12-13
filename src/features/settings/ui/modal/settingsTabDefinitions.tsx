@@ -1,5 +1,12 @@
-import type { LucideIcon } from 'lucide-react'
-import { Activity, Bot, Info, Settings, WandSparkles } from 'lucide-react'
+import type { IconSvgElement } from '@ui/components/Icons'
+
+import {
+  Activity01Icon,
+  InformationCircleIcon,
+  MagicWand01Icon,
+  Robot01Icon,
+  Settings02Icon
+} from '@hugeicons/core-free-icons'
 
 export const SETTINGS_SIDEBAR_GROUP_ORDER = [
   'workspace',
@@ -15,7 +22,7 @@ interface SettingsTabMeta {
   group: SettingsTabGroup
   labelKey: string
   descriptionKey: string
-  icon: LucideIcon
+  icon: IconSvgElement
   accent: string
   glow: string
 }
@@ -26,7 +33,7 @@ export const SETTINGS_TABS = [
     group: 'workspace',
     labelKey: 'prompts',
     descriptionKey: 'prompts_description',
-    icon: WandSparkles,
+    icon: MagicWand01Icon,
     accent: 'from-amber-300/28 via-orange-200/12 to-transparent',
     glow: '#f59e0b'
   },
@@ -35,7 +42,7 @@ export const SETTINGS_TABS = [
     group: 'workspace',
     labelKey: 'ai_platforms',
     descriptionKey: 'ai_platforms_description',
-    icon: Bot,
+    icon: Robot01Icon,
     accent: 'from-sky-300/28 via-cyan-200/12 to-transparent',
     glow: '#38bdf8'
   },
@@ -44,7 +51,7 @@ export const SETTINGS_TABS = [
     group: 'workspace',
     labelKey: 'ai_lifecycle',
     descriptionKey: 'ai_lifecycle_description',
-    icon: Activity,
+    icon: Activity01Icon,
     accent: 'from-violet-300/28 via-purple-200/12 to-transparent',
     glow: '#8b5cf6'
   },
@@ -53,7 +60,7 @@ export const SETTINGS_TABS = [
     group: 'preferences',
     labelKey: 'general',
     descriptionKey: 'general_description',
-    icon: Settings,
+    icon: Settings02Icon,
     accent: 'from-rose-300/28 via-red-200/10 to-transparent',
     glow: '#fb7185'
   },
@@ -62,7 +69,7 @@ export const SETTINGS_TABS = [
     group: 'app',
     labelKey: 'about',
     descriptionKey: 'about_description',
-    icon: Info,
+    icon: InformationCircleIcon,
     accent: 'from-foreground/20 via-border to-transparent',
     glow: '#94a3b8'
   }

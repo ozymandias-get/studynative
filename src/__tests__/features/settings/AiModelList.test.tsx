@@ -20,6 +20,10 @@ function catalogIds(): string[] {
 }
 
 vi.mock('@ui/components/Icons', () => ({
+  AppIcon: () => <span data-testid="app-icon" aria-hidden="true" />,
+  GlobeIcon: ({ className }: { className?: string }) => (
+    <span className={className}>GlobeIcon</span>
+  ),
   GridIcon: ({ className }: { className?: string }) => <span className={className}>GridIcon</span>,
   getAiIcon: vi.fn((icon: string) => (icon === 'chatgpt' ? <span>ChatGptIcon</span> : null))
 }))

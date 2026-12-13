@@ -10,16 +10,16 @@ import type { CSSProperties } from 'react'
  * - lg      → 20px
  *
  * Stroke:
- * - default → 2 (standard UI icons)
+ * - default → 1.8 (Hugeicons Stroke Rounded standard)
  * - subtle  → 1.5 (decorative/detail icons only, conscious use)
  *
  * Anything outside these tokens (e.g. a 24px banner icon or a brand mark)
  * must be passed explicitly via `className` / `strokeWidth` and is an
  * intentional exception, not the default.
  */
-type IconSize = 'xs' | 'sm' | 'default' | 'lg'
+export type IconSize = 'xs' | 'sm' | 'default' | 'lg'
 
-type IconVariant = 'default' | 'subtle'
+export type IconVariant = 'default' | 'subtle'
 
 const ICON_SIZE_CLASSES: Record<IconSize, string> = {
   xs: 'size-3',
@@ -28,7 +28,14 @@ const ICON_SIZE_CLASSES: Record<IconSize, string> = {
   lg: 'size-5'
 }
 
-const ICON_DEFAULT_STROKE_WIDTH = 2
+export const ICON_SIZE_PX: Record<IconSize, number> = {
+  xs: 12,
+  sm: 14,
+  default: 16,
+  lg: 20
+}
+
+export const ICON_DEFAULT_STROKE_WIDTH = 1.8
 const ICON_SUBTLE_STROKE_WIDTH = 1.5
 
 export const ICON_VARIANT_STROKE_WIDTHS: Record<IconVariant, number> = {

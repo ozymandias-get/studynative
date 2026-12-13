@@ -1,9 +1,10 @@
 import OverflowMenu from '@features/pdf/ui/components/OverflowMenu'
 import type { PdfTab } from '@features/pdf/hooks/types'
 import { TooltipProvider } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
+import { File01Icon } from '@hugeicons/core-free-icons'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { FileText } from 'lucide-react'
 import { describe, expect, it, vi } from 'vitest'
 
 const tabs: PdfTab[] = [
@@ -22,7 +23,7 @@ function renderMenu(props: Partial<React.ComponentProps<typeof OverflowMenu>> = 
       <OverflowMenu
         overflowTabs={tabs}
         getTabLabel={(tab) => tab.title ?? 'Tab'}
-        getTabIcon={() => <FileText />}
+        getTabIcon={() => <AppIcon icon={File01Icon} size={14} />}
         tr={tr}
         onSetActiveTab={onSetActiveTab}
         onCloseTab={onCloseTab}

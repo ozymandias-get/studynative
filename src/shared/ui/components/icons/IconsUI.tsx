@@ -1,42 +1,33 @@
-import type { IconProps } from './iconProps'
-import { SvgIcon } from './SvgIcon'
+import {
+  Copy01Icon,
+  Globe02Icon,
+  GridViewIcon,
+  InformationCircleIcon,
+  LanguageCircleIcon,
+  Settings02Icon
+} from '@hugeicons/core-free-icons'
 
-export const SettingsIcon = (props: IconProps) => (
-  <SvgIcon {...props}>
-    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-    <circle cx="12" cy="12" r="3" />
-  </SvgIcon>
-)
+import { TokenHugeIcon } from './AppIcon'
+import type { IconProps } from './iconProps'
+
+export const SettingsIcon = (props: IconProps) => <TokenHugeIcon icon={Settings02Icon} {...props} />
 
 export const InfoIcon = (props: IconProps) => (
-  <SvgIcon size="default" variant="subtle" {...props}>
-    <path d="M12 11V16M12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21ZM12.0498 8V8.1L11.9502 8.1002V8H12.0498Z" />
-  </SvgIcon>
+  <TokenHugeIcon icon={InformationCircleIcon} size="default" variant="subtle" {...props} />
 )
 
 export const GridIcon = (props: IconProps) => (
-  <SvgIcon size="default" variant="subtle" {...props}>
-    <path d="M14 15C14 15.5523 14.4477 16 15 16C15.5523 16 16 15.5523 16 15C16 14.4477 15.5523 14 15 14C14.4477 14 14 14.4477 14 15Z" />
-    <path d="M8 15C8 15.5523 8.44772 16 9 16C9.55228 16 10 15.5523 10 15C10 14.4477 9.55228 14 9 14C8.44772 14 8 14.4477 8 15Z" />
-    <path d="M14 9C14 9.55228 14.4477 10 15 10C15.5523 10 16 9.55228 16 9C16 8.44772 15.5523 8 15 8C14.4477 8 14 8.44772 14 9Z" />
-    <path d="M8 9C8 9.55228 8.44772 10 9 10C9.55228 10 10 9.55228 10 9C10 8.44772 9.55228 8 9 8C8.44772 8 8 8.44772 8 9Z" />
-  </SvgIcon>
+  <TokenHugeIcon icon={GridViewIcon} size="default" variant="subtle" {...props} />
 )
 
 export const GlobeIcon = (props: IconProps) => (
-  <SvgIcon size="default" variant="subtle" {...props}>
-    <path d="M15 6V21M15 6L21 3V18L15 21M15 6L9 3M15 21L9 18M9 18L3 21V6L9 3M9 18V3" />
-  </SvgIcon>
+  <TokenHugeIcon icon={Globe02Icon} size="default" variant="subtle" {...props} />
 )
 
 export const LanguageIcon = (props: IconProps) => (
-  <SvgIcon size="default" variant="subtle" {...props}>
-    <path d="M3 12H8M3 12C3 16.9706 7.02944 21 12 21M3 12C3 7.02944 7.02944 3 12 3M8 12H16M8 12C8 16.9706 9.79086 21 12 21M8 12C8 7.02944 9.79086 3 12 3M16 12H21M16 12C16 7.02944 14.2091 3 12 3M16 12C16 16.9706 14.2091 21 12 21M21 12C21 7.02944 16.9706 3 12 3M21 12C21 16.9706 16.9706 21 12 21" />
-  </SvgIcon>
+  <TokenHugeIcon icon={LanguageCircleIcon} size="default" variant="subtle" {...props} />
 )
 
 export const SelectionIcon = (props: IconProps) => (
-  <SvgIcon size="default" {...props}>
-    <path d="M3 9V19.4C3 19.9601 3 20.2399 3.10899 20.4538C3.20487 20.642 3.35774 20.7952 3.5459 20.8911C3.7596 21 4.0395 21 4.59846 21H15.0001M17 8L13 12L11 10M7 13.8002V6.2002C7 5.08009 7 4.51962 7.21799 4.0918C7.40973 3.71547 7.71547 3.40973 8.0918 3.21799C8.51962 3 9.08009 3 10.2002 3H17.8002C18.9203 3 19.4801 3 19.9079 3.21799C20.2842 3.40973 20.5905 3.71547 20.7822 4.0918C21.0002 4.51962 21.0002 5.07969 21.0002 6.19978L21.0002 13.7998C21.0002 14.9199 21.0002 15.48 20.7822 15.9078C20.5905 16.2841 20.2842 16.5905 19.9079 16.7822C19.4805 17 18.9215 17 17.8036 17H10.1969C9.07899 17 8.5192 17 8.0918 16.7822C7.71547 16.5905 7.40973 16.2842 7.21799 15.9079C7 15.4801 7 14.9203 7 13.8002Z" />
-  </SvgIcon>
+  <TokenHugeIcon icon={Copy01Icon} size="default" {...props} />
 )

@@ -1,9 +1,9 @@
 import { APP_CONSTANTS } from '@shared/constants/appConstants'
 import { useClipboard } from '@shared/hooks/useClipboard'
 import { Button, WithTooltip } from '@shared/ui/components/primitives'
-import { GithubIcon } from '@ui/components/Icons'
+import { AppIcon, GithubIcon } from '@ui/components/Icons'
 
-import { Check, ExternalLink } from 'lucide-react'
+import { LinkSquare02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 interface AppInfoSectionProps {
@@ -46,7 +46,9 @@ const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
               className="text-ql-12 text-foreground hover:bg-surface-secondary min-w-0 gap-1 px-2 font-mono font-semibold"
             >
               <span className="truncate">{appVersion ?? t('loading')}</span>
-              {isCopied && <Check className="text-success size-3 shrink-0" aria-hidden />}
+              {isCopied && (
+                <AppIcon icon={Tick02Icon} size={12} className="text-success shrink-0" />
+              )}
             </Button>
           </div>
         </div>
@@ -62,7 +64,7 @@ const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
         >
           <GithubIcon className="size-4" aria-hidden />
           <span className="text-ql-12 hidden font-medium sm:inline">{t('github_repository')}</span>
-          <ExternalLink className="size-3 shrink-0" aria-hidden />
+          <AppIcon icon={LinkSquare02Icon} size={12} className="shrink-0" />
         </a>
       </WithTooltip>
     </header>

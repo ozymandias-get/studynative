@@ -1,4 +1,4 @@
-import { MoreHorizontal } from 'lucide-react'
+import { MoreHorizontalIcon } from '@hugeicons/core-free-icons'
 import type { ComponentProps, ReactNode, RefObject } from 'react'
 
 import { ToolbarButton } from './ToolbarButton'
@@ -47,7 +47,7 @@ export function TabOverflowMenuShell({
     <div ref={wrapperRef} className="relative ml-auto shrink-0">
       <ToolbarButton
         ref={triggerRef}
-        icon={MoreHorizontal}
+        icon={MoreHorizontalIcon}
         size={triggerSize}
         tooltip={label}
         tooltipSide={tooltipSide}

@@ -1,6 +1,6 @@
 import type { PdfActionPoint } from '@shared-core/types'
 
-import { Crop, Image as ImageIcon, RefreshCw, Type } from 'lucide-react'
+import { CropIcon, Image01Icon, RefreshIcon, TextFontIcon } from '@hugeicons/core-free-icons'
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import { useCallback, useMemo } from 'react'
 
@@ -78,15 +78,23 @@ export function usePdfViewerMenuItems(input: MenuItemsInput): MenuItemsOutput {
     () => [
       {
         label: tt('pdf_add_current_page_text_to_ai'),
-        icon: Type,
+        icon: TextFontIcon,
         onClick: handleAddCurrentPageTextToAi
       },
-      { label: tt('pdf_send_page_as_image'), icon: ImageIcon, onClick: handleSendPageAsImageToAi },
-      { label: tt('ctx_crop_screenshot_ai'), icon: Crop, onClick: () => handleAreaScreenshot() },
+      {
+        label: tt('pdf_send_page_as_image'),
+        icon: Image01Icon,
+        onClick: handleSendPageAsImageToAi
+      },
+      {
+        label: tt('ctx_crop_screenshot_ai'),
+        icon: CropIcon,
+        onClick: () => handleAreaScreenshot()
+      },
       { separator: true, label: '', onClick: () => {} },
       {
         label: t('ctx_reload'),
-        icon: RefreshCw,
+        icon: RefreshIcon,
         onClick: handleReload,
         danger: true
       }

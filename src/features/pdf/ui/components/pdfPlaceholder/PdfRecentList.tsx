@@ -1,6 +1,7 @@
 import { Button, EmptyState } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { History, SearchX } from 'lucide-react'
+import { Clock01Icon, SearchRemoveIcon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 import { usePdfTabStore } from '../../../store/usePdfTabStore'
@@ -17,6 +18,14 @@ interface PdfRecentListProps extends RecentItemCommonProps {
   /** Resets the search/filter that produced an empty result list. */
   onClearSearch?: () => void
 }
+
+const RecentEmptyHistoryIcon = ({ className }: { className?: string }) => (
+  <AppIcon icon={Clock01Icon} size={16} className={className} />
+)
+
+const RecentEmptySearchIcon = ({ className }: { className?: string }) => (
+  <AppIcon icon={SearchRemoveIcon} size={16} className={className} />
+)
 
 function PdfRecentList({
   t,
@@ -43,7 +52,7 @@ function PdfRecentList({
     return (
       <div className="flex flex-1 items-center justify-center py-6">
         <EmptyState
-          icon={History}
+          icon={RecentEmptyHistoryIcon}
           title={t('resume_empty_title')}
           description={t('resume_empty_desc')}
           size="sm"
@@ -57,7 +66,7 @@ function PdfRecentList({
     return (
       <div className="flex flex-1 items-center justify-center py-6">
         <EmptyState
-          icon={SearchX}
+          icon={RecentEmptySearchIcon}
           title={t('search_no_results')}
           description={t('search_no_results_desc')}
           size="sm"

@@ -1,8 +1,17 @@
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Accordion } from '@heroui/react'
-import { ChevronDown, ChevronUp, History, Pin, Search, Sparkles, Star } from 'lucide-react'
+import {
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  Clock04Icon,
+  PinIcon,
+  Search01Icon,
+  SparklesIcon,
+  StarIcon
+} from '@hugeicons/core-free-icons'
 import { type ComponentProps, type Key, memo, useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,10 +28,10 @@ import AiHomeSection from './home/AiHomeSection'
 /** Stable icon refs — hoisted outside the component so that `memo` on
  *  `AiHomeSection` actually works (inline JSX creates a new element on
  *  every render of the parent, breaking shallow comparison). */
-const FAVORITES_SECTION_ICON = <Star className="h-4 w-4 text-amber-500" />
-const OTHER_SECTION_ICON = <Sparkles className="h-4 w-4" />
-const RECENT_SECTION_ICON = <History className="h-4 w-4" />
-const PINNED_SECTION_ICON = <Pin className="h-4 w-4" />
+const FAVORITES_SECTION_ICON = <AppIcon icon={StarIcon} size={16} className="text-amber-500" />
+const OTHER_SECTION_ICON = <AppIcon icon={SparklesIcon} size={16} />
+const RECENT_SECTION_ICON = <AppIcon icon={Clock04Icon} size={16} />
+const PINNED_SECTION_ICON = <AppIcon icon={PinIcon} size={16} />
 
 /** Projects and history stay collapsed by default until the user expands them. */
 const VALID_ACCORDION_SECTIONS = new Set(['pinned', 'recent'])
@@ -248,7 +257,7 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
               {filteredResults.total === 0 ? (
                 <div className="border-border/80 bg-surface flex flex-col items-center justify-center gap-3 rounded-2xl border px-6 py-12 text-center">
                   <div className="border-border bg-default text-muted flex size-10 items-center justify-center rounded-xl border">
-                    <Search aria-hidden className="h-4 w-4" />
+                    <AppIcon icon={Search01Icon} size={16} />
                   </div>
                   <p className="text-ql-13 text-muted">
                     {t('ai_home.search_empty', { query: searchQuery.trim() })}
@@ -394,9 +403,9 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
                   className="border-border/80 bg-surface text-muted hover:border-border-secondary hover:bg-surface-secondary hover:text-foreground rounded-full px-4"
                 >
                   {shouldShowAllPlatforms ? (
-                    <ChevronUp aria-hidden className="size-3.5" />
+                    <AppIcon icon={ArrowUp01Icon} size={14} />
                   ) : (
-                    <ChevronDown aria-hidden className="size-3.5" />
+                    <AppIcon icon={ArrowDown01Icon} size={14} />
                   )}
                   <span>
                     {shouldShowAllPlatforms

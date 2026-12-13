@@ -1,9 +1,9 @@
 import { MagicCard } from '@app/components/ui/magic-card'
 import { cn } from '@shared/lib/uiUtils'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/components/primitives'
-import { getAiIcon } from '@ui/components/Icons'
+import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
-import { ArrowUpRight, Star } from 'lucide-react'
+import { ArrowUpRight01Icon, StarIcon } from '@hugeicons/core-free-icons'
 import { type CSSProperties, type DragEvent, type KeyboardEvent, memo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -150,7 +150,7 @@ const GridCard = memo<GridCardProps>(function GridCard({
                 )}
               </span>
               <div className="text-muted/60 group-hover/magic:text-foreground motion-normal shrink-0 opacity-0 transition-[opacity,color] group-hover/magic:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100">
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <AppIcon icon={ArrowUpRight01Icon} size={14} />
               </div>
             </div>
           </Button>
@@ -177,9 +177,9 @@ const GridCard = memo<GridCardProps>(function GridCard({
                   }}
                   className="text-muted/70 group-hover/magic:text-muted hover:text-foreground hover:bg-default focus-visible:ring-focus motion-normal absolute end-2 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
-                  <Star
-                    aria-hidden
-                    className="size-3.5"
+                  <AppIcon
+                    icon={StarIcon}
+                    size={14}
                     fill={isFavorite ? 'currentColor' : 'none'}
                     style={isFavorite ? { color: accent } : undefined}
                   />

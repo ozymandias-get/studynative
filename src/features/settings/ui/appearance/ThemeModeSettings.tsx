@@ -1,18 +1,19 @@
 import { useAppearance } from '@app/providers'
 import { THEME_MODES, type ThemeMode } from '@shared/stores/appearanceStore'
 import { SettingsSection } from '@shared/ui/components/primitives'
+import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
-import { Monitor, Moon, Palette, Sun } from 'lucide-react'
+import { ComputerIcon, Moon02Icon, PaintBoardIcon, Sun02Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 
 import { AppearanceModeToggleGroup } from './AppearanceModeToggleGroup'
 
-const THEME_ICONS: Record<ThemeMode, typeof Sun> = {
-  dark: Moon,
-  light: Sun,
-  system: Monitor
+const THEME_ICONS: Record<ThemeMode, IconSvgElement> = {
+  dark: Moon02Icon,
+  light: Sun02Icon,
+  system: ComputerIcon
 }
 
 const THEME_LABEL_KEYS: Record<ThemeMode, string> = {
@@ -37,7 +38,7 @@ const ThemeModeSettings = memo(function ThemeModeSettings() {
 
   return (
     <SettingsSection
-      icon={<Palette className="h-4 w-4" />}
+      icon={<AppIcon icon={PaintBoardIcon} size={16} />}
       title={t('theme_mode')}
       detail={t('theme_mode_desc')}
     >

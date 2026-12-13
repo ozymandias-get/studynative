@@ -2,8 +2,9 @@ import { formatSourcePages } from '@app/providers/ai/pdfSource'
 import type { AiDraftItem } from '@app/providers/ai/types'
 import { cn } from '@shared/lib/uiUtils'
 import { Button, IconButton, WithTooltip } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Image as ImageIcon, Loader2, Type, X } from 'lucide-react'
+import { Cancel01Icon, Image02Icon, Loading03Icon, TextFontIcon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -262,9 +263,9 @@ function DraftItemChip({
             aria-hidden
           >
             {item.type === 'text' ? (
-              <Type className="size-3.5" />
+              <AppIcon icon={TextFontIcon} size={14} />
             ) : (
-              <ImageIcon className="size-3.5" />
+              <AppIcon icon={Image02Icon} size={14} />
             )}
           </span>
           <span className="text-ql-11 text-foreground shrink-0 font-medium">{kindLabel}</span>
@@ -289,7 +290,7 @@ function DraftItemChip({
               'text-muted/70 hover:bg-danger/12 hover:text-danger relative size-6 shrink-0 rounded-md p-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 after:absolute after:-inset-y-1 after:right-0 after:left-0 after:content-[""] focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100'
             )}
           >
-            <X className="size-3" aria-hidden />
+            <AppIcon icon={Cancel01Icon} size={12} />
           </IconButton>
         )}
       </li>
@@ -344,7 +345,7 @@ function DraftItemPreview({ id, item }: { id: string; item: AiDraftItem }) {
         <>
           {imageState === 'loading' && (
             <p className="text-ql-11 text-muted flex items-center gap-1.5">
-              <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+              <AppIcon icon={Loading03Icon} size={14} className="shrink-0 animate-spin" />
               {t('ai_draft_preview_preparing')}
             </p>
           )}

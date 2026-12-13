@@ -1,6 +1,8 @@
 import { cn } from '@shared/lib/uiUtils'
 import { IconButton, WithTooltip } from '@shared/ui/components/primitives'
-import { XIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
+
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
 
 interface FocusCloseButtonProps extends React.ComponentProps<typeof IconButton> {
   label: string
@@ -23,7 +25,7 @@ const FocusCloseButton = ({ label, className, ...rest }: FocusCloseButtonProps) 
           )}
           {...rest}
         >
-          <XIcon />
+          <AppIcon icon={Cancel01Icon} size={16} />
         </IconButton>
       </WithTooltip>
     </div>

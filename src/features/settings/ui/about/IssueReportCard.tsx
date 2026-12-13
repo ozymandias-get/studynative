@@ -2,9 +2,10 @@ import { useClipboard } from '@shared/hooks/useClipboard'
 import { createIssueLogReport } from '@shared/lib/logger'
 import { useToastActions } from '@shared/stores/toastStore'
 import { Button, InlineSpinner } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Accordion } from '@heroui/react'
-import { Bug, Copy, RefreshCw } from 'lucide-react'
+import { Bug01Icon, Copy01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useState } from 'react'
 
 import SettingsAccordionHeader from '../shared/SettingsAccordionHeader'
@@ -84,7 +85,7 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
       >
         <Accordion.Item id="issue-report">
           <SettingsAccordionHeader
-            icon={<Bug className="size-3.5" aria-hidden />}
+            icon={<AppIcon icon={Bug01Icon} size={14} />}
             title={t('report_issue_title')}
             detail={t('report_issue_desc')}
             className="-mx-2 rounded-lg px-2 py-1"
@@ -103,7 +104,7 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
                     disabled={isCopying}
                     className="gap-1"
                   >
-                    <RefreshCw className="size-3" aria-hidden />
+                    <AppIcon icon={RefreshIcon} size={12} />
                     <span className="text-ql-11 font-medium">{t('refresh_report')}</span>
                   </Button>
                   <Button
@@ -118,7 +119,7 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
                     {isCopying ? (
                       <InlineSpinner size="xs" aria-label={t('loading')} />
                     ) : (
-                      <Copy className="size-3" aria-hidden />
+                      <AppIcon icon={Copy01Icon} size={12} />
                     )}
                     <span className="text-ql-11 font-medium">{t('copy_logs')}</span>
                   </Button>

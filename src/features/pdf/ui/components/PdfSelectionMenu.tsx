@@ -1,6 +1,12 @@
 import { BlurFade } from '@app/components/ui/blur-fade'
+import { AppIcon } from '@ui/components/Icons'
 
-import { BookmarkPlus, Info, Loader2, Send } from 'lucide-react'
+import {
+  BookmarkAdd01Icon,
+  InformationCircleIcon,
+  Loading03Icon,
+  SentIcon
+} from '@hugeicons/core-free-icons'
 import { type KeyboardEvent, memo, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -165,7 +171,7 @@ function PdfSelectionMenu({
             className="bg-danger/12 text-danger flex size-7 shrink-0 items-center justify-center rounded-lg"
             aria-hidden
           >
-            <Info className="size-4" strokeWidth={2} />
+            <AppIcon icon={InformationCircleIcon} size={16} />
           </span>
         ),
         text: t('ai_send_error'),
@@ -255,9 +261,9 @@ function PdfSelectionMenu({
             >
               <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden>
                 {feedback === 'working' ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
                 ) : (
-                  <Send className="size-3.5" strokeWidth={2.2} />
+                  <AppIcon icon={SentIcon} size={14} strokeWidth={2} />
                 )}
               </span>
               <span className="truncate">{t('send_to_ai')}</span>
@@ -276,7 +282,7 @@ function PdfSelectionMenu({
                 className="text-accent flex size-4 shrink-0 items-center justify-center transition-colors"
                 aria-hidden
               >
-                <BookmarkPlus className="size-3.5" strokeWidth={2} />
+                <AppIcon icon={BookmarkAdd01Icon} size={14} />
               </span>
               <span className="truncate">
                 {t('pdf_add_to_draft', { defaultValue: 'Taslağa Ekle' })}

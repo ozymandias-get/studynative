@@ -3,8 +3,15 @@ import type { NativeMessagingExtensionProfile } from '@shared-core/types'
 
 import { Input } from '@app/components/ui/input'
 import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Check, Laptop, Pencil, Trash2, X } from 'lucide-react'
+import {
+  Cancel01Icon,
+  Delete02Icon,
+  LaptopIcon,
+  PencilEdit01Icon,
+  Tick02Icon
+} from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 type Translate = (key: string, options?: Record<string, string>) => string
@@ -111,7 +118,7 @@ function ExtensionProfileRow({
           aria-hidden="true"
           className={`size-2.5 shrink-0 rounded-full transition-shadow ${profileLampTone(profile)}`}
         />
-        <Laptop className="text-muted h-4 w-4 shrink-0" aria-hidden="true" />
+        <AppIcon icon={LaptopIcon} size={16} className="text-muted shrink-0" />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {isRenaming ? (
@@ -135,7 +142,7 @@ function ExtensionProfileRow({
             )}
             {isSelected && (
               <span className="bg-default text-accent border-accent/20 text-ql-10 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold">
-                <Check className="h-3 w-3" />
+                <AppIcon icon={Tick02Icon} size={12} />
                 {t('ws_profile_selected')}
               </span>
             )}
@@ -156,7 +163,7 @@ function ExtensionProfileRow({
               aria-label={t('ws_profile_rename_save')}
               title={t('ws_profile_rename_save')}
             >
-              <Check className="h-3.5 w-3.5" />
+              <AppIcon icon={Tick02Icon} size={14} />
             </Button>
             {profile.customName ? (
               <Button
@@ -180,7 +187,7 @@ function ExtensionProfileRow({
               aria-label={t('ws_profile_rename_cancel')}
               title={t('ws_profile_rename_cancel')}
             >
-              <X className="h-3.5 w-3.5" />
+              <AppIcon icon={Cancel01Icon} size={14} />
             </Button>
           </>
         ) : (
@@ -194,7 +201,7 @@ function ExtensionProfileRow({
               aria-label={`${t('ws_profile_rename_btn')} ${displayName}`}
               title={t('ws_profile_rename_btn')}
             >
-              <Pencil className="h-3.5 w-3.5" />
+              <AppIcon icon={PencilEdit01Icon} size={14} />
             </Button>
             <Button
               type="button"
@@ -205,7 +212,7 @@ function ExtensionProfileRow({
               aria-label={`${t('ws_profile_remove_btn')} ${displayName}`}
               title={t('ws_profile_remove_btn')}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <AppIcon icon={Delete02Icon} size={14} />
             </Button>
             <Button
               type="button"

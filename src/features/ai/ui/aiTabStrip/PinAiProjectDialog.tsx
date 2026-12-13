@@ -5,10 +5,10 @@ import { Input } from '@app/components/ui/input'
 import type { Tab } from '@app/providers/ai-context'
 import { getElectronApi } from '@shared/lib/electronApi'
 import { Button } from '@shared/ui/components/primitives'
-import { getAiIcon } from '@ui/components/Icons'
+import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
-import { ArrowLeft, Pin } from 'lucide-react'
+import { ArrowLeft01Icon, PinIcon } from '@hugeicons/core-free-icons'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -190,7 +190,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
           />
           {selectedTab && (
             <div className="text-ql-11 text-muted mt-2 flex items-center gap-1.5">
-              <Pin aria-hidden className="h-3 w-3" />
+              <AppIcon icon={PinIcon} size={12} />
               {getTabLabel(selectedTab, aiSites)}
             </div>
           )}
@@ -210,13 +210,13 @@ const PinAiProjectDialog = function PinAiProjectDialog({
           <>
             {pinnableTabs.length > 1 && (
               <Button variant="ghost" size="sm" onClick={() => setStep('tab')}>
-                <ArrowLeft className="h-3.5 w-3.5" />
+                <AppIcon icon={ArrowLeft01Icon} size={14} />
                 {t('ai_home.pin_back')}
               </Button>
             )}
             {cancelButton}
             <Button size="sm" onClick={() => void handleSave()} disabled={!name.trim() || isSaving}>
-              <Pin className="h-3.5 w-3.5" />
+              <AppIcon icon={PinIcon} size={14} />
               {t('ai_home.pin_save')}
             </Button>
           </>

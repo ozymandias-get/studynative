@@ -1,11 +1,12 @@
+import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
+
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
-import type { LucideIcon } from 'lucide-react'
 import { type Key, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface AppearanceModeToggleGroupProps<Mode extends string> {
   modes: readonly Mode[]
-  icons: Record<Mode, LucideIcon>
+  icons: Record<Mode, IconSvgElement>
   labelKeys: Record<Mode, string>
   selectedMode: Mode
   onModeChange: (mode: Mode) => void
@@ -46,7 +47,7 @@ export function AppearanceModeToggleGroup<Mode extends string>({
       size="sm"
     >
       {modes.map((mode) => {
-        const Icon: LucideIcon = icons[mode]
+        const icon: IconSvgElement = icons[mode]
         const labelKey: string = labelKeys[mode]
         return (
           <ToggleButton
@@ -55,7 +56,7 @@ export function AppearanceModeToggleGroup<Mode extends string>({
             aria-label={t(labelKey)}
             className="flex-1 justify-center gap-1.5"
           >
-            <Icon className="size-3.5" />
+            <AppIcon icon={icon} size={14} />
             <span className="text-ql-12">{t(labelKey)}</span>
           </ToggleButton>
         )

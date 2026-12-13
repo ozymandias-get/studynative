@@ -1,11 +1,12 @@
 import { cn } from '@shared/lib/uiUtils'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/components/primitives'
+import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
 import { memo } from 'react'
 
 interface SettingsNavItemProps {
   label: string
-  icon: React.ElementType
+  icon: IconSvgElement
   /** Tab this row switches to; paired with a stable `onSelect` keeps memo effective. */
   tabId: string
   isActive: boolean
@@ -16,7 +17,7 @@ interface SettingsNavItemProps {
 
 const SettingsNavItem = memo(function SettingsNavItem({
   label,
-  icon: Icon,
+  icon,
   tabId,
   isActive,
   onSelect,
@@ -51,10 +52,12 @@ const SettingsNavItem = memo(function SettingsNavItem({
         className="flex size-[18px] shrink-0 items-center justify-center rounded-md transition-colors"
         style={isActive ? { color: 'var(--selection-color-source, var(--accent))' } : undefined}
       >
-        <Icon
+        <AppIcon
+          icon={icon}
+          size={18}
           strokeWidth={1.75}
           className={cn(
-            'm-0 size-[18px] transition-colors',
+            'm-0 transition-colors',
             isActive ? '' : 'text-muted group-hover:text-foreground'
           )}
         />

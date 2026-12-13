@@ -1,10 +1,11 @@
 import { ToolbarButton } from '@shared/ui/components/primitives'
+import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
-import { type ElementType, memo } from 'react'
+import { memo, useMemo } from 'react'
 
 interface AiTabStripIconButtonProps {
   disabled?: boolean
-  icon: ElementType
+  icon: IconSvgElement
   title: string
   onClick: () => void
 }
@@ -15,10 +16,18 @@ const AiTabStripIconButton = memo(function AiTabStripIconButton({
   title,
   onClick
 }: AiTabStripIconButtonProps) {
+  const IconElement = useMemo(
+    () =>
+      function TabStripHugeIcon({ className }: { className?: string }) {
+        return <AppIcon icon={icon} size={16} className={className} />
+      },
+    [icon]
+  )
+
   return (
     <div className="flex shrink-0">
       <ToolbarButton
-        icon={icon}
+        icon={IconElement}
         disabled={isDisabled}
         size="compact"
         tooltip={title}

@@ -1,9 +1,10 @@
 import { ConfirmDialog } from '@app/components/ui/confirm-dialog'
 import { useConfirmDialog } from '@shared/hooks/useConfirmDialog'
 import { IconButton } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Dropdown, Label } from '@heroui/react'
-import { MoreHorizontal, Trash2 } from 'lucide-react'
+import { Delete02Icon, MoreHorizontalIcon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -96,7 +97,7 @@ function DraftOverflowMenu({
           data-testid="ai-draft-overflow"
           className="text-muted hover:text-foreground hover:bg-default shrink-0"
         >
-          <MoreHorizontal className="size-4" aria-hidden />
+          <AppIcon icon={MoreHorizontalIcon} size={16} />
         </IconButton>
 
         <Dropdown.Popover
@@ -120,7 +121,7 @@ function DraftOverflowMenu({
               isDisabled={isDisabled || totalItems === 0}
               data-testid="ai-draft-clear-all"
             >
-              <Trash2 className="size-3.5 shrink-0" aria-hidden />
+              <AppIcon icon={Delete02Icon} size={14} className="shrink-0" />
               <Label>{t('ai_send_clear_all')}</Label>
             </Dropdown.Item>
           </Dropdown.Menu>

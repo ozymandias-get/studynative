@@ -6,8 +6,9 @@ import {
 
 import { cn } from '@shared/lib/uiUtils'
 import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Globe } from 'lucide-react'
+import { Globe02Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -55,7 +56,7 @@ const AiHomeChromeStatus = memo(function AiHomeChromeStatus({
           hasSessionNeedingAttention ? 'bg-warning motion-safe:animate-pulse' : 'bg-success'
         )}
       />
-      <Globe aria-hidden className="size-3.5" />
+      <AppIcon icon={Globe02Icon} size={14} />
       <span className="max-w-[14rem] truncate">{label}</span>
     </Button>
   )

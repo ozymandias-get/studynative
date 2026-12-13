@@ -1,7 +1,8 @@
 import { cn } from '@shared/lib/uiUtils'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Accordion } from '@heroui/react'
-import { ChevronDown } from 'lucide-react'
+import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 import { memo, type ReactNode } from 'react'
 
 interface SettingsAccordionHeaderProps {
@@ -59,7 +60,7 @@ const SettingsAccordionHeader = memo(function SettingsAccordionHeader({
           {detail && <div className="text-ql-11 text-muted/90 mt-0.5 line-clamp-1">{detail}</div>}
         </div>
         <Accordion.Indicator className="text-muted group-hover/trigger:text-foreground h-4 w-4 shrink-0 transition-colors">
-          <ChevronDown />
+          <AppIcon icon={ArrowDown01Icon} size={16} />
         </Accordion.Indicator>
       </Accordion.Trigger>
     </Accordion.Heading>

@@ -1,9 +1,9 @@
 import type { AiPlatform } from '@shared-core/types'
 
 import { IconButton, SettingsRowIcon } from '@shared/ui/components/primitives'
-import { GridIcon } from '@ui/components/Icons'
+import { AppIcon, GridIcon } from '@ui/components/Icons'
 
-import { ChevronRight, Star } from 'lucide-react'
+import { ArrowRight01Icon, StarIcon } from '@hugeicons/core-free-icons'
 import { memo, type ReactNode } from 'react'
 
 import { getAiPlatformIcon, getAiPlatformLabel } from '../shared/aiPlatformPresentation'
@@ -149,7 +149,11 @@ const AiModelRow = memo(function AiModelRow({
               onToggleFavorite(modelKey)
             }}
           >
-            <Star fill={isFavorite ? 'currentColor' : 'none'} />
+            <AppIcon
+              icon={StarIcon}
+              size={16}
+              className={isFavorite ? 'fill-current' : undefined}
+            />
           </IconButton>
         )}
 
@@ -162,9 +166,10 @@ const AiModelRow = memo(function AiModelRow({
         />
 
         {isDisclosureEnabled && (
-          <ChevronRight
-            aria-hidden
-            className={`text-muted group-hover/row:text-foreground pointer-events-none ms-0.5 size-3.5 shrink-0 transition-transform ${
+          <AppIcon
+            icon={ArrowRight01Icon}
+            size={14}
+            className={`text-muted group-hover/row:text-foreground pointer-events-none ms-0.5 shrink-0 transition-transform ${
               isExpanded ? 'rotate-90' : ''
             }`}
           />

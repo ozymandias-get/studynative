@@ -1,5 +1,7 @@
+import { AppIcon } from '@ui/components/Icons'
+
 import { Accordion } from '@heroui/react'
-import { ChevronDown } from 'lucide-react'
+import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 import { memo, type ReactNode } from 'react'
 
 interface AiHomeSectionProps {
@@ -58,7 +60,7 @@ const AiHomeSection = memo(function AiHomeSection({
               </div>
             </div>
             <Accordion.Indicator className="text-muted group-hover/trigger:text-foreground h-4 w-4 shrink-0 transition-colors">
-              <ChevronDown />
+              <AppIcon icon={ArrowDown01Icon} size={16} />
             </Accordion.Indicator>
           </Accordion.Trigger>
         </Accordion.Heading>

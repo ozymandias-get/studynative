@@ -9,9 +9,9 @@ import {
   TooltipTrigger
 } from '@shared/ui/components/primitives'
 import { TAB_ACTIVE_CLASS, TAB_IDLE_CLASS } from '@shared/ui/tabStripChrome'
-import { getAiIcon } from '@ui/components/Icons'
+import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
-import { X } from 'lucide-react'
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, type MouseEvent as ReactMouseEvent, useCallback, useRef } from 'react'
 
 type AiTabDropSide = 'before' | 'after'
@@ -150,7 +150,7 @@ function AiVisibleTabButton({
                   : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:opacity-100'
               }`}
             >
-              <X className="h-3.5 w-3.5" />
+              <AppIcon icon={Cancel01Icon} size={14} />
             </IconButton>
           </TooltipTrigger>
           <TooltipContent side="top">{tr('tab_close', 'Close')}</TooltipContent>

@@ -1,8 +1,8 @@
 import type { PdfTab } from '@features/pdf/hooks/types'
 
-import { getAiIcon } from '@ui/components/Icons'
+import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
-import { FileText } from 'lucide-react'
+import { File01Icon } from '@hugeicons/core-free-icons'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -24,9 +24,13 @@ export function usePdfTabStripDerived(tabs: PdfTab[], activeTabId: string) {
 
   const getTabIcon = useCallback((tab: PdfTab) => {
     if (tab.kind === 'drive') {
-      return getAiIcon('gdrive') || <FileText className="text-muted h-3.5 w-3.5 shrink-0" />
+      return (
+        getAiIcon('gdrive') || (
+          <AppIcon icon={File01Icon} size={14} className="text-muted shrink-0" />
+        )
+      )
     }
-    return <FileText className="text-muted h-3.5 w-3.5 shrink-0" />
+    return <AppIcon icon={File01Icon} size={14} className="text-muted shrink-0" />
   }, [])
 
   const pdfHomeTabId = useMemo(() => {

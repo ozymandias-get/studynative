@@ -1,6 +1,6 @@
-import { getAiIcon } from '@ui/components/Icons'
+import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
-import { Link2, Pin } from 'lucide-react'
+import { Link02Icon, PinIcon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -58,8 +58,10 @@ const AiHomePinnedProjects = memo(function AiHomePinnedProjects({
             icon={icon}
             fallback={letterFallback}
             title={project.name}
-            titleAccessory={<Pin aria-hidden className="text-accent/70 ml-auto h-3 w-3 shrink-0" />}
-            metaIcon={<Link2 aria-hidden className="h-3 w-3 shrink-0" />}
+            titleAccessory={
+              <AppIcon icon={PinIcon} size={12} className="text-accent/70 ml-auto shrink-0" />
+            }
+            metaIcon={<AppIcon icon={Link02Icon} size={12} className="shrink-0" />}
             metaText={siteName}
             openLabel={t('ai_home.pinned_open', { name: project.name })}
             removeLabel={t('ai_home.pinned_remove', { name: project.name })}

@@ -1,4 +1,4 @@
-import { Home } from 'lucide-react'
+import { Home01Icon } from '@hugeicons/core-free-icons'
 
 import type { IconButtonSize } from './icon-button'
 import { ToolbarButton } from './ToolbarButton'
@@ -26,7 +26,7 @@ export function TabStripHomeButton({
   return (
     <div className="flex shrink-0">
       <ToolbarButton
-        icon={Home}
+        icon={Home01Icon}
         isActive={isActive}
         size={size}
         tooltip={tooltip}

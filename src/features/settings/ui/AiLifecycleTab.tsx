@@ -14,9 +14,10 @@ import {
   SettingsTabIcon,
   SettingsTabIntro
 } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Slider, ToggleButton, ToggleButtonGroup } from '@heroui/react'
-import { Layers, Moon, Timer } from 'lucide-react'
+import { Layers01Icon, Moon02Icon, Timer01Icon } from '@hugeicons/core-free-icons'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -24,7 +25,7 @@ import SettingsToggleSwitch from './shared/SettingsToggleSwitch'
 
 const AI_LIFECYCLE_ICON = (
   <SettingsTabIcon>
-    <Timer className="h-5 w-5" />
+    <AppIcon icon={Timer01Icon} size={20} />
   </SettingsTabIcon>
 )
 
@@ -88,7 +89,7 @@ const AiLifecycleTab = memo(() => {
 
       {/* Max Alive Tabs */}
       <SettingsSection
-        icon={<Layers className="h-4 w-4" />}
+        icon={<AppIcon icon={Layers01Icon} size={16} />}
         title={t('max_alive_tabs')}
         detail={t('max_alive_tabs_description')}
       >
@@ -127,7 +128,7 @@ const AiLifecycleTab = memo(() => {
 
       {/* Sleep Timeout */}
       <SettingsSection
-        icon={<Timer className="h-4 w-4" />}
+        icon={<AppIcon icon={Timer01Icon} size={16} />}
         title={t('sleep_timeout')}
         detail={t('sleep_timeout_description')}
         action={
@@ -163,7 +164,7 @@ const AiLifecycleTab = memo(() => {
 
       {/* Never Sleep Sites */}
       <SettingsSection
-        icon={<Moon className="h-4 w-4" />}
+        icon={<AppIcon icon={Moon02Icon} size={16} />}
         title={t('never_sleep_sites')}
         detail={t('never_sleep_sites_description')}
       >

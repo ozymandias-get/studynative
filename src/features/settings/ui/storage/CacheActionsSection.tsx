@@ -12,9 +12,10 @@ import type { CacheCleanupResult } from '@shared-core/types'
 
 import { formatBytes } from '@shared/lib/formatUtils'
 import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
+import { Delete02Icon, Loading03Icon } from '@hugeicons/core-free-icons'
 import type { TFunction } from 'i18next'
-import { Loader2, Trash2 } from 'lucide-react'
 import { memo } from 'react'
 
 function CacheActionsSection({
@@ -40,7 +41,7 @@ function CacheActionsSection({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-2">
-        <Trash2 className="text-muted h-3.5 w-3.5 shrink-0" aria-hidden />
+        <AppIcon icon={Delete02Icon} size={14} className="text-muted shrink-0" />
         <span className="text-ql-12 text-foreground font-medium">{t('clear_cache_title')}</span>
       </div>
       <p className="text-ql-11 text-muted">{t('clear_cache_desc')}</p>
@@ -55,9 +56,9 @@ function CacheActionsSection({
         className="gap-1.5"
       >
         {isClearing ? (
-          <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden />
+          <AppIcon icon={Loading03Icon} size={14} className="motion-safe:animate-spin" />
         ) : (
-          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+          <AppIcon icon={Delete02Icon} size={14} />
         )}
         {isClearing ? t('clearing') : t('clear_cache')}
       </Button>

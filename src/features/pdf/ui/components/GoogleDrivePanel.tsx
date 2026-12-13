@@ -3,10 +3,10 @@ import { useIsAnyPdfViewOccluded } from '@shared/hooks'
 import { useManagedContentView } from '@shared/hooks/aiContent/useManagedContentView'
 import { registerDomSlot, unregisterDomSlot } from '@shared/lib/domSlot'
 import { Button } from '@shared/ui/components/primitives'
-import { getAiIcon, RefreshIcon } from '@ui/components/Icons'
+import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { Skeleton } from '@heroui/react'
-import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { Alert02Icon, RefreshIcon } from '@hugeicons/core-free-icons'
 import { memo, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -90,7 +90,7 @@ function GoogleDrivePanel({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={reload} className="text-ql-12">
-            <RefreshIcon className="h-3.5 w-3.5" />
+            <AppIcon icon={RefreshIcon} size={14} />
             {reloadLabel}
           </Button>
         </div>
@@ -144,11 +144,11 @@ function GoogleDrivePanel({
 
         {error && (
           <div className="bg-surface absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-6 text-center">
-            <AlertTriangle className="h-5 w-5 text-amber-500" aria-hidden />
+            <AppIcon icon={Alert02Icon} size={20} className="text-amber-500" />
             <p className="text-ql-12 text-muted max-w-sm break-words">{error}</p>
             {handleRetry && (
               <Button type="button" variant="outline" size="sm" onClick={handleRetry}>
-                <RefreshCw className="h-3.5 w-3.5" />
+                <AppIcon icon={RefreshIcon} size={14} />
                 {reloadLabel}
               </Button>
             )}

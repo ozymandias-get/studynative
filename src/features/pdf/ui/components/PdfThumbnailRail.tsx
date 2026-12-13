@@ -2,9 +2,10 @@ import { releaseCanvasGpuMemory } from '@features/pdf/capture/useCanvasGpuCleanu
 import type { NativePdfController } from '@features/pdf/native/useNativePdfController'
 
 import { cn } from '@shared/lib/uiUtils'
+import { AppIcon } from '@ui/components/Icons'
 
 import { ScrollShadow, Skeleton } from '@heroui/react'
-import { FileText } from 'lucide-react'
+import { File01Icon } from '@hugeicons/core-free-icons'
 import { type CSSProperties, memo, useCallback, useEffect, useRef, useState } from 'react'
 
 /** Logical width the page is rasterised at; CSS scales it down to the rail. */
@@ -105,7 +106,7 @@ const PdfThumbnail = memo(function PdfThumbnail({
           <Skeleton aria-hidden className="absolute inset-0 rounded-sm" />
         )}
         {hasFailed ? (
-          <FileText className="text-muted/60 my-6 size-5" aria-hidden />
+          <AppIcon icon={File01Icon} size={20} className="text-muted/60 my-6" />
         ) : (
           <canvas ref={canvasRef} className="block h-auto w-full" aria-hidden />
         )}

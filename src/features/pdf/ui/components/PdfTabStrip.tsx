@@ -2,8 +2,9 @@ import { useAppearance } from '@app/providers'
 import { useTabStripReorder, useTabStripRoving } from '@shared/hooks'
 import { TabStripHomeButton, ToolbarButton } from '@shared/ui/components/primitives'
 import { TAB_STRIP_BAR_CLASS, TAB_STRIP_ROW_CLASS } from '@shared/ui/tabStripChrome'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Maximize2, Plus } from 'lucide-react'
+import { Maximize02Icon, PlusSignIcon } from '@hugeicons/core-free-icons'
 import {
   memo,
   type MouseEvent as ReactMouseEvent,
@@ -40,6 +41,14 @@ interface PdfTabStripProps {
   onAddTab: () => void
   onHome?: () => void
 }
+
+const MaximizeToolbarIcon = ({ className }: { className?: string }) => (
+  <AppIcon icon={Maximize02Icon} size={16} className={className} />
+)
+
+const AddToolbarIcon = ({ className }: { className?: string }) => (
+  <AppIcon icon={PlusSignIcon} size={16} className={className} />
+)
 
 function PdfTabStrip({
   tabs,
@@ -259,7 +268,7 @@ function PdfTabStrip({
           {/* Same top-edge rule as the AI strip: keep the bubble in the DOM
               strip band instead of asking it to flip over the content. */}
           <ToolbarButton
-            icon={Maximize2}
+            icon={MaximizeToolbarIcon}
             tooltip={isFocusable ? t('pdf_focus') : t('pdf_focus_no_doc')}
             tooltipSide="left"
             tooltipAvoidCollisions={false}
@@ -271,7 +280,7 @@ function PdfTabStrip({
 
         <div className="flex shrink-0">
           <ToolbarButton
-            icon={Plus}
+            icon={AddToolbarIcon}
             tooltip={t('add_pdf')}
             onClick={onAddTab}
             className="rounded-full"

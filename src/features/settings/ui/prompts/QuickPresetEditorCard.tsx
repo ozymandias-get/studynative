@@ -5,8 +5,9 @@ import { Label } from '@app/components/ui/label'
 import { Textarea } from '@app/components/ui/textarea'
 import { cn } from '@shared/lib/uiUtils'
 import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Check, Pencil, RotateCcw } from 'lucide-react'
+import { PencilEdit01Icon, RotateLeft01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -23,7 +24,6 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
   const editButtonRef = useRef<HTMLButtonElement>(null)
   const labelInputRef = useRef<HTMLInputElement>(null)
   const wasEditingRef = useRef(false)
-  const Icon = preset.icon
 
   // Opening the editor moves focus into the form; closing it returns focus to
   // the control that opened it instead of dropping it on the document body.
@@ -81,7 +81,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               'color-mix(in srgb, var(--selection-color-source, var(--accent)) 26%, transparent)'
           }}
         >
-          <Icon className="h-4 w-4" />
+          <AppIcon icon={preset.icon} size={16} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -111,7 +111,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 onClick={handleReset}
                 className="text-muted hover:text-foreground shrink-0 gap-1 px-1.5"
               >
-                <RotateCcw className="h-3 w-3" />
+                <AppIcon icon={RotateLeft01Icon} size={12} />
                 <span className="text-ql-10">{t('reset')}</span>
               </Button>
             )}
@@ -123,7 +123,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               onClick={() => setIsEditing(true)}
               className="text-muted hover:text-foreground shrink-0 gap-1 px-2"
             >
-              <Pencil className="h-3 w-3" />
+              <AppIcon icon={PencilEdit01Icon} size={12} />
               <span className="text-ql-10">{t('preset_edit')}</span>
             </Button>
           </div>
@@ -189,7 +189,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 onClick={handleReset}
                 className="text-muted hover:text-foreground h-7 shrink-0 gap-1.5 px-3"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <AppIcon icon={RotateLeft01Icon} size={14} />
                 <span className="text-ql-11">{t('reset')}</span>
               </Button>
             )}
@@ -200,7 +200,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               onClick={closeEditor}
               className="h-7 shrink-0 gap-1.5 px-3"
             >
-              <Check className="h-3.5 w-3.5" />
+              <AppIcon icon={Tick02Icon} size={14} />
               <span className="text-ql-11">{t('preset_done')}</span>
             </Button>
           </div>

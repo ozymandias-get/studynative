@@ -1,17 +1,18 @@
 import { cn } from '@shared/lib/uiUtils'
 import { Button, InlineSpinner, WithTooltip } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import {
-  AlertCircle,
-  ChevronUp,
-  CornerUpLeft,
-  FileText,
-  Loader2,
-  RotateCcw,
-  Send,
-  Sparkles,
-  TriangleAlert
-} from 'lucide-react'
+  Alert02Icon,
+  AlertCircleIcon,
+  ArrowTurnBackwardIcon,
+  ArrowUp01Icon,
+  File02Icon,
+  Loading03Icon,
+  RotateLeft01Icon,
+  SentIcon,
+  SparklesIcon
+} from '@hugeicons/core-free-icons'
 import { memo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -86,11 +87,15 @@ function DraftDockBar({
   const instructionLabel = instructionLabels.join(' · ')
   const instructionsId = useId()
 
-  const SendIcon = intent === 'retry' ? RotateCcw : Send
+  const sendIcon = intent === 'retry' ? RotateLeft01Icon : SentIcon
   // Dar hapta durum metni ikona iner; ikon her genişlikte görünür kalır ve
   // metin `sr-only` olarak duyurulmaya devam eder (kritik hata kaybolmaz).
-  const StatusIcon =
-    statusTone === 'error' ? AlertCircle : statusTone === 'warning' ? TriangleAlert : Loader2
+  const statusIcon =
+    statusTone === 'error'
+      ? AlertCircleIcon
+      : statusTone === 'warning'
+        ? Alert02Icon
+        : Loading03Icon
 
   const toneClasses =
     statusTone === 'error'
@@ -132,9 +137,9 @@ function DraftDockBar({
           aria-hidden
         >
           {isSending ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
           ) : (
-            <Sparkles className="size-3.5" />
+            <AppIcon icon={SparklesIcon} size={14} />
           )}
         </span>
 
@@ -170,7 +175,7 @@ function DraftDockBar({
             data-testid="ai-draft-instruction-hint"
             className="text-muted/70 flex size-4 shrink-0 items-center justify-center @max-[22rem]:hidden"
           >
-            <FileText className="size-3" aria-hidden />
+            <AppIcon icon={File02Icon} size={12} />
             <span className="sr-only">{instructionLabel}</span>
           </span>
         )}
@@ -182,10 +187,11 @@ function DraftDockBar({
             title={statusLabel}
             className="flex min-w-0 shrink items-center gap-1"
           >
-            <StatusIcon
-              aria-hidden
+            <AppIcon
+              icon={statusIcon}
+              size={14}
               className={cn(
-                'size-3.5 shrink-0 @min-[24rem]:hidden',
+                'shrink-0 @min-[24rem]:hidden',
                 statusTone === 'neutral' && isSending && 'animate-spin',
                 statusTone === 'error' && 'text-danger',
                 statusTone === 'warning' && 'text-warning',
@@ -205,9 +211,10 @@ function DraftDockBar({
           </span>
         )}
 
-        <ChevronUp
-          className="text-muted/70 group-hover:text-foreground ml-0.5 size-3.5 shrink-0 transition-transform group-hover:-translate-y-px"
-          aria-hidden
+        <AppIcon
+          icon={ArrowUp01Icon}
+          size={14}
+          className="text-muted/70 group-hover:text-foreground ml-0.5 shrink-0 transition-transform group-hover:-translate-y-px"
         />
       </Button>
 
@@ -224,7 +231,7 @@ function DraftDockBar({
             data-testid="ai-draft-jump-first-page"
             className="text-ql-11 border-border/80 bg-surface-secondary text-muted hover:border-border-secondary hover:bg-surface-tertiary hover:text-foreground h-8 shrink-0 gap-1 rounded-full border px-2.5 font-medium tabular-nums transition-colors"
           >
-            <CornerUpLeft className="size-3" aria-hidden />
+            <AppIcon icon={ArrowTurnBackwardIcon} size={12} />
             <span>{t('ai_draft_first_page_short', { page: firstPage })}</span>
           </Button>
         </WithTooltip>
@@ -249,7 +256,7 @@ function DraftDockBar({
             {intent === 'sending' ? (
               <InlineSpinner size="sm" />
             ) : (
-              <SendIcon className="size-3.5" aria-hidden />
+              <AppIcon icon={sendIcon} size={14} />
             )}
             {/* Dar panelde etiket ikona iner; `aria-label` erişilebilir adı her
                 genişlikte korur, gönderim dar PDF panelinde de ulaşılabilir kalır. */}

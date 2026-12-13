@@ -13,8 +13,9 @@ import {
   TAB_STRIP_DIVIDER_CLASS,
   TAB_STRIP_ROW_CLASS
 } from '@shared/ui/tabStripChrome'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Pin, RefreshCw, Settings, Sparkles } from 'lucide-react'
+import { PinIcon, RefreshIcon, Settings02Icon, SparklesIcon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -36,6 +37,14 @@ interface AiTabStripProps {
   /** Tabs whose native session has been put to sleep. */
   sleepingTabIds?: ReadonlySet<string>
   onOpenSettings: (tab?: string) => void
+}
+
+function SettingsToolbarIcon({ className }: { className?: string }) {
+  return <AppIcon icon={Settings02Icon} size={16} className={className} />
+}
+
+function FocusToolbarIcon({ className }: { className?: string }) {
+  return <AppIcon icon={SparklesIcon} size={16} className={className} />
 }
 
 function AiTabStrip({
@@ -153,14 +162,14 @@ function AiTabStrip({
         />
 
         <AiTabStripIconButton
-          icon={RefreshCw}
+          icon={RefreshIcon}
           disabled={Boolean(isShowingHome) || tabs.length === 0 || !hasActiveContent}
           title={t('ai_home.refresh_page')}
           onClick={reloadActiveContent}
         />
 
         <AiTabStripIconButton
-          icon={Pin}
+          icon={PinIcon}
           disabled={tabs.length === 0}
           title={t('ai_home.pin_project')}
           onClick={handleOpenPin}
@@ -207,7 +216,7 @@ function AiTabStrip({
               the native AI view. Opening to the left keeps it inside the 44px
               DOM strip band, where the managed view never composites. */}
           <ToolbarButton
-            icon={Settings}
+            icon={SettingsToolbarIcon}
             tooltip={t('settings')}
             tooltipSide="left"
             tooltipAvoidCollisions={false}
@@ -219,7 +228,7 @@ function AiTabStrip({
         {hasFocusControl && (
           <div className="flex shrink-0">
             <ToolbarButton
-              icon={Sparkles}
+              icon={FocusToolbarIcon}
               tooltip={t('ai_focus')}
               tooltipSide="left"
               tooltipAvoidCollisions={false}

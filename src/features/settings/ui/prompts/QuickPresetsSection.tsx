@@ -1,8 +1,9 @@
 import { type QuickPresetKey, useQuickAiPresets } from '@features/ai'
 
 import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { RotateCcw } from 'lucide-react'
+import { RotateLeft01Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -38,7 +39,7 @@ function QuickPresetsSection() {
             onClick={handleResetAll}
             className="shrink-0 gap-1 px-2"
           >
-            <RotateCcw className="h-3 w-3" />
+            <AppIcon icon={RotateLeft01Icon} size={12} />
             <span className="text-ql-11">{t('quick_preset_reset_all')}</span>
           </Button>
         )}

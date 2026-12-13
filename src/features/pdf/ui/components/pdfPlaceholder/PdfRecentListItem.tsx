@@ -9,8 +9,9 @@ import {
   ListItemCard,
   WithTooltip
 } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { FileText, FolderOpen, Play, Trash2 } from 'lucide-react'
+import { Delete02Icon, File01Icon, FolderOpenIcon, PlayIcon } from '@hugeicons/core-free-icons'
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   memo,
@@ -28,6 +29,10 @@ interface PdfRecentListItemProps extends RecentItemCommonProps {
   isInvalid: boolean
   canClear: boolean
 }
+
+const RecentFileIcon = ({ className }: { className?: string }) => (
+  <AppIcon icon={File01Icon} size={20} className={className} />
+)
 
 function PdfRecentListItem({
   item,
@@ -180,7 +185,7 @@ function PdfRecentListItem({
               }`}
             >
               <IconBadge
-                icon={FileText}
+                icon={RecentFileIcon}
                 variant={isInvalid ? 'danger' : isActive ? 'primary' : 'ghost'}
                 size="md"
                 className={cn(
@@ -247,7 +252,7 @@ function PdfRecentListItem({
                     aria-label={t('choose_new_location')}
                     title={t('choose_new_location')}
                   >
-                    <FolderOpen className="h-3.5 w-3.5" />
+                    <AppIcon icon={FolderOpenIcon} size={14} />
                     <span className="text-ql-12 hidden @min-[440px]:inline">
                       {t('choose_new_location_short')}
                     </span>
@@ -265,7 +270,7 @@ function PdfRecentListItem({
                     className="text-muted motion-normal group-hover/magic:text-foreground group-focus-within/magic:text-foreground hover:bg-default hover:text-foreground ease-standard size-8 shrink-0 rounded-lg p-0 transition-[color,background-color]"
                     aria-label={t('continue_reading')}
                   >
-                    <Play className="h-3.5 w-3.5" />
+                    <AppIcon icon={PlayIcon} size={14} />
                   </Button>
                 </WithTooltip>
               )}
@@ -282,7 +287,7 @@ function PdfRecentListItem({
                     className="text-muted/70 motion-normal hover:bg-danger/10 hover:text-danger focus-visible:ring-focus ease-standard opacity-70 transition-[opacity,background-color,color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
                     aria-label={t('remove_from_history')}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <AppIcon icon={Delete02Icon} size={14} />
                   </IconButton>
                 </WithTooltip>
               )}

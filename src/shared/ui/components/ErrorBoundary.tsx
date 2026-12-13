@@ -1,8 +1,9 @@
 import { writeClipboardText } from '@shared/lib/clipboard'
 import { Logger } from '@shared/lib/logger'
+import { AppIcon } from '@ui/components/Icons'
 
+import { Alert02Icon, Copy01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
 import i18next from 'i18next'
-import { AlertTriangle, Copy, RefreshCw } from 'lucide-react'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 /** Catches subtree render errors and shows a recovery UI. */
@@ -159,7 +160,7 @@ function ErrorPanel({ error, componentStack, title, onRetry, onCopy }: ErrorPane
         <div className="err-markWrap" aria-hidden="true">
           <div className="err-markGlow" />
           <div className="err-mark">
-            <AlertTriangle className="size-7" />
+            <AppIcon icon={Alert02Icon} size={28} />
           </div>
         </div>
 
@@ -184,7 +185,7 @@ function ErrorPanel({ error, componentStack, title, onRetry, onCopy }: ErrorPane
             className="err-btn-primary"
             data-testid="error-boundary-retry"
           >
-            <RefreshCw className="size-4" />
+            <AppIcon icon={RefreshIcon} size={16} />
             {translate('try_again')}
           </button>
           <button
@@ -193,7 +194,7 @@ function ErrorPanel({ error, componentStack, title, onRetry, onCopy }: ErrorPane
             className="err-btn-secondary"
             data-testid="error-boundary-copy"
           >
-            <Copy className="h-4 w-4" />
+            <AppIcon icon={Copy01Icon} size={16} />
             {translate('error_boundary_copy')}
           </button>
         </div>

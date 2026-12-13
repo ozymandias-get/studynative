@@ -1,7 +1,15 @@
 import { cn } from '@shared/lib/uiUtils'
 import { Button, IconButton, WithTooltip } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { ArrowDown, ArrowUp, Check, GripVertical, Pin, Trash2 } from 'lucide-react'
+import {
+  ArrowDown02Icon,
+  ArrowUp02Icon,
+  Delete02Icon,
+  DragDropVerticalIcon,
+  PinIcon,
+  Tick02Icon
+} from '@hugeicons/core-free-icons'
 import { type DragEvent, memo } from 'react'
 
 interface PromptItemProps {
@@ -85,9 +93,10 @@ function PromptItem({
         )}
       >
         {isDraggable && (
-          <GripVertical
-            aria-hidden
-            className="text-muted/50 group-hover:text-muted m-0 mt-0.5 -ml-1 h-4 w-4 shrink-0 cursor-grab active:cursor-grabbing"
+          <AppIcon
+            icon={DragDropVerticalIcon}
+            size={16}
+            className="text-muted/50 group-hover:text-muted m-0 mt-0.5 -ml-1 shrink-0 cursor-grab active:cursor-grabbing"
           />
         )}
 
@@ -98,7 +107,7 @@ function PromptItem({
               : 'border-border/80 bg-surface-secondary'
           }`}
         >
-          {isSelected && <Check className="m-0 h-2.5 w-2.5" />}
+          {isSelected && <AppIcon icon={Tick02Icon} size={12} className="m-0" />}
         </span>
 
         <span className="min-w-0 flex-1">
@@ -123,7 +132,7 @@ function PromptItem({
                 className="text-muted hover:text-foreground -mt-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
                 aria-label={t('move_up')}
               >
-                <ArrowUp className="h-3.5 w-3.5" />
+                <AppIcon icon={ArrowUp02Icon} size={14} />
               </IconButton>
             </WithTooltip>
             <WithTooltip label={t('move_down')}>
@@ -136,7 +145,7 @@ function PromptItem({
                 className="text-muted hover:text-foreground -mt-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
                 aria-label={t('move_down')}
               >
-                <ArrowDown className="h-3.5 w-3.5" />
+                <AppIcon icon={ArrowDown02Icon} size={14} />
               </IconButton>
             </WithTooltip>
           </>
@@ -152,7 +161,7 @@ function PromptItem({
               className="text-muted hover:text-accent -mt-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
               aria-label={t('pin_to_top')}
             >
-              <Pin className="h-3.5 w-3.5" />
+              <AppIcon icon={PinIcon} size={14} />
             </IconButton>
           </WithTooltip>
         )}
@@ -166,7 +175,7 @@ function PromptItem({
             className="text-muted hover:bg-danger/10 hover:text-danger -mt-0.5 -mr-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
             aria-label={t('delete')}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <AppIcon icon={Delete02Icon} size={14} />
           </IconButton>
         </WithTooltip>
       </div>

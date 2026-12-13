@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/uiUtils'
+import { AppIcon, type IconSvgElement } from '@shared/ui/components/Icons'
 
 import { ToggleButton } from '@heroui/react'
 import { type ElementType, forwardRef } from 'react'
@@ -8,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 
 interface ToolbarButtonProps {
   onClick?: () => void
-  icon: ElementType
+  icon: ElementType | IconSvgElement
   tooltip?: string
   /**
    * Real pressed state. Omit it for one-shot actions (reload, pin, overflow):
@@ -23,11 +24,15 @@ interface ToolbarButtonProps {
   tooltipAvoidCollisions?: boolean
 }
 
+function isIconSvgElement(icon: ElementType | IconSvgElement): icon is IconSvgElement {
+  return Array.isArray(icon)
+}
+
 export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
   (
     {
       onClick,
-      icon: Icon,
+      icon,
       tooltip,
       isActive,
       className,
@@ -40,6 +45,14 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
   ) => {
     const isToggle = isActive !== undefined
     const controlSize = size === 'compact' ? 'size-7 md:size-7' : 'size-8 md:size-8'
+    const iconElement = isIconSvgElement(icon) ? (
+      <AppIcon icon={icon} size={16} />
+    ) : (
+      (() => {
+        const Icon = icon
+        return <Icon className="size-4" />
+      })()
+    )
 
     const content = isToggle ? (
       <ToggleButton
@@ -57,7 +70,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
           className
         )}
       >
-        <Icon className="size-4" />
+        {iconElement}
       </ToggleButton>
     ) : (
       <IconButton
@@ -70,7 +83,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
         aria-label={tooltip}
         className={cn('text-muted hover:text-foreground', className)}
       >
-        <Icon className="size-4" />
+        {iconElement}
       </IconButton>
     )
 

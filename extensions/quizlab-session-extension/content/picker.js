@@ -229,21 +229,60 @@
     }
   }
 
-  function createSvgIcon(pathD, size = 14) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const SVG_NS = 'http://www.w3.org/2000/svg'
+
+  const HUGEICONS = {
+    sent: [
+      [
+        'path',
+        {
+          d: 'M21.0477 3.05293C18.8697 0.707363 2.48648 6.4532 2.50001 8.551C2.51535 10.9299 8.89809 11.6617 10.6672 12.1581C11.7311 12.4565 12.016 12.7625 12.2613 13.8781C13.3723 18.9305 13.9301 21.4435 15.2014 21.4996C17.2278 21.5892 23.1733 5.342 21.0477 3.05293Z'
+        }
+      ],
+      ['path', { d: 'M11.4999 12.5L14.9999 9' }]
+    ],
+    message: [
+      [
+        'path',
+        {
+          d: 'M21.9598 12.9919C21.6856 17.2342 18.3536 20.6134 14.1706 20.8915C13.4574 20.9389 12.7285 21.001 12 21.001C10.4054 21.001 8.95127 20.8637 7.44544 20.2902C7.44544 20.2902 5.56108 21.7589 3.69962 21.4587C3.31009 21.3959 3.11532 21.3644 3.00091 21.1343C2.8865 20.9042 3.00788 20.6756 3.25063 20.2185C3.65964 19.4483 3.92248 18.6737 3.80076 17.8306C3.73703 17.3892 3.50433 16.9974 3.27644 16.6136L3.26529 16.5948C2.62637 15.5188 2.12462 14.2975 2.04024 12.9919C1.98659 12.1617 1.98659 11.3019 2.04024 10.4717C2.31441 6.22935 5.64639 2.85011 9.8294 2.57205C11.2536 2.47738 12.7435 2.47719 14.1706 2.57205C18.3536 2.85011 21.6856 6.22935 21.9598 10.4717C22.0134 11.3019 22.0134 12.1617 21.9598 12.9919Z'
+        }
+      ],
+      ['path', { d: 'M8.75 14.501H15.25M8.75 9.50098H12.25' }]
+    ],
+    alertCircle: [
+      ['circle', { cx: '12', cy: '12', r: '10' }],
+      ['path', { d: 'M12 8V12' }],
+      [
+        'path',
+        {
+          d: 'M12.125 15.75H12M12.25 15.75C12.25 15.8881 12.1381 16 12 16C11.8619 16 11.75 15.8881 11.75 15.75C11.75 15.6119 11.8619 15.5 12 15.5C12.1381 15.5 12.25 15.6119 12.25 15.75Z'
+        }
+      ]
+    ],
+    tick: [['path', { d: 'M5 14L8.5 17.5L19 6.5' }]],
+    record: [['circle', { cx: '12', cy: '12', r: '8' }]]
+  }
+
+  function createSvgIcon(elements, size = 14) {
+    const svg = document.createElementNS(SVG_NS, 'svg')
     svg.setAttribute('width', String(size))
     svg.setAttribute('height', String(size))
-    svg.setAttribute('viewBox', '0 0 16 16')
+    svg.setAttribute('viewBox', '0 0 24 24')
     svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '1.8')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
     svg.setAttribute('aria-hidden', 'true')
     svg.style.cssText = 'flex-shrink: 0; display: block;'
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-    path.setAttribute('d', pathD)
-    path.setAttribute('stroke', 'currentColor')
-    path.setAttribute('stroke-width', '1.6')
-    path.setAttribute('stroke-linecap', 'round')
-    path.setAttribute('stroke-linejoin', 'round')
-    svg.appendChild(path)
+    for (const [tag, attrs] of elements) {
+      const node = document.createElementNS(SVG_NS, tag)
+      for (const [k, v] of Object.entries(attrs)) {
+        node.setAttribute(k, v)
+      }
+      svg.appendChild(node)
+    }
     return svg
   }
 
@@ -334,12 +373,7 @@
       `transition: ${transition}`
     ].join(';')
 
-    const toolbarIcon = createSvgIcon(
-      field === 'button'
-        ? 'M14 2 7.5 8.5M14 2l-4.2 12-2.3-5.5L2 6.2 14 2Z'
-        : 'M2 4.5A1.5 1.5 0 0 1 3.5 3h9A1.5 1.5 0 0 1 14 4.5v7a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7Zm3 2h6M5 9.5h3.5',
-      15
-    )
+    const toolbarIcon = createSvgIcon(field === 'button' ? HUGEICONS.sent : HUGEICONS.message, 15)
 
     const toolbarTextWrap = document.createElement('div')
     toolbarTextWrap.style.cssText = 'display: flex; flex-direction: column; min-width: 0;'
@@ -699,10 +733,24 @@
 
     const fieldText = current.field === 'button' ? 'Gönderme butonu' : 'Mesaj giriş alanı'
     label.style.display = 'inline-flex'
-    if (visualState === 'saved') label.textContent = `✓ Kaydedildi · ${fieldText}`
-    else if (visualState === 'selected') label.textContent = `● Seçilen · ${fieldText}`
-    else if (visualState === 'compatible') label.textContent = `✓ ${fieldText}`
-    else label.textContent = '! Bu alan uygun değil'
+    if (visualState === 'saved') {
+      label.replaceChildren(
+        createSvgIcon(HUGEICONS.tick, 12),
+        document.createTextNode(`Kaydedildi · ${fieldText}`)
+      )
+    } else if (visualState === 'selected') {
+      label.replaceChildren(
+        createSvgIcon(HUGEICONS.record, 10),
+        document.createTextNode(`Seçilen · ${fieldText}`)
+      )
+    } else if (visualState === 'compatible') {
+      label.replaceChildren(createSvgIcon(HUGEICONS.tick, 12), document.createTextNode(fieldText))
+    } else {
+      label.replaceChildren(
+        createSvgIcon(HUGEICONS.alertCircle, 12),
+        document.createTextNode('Bu alan uygun değil')
+      )
+    }
 
     const labelWidth = Math.min(260, label.offsetWidth || 160)
     const labelHeight = label.offsetHeight || 24
@@ -800,17 +848,13 @@
 
     if (iconTone === 'error') {
       ui.panelStatusIcon.style.color = ui.theme.errText
-      ui.panelStatusIcon.replaceChildren(
-        createSvgIcon('M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2Zm0 3.5v3M8 10.5h.01', 15)
-      )
+      ui.panelStatusIcon.replaceChildren(createSvgIcon(HUGEICONS.alertCircle, 15))
     } else if (iconTone === 'warn') {
       ui.panelStatusIcon.style.color = ui.theme.warnText
-      ui.panelStatusIcon.replaceChildren(
-        createSvgIcon('M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2Zm0 3.5v3M8 10.5h.01', 15)
-      )
+      ui.panelStatusIcon.replaceChildren(createSvgIcon(HUGEICONS.alertCircle, 15))
     } else {
       ui.panelStatusIcon.style.color = ui.theme.okText
-      ui.panelStatusIcon.replaceChildren(createSvgIcon('M13 4.5 6.5 11 3 7.5', 15))
+      ui.panelStatusIcon.replaceChildren(createSvgIcon(HUGEICONS.tick, 15))
     }
 
     if (message) {

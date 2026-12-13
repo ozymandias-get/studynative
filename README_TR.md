@@ -329,7 +329,7 @@ Veritabanı yoktur.
 | PDF motoru              | `pdfjs-dist@6.5.438` + uygulamaya ait yerel görüntüleyici, worker `pdf.worker.min.mjs` |
 | Stil                    | HeroUI semantik token'ları ile Tailwind CSS 4 ve az sayıda CSS modülü                  |
 | Durum                   | Bileşenler arası durum için Zustand 5, IPC okumaları için TanStack React Query 5       |
-| Arayüz primitifleri     | HeroUI v3 (React Aria), Lucide ikonlar                                                 |
+| Arayüz primitifleri     | HeroUI v3 (React Aria), Hugeicons (Stroke Rounded)                                     |
 | Animasyon / efekt       | CSS geçişleri ve keyframe'ler, HeroUI yerleşikleri, Inter Variable (Fontsource)        |
 | Otomasyon               | `webContents.debugger` üzerinden Chrome DevTools Protocol ve enjekte DOM betikleri     |
 | i18n                    | i18next + react-i18next                                                                |

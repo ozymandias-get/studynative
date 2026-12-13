@@ -7,8 +7,14 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react'
+import {
+  ArrowDown01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  ArrowUp01Icon
+} from '@hugeicons/core-free-icons'
 import { memo, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -194,7 +200,7 @@ function PdfPageNav({
             className="text-muted hover:bg-surface-tertiary/70 hover:text-foreground"
             aria-label={t('prev_page')}
           >
-            <ChevronLeft className="size-3.5" />
+            <AppIcon icon={ArrowLeft01Icon} size={14} />
           </IconButton>
         </TooltipTrigger>
         <TooltipContent>{t('prev_page')}</TooltipContent>
@@ -252,9 +258,9 @@ function PdfPageNav({
                 className="text-muted hover:text-foreground hover:bg-default flex h-3.5 w-5 items-center justify-center rounded-sm disabled:pointer-events-none disabled:opacity-30"
               >
                 {delta > 0 ? (
-                  <ChevronUp className="size-2.5" />
+                  <AppIcon icon={ArrowUp01Icon} size={10} />
                 ) : (
-                  <ChevronDown className="size-2.5" />
+                  <AppIcon icon={ArrowDown01Icon} size={10} />
                 )}
               </button>
             ))}
@@ -308,7 +314,7 @@ function PdfPageNav({
             className="text-muted hover:bg-surface-tertiary/70 hover:text-foreground"
             aria-label={t('next_page')}
           >
-            <ChevronRight className="size-3.5" />
+            <AppIcon icon={ArrowRight01Icon} size={14} />
           </IconButton>
         </TooltipTrigger>
         <TooltipContent>{t('next_page')}</TooltipContent>

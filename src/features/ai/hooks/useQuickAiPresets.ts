@@ -1,17 +1,17 @@
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { useLocalStorage } from '@shared/hooks/useLocalStorage'
+import type { IconSvgElement } from '@ui/components/Icons'
 
 import {
-  BookOpen,
-  Cpu,
-  FileText,
-  HelpCircle,
-  Layers,
-  type LucideIcon,
-  RotateCcw,
-  Sparkles,
-  Stethoscope
-} from 'lucide-react'
+  BookOpen02Icon,
+  CpuIcon,
+  File02Icon,
+  HelpCircleIcon,
+  Layers01Icon,
+  RotateLeft01Icon,
+  SparklesIcon,
+  Stethoscope02Icon
+} from '@hugeicons/core-free-icons'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -22,7 +22,7 @@ interface QuickPresetConfig {
   key: QuickPresetKey
   defaultLabelKey: string
   defaultValueKey: string
-  icon: LucideIcon
+  icon: IconSvgElement
   isPrimary: boolean
 }
 
@@ -31,56 +31,56 @@ const QUICK_PRESET_CONFIGS: QuickPresetConfig[] = [
     key: 'explain',
     defaultLabelKey: 'ai_preset_explain',
     defaultValueKey: 'ai_preset_explain_value',
-    icon: Sparkles,
+    icon: SparklesIcon,
     isPrimary: true
   },
   {
     key: 'summarize',
     defaultLabelKey: 'ai_preset_summarize',
     defaultValueKey: 'ai_preset_summarize_value',
-    icon: FileText,
+    icon: File02Icon,
     isPrimary: true
   },
   {
     key: 'quiz',
     defaultLabelKey: 'ai_preset_quiz',
     defaultValueKey: 'ai_preset_quiz_value',
-    icon: HelpCircle,
+    icon: HelpCircleIcon,
     isPrimary: true
   },
   {
     key: 'flashcard',
     defaultLabelKey: 'ai_preset_flashcard',
     defaultValueKey: 'ai_preset_flashcard_value',
-    icon: Layers,
+    icon: Layers01Icon,
     isPrimary: false
   },
   {
     key: 'terms',
     defaultLabelKey: 'ai_preset_terms',
     defaultValueKey: 'ai_preset_terms_value',
-    icon: BookOpen,
+    icon: BookOpen02Icon,
     isPrimary: false
   },
   {
     key: 'mechanism',
     defaultLabelKey: 'ai_preset_mechanism',
     defaultValueKey: 'ai_preset_mechanism_value',
-    icon: Cpu,
+    icon: CpuIcon,
     isPrimary: false
   },
   {
     key: 'clinical',
     defaultLabelKey: 'ai_preset_clinical',
     defaultValueKey: 'ai_preset_clinical_value',
-    icon: Stethoscope,
+    icon: Stethoscope02Icon,
     isPrimary: false
   },
   {
     key: 'review',
     defaultLabelKey: 'ai_preset_review',
     defaultValueKey: 'ai_preset_review_value',
-    icon: RotateCcw,
+    icon: RotateLeft01Icon,
     isPrimary: false
   }
 ]
@@ -103,7 +103,7 @@ export interface QuickPresetItem {
   defaultValue: string
   isCustomized: boolean
   isPrimary: boolean
-  icon: LucideIcon
+  icon: IconSvgElement
 }
 
 export function useQuickAiPresets() {

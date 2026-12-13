@@ -5,9 +5,18 @@ import { Textarea } from '@app/components/ui/textarea'
 import { useToastActions } from '@app/providers'
 import { useGridDragReorder } from '@shared/hooks/useGridDragReorder'
 import { Button, SettingsTabIcon, SettingsTabIntro } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Accordion } from '@heroui/react'
-import { Check, Library, Plus, Sparkles, WandSparkles, X, Zap } from 'lucide-react'
+import {
+  Add01Icon,
+  Cancel01Icon,
+  FlashIcon,
+  LibraryIcon,
+  MagicWand01Icon,
+  SparklesIcon,
+  Tick02Icon
+} from '@hugeicons/core-free-icons'
 import { type FormEvent, memo, type ReactNode, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -115,7 +124,7 @@ const PromptsTab = memo(() => {
       <SettingsTabIntro
         icon={
           <SettingsTabIcon>
-            <WandSparkles className="h-5 w-5" />
+            <AppIcon icon={MagicWand01Icon} size={20} />
           </SettingsTabIcon>
         }
         description={t('prompts_description')}
@@ -130,7 +139,7 @@ const PromptsTab = memo(() => {
           className="border-border/80 bg-surface hover:border-border-secondary overflow-hidden rounded-2xl border border-solid transition-colors"
         >
           <PromptSectionHeader
-            icon={<Zap className="h-4 w-4" />}
+            icon={<AppIcon icon={FlashIcon} size={16} />}
             title={t('prompts_quick_title')}
             description={t('prompts_quick_desc')}
           />
@@ -146,7 +155,7 @@ const PromptsTab = memo(() => {
           className="border-border/80 bg-surface hover:border-border-secondary overflow-hidden rounded-2xl border border-solid transition-colors"
         >
           <PromptSectionHeader
-            icon={<Library className="h-4 w-4" />}
+            icon={<AppIcon icon={LibraryIcon} size={16} />}
             title={t('prompts_title')}
             description={t('prompts_library_desc')}
             count={allPrompts.length}
@@ -164,7 +173,7 @@ const PromptsTab = memo(() => {
                     aria-hidden
                     className="bg-accent text-accent-foreground mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full"
                   >
-                    <Check className="h-3 w-3" />
+                    <AppIcon icon={Tick02Icon} size={12} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="text-ql-10 text-accent tracking-ql-label font-semibold uppercase">
@@ -181,7 +190,7 @@ const PromptsTab = memo(() => {
                     onClick={() => selectPrompt(selectedPrompt.id)}
                     className="text-muted hover:text-foreground -mt-1 -mr-1 shrink-0 gap-1 px-1.5"
                   >
-                    <X className="h-3 w-3" />
+                    <AppIcon icon={Cancel01Icon} size={12} />
                     <span className="text-ql-11">{t('prompts_clear_selection')}</span>
                   </Button>
                 </div>
@@ -193,7 +202,7 @@ const PromptsTab = memo(() => {
                 className="border-border/80 bg-surface-secondary/40 focus-within:border-border-secondary focus-within:bg-surface-secondary/60 rounded-xl border p-3 transition-colors"
               >
                 <div className="mb-1.5 flex items-center gap-1.5 px-1">
-                  <Sparkles aria-hidden className="text-accent h-3 w-3" />
+                  <AppIcon icon={SparklesIcon} size={12} className="text-accent" />
                   <Label
                     htmlFor="prompt-textarea"
                     className="text-ql-10 text-muted tracking-ql-label font-semibold uppercase"
@@ -217,7 +226,7 @@ const PromptsTab = memo(() => {
                     className="h-8 gap-1.5 rounded-lg px-3.5"
                     disabled={!newPromptText.trim()}
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <AppIcon icon={Add01Icon} size={14} />
                     <span className="text-ql-12">{t('add')}</span>
                   </Button>
                 </div>
@@ -267,7 +276,7 @@ const PromptsTab = memo(() => {
                 {allPrompts.length === 0 && (
                   <div className="border-border/70 bg-surface-secondary/25 flex flex-col items-center rounded-2xl border border-dashed px-6 py-8 text-center">
                     <div className="border-accent/20 bg-accent/10 text-accent mb-3 flex size-10 items-center justify-center rounded-xl border">
-                      <Sparkles aria-hidden className="h-4 w-4" />
+                      <AppIcon icon={SparklesIcon} size={16} />
                     </div>
                     <p className="text-ql-13 text-foreground font-medium">{t('prompts_empty')}</p>
                     <p className="text-ql-11 text-muted mt-1 max-w-xs leading-relaxed">

@@ -1,6 +1,7 @@
 import { BlurFade } from '@app/components/ui/blur-fade'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Moon } from 'lucide-react'
+import { Moon02Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 interface SleepPlaceholderViewProps {
@@ -29,7 +30,7 @@ function SleepPlaceholderViewImpl({ onWakeUp, t }: SleepPlaceholderViewProps) {
               aria-hidden
               className="bg-default absolute inset-0 rounded-full motion-safe:animate-ping"
             />
-            <Moon className="text-foreground relative size-7" />
+            <AppIcon icon={Moon02Icon} size={28} className="text-foreground relative" />
           </div>
           <p className="text-ql-16 text-foreground font-semibold">{t('ai_session.sleep_title')}</p>
           <p className="text-ql-12 text-muted mt-1 max-w-xs leading-relaxed">

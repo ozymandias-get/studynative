@@ -8,8 +8,9 @@ import {
   TooltipTrigger
 } from '@shared/ui/components/primitives'
 import { TAB_ACTIVE_CLASS, TAB_IDLE_CLASS } from '@shared/ui/tabStripChrome'
+import { AppIcon } from '@ui/components/Icons'
 
-import { X } from 'lucide-react'
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback } from 'react'
 
 import type { PdfTab } from '../../hooks/types'
@@ -111,7 +112,7 @@ function PdfTabItem({
                 : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:opacity-100'
             }`}
           >
-            <X className="h-3.5 w-3.5" />
+            <AppIcon icon={Cancel01Icon} size={14} />
           </IconButton>
         </TooltipTrigger>
         <TooltipContent side="top">{tr('tab_close', 'Close')}</TooltipContent>

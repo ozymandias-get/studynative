@@ -1,6 +1,7 @@
 import { cn } from '@shared/lib/uiUtils'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Hand } from 'lucide-react'
+import { HandGripIcon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -218,7 +219,7 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
                 style={{ position: 'absolute', right: '0.75rem', bottom: '0.75rem', zIndex: 6 }}
                 className="text-foreground text-ql-11 border-border bg-surface pointer-events-none flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium shadow-[var(--surface-shadow)]"
               >
-                <Hand className="size-3.5 shrink-0" aria-hidden="true" />
+                <AppIcon icon={HandGripIcon} size={14} className="shrink-0" />
                 <span>{tt(isPanMode ? 'pdf_pan_mode_active' : 'pdf_space_pan_active')}</span>
                 <span className="text-muted">
                   ({tt(isPanMode ? 'pdf_pan_mode_exit_hint' : 'pdf_space_pan_hint')})

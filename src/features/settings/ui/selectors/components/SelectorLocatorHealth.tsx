@@ -1,7 +1,9 @@
 import type { AiSelectorConfig, SelectorRepairKind } from '@shared-core/types'
 
+import { AppIcon } from '@ui/components/Icons'
+
 import { Accordion } from '@heroui/react'
-import { ChevronDown } from 'lucide-react'
+import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 
 import type { SelectorHealthState, TranslateFn } from '../types'
 
@@ -83,7 +85,7 @@ export default function SelectorLocatorHealth({ config, t }: SelectorLocatorHeal
           <Accordion.Heading className="m-0">
             <Accordion.Trigger className="text-ql-11 text-muted hover:text-foreground focus-visible:ring-focus flex cursor-pointer items-center gap-1.5 self-start rounded-md py-0.5 select-none focus-visible:ring-2 focus-visible:outline-none">
               <Accordion.Indicator className="ms-0 size-3.5 shrink-0">
-                <ChevronDown />
+                <AppIcon icon={ArrowDown01Icon} size={14} />
               </Accordion.Indicator>
               {t('selectors_technical_details')}
             </Accordion.Trigger>

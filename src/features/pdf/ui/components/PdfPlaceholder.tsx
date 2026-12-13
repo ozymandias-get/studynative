@@ -1,8 +1,9 @@
 import { BlurFade } from '@app/components/ui/blur-fade'
 import { MagicCard } from '@app/components/ui/magic-card'
 import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { FileText, Upload } from 'lucide-react'
+import { File01Icon, Upload01Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback } from 'react'
 
 import type { LastReadingInfo, PdfReadingProgressProps } from '../../hooks/types'
@@ -90,7 +91,7 @@ function PdfPlaceholder({
                       'color-mix(in srgb, var(--selection-color-source, var(--accent)) 25%, transparent)'
                   }}
                 >
-                  <Upload className="h-6 w-6" />
+                  <AppIcon icon={Upload01Icon} size={24} />
                 </span>
 
                 <div className="relative space-y-1.5">
@@ -111,7 +112,7 @@ function PdfPlaceholder({
                   className="focus-visible:ring-focus border-border-secondary bg-surface-tertiary text-foreground hover:border-border-tertiary hover:bg-surface-secondary data-[hovered=true]:bg-surface-secondary relative h-9 cursor-pointer gap-2 rounded-xl border px-4 font-semibold shadow-[var(--surface-shadow)] [--button-bg-hover:transparent] [--button-bg-pressed:transparent]"
                   aria-label={t('select_pdf')}
                 >
-                  <FileText className="h-3.5 w-3.5" />
+                  <AppIcon icon={File01Icon} size={14} />
                   <span>{t('select_pdf')}</span>
                 </Button>
               </div>

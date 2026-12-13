@@ -2,17 +2,18 @@ import { MenuItem, MenuSurface } from '@app/components/ui/menu'
 import { useMenuKeyboardNavigation } from '@app/components/ui/useMenuKeyboardNavigation'
 import { cn } from '@shared/lib/uiUtils'
 import { IconButton, WithTooltip } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import {
-  Hand,
-  MoreHorizontal,
-  PanelLeft,
-  RefreshCw,
-  Rows3,
-  Square,
-  ZoomIn as ZoomInIcon,
-  ZoomOut as ZoomOutIcon
-} from 'lucide-react'
+  HandGripIcon,
+  Layout01Icon,
+  MoreHorizontalIcon,
+  RefreshIcon,
+  SidebarLeftIcon,
+  SquareIcon,
+  ZoomInIcon,
+  ZoomOutIcon
+} from '@hugeicons/core-free-icons'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -145,7 +146,7 @@ function PdfToolbarCompactMenu({
           className={cn(PDF_TOOLBAR_IDLE_CLASS, 'motion-normal transition-colors')}
           data-testid="pdf-toolbar-more"
         >
-          <MoreHorizontal className="size-3.5" aria-hidden="true" />
+          <AppIcon icon={MoreHorizontalIcon} size={14} />
         </IconButton>
       </WithTooltip>
       {isOpen && (
@@ -159,7 +160,7 @@ function PdfToolbarCompactMenu({
         >
           {onToggleThumbnailRail && (
             <MenuItem
-              icon={<PanelLeft />}
+              icon={<AppIcon icon={SidebarLeftIcon} size={16} />}
               aria-pressed={isThumbnailRailOpen}
               onClick={() => {
                 onToggleThumbnailRail()
@@ -171,7 +172,13 @@ function PdfToolbarCompactMenu({
           )}
           {onToggleWheelPageTurn && (
             <MenuItem
-              icon={isWheelPageTurnEnabled ? <Square /> : <Rows3 />}
+              icon={
+                isWheelPageTurnEnabled ? (
+                  <AppIcon icon={SquareIcon} size={16} />
+                ) : (
+                  <AppIcon icon={Layout01Icon} size={16} />
+                )
+              }
               aria-pressed={isWheelPageTurnEnabled}
               onClick={() => {
                 onToggleWheelPageTurn()
@@ -182,7 +189,7 @@ function PdfToolbarCompactMenu({
             </MenuItem>
           )}
           <MenuItem
-            icon={<Hand />}
+            icon={<AppIcon icon={HandGripIcon} size={16} />}
             aria-pressed={isPanMode}
             onClick={() => {
               onTogglePanMode()
@@ -193,7 +200,7 @@ function PdfToolbarCompactMenu({
           </MenuItem>
           {onReload && (
             <MenuItem
-              icon={<RefreshCw />}
+              icon={<AppIcon icon={RefreshIcon} size={16} />}
               onClick={() => {
                 onReload()
                 close(true)
@@ -210,7 +217,7 @@ function PdfToolbarCompactMenu({
                 const isAtMinScale = isPdfZoomAtMinScale(zoomProps.scale)
                 return (
                   <MenuItem
-                    icon={<ZoomOutIcon />}
+                    icon={<AppIcon icon={ZoomOutIcon} size={16} />}
                     disabled={isAtMinScale}
                     onClick={() => {
                       if (isAtMinScale) return
@@ -230,7 +237,7 @@ function PdfToolbarCompactMenu({
                 const isAtMaxScale = isPdfZoomAtMaxScale(zoomProps.scale)
                 return (
                   <MenuItem
-                    icon={<ZoomInIcon />}
+                    icon={<AppIcon icon={ZoomInIcon} size={16} />}
                     disabled={isAtMaxScale}
                     onClick={() => {
                       if (isAtMaxScale) return

@@ -1,7 +1,8 @@
 import { useAppearance } from '@app/providers'
 import { SettingsSection } from '@shared/ui/components/primitives'
+import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
-import { Columns2, LayoutPanelLeft } from 'lucide-react'
+import { LayoutPanelLeftIcon, LayoutTwoColumnIcon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
@@ -16,9 +17,9 @@ const LAYOUT_LABEL_KEYS: Record<LayoutMode, string> = {
   'ai-pdf': 'panel_layout_ai_left'
 }
 
-const LAYOUT_ICONS: Record<LayoutMode, typeof Columns2> = {
-  'pdf-ai': LayoutPanelLeft,
-  'ai-pdf': Columns2
+const LAYOUT_ICONS: Record<LayoutMode, IconSvgElement> = {
+  'pdf-ai': LayoutPanelLeftIcon,
+  'ai-pdf': LayoutTwoColumnIcon
 }
 
 /**
@@ -39,7 +40,7 @@ const PanelLayoutSettings = memo(function PanelLayoutSettings() {
 
   return (
     <SettingsSection
-      icon={<Columns2 className="h-4 w-4" />}
+      icon={<AppIcon icon={LayoutTwoColumnIcon} size={16} />}
       title={t('panel_layout')}
       detail={t('panel_layout_desc')}
     >

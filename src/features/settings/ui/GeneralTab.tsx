@@ -1,7 +1,8 @@
 import { useAppearance } from '@app/providers'
 import { SettingsTabIcon, SettingsTabIntro } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Settings } from 'lucide-react'
+import { Settings02Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
@@ -13,7 +14,7 @@ import LanguageSettings from './general/LanguageSettings'
 
 const GENERAL_ICON = (
   <SettingsTabIcon>
-    <Settings className="h-5 w-5" />
+    <AppIcon icon={Settings02Icon} size={20} />
   </SettingsTabIcon>
 )
 

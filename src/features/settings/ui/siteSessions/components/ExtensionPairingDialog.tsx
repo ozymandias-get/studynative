@@ -6,8 +6,9 @@ import {
 import { Dialog } from '@app/components/ui/dialog'
 import { useClipboard } from '@shared/hooks/useClipboard'
 import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Check, Copy, FolderInput, Loader2 } from 'lucide-react'
+import { Copy01Icon, FolderImportIcon, Loading03Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -70,9 +71,9 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
             className="w-full gap-2"
           >
             {isInstalling ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <AppIcon icon={Loading03Icon} size={16} className="animate-spin" />
             ) : (
-              <FolderInput className="h-4 w-4" />
+              <AppIcon icon={FolderImportIcon} size={16} />
             )}
             <span className="text-ql-12 font-semibold">{t('ws_extension_install_btn')}</span>
           </Button>
@@ -106,7 +107,11 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
                   onClick={() => void copyPath(installed.path)}
                   className="shrink-0 gap-1.5"
                 >
-                  {isPathCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {isPathCopied ? (
+                    <AppIcon icon={Tick02Icon} size={12} />
+                  ) : (
+                    <AppIcon icon={Copy01Icon} size={12} />
+                  )}
                   <span className="text-ql-10 font-semibold">
                     {isPathCopied
                       ? t('ws_extension_install_copied')
@@ -160,7 +165,7 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                  <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
                   <span className="sr-only">{t('loading')}</span>
                 </>
               ) : (
@@ -179,12 +184,12 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
             >
               {isCopied ? (
                 <span className="text-ql-11 flex items-center gap-1 font-semibold text-emerald-400">
-                  <Check className="h-3 w-3" />
+                  <AppIcon icon={Tick02Icon} size={12} />
                   {t('ws_extension_pairing_copied')}
                 </span>
               ) : (
                 <span className="text-ql-11 flex items-center gap-1">
-                  <Copy className="h-3 w-3" />
+                  <AppIcon icon={Copy01Icon} size={12} />
                   {t('ws_extension_pairing_copy_btn')}
                 </span>
               )}

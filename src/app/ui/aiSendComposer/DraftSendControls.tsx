@@ -1,7 +1,14 @@
 import { cn } from '@shared/lib/uiUtils'
 import { Button, InlineSpinner, WithTooltip } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { AlertCircle, Loader2, RotateCcw, Send, TriangleAlert } from 'lucide-react'
+import {
+  Alert02Icon,
+  AlertCircleIcon,
+  Loading03Icon,
+  RotateLeft01Icon,
+  SentIcon
+} from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -62,7 +69,8 @@ function DraftSendControls({
 
   if (!statusLabel && !hasSecondaryAction) return null
 
-  const StatusIcon = feedback === 'sending' ? Loader2 : isIncomplete ? TriangleAlert : AlertCircle
+  const statusIcon =
+    feedback === 'sending' ? Loading03Icon : isIncomplete ? Alert02Icon : AlertCircleIcon
 
   const statusTone = isIncomplete
     ? 'text-warning'
@@ -82,7 +90,7 @@ function DraftSendControls({
           onClick={onRetry}
           className="text-ql-11 text-muted hover:text-foreground h-5 shrink-0 gap-1 rounded-full px-2 font-medium"
         >
-          <RotateCcw className="size-3 shrink-0" aria-hidden />
+          <AppIcon icon={RotateLeft01Icon} size={12} className="shrink-0" />
           {t('ai_send_retry')}
         </Button>
       )}
@@ -105,7 +113,7 @@ function DraftSendControls({
 
       {/* Durum yalnızca anlamlı olduğunda yer alır; başlık zaten içerik sayısını
           gösterdiği için boşta "0 öğe" tekrarı yoktur. */}
-      {statusLabel && StatusIcon && (
+      {statusLabel && statusIcon && (
         <div
           className={cn(
             'flex min-w-0 shrink items-center gap-1',
@@ -114,13 +122,14 @@ function DraftSendControls({
           role="status"
           aria-live="polite"
         >
-          <StatusIcon
+          <AppIcon
+            icon={statusIcon}
+            size={14}
             className={cn(
-              'size-3.5 shrink-0',
+              'shrink-0',
               isSubmitting && feedback === 'sending' && 'animate-spin',
               statusTone
             )}
-            aria-hidden
           />
           <span
             className={cn(
@@ -173,7 +182,7 @@ export function DraftSendButton({
   const label = t(DRAFT_SEND_INTENT_KEYS[intent])
   const isDisabled = isSubmitting || totalItems === 0 || !isDraftSendIntentActionable(intent)
 
-  const SendIcon = intent === 'retry' ? RotateCcw : Send
+  const sendIcon = intent === 'retry' ? RotateLeft01Icon : SentIcon
 
   return (
     // `@container` dar PDF panelinde metni gizleyip ikon butonuna iner;
@@ -198,11 +207,7 @@ export function DraftSendButton({
             : 'bg-foreground text-background hover:bg-foreground/90'
         )}
       >
-        {intent === 'sending' ? (
-          <InlineSpinner size="sm" />
-        ) : (
-          <SendIcon className="size-3.5" aria-hidden />
-        )}
+        {intent === 'sending' ? <InlineSpinner size="sm" /> : <AppIcon icon={sendIcon} size={14} />}
         <span className="@max-[330px]:hidden">{label}</span>
       </Button>
     </WithTooltip>

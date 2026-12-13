@@ -10,9 +10,10 @@
  * a second bordered card.
  */
 import { formatBytes } from '@shared/lib/formatUtils'
+import { AppIcon } from '@ui/components/Icons'
 
+import { HardDriveIcon, Loading03Icon } from '@hugeicons/core-free-icons'
 import type { TFunction } from 'i18next'
-import { HardDrive, Loader2 } from 'lucide-react'
 import { memo } from 'react'
 
 import { formatTimeAgo } from './storageUtils'
@@ -39,13 +40,13 @@ function TotalCacheSection({
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
         <span className="text-ql-12 text-foreground flex items-center gap-2 font-medium">
-          <HardDrive className="text-muted h-3.5 w-3.5 shrink-0" aria-hidden />
+          <AppIcon icon={HardDriveIcon} size={14} className="text-muted shrink-0" />
           {t('total_cache')}
         </span>
 
         {isLoading ? (
           <span role="status" className="text-ql-11 text-muted flex items-center gap-1.5">
-            <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden />
+            <AppIcon icon={Loading03Icon} size={14} className="motion-safe:animate-spin" />
             {t('cache_measuring')}
           </span>
         ) : hasMeasurementFailed || totalBytes === undefined ? (

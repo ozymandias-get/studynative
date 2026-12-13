@@ -8,9 +8,9 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@shared/ui/components/primitives'
-import { getAiIcon } from '@ui/components/Icons'
+import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
-import { X } from 'lucide-react'
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, type MouseEvent as ReactMouseEvent, type RefObject } from 'react'
 
 interface AiOverflowMenuProps {
@@ -112,7 +112,7 @@ function AiOverflowMenu({
                       onCloseMenu()
                     }}
                   >
-                    <X className="h-3 w-3" />
+                    <AppIcon icon={Cancel01Icon} size={12} />
                   </IconButton>
                 </TooltipTrigger>
                 <TooltipContent side="top">{tr('tab_close', 'Close tab')}</TooltipContent>

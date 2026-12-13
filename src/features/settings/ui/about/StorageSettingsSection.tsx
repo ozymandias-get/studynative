@@ -1,6 +1,8 @@
 import { useCacheInfo, useClearCache } from '@platform/electron/api/useSettingsSystemApi'
 
-import { HardDrive } from 'lucide-react'
+import { AppIcon } from '@ui/components/Icons'
+
+import { HardDriveIcon } from '@hugeicons/core-free-icons'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -34,7 +36,7 @@ const StorageSettingsSection = () => {
   return (
     <section aria-labelledby="about-storage-title" className="border-border border-t px-4 py-3">
       <div className="mb-2 flex items-center gap-2">
-        <HardDrive className="text-muted h-3.5 w-3.5 shrink-0" aria-hidden />
+        <AppIcon icon={HardDriveIcon} size={14} className="text-muted shrink-0" />
         <h3
           id="about-storage-title"
           className="text-ql-12 text-foreground tracking-ql-tight font-semibold"

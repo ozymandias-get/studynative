@@ -2,9 +2,10 @@ import type { QuickPresetKey } from '@features/ai'
 import { usePrompts, useQuickAiPresets } from '@features/ai'
 
 import { cn } from '@shared/lib/uiUtils'
+import { AppIcon } from '@ui/components/Icons'
 
 import { ListBox, Select } from '@heroui/react'
-import { Check, FileText, Zap } from 'lucide-react'
+import { File02Icon, FlashIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { type CSSProperties, memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -160,13 +161,14 @@ function DraftPromptSection({
           )}
         >
           {selectedPreset ? (
-            <selectedPreset.icon
+            <AppIcon
+              icon={selectedPreset.icon}
+              size={14}
               style={{ color: 'var(--selection-color-source, var(--accent))' }}
-              className="text-accent size-3.5 shrink-0"
-              aria-hidden
+              className="text-accent shrink-0"
             />
           ) : (
-            <Zap className="size-3.5 shrink-0" aria-hidden />
+            <AppIcon icon={FlashIcon} size={14} className="shrink-0" />
           )}
           <Select.Value>
             {selectedPreset ? selectedPreset.label : t('ai_draft_quick_action_placeholder')}
@@ -184,10 +186,10 @@ function DraftPromptSection({
                 className="text-ql-12"
               >
                 <span className="flex items-center gap-1.5">
-                  <preset.icon className="text-muted size-3.5 shrink-0" aria-hidden />
+                  <AppIcon icon={preset.icon} size={14} className="text-muted shrink-0" />
                   <span className="truncate">{preset.label}</span>
                   {preset.isCustomized && (
-                    <Check className="text-accent size-3 shrink-0" aria-hidden />
+                    <AppIcon icon={Tick02Icon} size={12} className="text-accent shrink-0" />
                   )}
                 </span>
                 <ListBox.ItemIndicator />
@@ -212,14 +214,15 @@ function DraftPromptSection({
             selectedPromptId ? 'text-foreground font-semibold' : 'text-muted'
           )}
         >
-          <FileText
+          <AppIcon
+            icon={File02Icon}
+            size={14}
             style={
               selectedPromptId
                 ? { color: 'var(--selection-color-source, var(--accent))' }
                 : undefined
             }
-            className="text-muted size-3.5 shrink-0"
-            aria-hidden
+            className="text-muted shrink-0"
           />
           {/* Tetikleyici yalnızca kısa etiketi taşır; tam prompt menüde okunur. */}
           <span className="text-ql-11 min-w-0 truncate">{promptLabel}</span>

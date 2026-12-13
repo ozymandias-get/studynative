@@ -7,8 +7,9 @@ import { useSharedDragDrop } from '@shared/hooks/useSharedDragDrop'
 import { InlineSpinner } from '@shared/ui/components/primitives'
 import { WORKSPACE_PANEL_STYLE } from '@shared/ui/panelChrome'
 import ErrorBoundary from '@ui/components/ErrorBoundary'
-import { ImportIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
+import { FileImportIcon } from '@hugeicons/core-free-icons'
 import { lazy, memo, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -40,7 +41,7 @@ const DropOverlay = ({ isVisible, t }: { isVisible: boolean; t: (key: string) =>
     <div className="z-overlay animate-surface-in motion-normal bg-background/80 absolute inset-0 flex items-center justify-center p-6">
       <div className="border-border bg-surface shadow-overlay relative flex w-full max-w-xs flex-col items-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed p-6 text-center">
         <div className="border-border bg-default text-foreground flex h-12 w-12 items-center justify-center rounded-xl border">
-          <ImportIcon className="h-6 w-6" />
+          <AppIcon icon={FileImportIcon} size={24} />
         </div>
         <div>
           <h3 className="text-ql-13 text-foreground font-semibold tracking-tight">

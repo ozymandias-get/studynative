@@ -1,6 +1,6 @@
-import { getAiIcon } from '@ui/components/Icons'
+import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
-import { Clock3, FileText } from 'lucide-react'
+import { Clock01Icon, File02Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -140,11 +140,11 @@ const AiHomeRecentWork = memo(function AiHomeRecentWork({
                 title={lastUsed.absolute ?? undefined}
                 className="text-ql-10 text-muted ml-auto flex shrink-0 items-center gap-0.5"
               >
-                <Clock3 aria-hidden className="h-3 w-3" />
+                <AppIcon icon={Clock01Icon} size={12} />
                 {lastUsed.relative}
               </span>
             }
-            metaIcon={<FileText aria-hidden className="h-3 w-3 shrink-0" />}
+            metaIcon={<AppIcon icon={File02Icon} size={12} className="shrink-0" />}
             metaText={documentName}
             openLabel={t('ai_home.recent_open', {
               name: displayName,

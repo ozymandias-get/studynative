@@ -13,9 +13,10 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@shared/ui/components/primitives'
+import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
 import { Popover, Toolbar } from '@heroui/react'
-import { type LucideIcon, ZoomIn as ZoomInIcon, ZoomOut as ZoomOutIcon } from 'lucide-react'
+import { ZoomInIcon, ZoomOutIcon } from '@hugeicons/core-free-icons'
 import { type ComponentType, memo, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -54,7 +55,7 @@ function ZoomLimitButton({
 }: {
   atLimit: boolean
   onClick: () => void
-  Icon: LucideIcon
+  Icon: IconSvgElement
   label: string
   limitLabel: string
 }) {
@@ -73,7 +74,7 @@ function ZoomLimitButton({
           )}
           aria-label={text}
         >
-          <Icon className="size-3.5" />
+          <AppIcon icon={Icon} size={14} />
         </IconButton>
       </TooltipTrigger>
       <TooltipContent>{text}</TooltipContent>

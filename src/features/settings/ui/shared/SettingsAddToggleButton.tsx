@@ -1,6 +1,7 @@
 import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Plus, X } from 'lucide-react'
+import { Add01Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 interface SettingsAddToggleButtonProps {
@@ -20,12 +21,12 @@ function SettingsAddToggleButton({
     <Button type="button" onClick={onToggle} variant="outline" size="sm" className="gap-1.5">
       {isExpanded ? (
         <>
-          <X className="h-3.5 w-3.5" />
+          <AppIcon icon={Cancel01Icon} size={14} />
           <span>{cancelLabel}</span>
         </>
       ) : (
         <>
-          <Plus className="h-3.5 w-3.5" />
+          <AppIcon icon={Add01Icon} size={14} />
           <span>{addLabel}</span>
         </>
       )}

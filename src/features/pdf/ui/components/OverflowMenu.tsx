@@ -7,8 +7,9 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { X } from 'lucide-react'
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useRef, useState } from 'react'
 
 import type { PdfTab } from '../../hooks/types'
@@ -127,7 +128,7 @@ function OverflowMenu({
                       setIsOpen(false)
                     }}
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <AppIcon icon={Cancel01Icon} size={14} />
                   </IconButton>
                 </TooltipTrigger>
                 <TooltipContent>{tr('tab_close', 'Close tab')}</TooltipContent>

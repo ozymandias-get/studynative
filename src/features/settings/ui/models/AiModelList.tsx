@@ -1,10 +1,16 @@
 import type { AiPlatform } from '@shared-core/types'
 
 import { Button, EmptyState, IconButton, SettingsRowIcon } from '@shared/ui/components/primitives'
-import { GridIcon } from '@ui/components/Icons'
+import { AppIcon, GlobeIcon, GridIcon } from '@ui/components/Icons'
 
 import { SearchField } from '@heroui/react'
-import { ChevronDown, Globe, Sparkles, Star, X } from 'lucide-react'
+import {
+  ArrowDown01Icon,
+  Cancel01Icon,
+  Globe02Icon,
+  SparklesIcon,
+  StarIcon
+} from '@hugeicons/core-free-icons'
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { getAiPlatformIcon, getAiPlatformLabel } from '../shared/aiPlatformPresentation'
@@ -182,7 +188,7 @@ const AiModelList = memo(function AiModelList({
     return (
       <EmptyState
         bare
-        icon={Globe}
+        icon={GlobeIcon}
         title={t('ai_home.empty_models_title')}
         description={t('ai_home.empty_models_description')}
         size="sm"
@@ -265,9 +271,7 @@ const AiModelList = memo(function AiModelList({
                     : 'text-muted hover:text-foreground'
                 }`}
               >
-                <span aria-hidden className="text-amber-400">
-                  ★
-                </span>
+                <AppIcon icon={StarIcon} size={12} className="fill-current text-amber-400" />
                 {favoriteModels.length}
               </button>
             )}
@@ -307,7 +311,7 @@ const AiModelList = memo(function AiModelList({
                 onClick={() => onToggleExpanded(expandedPlatformId)}
                 className="text-muted hover:bg-surface-secondary hover:text-foreground rounded-lg"
               >
-                <X className="size-4" />
+                <AppIcon icon={Cancel01Icon} size={16} />
               </IconButton>
             )}
           </div>
@@ -332,7 +336,7 @@ const AiModelList = memo(function AiModelList({
             <section className="flex flex-col gap-2.5">
               <div className={SECTION_HEADER_CLASS}>
                 <span className={SECTION_ICON_CLASS}>
-                  <Star className="size-3.5 text-amber-500" />
+                  <AppIcon icon={StarIcon} size={14} className="text-amber-500" />
                 </span>
                 <h3 className={SECTION_TITLE_CLASS}>{t('ai_home.favorites_title')}</h3>
                 <span className={SECTION_COUNT_CLASS}>{favoriteIds.length}</span>
@@ -345,7 +349,7 @@ const AiModelList = memo(function AiModelList({
             <section className="flex flex-col gap-2.5">
               <div className={SECTION_HEADER_CLASS}>
                 <span className={SECTION_ICON_CLASS}>
-                  <Sparkles className="size-3.5" />
+                  <AppIcon icon={SparklesIcon} size={14} />
                 </span>
                 <h3 className={SECTION_TITLE_CLASS}>{t('active_platforms')}</h3>
                 <span className={SECTION_COUNT_CLASS}>{activeIds.length}</span>
@@ -365,7 +369,7 @@ const AiModelList = memo(function AiModelList({
                     onClick={() => setShowInactive(true)}
                     className="border-border/80 bg-surface hover:border-border-secondary hover:bg-surface-secondary gap-2 rounded-full px-4"
                   >
-                    <ChevronDown className="size-3.5" />
+                    <AppIcon icon={ArrowDown01Icon} size={14} />
                     <span className="text-ql-12">
                       {t('ai_home.show_all_platforms')} ({inactiveIds.length})
                     </span>
@@ -375,7 +379,7 @@ const AiModelList = memo(function AiModelList({
                 <>
                   <div className={SECTION_HEADER_CLASS}>
                     <span className={SECTION_ICON_CLASS}>
-                      <Globe className="size-3.5" />
+                      <AppIcon icon={Globe02Icon} size={14} />
                     </span>
                     <h3 className={SECTION_TITLE_CLASS}>{t('model_inactive')}</h3>
                     <span className={SECTION_COUNT_CLASS}>{inactiveIds.length}</span>

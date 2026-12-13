@@ -4,9 +4,15 @@ import { useNativeMessagingStatusQuery } from '@platform/electron/api/useNativeM
 
 import { getElectronApi } from '@shared/lib/electronApi'
 import { Button, SettingsSection } from '@shared/ui/components/primitives'
-import { SettingsIcon } from '@ui/components/Icons'
+import { AppIcon, SettingsIcon } from '@ui/components/Icons'
 
-import { Check, Copy, FolderInput, KeyRound, Loader2 } from 'lucide-react'
+import {
+  Copy01Icon,
+  FolderImportIcon,
+  Key01Icon,
+  Loading03Icon,
+  Tick02Icon
+} from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 import { extensionInstallView, useExtensionInstall } from './useExtensionInstall'
@@ -125,9 +131,9 @@ function ExtensionStatusCard({
             className="gap-1.5 @max-[420px]:flex-1"
           >
             {isInstalling ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
             ) : (
-              <FolderInput className="h-3.5 w-3.5" />
+              <AppIcon icon={FolderImportIcon} size={14} />
             )}
             <span className="text-ql-11 font-semibold">{t('ws_extension_install_btn')}</span>
           </Button>
@@ -137,7 +143,7 @@ function ExtensionStatusCard({
             onClick={onShowPairing}
             className="gap-1.5 @max-[420px]:flex-1"
           >
-            <KeyRound className="h-3.5 w-3.5" />
+            <AppIcon icon={Key01Icon} size={14} />
             <span className="text-ql-11 font-semibold">{t('ws_extension_pair_btn')}</span>
           </Button>
         </div>
@@ -176,7 +182,11 @@ function ExtensionStatusCard({
               onClick={() => void copyPath(installed.path)}
               className="gap-1.5"
             >
-              {isPathCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+              {isPathCopied ? (
+                <AppIcon icon={Tick02Icon} size={12} />
+              ) : (
+                <AppIcon icon={Copy01Icon} size={12} />
+              )}
               <span className="text-ql-10 font-semibold">
                 {isPathCopied
                   ? t('ws_extension_install_copied')

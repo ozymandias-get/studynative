@@ -1,8 +1,8 @@
 import { MenuItem, MenuSeparator, MenuSurface } from '@app/components/ui/menu'
 import { useMenuKeyboardNavigation } from '@app/components/ui/useMenuKeyboardNavigation'
 import { fitMenuElementToViewport } from '@shared/lib/menuPosition'
+import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
-import type { LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -10,7 +10,7 @@ import { useDismissLayer } from '../hooks/useDismissLayer'
 
 export interface MenuItem {
   label: string
-  icon?: LucideIcon
+  icon?: IconSvgElement
   onClick: () => void
   shortcut?: string
   danger?: boolean
@@ -95,8 +95,9 @@ function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
               shortcut={item.shortcut}
               icon={
                 Icon && (
-                  <Icon
-                    strokeWidth={2}
+                  <AppIcon
+                    icon={Icon}
+                    size={16}
                     className={`motion-normal transition-colors ${
                       item.disabled
                         ? 'text-muted'

@@ -1,9 +1,16 @@
 import type { NotificationType, Toast } from '@app/providers'
 import { getElectronApi } from '@shared/lib/electronApi'
 import { cn } from '@shared/lib/uiUtils'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Toast as HeroToast } from '@heroui/react'
-import { AlertTriangle, Check, ExternalLink, Info, XCircle } from 'lucide-react'
+import {
+  Alert02Icon,
+  CancelCircleIcon,
+  InformationCircleIcon,
+  LinkSquare02Icon,
+  Tick02Icon
+} from '@hugeicons/core-free-icons'
 import { memo, type ReactNode, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -23,10 +30,10 @@ export function toastVariant(type: NotificationType): ToastVariant {
 }
 
 const ICONS: Record<NotificationType, ReactNode> = {
-  success: <Check className="size-4" />,
-  error: <XCircle className="size-4" />,
-  warning: <AlertTriangle className="size-4" />,
-  info: <Info className="size-4" />
+  success: <AppIcon icon={Tick02Icon} size={16} />,
+  error: <AppIcon icon={CancelCircleIcon} size={16} />,
+  warning: <AppIcon icon={Alert02Icon} size={16} />,
+  info: <AppIcon icon={InformationCircleIcon} size={16} />
 }
 
 /**
@@ -116,7 +123,7 @@ function renderToastMessage(text: string, openExternal: (url: string) => void): 
           className="text-accent focus-visible:ring-focus inline-flex items-center gap-0.5 break-all underline underline-offset-2 hover:opacity-80 focus-visible:rounded focus-visible:ring-2 focus-visible:outline-none"
         >
           {value}
-          <ExternalLink className="size-3 shrink-0" aria-hidden />
+          <AppIcon icon={LinkSquare02Icon} size={12} className="shrink-0" />
         </button>
       )
       if (punctuation) nodes.push(punctuation)

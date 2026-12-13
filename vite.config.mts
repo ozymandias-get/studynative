@@ -155,7 +155,7 @@ const VENDOR_CHUNKS = [
   { test: /i18next|react-i18next/, name: 'vendor-i18n' },
   { test: /@tanstack\/react-query/, name: 'vendor-query' },
   { test: /@heroui|react-aria|react-stately|@internationalized/, name: 'vendor-heroui' },
-  { test: /lucide-react/, name: 'vendor-lucide' },
+  { test: /@hugeicons/, name: 'vendor-hugeicons' },
   { test: /pdfjs-dist/, name: 'vendor-pdf' },
   { test: /zustand/, name: 'vendor-state' },
   { test: /(?:clsx|tailwind-merge)/, name: 'vendor-ui-utils' }

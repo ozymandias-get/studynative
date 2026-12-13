@@ -1,7 +1,8 @@
 import { cn } from '@shared/lib/uiUtils'
+import { AppIcon } from '@ui/components/Icons'
 
 import { SearchField, ToggleButton } from '@heroui/react'
-import { Search } from 'lucide-react'
+import { Search01Icon } from '@hugeicons/core-free-icons'
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -173,7 +174,7 @@ function PdfSearchBar({
                   aria-label={t('search')}
                   className="text-muted hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-focus inline-flex size-5 shrink-0 items-center justify-center rounded transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
-                  <Search className="size-3" aria-hidden />
+                  <AppIcon icon={Search01Icon} size={12} />
                 </button>
               )}
             </div>

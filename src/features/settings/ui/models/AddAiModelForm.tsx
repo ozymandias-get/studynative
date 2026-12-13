@@ -5,9 +5,10 @@ import { Label } from '@app/components/ui/label'
 import { useToastActions } from '@app/providers'
 import { Logger } from '@shared/lib/logger'
 import { Button, SettingsSection } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Disclosure } from '@heroui/react'
-import { Loader2, Plus } from 'lucide-react'
+import { Add01Icon, Loading03Icon } from '@hugeicons/core-free-icons'
 import { type FormEvent, memo, useId, useState } from 'react'
 
 import { useSettingsDirty } from '../modal/settingsDirtyGuard'
@@ -96,7 +97,7 @@ const AddAiModelForm = memo(function AddAiModelForm({
   return (
     <Disclosure isExpanded={shouldShowAddForm}>
       <Disclosure.Content>
-        <SettingsSection icon={<Plus className="h-4 w-4" />} title={t('add_custom_ai')}>
+        <SettingsSection icon={<AppIcon icon={Add01Icon} size={16} />} title={t('add_custom_ai')}>
           <form onSubmit={handleAddAi} className="flex flex-col gap-4">
             <div className="@container">
               <div className="grid grid-cols-1 gap-4 @min-[520px]:grid-cols-2">
@@ -165,7 +166,7 @@ const AddAiModelForm = memo(function AddAiModelForm({
               >
                 {isAdding ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
                     <span>{t('adding')}</span>
                   </>
                 ) : (

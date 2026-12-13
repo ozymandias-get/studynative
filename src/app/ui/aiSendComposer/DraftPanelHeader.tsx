@@ -1,7 +1,13 @@
 import { cn } from '@shared/lib/uiUtils'
 import { Button, IconButton, WithTooltip } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { ChevronDown, CornerUpLeft, Loader2, Sparkles } from 'lucide-react'
+import {
+  ArrowDown01Icon,
+  ArrowTurnBackwardIcon,
+  Loading03Icon,
+  SparklesIcon
+} from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -63,9 +69,9 @@ function DraftPanelHeader({
         aria-hidden
       >
         {isSending ? (
-          <Loader2 className="size-3.5 animate-spin" />
+          <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
         ) : (
-          <Sparkles className="size-3.5" />
+          <AppIcon icon={SparklesIcon} size={14} />
         )}
       </span>
       <p className="text-ql-12 text-foreground tracking-ql-tight shrink-0 font-semibold">
@@ -100,7 +106,7 @@ function DraftPanelHeader({
             data-testid="ai-draft-panel-jump-first-page"
             className="text-ql-11 border-border/80 bg-surface-secondary text-muted hover:border-border-secondary hover:bg-surface-tertiary hover:text-foreground h-7 shrink-0 gap-1 rounded-full border px-2.5 font-medium tabular-nums transition-colors"
           >
-            <CornerUpLeft className="size-3" aria-hidden />
+            <AppIcon icon={ArrowTurnBackwardIcon} size={12} />
             <span>{t('ai_draft_first_page_short', { page: firstPage })}</span>
           </Button>
         </WithTooltip>
@@ -121,7 +127,7 @@ function DraftPanelHeader({
         aria-controls="ai-draft-dock-body"
         className="text-muted hover:text-foreground"
       >
-        <ChevronDown className="size-3.5" aria-hidden />
+        <AppIcon icon={ArrowDown01Icon} size={14} />
       </IconButton>
     </header>
   )

@@ -1,7 +1,7 @@
 import SettingsNavItem from '@features/settings/ui/shared/SettingsNavItem'
 
+import { Settings02Icon } from '@hugeicons/core-free-icons'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { Settings } from 'lucide-react'
 import { describe, expect, it, vi } from 'vitest'
 
 describe('SettingsNavItem', () => {
@@ -10,7 +10,7 @@ describe('SettingsNavItem', () => {
     render(
       <SettingsNavItem
         label={label}
-        icon={Settings}
+        icon={Settings02Icon}
         tabId="site-sessions"
         isActive={false}
         onSelect={vi.fn()}

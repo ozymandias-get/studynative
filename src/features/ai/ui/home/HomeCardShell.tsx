@@ -7,8 +7,9 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
-import { X } from 'lucide-react'
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, type MouseEvent, type ReactNode } from 'react'
 
 import {
@@ -111,7 +112,7 @@ const HomeCardShell = memo(function HomeCardShell({
                   aria-label={removeLabel}
                   className="text-muted/40 hover:bg-danger/10 hover:text-danger absolute top-1/2 right-2 -translate-y-1/2"
                 >
-                  <X aria-hidden className="h-3.5 w-3.5" />
+                  <AppIcon icon={Cancel01Icon} size={14} />
                 </IconButton>
               </TooltipTrigger>
               <TooltipContent side="top">{removeLabel}</TooltipContent>

@@ -3,9 +3,16 @@ import type { PdfFile } from '@shared-core/types'
 import { pdfDocumentId } from '@shared/lib/pdfDocumentIdentity'
 import { cn } from '@shared/lib/uiUtils'
 import { IconButton, WithTooltip } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import { ToggleButton, Toolbar } from '@heroui/react'
-import { Hand, PanelLeft, RefreshCw, Rows3, Square } from 'lucide-react'
+import {
+  HandGripIcon,
+  Layout01Icon,
+  RefreshIcon,
+  SidebarLeftIcon,
+  SquareIcon
+} from '@hugeicons/core-free-icons'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -243,7 +250,7 @@ function PdfToolbar({
                 className={PDF_TOOLBAR_TOGGLE_CLASS}
                 data-testid="pdf-thumbnails-toggle"
               >
-                <PanelLeft className="size-3.5" aria-hidden="true" />
+                <AppIcon icon={SidebarLeftIcon} size={14} />
               </ToggleButton>
             </WithTooltip>
           )}
@@ -260,9 +267,9 @@ function PdfToolbar({
                 data-testid="pdf-wheel-mode-toggle"
               >
                 {isWheelPageTurnEnabled ? (
-                  <Square className="size-3.5" aria-hidden="true" />
+                  <AppIcon icon={SquareIcon} size={14} />
                 ) : (
-                  <Rows3 className="size-3.5" aria-hidden="true" />
+                  <AppIcon icon={Layout01Icon} size={14} />
                 )}
               </ToggleButton>
             </WithTooltip>
@@ -278,7 +285,7 @@ function PdfToolbar({
               className={PDF_TOOLBAR_TOGGLE_CLASS}
               data-testid="pan-mode-button"
             >
-              <Hand className="size-3.5" aria-hidden="true" />
+              <AppIcon icon={HandGripIcon} size={14} />
             </ToggleButton>
           </WithTooltip>
           {onReload && (
@@ -292,7 +299,7 @@ function PdfToolbar({
                 className={cn(PDF_TOOLBAR_IDLE_CLASS, 'motion-normal transition-colors')}
                 data-testid="pdf-toolbar-reload"
               >
-                <RefreshCw className="size-3.5" aria-hidden="true" />
+                <AppIcon icon={RefreshIcon} size={14} />
               </IconButton>
             </WithTooltip>
           )}
