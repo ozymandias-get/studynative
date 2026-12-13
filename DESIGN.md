@@ -1,6 +1,6 @@
-# QuizLab UI 2.0 — Design System
+# StudyNative UI 2.0 — Design System
 
-This document is the authority for the QuizLab interface. If a component needs a
+This document is the authority for the StudyNative interface. If a component needs a
 visual decision that is not covered here, add it here first, then implement it in
 the central theme. Do not solve it locally.
 
@@ -17,7 +17,7 @@ the central theme. Do not solve it locally.
 
 1. **One design system.** HeroUI components and HeroUI semantic tokens. There is
    no second component library and no second theme layer.
-2. **Content first.** QuizLab is a long-session desktop reader. Chrome is quiet,
+2. **Content first.** StudyNative is a long-session desktop reader. Chrome is quiet,
    dense and stable; the document and the conversation are the loudest things on
    screen.
 3. **One radius scale, one spacing rhythm, one shadow ladder.** No random pixel
@@ -137,7 +137,7 @@ Rules:
 
 ### Dark-only palette
 
-QuizLab ships one dark theme. `src/shared/styles/modules/_theme.css` declares the
+StudyNative ships one dark theme. `src/shared/styles/modules/_theme.css` declares the
 Obsidian Dark tokens on `:root`; the root element also keeps `class="dark"` so
 HeroUI's own dark component layer matches. There is no theme preference, no
 system-following mode and no `light` palette.
@@ -158,7 +158,7 @@ utilities`),
 | ------------ | --------------------------------------------------------------------- |
 | `theme`      | HeroUI token defaults and `@theme`/`@theme inline` mappings           |
 | `base`       | Resets, `_theme.css` colour/radius/shadow overrides, element defaults |
-| `components` | HeroUI component CSS, then QuizLab structural modules                 |
+| `components` | HeroUI component CSS, then StudyNative structural modules             |
 | `utilities`  | Tailwind utilities; they must always beat component styling           |
 
 Never import a module unlayered. An unlayered rule beats _every_ layer, which
@@ -244,7 +244,7 @@ Durations: `--duration-fast` 90ms, `--duration-normal` 150ms, `--duration-slow`
 `--ease-standard` (`cubic-bezier(0.2, 0.8, 0.2, 1)`). CSS consumers use the
 `motion-fast`/`-normal`/`-slow`/`-slower`/`-deliberate` utilities instead of
 `duration-*` literals, and `ease-standard` instead of `ease-[var(--ease-standard)]`
-or a bare `ease-out` when the transition is QuizLab's own.
+or a bare `ease-out` when the transition is StudyNative's own.
 
 JavaScript-driven presentation (WAAPI) cannot read CSS variables, so
 `src/shared/lib/motion.ts` mirrors these same values as `DURATION` and
@@ -342,7 +342,7 @@ wiring, overlay placement, portalling, timers and enter/exit transitions.
 
 ### Allowed wrappers
 
-Wrappers exist only where QuizLab needs behaviour HeroUI does not provide:
+Wrappers exist only where StudyNative needs behaviour HeroUI does not provide:
 
 | Wrapper                                                             | Why                                                                                               |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |

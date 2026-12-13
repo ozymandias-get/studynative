@@ -1,4 +1,4 @@
-# Contributing to Quizlab Reader
+# Contributing to StudyNative
 
 Thank you for your interest in contributing. This guide reflects the current repository layout and workflow.
 
@@ -31,8 +31,8 @@ Thank you for your interest in contributing. This guide reflects the current rep
 
 ```bash
 # Fork the repository, then clone your fork
-git clone https://github.com/YOUR_USERNAME/quizlab.git
-cd quizlab
+git clone https://github.com/YOUR_USERNAME/studynative.git
+cd studynative
 
 # Install dependencies
 npm install
@@ -48,14 +48,17 @@ loader, so exporting a `.env` file has no effect. Set variables in the shell
 that launches the app instead. `.env.example` lists the full set with
 defaults; the ones you are most likely to want:
 
-| Variable                        | Effect                                                                                                            |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `APP_RENDERER_URL`              | Dev-server URL the main window loads (default `http://localhost:5173`)                                            |
-| `APP_OPEN_DEVTOOLS=1`           | Open DevTools on startup                                                                                          |
-| `QUIZLAB_PROFILE`               | Suffix for the user-data directory; any value other than `stable` also lifts the single-instance lock             |
-| `QUIZLAB_USER_DATA_DIR`         | Absolute path override for user data                                                                              |
-| `QUIZLAB_DISABLE_GPU=1`         | Disable hardware acceleration                                                                                     |
-| `QUIZLAB_EXTENSION_BRIDGE_PORT` | Localhost port for the Chrome cookie bridge; the release app uses `51999-52009`, `npm run dev` uses `52010-52020` |
+| Variable                            | Effect                                                                                                            |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `APP_RENDERER_URL`                  | Dev-server URL the main window loads (default `http://localhost:5173`)                                            |
+| `APP_OPEN_DEVTOOLS=1`               | Open DevTools on startup                                                                                          |
+| `STUDYNATIVE_PROFILE`               | Suffix for the user-data directory; any value other than `stable` also lifts the single-instance lock             |
+| `STUDYNATIVE_USER_DATA_DIR`         | Absolute path override for user data                                                                              |
+| `STUDYNATIVE_DISABLE_GPU=1`         | Disable hardware acceleration                                                                                     |
+| `STUDYNATIVE_EXTENSION_BRIDGE_PORT` | Localhost port for the Chrome cookie bridge; the release app uses `51999-52009`, `npm run dev` uses `52010-52020` |
+
+The legacy `QUIZLAB_*` names are accepted as aliases, so existing shells and
+scripts keep working.
 
 On Windows PowerShell:
 
@@ -282,7 +285,7 @@ the only one today.
 
 ## Reporting Bugs
 
-Open a [GitHub Issue](https://github.com/ozymandias-get/quizlab/issues/new) and include:
+Open a [GitHub Issue](https://github.com/ozymandias-get/studynative/issues/new) and include:
 
 - Clear description of the bug
 - Steps to reproduce
@@ -296,7 +299,7 @@ Open a [GitHub Issue](https://github.com/ozymandias-get/quizlab/issues/new) and 
 
 We welcome suggestions. Please:
 
-- [Check existing issues](https://github.com/ozymandias-get/quizlab/issues) first
+- [Check existing issues](https://github.com/ozymandias-get/studynative/issues) first
 - Describe the use case clearly
 - Explain why it would be valuable
 
@@ -313,8 +316,8 @@ We welcome suggestions. Please:
 
 ## Questions
 
-Open a [GitHub Discussion](https://github.com/ozymandias-get/quizlab/discussions) or comment on related issues.
+Open a [GitHub Discussion](https://github.com/ozymandias-get/studynative/discussions) or comment on related issues.
 
 ---
 
-Thank you for contributing to Quizlab Reader.
+Thank you for contributing to StudyNative.

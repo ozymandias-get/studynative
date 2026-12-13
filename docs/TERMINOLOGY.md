@@ -1,4 +1,4 @@
-# Quizlab Reader — Terminology Standard
+# StudyNative — Terminology Standard
 
 This document fixes the wording used across the UI, the code comments and the
 documentation. Translations must use these terms consistently.
@@ -100,7 +100,7 @@ Selectors: `Ready`, `Auto-repaired`, `Re-pick needed`, `Not configured` (TR:
 
 ## Product Names (Do Not Translate)
 
-Quizlab, Quizlab Reader, ChatGPT, Gemini, AI Studio, NotebookLM, DeepSeek, Qwen,
+StudyNative, ChatGPT, Gemini, AI Studio, NotebookLM, DeepSeek, Qwen,
 Claude, Kimi, Mistral, Perplexity, Copilot, OpenAI, Anthropic, NVIDIA, Google
 Drive, GitHub, Electron, Node.js, PDF, API, URL, CSS, DOM, IPC, CSP, HMAC.
 

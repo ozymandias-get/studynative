@@ -1,4 +1,4 @@
-# Quizlab Reader — Kodlama Standardı
+# StudyNative — Kodlama Standardı
 
 > Bu doküman, `docs/ARCHITECTURE.md` ile birlikte okunmalıdır. Mimari sınırlar orada,
 > bu dosya ise **günlük yazım kurallarını** ve kalite kapılarını tanımlar.

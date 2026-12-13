@@ -1,13 +1,14 @@
-# Quizlab Reader
+# StudyNative
 
 <p align="center">
-  A local-first desktop workspace for reading PDFs side by side with AI assistants.
+  <strong>Read. Connect. Learn.</strong><br>
+  A desktop study workspace combining PDF reading with AI websites. No API keys required.
 </p>
 
 <p align="center">
   <a href="README_TR.md">Türkçe</a>
   &nbsp;•&nbsp;
-  <a href="https://github.com/ozymandias-get/quizlab/releases">Releases</a>
+  <a href="https://github.com/ozymandias-get/studynative/releases">Releases</a>
   &nbsp;•&nbsp;
   <a href=".github/CONTRIBUTING.md">Contributing</a>
   &nbsp;•&nbsp;
@@ -17,15 +18,16 @@
   &nbsp;•&nbsp;
   <a href="docs/ROADMAP.md">Roadmap</a>
   <br>
-  <img alt="Version" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fozymandias-get%2Fquizlab%2Fmaster%2Fpackage.json&query=%24.version&label=version&color=blue">
+  <img alt="Version" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fozymandias-get%2Fstudynative%2Fmaster%2Fpackage.json&query=%24.version&label=version&color=blue">
 </p>
 
 ---
 
 ## Overview
 
-Quizlab Reader puts a PDF workspace and a set of AI chat sites in one window. The
-left panel is a multi-tab PDF reader; the right panel hosts tabbed AI sessions.
+StudyNative puts a PDF workspace and a set of AI chat sites in one window. The
+left panel is a multi-tab PDF reader; the right panel hosts tabbed AI sessions
+that run the providers' own web interfaces, so basic use needs no API key.
 Each site runs in a main-process-owned `WebContentsView` with a persistent
 Chromium partition, so logins survive restarts. Selected text, page text, page
 images and cropped screenshots are collected in the **AI Draft** dock and sent
@@ -38,7 +40,7 @@ traffic happens only where you point it — the AI sites you open, the model
 providers you configure, the localhost cookie bridge and the GitHub Releases
 lookup used by the update notifier.
 
-![Quizlab Reader workspace with a PDF on the left and ChatGPT on the right](docs/screenshots/workspace.png)
+![StudyNative workspace with a PDF on the left and ChatGPT on the right](docs/screenshots/workspace.png)
 
 ## Features
 
@@ -80,7 +82,7 @@ lookup used by the update notifier.
   applied, applied or uncertain. Draft items are only consumed after a confirmed
   apply, and partially sent items are locked against duplicate sends.
 
-![AI Draft open with one text excerpt and one page image queued](docs/screenshots/ai-draft.png)
+![AI Draft open with a queued text excerpt](docs/screenshots/ai-draft.png)
 
 ### Selection and page actions
 
@@ -103,7 +105,7 @@ lookup used by the update notifier.
   partition. Custom platforms keep their session inside the app and are not
   Chrome session-import targets.
 
-![AI Home with favorites, a pinned project and the eight default platforms](docs/screenshots/ai-home.png)
+![AI Home with favorite models and the eight default platforms](docs/screenshots/ai-home.png)
 
 ### Chrome integration and selector automation
 
@@ -139,7 +141,7 @@ lookup used by the update notifier.
   the 1 GB budget.
 - **Update notifier** — checks the GitHub Releases API shortly after start and
   links to the release page. It never downloads or installs anything.
-- **Windows integration** — an optional per-user "Open with QuizLab" entry for
+- **Windows integration** — an optional per-user "Open with StudyNative" entry for
   `.pdf` files. The default PDF handler is not changed.
 
 ### Focus mode
@@ -224,13 +226,13 @@ Custom platforms are not.
 ## Installation
 
 Download the installer for your platform from
-[Releases](https://github.com/ozymandias-get/quizlab/releases).
+[Releases](https://github.com/ozymandias-get/studynative/releases).
 
-| Platform | Artifact                                                     |
-| -------- | ------------------------------------------------------------ |
-| Windows  | `QuizLab-Setup-<version>-x64.exe` — NSIS, per-user, no admin |
-| Linux    | `.AppImage` (run directly) or `.deb` (install with `dpkg`)   |
-| macOS    | Not built by CI — run `npm run build:mac` locally            |
+| Platform | Artifact                                                         |
+| -------- | ---------------------------------------------------------------- |
+| Windows  | `StudyNative-Setup-<version>-x64.exe` — NSIS, per-user, no admin |
+| Linux    | `.AppImage` (run directly) or `.deb` (install with `dpkg`)       |
+| macOS    | Not built by CI — run `npm run build:mac` locally                |
 
 The Windows installer is unsigned, so SmartScreen warns on first run. It installs
 per user, never requests elevation, and leaves `%AppData%\Quizlab Reader` in place
@@ -247,10 +249,10 @@ The extension ships inside the app; there is no separate store listing.
    user-data directory and puts that path on the clipboard.
 2. Open `chrome://extensions`, enable **Developer mode** and choose **Load
    unpacked**. Paste the copied path.
-3. Press **Pair** in Quizlab and copy the pairing code. Open the extension side
+3. Press **Pair** in StudyNative and copy the pairing code. Open the extension side
    panel, paste the code and pair.
 4. Sign in to the desired service in Chrome, then enable that platform's **Pull
-   from Chrome** switch in Quizlab. The switch is separate from enabling the
+   from Chrome** switch in StudyNative. The switch is separate from enabling the
    platform itself.
 5. For a new service, grant the requested site domains in the extension panel
    before importing its session.
@@ -286,14 +288,17 @@ no `.env` loader: the Electron main process reads `process.env` directly, so set
 variables in the shell that launches it. `.env.example` documents the full list;
 the development-relevant ones are:
 
-| Variable                        | Effect                                                                                                    |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `APP_RENDERER_URL`              | Dev-server URL the main window loads (default `http://localhost:5173`)                                    |
-| `APP_OPEN_DEVTOOLS=1`           | Open DevTools on startup                                                                                  |
-| `QUIZLAB_PROFILE`               | Suffix for the user-data directory; any value other than `stable` also disables the single-instance lock  |
-| `QUIZLAB_USER_DATA_DIR`         | Absolute path override for user data                                                                      |
-| `QUIZLAB_DISABLE_GPU=1`         | Disable hardware acceleration                                                                             |
-| `QUIZLAB_EXTENSION_BRIDGE_PORT` | Localhost port for the Chrome cookie bridge; release uses `51999-52009`, `npm run dev` uses `52010-52020` |
+| Variable                            | Effect                                                                                                    |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `APP_RENDERER_URL`                  | Dev-server URL the main window loads (default `http://localhost:5173`)                                    |
+| `APP_OPEN_DEVTOOLS=1`               | Open DevTools on startup                                                                                  |
+| `STUDYNATIVE_PROFILE`               | Suffix for the user-data directory; any value other than `stable` also disables the single-instance lock  |
+| `STUDYNATIVE_USER_DATA_DIR`         | Absolute path override for user data                                                                      |
+| `STUDYNATIVE_DISABLE_GPU=1`         | Disable hardware acceleration                                                                             |
+| `STUDYNATIVE_EXTENSION_BRIDGE_PORT` | Localhost port for the Chrome cookie bridge; release uses `51999-52009`, `npm run dev` uses `52010-52020` |
+
+The legacy `QUIZLAB_PROFILE`, `QUIZLAB_USER_DATA_DIR`, `QUIZLAB_DISABLE_GPU` and
+`QUIZLAB_EXTENSION_BRIDGE_PORT` names are still accepted as aliases.
 
 **Where data lives.** The app relocates its user-data directory before anything
 else runs:
@@ -303,7 +308,13 @@ else runs:
 | `stable` | `<appData>/Quizlab Reader` — `%AppData%\Quizlab Reader` on Windows |
 | `dev`    | `<appData>/Quizlab Reader Dev` (unpackaged runs)                   |
 | other    | `<appData>/Quizlab Reader <profile>`                               |
-| override | `QUIZLAB_USER_DATA_DIR`                                            |
+| override | `STUDYNATIVE_USER_DATA_DIR`                                        |
+
+These folder names are intentionally unchanged from QuizLab. The rename does
+not move existing user data: settings, PDF history, reading progress, AI
+sessions, cookies and Chrome pairings stay in the folders the earlier builds
+created. A separate profile directory still isolates development from the
+installed app.
 
 Inside it: `app_settings.json`, `ai_custom_selectors.json`,
 `ai_custom_platforms.json`, `pdf-allowlist.json`, `site-sessions.json`,
@@ -313,23 +324,23 @@ There is no database.
 
 ## Tech stack
 
-| Area             | Choice                                                                             |
-| ---------------- | ---------------------------------------------------------------------------------- |
-| Desktop runtime  | Electron 45                                                                        |
-| UI               | React 19, no router (custom state-driven workspace)                                |
-| Language         | TypeScript 6                                                                       |
-| Build            | Vite 8 (renderer), `tsc` + esbuild (main/preload), electron-builder (packaging)    |
-| PDF engine       | `pdfjs-dist@6.5.438` with QuizLab's own native viewer, worker `pdf.worker.min.mjs` |
-| Styling          | Tailwind CSS 4 with HeroUI semantic tokens, plus a small number of CSS modules     |
-| State            | Zustand 5 for cross-component state, TanStack React Query 5 for IPC-backed reads   |
-| UI primitives    | HeroUI v3 (React Aria), Hugeicons (Stroke Rounded)                                 |
-| Motion / effects | CSS transitions and keyframes, HeroUI built-ins, Inter Variable (Fontsource)       |
-| Automation       | Chrome DevTools Protocol over `webContents.debugger`, plus injected DOM scripts    |
-| i18n             | i18next + react-i18next                                                            |
-| Tests            | Vitest 5 + Testing Library                                                         |
-| Lint / format    | ESLint 10, Prettier, Stylelint, dependency-cruiser                                 |
-| Security tooling | Electronegativity, Semgrep, `npm audit`                                            |
-| Packaging        | electron-builder 26 — NSIS (Windows), dmg/zip (macOS), AppImage/deb (Linux)        |
+| Area             | Choice                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| Desktop runtime  | Electron 45                                                                            |
+| UI               | React 19, no router (custom state-driven workspace)                                    |
+| Language         | TypeScript 6                                                                           |
+| Build            | Vite 8 (renderer), `tsc` + esbuild (main/preload), electron-builder (packaging)        |
+| PDF engine       | `pdfjs-dist@6.5.438` with StudyNative's own native viewer, worker `pdf.worker.min.mjs` |
+| Styling          | Tailwind CSS 4 with HeroUI semantic tokens, plus a small number of CSS modules         |
+| State            | Zustand 5 for cross-component state, TanStack React Query 5 for IPC-backed reads       |
+| UI primitives    | HeroUI v3 (React Aria), Hugeicons (Stroke Rounded)                                     |
+| Motion / effects | CSS transitions and keyframes, HeroUI built-ins, Inter Variable (Fontsource)           |
+| Automation       | Chrome DevTools Protocol over `webContents.debugger`, plus injected DOM scripts        |
+| i18n             | i18next + react-i18next                                                                |
+| Tests            | Vitest 5 + Testing Library                                                             |
+| Lint / format    | ESLint 10, Prettier, Stylelint, dependency-cruiser                                     |
+| Security tooling | Electronegativity, Semgrep, `npm audit`                                                |
+| Packaging        | electron-builder 26 — NSIS (Windows), dmg/zip (macOS), AppImage/deb (Linux)            |
 
 ## Architecture
 
@@ -407,8 +418,8 @@ docs/                Architecture, coding standard, terminology, roadmap, images
 ## Development
 
 ```bash
-git clone https://github.com/ozymandias-get/quizlab.git
-cd quizlab
+git clone https://github.com/ozymandias-get/studynative.git
+cd studynative
 npm install
 npm run dev          # Vite dev server + Electron
 ```
@@ -514,7 +525,7 @@ requests.
 3. **build** (windows-latest and ubuntu-22.04) — produces the Windows and Linux
    installers and uploads them as artifacts.
 4. **release** (ubuntu-latest, tags only) — downloads both artifact sets, adds
-   `quizlab-session-extension.zip`, and creates a public, non-prerelease GitHub
+   `studynative-session-extension.zip`, and creates a public, non-prerelease GitHub
    Release.
 
 `ci:check-version` checks the `v*` tag against `package.json` and verifies the
@@ -549,7 +560,7 @@ Verified properties of this build:
   app's temp folder and are cleaned on view/document change and after 24 hours.
 - **No analytics** — no telemetry or crash-reporting SDK is bundled, and no user
   data is sent automatically. The only automatic outbound request is the GitHub
-  Releases lookup. Crash reports go to `logs/`; rolling `quizlab-*.log` files are
+  Releases lookup. Crash reports go to `logs/`; rolling `studynative-*.log` files are
   deleted after 7 days.
 - **PDF delivery** — `local-pdf://` resolves opaque ids from an in-process
   registry, requires the file to be on the allowlist, validates the request
@@ -586,4 +597,4 @@ pull request checklist, and the coding rules in
 
 ## License
 
-[MIT](LICENSE) © Quizlab Reader contributors.
+[MIT](LICENSE) © StudyNative contributors.

@@ -11,7 +11,7 @@ backported fixes.
 | ≤ 6.x   | No        |
 
 The current major is whatever `package.json` declares — see
-[Releases](https://github.com/ozymandias-get/quizlab/releases) for what is
+[Releases](https://github.com/ozymandias-get/studynative/releases) for what is
 published.
 
 ## Reporting a Vulnerability
@@ -20,7 +20,7 @@ Do **not** open a public GitHub issue for a security vulnerability.
 
 Report it through GitHub Security Advisories:
 
-- https://github.com/ozymandias-get/quizlab/security/advisories/new
+- https://github.com/ozymandias-get/studynative/security/advisories/new
 
 ### What to Include
 

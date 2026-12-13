@@ -1,13 +1,14 @@
-# Quizlab Reader
+# StudyNative
 
 <p align="center">
-  PDF'leri yapay zeka asistanlarıyla yan yana okumak için yerel odaklı masaüstü çalışma alanı.
+  <strong>Read. Connect. Learn.</strong><br>
+  PDF okuma ile yapay zekâ web sitelerini tek masaüstü çalışma ortamında birleştirir. Temel kullanım için API anahtarı gerekmez.
 </p>
 
 <p align="center">
   <a href="README.md">English</a>
   &nbsp;•&nbsp;
-  <a href="https://github.com/ozymandias-get/quizlab/releases">Sürümler</a>
+  <a href="https://github.com/ozymandias-get/studynative/releases">Sürümler</a>
   &nbsp;•&nbsp;
   <a href=".github/CONTRIBUTING.md">Katkıda bulunma</a>
   &nbsp;•&nbsp;
@@ -17,16 +18,17 @@
   &nbsp;•&nbsp;
   <a href="docs/ROADMAP.md">Yol haritası</a>
   <br>
-  <img alt="Sürüm" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fozymandias-get%2Fquizlab%2Fmaster%2Fpackage.json&query=%24.version&label=s%C3%BCr%C3%BCm&color=blue">
+  <img alt="Sürüm" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fozymandias-get%2Fstudynative%2Fmaster%2Fpackage.json&query=%24.version&label=s%C3%BCr%C3%BCm&color=blue">
 </p>
 
 ---
 
 ## Genel bakış
 
-Quizlab Reader, bir PDF çalışma alanı ile bir dizi yapay zeka sohbet sitesini tek
+StudyNative, bir PDF çalışma alanı ile popüler yapay zeka web sitelerini tek
 pencerede birleştirir. Sol panel çok sekmeli PDF okuyucudur; sağ panel sekmeli
-yapay zeka oturumlarını barındırır. Her site, ana sürecin sahip olduğu bir
+yapay zeka oturumlarını barındırır ve sitelerin kendi web arayüzlerini kullanır,
+bu yüzden temel kullanım için API anahtarı gerekmez. Her site, ana sürecin sahip olduğu bir
 `WebContentsView` içinde ve kalıcı bir Chromium bölümünde çalışır; girişler
 yeniden başlatmalardan sonra korunur. Seçilen metin, sayfa metni, sayfa görseli ve
 kırpılmış ekran görüntüleri **AI Taslağı** alanında toplanır ve CDP veya DOM
@@ -39,7 +41,7 @@ klasöründe kalır. Ağ trafiği yalnızca sizin yönlendirdiğiniz yerlerde ol
 açtığınız yapay zeka siteleri, yapılandırdığınız sağlayıcılar, yerel çerez köprüsü
 ve güncelleme bildirimi için GitHub Releases sorgusu.
 
-![Solda PDF, sağda ChatGPT açık Quizlab Reader çalışma alanı](docs/screenshots/workspace.png)
+![Solda PDF, sağda ChatGPT açık StudyNative çalışma alanı](docs/screenshots/workspace.png)
 
 ## Özellikler
 
@@ -83,7 +85,7 @@ ve güncelleme bildirimi için GitHub Releases sorgusu.
   belirsiz olarak raporlanır. Taslak öğeleri yalnızca doğrulanmış uygulamadan
   sonra tüketilir; kısmen gönderilen öğe mükerrer gönderime kilitlenir.
 
-![Bir metin parçası ve bir sayfa görseli kuyrukta olan AI Taslağı](docs/screenshots/ai-draft.png)
+![Kuyrukta bir metin parçası olan AI Taslağı](docs/screenshots/ai-draft.png)
 
 ### Seçim ve sayfa eylemleri
 
@@ -108,7 +110,7 @@ ve güncelleme bildirimi için GitHub Releases sorgusu.
   ekleyin. Özel platformlar oturumu uygulama içinde tutar ve Chrome oturum
   aktarımı hedefi değildir.
 
-![Favoriler, sabitlenmiş bir proje ve sekiz varsayılan platformla AI ana sayfası](docs/screenshots/ai-home.png)
+![Favori modeller ve sekiz varsayılan platformla AI ana sayfası](docs/screenshots/ai-home.png)
 
 ### Chrome entegrasyonu ve seçici otomasyonu
 
@@ -145,7 +147,7 @@ ve güncelleme bildirimi için GitHub Releases sorgusu.
 - **Güncelleme bildirimi** — açılıştan kısa süre sonra GitHub Releases API'sini
   sorgular ve sürüm sayfasına bağlantı verir. Hiçbir şey indirmez veya kurmaz.
 - **Windows entegrasyonu** — `.pdf` dosyaları için isteğe bağlı, kullanıcı
-  düzeyinde "QuizLab ile Aç" girdisi. Varsayılan PDF uygulaması değişmez.
+  düzeyinde "StudyNative ile Aç" girdisi. Varsayılan PDF uygulaması değişmez.
 
 ### Odak modu
 
@@ -228,13 +230,13 @@ katalog kayıtları oturum aktarımı hedefidir; özel platformlar değildir.
 ## Kurulum
 
 Platformunuz için yükleyiciyi
-[Sürümler](https://github.com/ozymandias-get/quizlab/releases) sayfasından indirin.
+[Sürümler](https://github.com/ozymandias-get/studynative/releases) sayfasından indirin.
 
-| Platform | Dosya                                                                               |
-| -------- | ----------------------------------------------------------------------------------- |
-| Windows  | `QuizLab-Setup-<version>-x64.exe` — NSIS, kullanıcı düzeyinde, yönetici gerektirmez |
-| Linux    | `.AppImage` (doğrudan çalıştırın) veya `.deb` (`dpkg` ile kurun)                    |
-| macOS    | CI derlemez — `npm run build:mac` ile yerelde üretin                                |
+| Platform | Dosya                                                                                   |
+| -------- | --------------------------------------------------------------------------------------- |
+| Windows  | `StudyNative-Setup-<version>-x64.exe` — NSIS, kullanıcı düzeyinde, yönetici gerektirmez |
+| Linux    | `.AppImage` (doğrudan çalıştırın) veya `.deb` (`dpkg` ile kurun)                        |
+| macOS    | CI derlemez — `npm run build:mac` ile yerelde üretin                                    |
 
 Windows yükleyicisi imzasızdır, bu yüzden ilk çalıştırmada SmartScreen uyarısı
 gösterebilir. Kullanıcı düzeyinde kurulur, hiçbir zaman yetki istemez ve kaldırma
@@ -252,9 +254,9 @@ Eklenti uygulamayla birlikte gelir; ayrı bir mağaza kaydı yoktur.
    klasöründeki sabit bir yere kopyalar ve yolu panoya koyar.
 2. `chrome://extensions` sayfasını açın, **Geliştirici modu**nu etkinleştirin ve
    **Paketlenmemiş öğe yükle** ile kopyalanan yolu seçin.
-3. Quizlab'da **Eşleştir** düğmesine basın ve eşleştirme kodunu kopyalayın. Eklenti
+3. StudyNative'de **Eşleştir** düğmesine basın ve eşleştirme kodunu kopyalayın. Eklenti
    yan panelini açıp kodu yapıştırın ve eşleştirin.
-4. İstediğiniz servise Chrome'da giriş yapın, sonra Quizlab'da o platformun
+4. İstediğiniz servise Chrome'da giriş yapın, sonra StudyNative'de o platformun
    **Chrome'dan çek** anahtarını açın. Bu anahtar platformu etkinleştirmekten
    ayrıdır.
 5. Yeni bir servis için önce eklenti panelinden istenen site alan adlarına izin
@@ -293,14 +295,17 @@ dosyası ve `.env` yükleyicisi yoktur: Electron ana süreci doğrudan `process.
 okur, dolayısıyla değişkenleri onu başlatan kabukta tanımlayın. `.env.example`
 listenin tamamını belgeler; geliştirmede önemli olanlar:
 
-| Değişken                        | Etkisi                                                                                                    |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `APP_RENDERER_URL`              | Ana pencerenin yüklediği geliştirme sunucu adresi (varsayılan `http://localhost:5173`)                    |
-| `APP_OPEN_DEVTOOLS=1`           | Başlangıçta DevTools'u aç                                                                                 |
-| `QUIZLAB_PROFILE`               | Kullanıcı verisi dizini son eki; `stable` dışındaki değer tek örnekli kilidi de kapatır                   |
-| `QUIZLAB_USER_DATA_DIR`         | Kullanıcı verisi için mutlak yol geçersiz kılma                                                           |
-| `QUIZLAB_DISABLE_GPU=1`         | Donanım hızlandırmayı kapat                                                                               |
-| `QUIZLAB_EXTENSION_BRIDGE_PORT` | Chrome çerez köprüsü için yerel port; kurulu uygulama `51999-52009`, `npm run dev` `52010-52020` kullanır |
+| Değişken                            | Etkisi                                                                                                    |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `APP_RENDERER_URL`                  | Ana pencerenin yüklediği geliştirme sunucu adresi (varsayılan `http://localhost:5173`)                    |
+| `APP_OPEN_DEVTOOLS=1`               | Başlangıçta DevTools'u aç                                                                                 |
+| `STUDYNATIVE_PROFILE`               | Kullanıcı verisi dizini son eki; `stable` dışındaki değer tek örnekli kilidi de kapatır                   |
+| `STUDYNATIVE_USER_DATA_DIR`         | Kullanıcı verisi için mutlak yol geçersiz kılma                                                           |
+| `STUDYNATIVE_DISABLE_GPU=1`         | Donanım hızlandırmayı kapat                                                                               |
+| `STUDYNATIVE_EXTENSION_BRIDGE_PORT` | Chrome çerez köprüsü için yerel port; kurulu uygulama `51999-52009`, `npm run dev` `52010-52020` kullanır |
+
+Eski `QUIZLAB_PROFILE`, `QUIZLAB_USER_DATA_DIR`, `QUIZLAB_DISABLE_GPU` ve
+`QUIZLAB_EXTENSION_BRIDGE_PORT` adları da takma ad olarak kabul edilir.
 
 **Veriler nerede durur.** Uygulama her şeyden önce kullanıcı verisi dizinini
 taşır:
@@ -310,7 +315,13 @@ taşır:
 | `stable` | `<appData>/Quizlab Reader` — Windows'ta `%AppData%\Quizlab Reader` |
 | `dev`    | `<appData>/Quizlab Reader Dev` (paketlenmemiş çalıştırmalar)       |
 | diğer    | `<appData>/Quizlab Reader <profil>`                                |
-| geçersiz | `QUIZLAB_USER_DATA_DIR`                                            |
+| geçersiz | `STUDYNATIVE_USER_DATA_DIR`                                        |
+
+Bu klasör adları bilinçli olarak QuizLab döneminden değiştirilmedi. Yeniden
+markalandırma mevcut kullanıcı verisini taşımaz: ayarlar, PDF geçmişi, okuma
+ilerlemesi, yapay zeka oturumları, çerezler ve Chrome eşleştirmeleri önceki
+sürümlerin oluşturduğu klasörlerde kalır. Ayrı profil dizini geliştirme
+ortamını kurulu uygulamadan yine izole eder.
 
 Bu dizinin içinde `app_settings.json`, `ai_custom_selectors.json`,
 `ai_custom_platforms.json`, `pdf-allowlist.json`, `site-sessions.json`,
@@ -416,8 +427,8 @@ docs/                Mimari, kodlama standardı, terminoloji, yol haritası, gö
 ## Geliştirme
 
 ```bash
-git clone https://github.com/ozymandias-get/quizlab.git
-cd quizlab
+git clone https://github.com/ozymandias-get/studynative.git
+cd studynative
 npm install
 npm run dev          # Vite geliştirme sunucusu + Electron
 ```
@@ -524,7 +535,7 @@ request bu iş akışını tetiklemez.
 3. **build** (windows-latest ve ubuntu-22.04) — Windows ve Linux yükleyicilerini
    üretir ve yapıtları artifact olarak yükler.
 4. **release** (ubuntu-latest, yalnızca etiketlerde) — iki yapıt kümesini indirir,
-   `quizlab-session-extension.zip` dosyasını ekler ve herkese açık, prerelease
+   `studynative-session-extension.zip` dosyasını ekler ve herkese açık, prerelease
    olmayan bir GitHub Release oluşturur.
 
 `ci:check-version` `v*` etiketini `package.json` ile karşılaştırır ve her iki
@@ -559,7 +570,7 @@ Bu derlemenin doğrulanmış özellikleri:
   geçici klasöründe tutulur; görünüm/belge değişiminde ve 24 saat sonra silinir.
 - **Analiz yok** — telemetri veya çökme bildirimi SDK'sı paketlenmez ve kullanıcı
   verisi otomatik gönderilmez. Tek otomatik giden istek GitHub Releases
-  sorgusudur. Çökme raporları `logs/` altına yazılır; dönen `quizlab-*.log`
+  sorgusudur. Çökme raporları `logs/` altına yazılır; dönen `studynative-*.log`
   dosyaları 7 gün sonra silinir.
 - **PDF teslimi** — `local-pdf://`, süreç içi kayıt deposundaki opak kimlikleri
   çözer, dosyanın izin listesinde olmasını ister, istek kaynağını doğrular ve bayt
@@ -597,4 +608,4 @@ Kurulum, dal stratejisi, pull request kontrol listesi ve
 
 ## Lisans
 
-[MIT](LICENSE) © Quizlab Reader katkıda bulunanları.
+[MIT](LICENSE) © StudyNative katkıda bulunanları.

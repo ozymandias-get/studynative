@@ -1,8 +1,8 @@
-# Quizlab Reader Roadmap
+# StudyNative Roadmap
 
 > This is a maintainer-level list of areas of active work, not a dated release
 > plan. The authoritative version is `package.json`
-> ([releases](https://github.com/ozymandias-get/quizlab/releases)).
+> ([releases](https://github.com/ozymandias-get/studynative/releases)).
 
 ## Vision
 
@@ -29,8 +29,8 @@ on Windows (the app adds a right-click entry only).
 
 ## How to Contribute
 
-- [GitHub Issues](https://github.com/ozymandias-get/quizlab/issues)
-- [GitHub Discussions](https://github.com/ozymandias-get/quizlab/discussions)
+- [GitHub Issues](https://github.com/ozymandias-get/studynative/issues)
+- [GitHub Discussions](https://github.com/ozymandias-get/studynative/discussions)
 
 See [CONTRIBUTING.md](../.github/CONTRIBUTING.md) for the development workflow and
 [ARCHITECTURE.md](ARCHITECTURE.md) for the boundaries changes must respect.

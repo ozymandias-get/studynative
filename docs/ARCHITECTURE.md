@@ -1,4 +1,4 @@
-# Quizlab Reader — Architecture
+# StudyNative — Architecture
 
 This document describes how the codebase is actually put together: components,
 process boundaries, the PDF.js runtime, the AI session surface, the build, and
@@ -16,7 +16,7 @@ Background is kept elsewhere: the installer story is in
 
 ## A. System overview
 
-Quizlab Reader is an Electron desktop app: a multi-tab PDF workspace on the
+StudyNative is an Electron desktop app: a multi-tab PDF workspace on the
 left, tabbed AI sessions on the right, and a floating composer that moves
 selected text, page images and screenshots from the document into the active AI
 tab.
@@ -922,7 +922,7 @@ Four jobs:
    `ubuntu-22.04` → `linux`; `npm run build && npx electron-builder --<platform>
 --publish never`, then uploads `release/*` artifacts.
 4. **`release`** (job `release`) — `needs: build`, tags only; downloads the
-   artifacts, adds `quizlab-session-extension.zip`, and attaches them to a
+   artifacts, adds `studynative-session-extension.zip`, and attaches them to a
    GitHub Release with a custom body followed by generated notes.
 
 Jobs are named rather than line-numbered here on purpose: a sibling commit that

@@ -1,29 +1,34 @@
-# Windows Installer (QuizLab Reader)
+# Windows Installer (StudyNative)
 
 This document describes the Windows install story: identity, install mode,
 artifact naming, Chrome bridge packaging, and code-signing readiness.
 
 ## Identity lock (do not rename)
 
-Existing installations are keyed off these values. Renaming any of them
-makes Windows treat the next release as a _second_ application (duplicate
-"Installed Apps" entries, orphaned shortcuts, stale registry keys).
+Existing installations are keyed off these values. Renaming the `appId` makes
+Windows treat the next release as a _second_ application (duplicate "Installed
+Apps" entries, orphaned shortcuts, stale registry keys). The visible product
+name and executable were renamed to StudyNative; the technical identity below
+was intentionally kept.
 
-| Field          | Value                                    | Source                         |
-| -------------- | ---------------------------------------- | ------------------------------ |
-| `appId`        | `com.quizlab.reader`                     | `package.json` → `build.appId` |
-| `productName`  | `Quizlab Reader`                         | `package.json` → `build`       |
-| executable     | `Quizlab Reader.exe`                     | `build.win.executableName`     |
-| default folder | `%LocalAppData%\Programs\Quizlab Reader` | NSIS per-user default          |
+| Field                   | Value                                      | Source                         |
+| ----------------------- | ------------------------------------------ | ------------------------------ |
+| `appId`                 | `com.quizlab.reader`                       | `package.json` → `build.appId` |
+| `productName`           | `StudyNative`                              | `package.json` → `build`       |
+| executable              | `StudyNative.exe`                          | `build.win.executableName`     |
+| fresh default folder    | `%LocalAppData%\Programs\StudyNative`      | NSIS per-user default          |
+| existing install folder | read from the registry under the same GUID | electron-builder upgrade path  |
 
-Cosmetic casing fixes (e.g. `QuizLab.exe`) were deliberately **rejected**:
-the upgrade cost for existing users outweighs the cosmetic gain.
+Because the `appId` (and therefore the installer GUID) is unchanged,
+electron-builder discovers the previous installation and keeps its folder. A
+fresh StudyNative install uses the new default folder. The user-data folder
+(see below) does not move.
 
 ## Install mode: per-user
 
 - `nsis.perMachine: false`, `allowElevation: false`,
   `win.requestedExecutionLevel: asInvoker`.
-- No UAC prompt. "Launch QuizLab" on the finish page starts the app in the
+- No UAC prompt. "Launch StudyNative" on the finish page starts the app in the
   normal user context (additionally enforced by electron-builder, which
   launches the app via `ExecShellAsUser`).
 - Users may change the install folder
@@ -33,7 +38,7 @@ the upgrade cost for existing users outweighs the cosmetic gain.
 ## Installer artifact
 
 ```
-QuizLab-Setup-<version>-x64.exe   (NSIS, x64, per-user)
+StudyNative-Setup-<version>-x64.exe   (NSIS, x64, per-user)
 ```
 
 - Built with `npm run build:win` (renderer + backend + `electron-builder --win`).
@@ -44,8 +49,8 @@ QuizLab-Setup-<version>-x64.exe   (NSIS, x64, per-user)
 
 ## Shortcuts and Apps & Features
 
-- Start Menu: `Quizlab Reader` (`createStartMenuShortcut`, `shortcutName`).
-- Desktop: `Quizlab Reader` (`createDesktopShortcut: true`, existing UX kept).
+- Start Menu: `StudyNative` (`createStartMenuShortcut`, `shortcutName`).
+- Desktop: `StudyNative` (`createDesktopShortcut: true`, existing UX kept).
 - electron-builder keys shortcuts and the uninstall registry entry off the
   stable `appId`, so upgrades/reinstalls never duplicate them.
 - "Installed Apps" shows product name, version and icon from the build
@@ -54,17 +59,23 @@ QuizLab-Setup-<version>-x64.exe   (NSIS, x64, per-user)
 ## Upgrade / reinstall / uninstall behavior
 
 - **Same-version reinstall**: in-place overwrite, no duplicates.
-- **Upgrade (vN → vN+1)**: in-place upgrade. If the app is running,
-  electron-builder's assisted installer detects the lock and asks the user
-  to close the app first — there is intentionally no silent process kill,
-  so open work is never destroyed.
+- **Upgrade (vN → vN+1)**: in-place upgrade under the unchanged `appId`. If
+  the app is running, electron-builder's assisted installer detects the lock
+  and asks the user to close the app first — there is intentionally no silent
+  process kill, so open work is never destroyed. A taskbar item pinned to the
+  old executable path can be stale after the rename; unpinning and re-pinning
+  it once fixes that shortcut. Start Menu and Desktop shortcuts are renamed by
+  the installer.
 - **Downgrade**: not blocked by a custom version gate (custom gates are a
   reliability risk); installing an older build overwrites in place under the
   same registry identity, so no duplicate entries appear.
 - **Uninstall**: removes binaries, installer-owned shortcuts and the
   installer registry entries. `deleteAppDataOnUninstall: false`, so
   `%AppData%\Quizlab Reader` (settings, caches, bridge info) is preserved.
-  User documents are never touched.
+  The folder name is a permanent technical identity: keeping it means an
+  existing install keeps its settings, PDF history, reading progress, AI
+  sessions and Chrome pairing after the rename. User documents are never
+  touched.
 
 ## Chrome session bridge
 
@@ -92,14 +103,14 @@ extension that ships inside the app and is installed from Settings → AI Platfo
 The allowed HTTP origin
 (`chrome-extension://follalbajmbjmkejipfikekdiodbkggp`) is the id derived from
 the extension key pinned in
-`extensions/quizlab-session-extension/manifest.json`. The id is pinned in
+`extensions/studynative-session-extension/manifest.json`. The id is pinned in
 `shared/constants/extensionRelease.ts` and checked against the manifest by the
 extension contract test. If the extension key rotates, both must be updated.
 
-## Explorer right-click menu ("QuizLab ile Aç")
+## Explorer right-click menu ("StudyNative ile Aç")
 
 The installer adds a per-user Explorer context-menu entry for `.pdf`
-files — right-click → `QuizLab ile Aç` / `Open with QuizLab`. On
+files — right-click → `StudyNative ile Aç` / `Open with StudyNative`. On
 Windows 10 it appears directly; on Windows 11 it lives under
 **"Show more options"** — that is the expected behavior for an
 unpackaged (NSIS, no MSIX identity) app.
@@ -109,8 +120,8 @@ Registry verb (the only mechanism; always registered):
 ```
 HKCU\Software\Classes\SystemFileAssociations\.pdf\shell\QuizlabReader
   (Default) = "<label>"
-  Icon      = "$INSTDIR\Quizlab Reader.exe,0"
-  command   = '"$INSTDIR\Quizlab Reader.exe" "%1"'
+  Icon      = "$INSTDIR\StudyNative.exe,0"
+  command   = '"$INSTDIR\StudyNative.exe" "%1"'
 ```
 
 > Windows 11 top-level note: promoting this entry to the new (sade)
@@ -144,9 +155,9 @@ Rules:
   be read and the hive probe fails, the preference stays `unknown`; the
   installer does not invent a preference. A non-empty captured command is used
   only as evidence that a verb existed: recovery recreates the known
-  `"$INSTDIR\Quizlab Reader.exe" "%1"` shape with the current install directory
+  `"$INSTDIR\StudyNative.exe" "%1"` shape with the current install directory
   and current icon. The captured command is never restored verbatim, because a
-  non-empty value does not prove it is a valid QuizLab command or that it points
+  non-empty value does not prove it is a valid StudyNative command or that it points
   at the current install. If the command was empty/unreadable, the unknown
   branch does not recreate the verb; the old uninstaller may already have
   removed it. Uninstall clears both the verb and the preference.
@@ -165,7 +176,7 @@ Rules:
   running window via `second-instance`, so every selected PDF still
   opens in its own tab — see "Shell → app flow" below.
 - **Shell → app flow:** Explorer launches
-  `"Quizlab Reader.exe" "%1"`. The main process parses `process.argv`
+  `"StudyNative.exe" "%1"`. The main process parses `process.argv`
   (`parseShellPdfPaths`), forwards each path to the running window via
   `second-instance` (or queues it when the window isn't ready yet), and
   the renderer opens every PDF in a new tab (`openPdfInTab`) — the
@@ -174,7 +185,7 @@ Rules:
   (status / install / remove) and the Settings → About row. It only
   writes and deletes the verb key above.
 - **Status is validated, not just detected.** The manager reads the registry
-  command and accepts only the exact `"<exe>" "%1"` shape QuizLab writes. It
+  command and accepts only the exact `"<exe>" "%1"` shape StudyNative writes. It
   requires the executable to match the running app and exist. A registration
   pointing at an old install, missing/unquoted `%1`, extra arguments, broken
   quotes, malformed values, or an unreadable key is reported as
@@ -218,7 +229,7 @@ DLL that is no longer shipped.
   `app.asar`; electron-builder also generates the package manifest inside it.
 - `extraResources`: `resources/icon.{ico,png}` (window/taskbar icon resolved
   from `<resources>/resources/` at runtime) and
-  `extensions/quizlab-session-extension` → `extension`. The extension is also
+  `extensions/studynative-session-extension` → `extension`. The extension is also
   published as its own release artifact.
 
 ## Code signing readiness
@@ -246,7 +257,7 @@ builds keep working. EV-cert USB tokens need a different CI approach
 ## Verification checklist (per release)
 
 1. `npm run typecheck && npm run lint && npm run test`
-2. `npm run build:win` → `release/QuizLab-Setup-<version>-x64.exe`
+2. `npm run build:win` → `release/StudyNative-Setup-<version>-x64.exe`
 3. Confirm NSIS (`Nullsoft` magic), filename, size, SHA-256.
 4. Clean install → launch → Start Menu/Desktop shortcuts → Installed Apps →
    uninstall → reinstall.

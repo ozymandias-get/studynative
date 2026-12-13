@@ -3,11 +3,11 @@
 blank_issues_enabled: true
 contact_links:
   - name: GitHub Discussions
-    url: https://github.com/ozymandias-get/quizlab/discussions
+    url: https://github.com/ozymandias-get/studynative/discussions
     about: Please ask and answer questions here
   - name: Documentation
-    url: https://github.com/ozymandias-get/quizlab/blob/main/README.md
+    url: https://github.com/ozymandias-get/studynative/blob/main/README.md
     about: Check the README for common questions
   - name: Contributing Guidelines
-    url: https://github.com/ozymandias-get/quizlab/blob/main/.github/CONTRIBUTING.md
+    url: https://github.com/ozymandias-get/studynative/blob/main/.github/CONTRIBUTING.md
     about: Please read before submitting PRs
