@@ -3,9 +3,10 @@ import type { SiteSessionView } from '@shared-core/types/siteSession'
 import { ConfirmDialog } from '@app/components/ui/confirm-dialog'
 import type { ConfirmDialogProps } from '@shared/hooks/useConfirmDialog'
 import { Button, InlineSpinner, SettingsSection } from '@shared/ui/components/primitives'
-import { SettingsIcon, XIcon } from '@ui/components/Icons'
+import { AppIcon, CloseIcon, SettingsIcon } from '@ui/components/Icons'
 
 import { Accordion } from '@heroui/react'
+import { ChromeIcon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 import SettingsAccordionHeader from '../shared/SettingsAccordionHeader'
@@ -57,7 +58,7 @@ const ChromeIntegrationSection = memo(function ChromeIntegrationSection({
 }: ChromeIntegrationSectionProps) {
   return (
     <SettingsSection
-      icon={<SettingsIcon className="h-4 w-4" />}
+      icon={<AppIcon icon={ChromeIcon} size={16} />}
       title={t('chrome_integration_title')}
       detail={t('chrome_integration_description')}
     >
@@ -96,7 +97,7 @@ const ChromeIntegrationSection = memo(function ChromeIntegrationSection({
                   {clearProgress ? (
                     <InlineSpinner className="size-3.5" />
                   ) : (
-                    <XIcon className="h-4 w-4" />
+                    <CloseIcon className="h-4 w-4" />
                   )}
                   <span className="text-ql-12 font-semibold">
                     {clearProgress

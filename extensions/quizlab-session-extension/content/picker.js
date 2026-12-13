@@ -231,6 +231,11 @@
 
   const SVG_NS = 'http://www.w3.org/2000/svg'
 
+  /**
+   * Verbatim geometry from @hugeicons/core-free-icons 4.5.0 (Stroke Rounded).
+   * A content script cannot import the package, so these path sets are inlined;
+   * keep them in sync with that exact version (MIT, see THIRD_PARTY_NOTICES.md).
+   */
   const HUGEICONS = {
     sent: [
       [
@@ -261,7 +266,8 @@
       ]
     ],
     tick: [['path', { d: 'M5 14L8.5 17.5L19 6.5' }]],
-    record: [['circle', { cx: '12', cy: '12', r: '8' }]]
+    record: [['circle', { cx: '12', cy: '12', r: '8' }]],
+    chevron: [['path', { d: 'M18 9.00005C18 9.00005 13.5811 15 12 15C10.4188 15 6 9 6 9' }]]
   }
 
   function createSvgIcon(elements, size = 14) {
@@ -508,8 +514,12 @@
     const techDetails = document.createElement('details')
     techDetails.style.cssText = `margin-top: 8px; font-size: 11px; color: ${theme.muted};`
     const techSummary = document.createElement('summary')
-    techSummary.textContent = 'Teknik ayrıntılar'
-    techSummary.style.cssText = 'cursor: pointer; user-select: none; font-weight: 500;'
+    techSummary.style.cssText =
+      'display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; font-weight: 500; list-style: none;'
+    const techChevron = createSvgIcon(HUGEICONS.chevron, 12)
+    techChevron.style.transform = 'rotate(-90deg)'
+    techChevron.style.transition = theme.reducedMotion ? 'none' : 'transform 160ms ease'
+    techSummary.append(techChevron, document.createTextNode('Teknik ayrıntılar'))
     const techBody = document.createElement('div')
     techBody.style.cssText = [
       'margin-top: 4px',
@@ -523,6 +533,9 @@
       'white-space: pre-wrap'
     ].join(';')
     techDetails.append(techSummary, techBody)
+    techDetails.addEventListener('toggle', () => {
+      techChevron.style.transform = techDetails.open ? 'none' : 'rotate(-90deg)'
+    })
 
     const buttons = document.createElement('div')
     buttons.style.cssText =

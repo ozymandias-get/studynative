@@ -190,3 +190,12 @@ cookie is checked against `http://<domain>/`, a `Secure` one against
 host pattern next to the `https://` one in `manifest.json`. With only the
 https pattern Chrome silently omits those cookies and the packet looks
 complete while the imported Google session stays signed out.
+
+## Icons
+
+The side panel and the on-page picker inline a small set of UI glyphs copied
+verbatim from \@hugeicons/core-free-icons\ 4.5.0 (Stroke Rounded, 24x24 grid).
+The extension has no build step and imports no package, so the paths are kept in
+\sidepanel.html\, \content/picker.js\ and the status masks in \sidepanel.css\.
+Keep them in sync with that exact package version. Hugeicons is MIT licensed;
+the notice is in \THIRD_PARTY_NOTICES.md\.

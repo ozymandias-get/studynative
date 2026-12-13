@@ -42,7 +42,7 @@ const SelectorActionBar = memo(function SelectorActionBar({
         className="gap-2 rounded-lg"
       >
         {validation.status === 'loading' ? (
-          <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
+          <LoaderIcon className="h-3.5 w-3.5" />
         ) : (
           <RefreshIcon className="h-3.5 w-3.5" />
         )}

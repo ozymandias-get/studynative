@@ -7,8 +7,7 @@ export {
   ExternalLinkIcon,
   LoaderIcon,
   RefreshIcon,
-  TrashIcon,
-  XIcon
+  TrashIcon
 } from './icons/IconsAction'
 export { GithubIcon } from './icons/IconsAI'
 export {

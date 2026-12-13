@@ -1,7 +1,7 @@
 import {
-  Copy01Icon,
   Globe02Icon,
   GridViewIcon,
+  HighlighterIcon,
   InformationCircleIcon,
   LanguageCircleIcon,
   Settings02Icon
@@ -29,5 +29,5 @@ export const LanguageIcon = (props: IconProps) => (
 )
 
 export const SelectionIcon = (props: IconProps) => (
-  <TokenHugeIcon icon={Copy01Icon} size="default" {...props} />
+  <TokenHugeIcon icon={HighlighterIcon} size="default" {...props} />
 )

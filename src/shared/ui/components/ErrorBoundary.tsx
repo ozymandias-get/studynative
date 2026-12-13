@@ -2,7 +2,7 @@ import { writeClipboardText } from '@shared/lib/clipboard'
 import { Logger } from '@shared/lib/logger'
 import { AppIcon } from '@ui/components/Icons'
 
-import { Alert02Icon, Copy01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
+import { Alert02Icon, ArrowRight01Icon, Copy01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
 import i18next from 'i18next'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
@@ -200,7 +200,10 @@ function ErrorPanel({ error, componentStack, title, onRetry, onCopy }: ErrorPane
         </div>
 
         <details className="err-details">
-          <summary>{translate('technical_details')}</summary>
+          <summary>
+            <AppIcon icon={ArrowRight01Icon} size={12} className="err-chevron" />
+            {translate('technical_details')}
+          </summary>
           <pre className="err-stack" data-testid="error-boundary-stack">
             {componentStack || translate('no_stack_trace')}
           </pre>

@@ -4,8 +4,10 @@ import { MagicCard } from '@app/components/ui/magic-card'
 import { useDialogBehavior } from '@shared/hooks'
 import { useLanguage } from '@shared/stores/languageStore'
 import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
+import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -99,7 +101,8 @@ export function LanguageSelectionDialog() {
               size="default"
               className="mt-6 w-full font-semibold"
             >
-              {t('continue')} &rarr;
+              {t('continue')}
+              <AppIcon icon={ArrowRight01Icon} size={14} className="shrink-0" />
             </Button>
           </div>
         </DialogBackdrop>

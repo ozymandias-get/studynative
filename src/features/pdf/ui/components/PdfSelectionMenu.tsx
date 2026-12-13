@@ -2,8 +2,8 @@ import { BlurFade } from '@app/components/ui/blur-fade'
 import { AppIcon } from '@ui/components/Icons'
 
 import {
+  AlertCircleIcon,
   BookmarkAdd01Icon,
-  InformationCircleIcon,
   Loading03Icon,
   SentIcon
 } from '@hugeicons/core-free-icons'
@@ -171,7 +171,7 @@ function PdfSelectionMenu({
             className="bg-danger/12 text-danger flex size-7 shrink-0 items-center justify-center rounded-lg"
             aria-hidden
           >
-            <AppIcon icon={InformationCircleIcon} size={16} />
+            <AppIcon icon={AlertCircleIcon} size={16} />
           </span>
         ),
         text: t('ai_send_error'),

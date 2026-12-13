@@ -246,6 +246,9 @@
 }
 
 .aesthetic-error-boundary .err-details summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   list-style: none;
   cursor: pointer;
   font-size: 11px;
@@ -260,14 +263,12 @@
   display: none;
 }
 
-.aesthetic-error-boundary .err-details summary::before {
-  content: '\25B8';
-  display: inline-block;
-  margin-right: 6px;
+.aesthetic-error-boundary .err-details .err-chevron {
+  flex-shrink: 0;
   transition: transform var(--duration-slow) ease;
 }
 
-.aesthetic-error-boundary .err-details[open] summary::before {
+.aesthetic-error-boundary .err-details[open] .err-chevron {
   transform: rotate(90deg);
 }
 
