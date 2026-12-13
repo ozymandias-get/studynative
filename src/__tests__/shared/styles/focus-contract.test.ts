@@ -39,7 +39,7 @@ describe('focus appearance contract', () => {
   it('keeps the focus token neutral and independent of the selection colour', () => {
     const focusValues = [...theme.matchAll(/--focus:\s*([^;]+);/g)].map((match) => match[1].trim())
 
-    expect(focusValues).toEqual(['var(--muted)', 'var(--muted)'])
+    expect(focusValues).toEqual(['var(--muted)'])
     expect(theme).not.toMatch(/--focus:[^;]*selection-color-source/)
   })
 

@@ -79,9 +79,8 @@ for anything portalled. Large cards and rows follow the hover table in
 §7 "Surface ownership"; small controls own the `default` fill.
 
 Status text on a `bg-*-soft` tint uses the matching `text-*-soft-foreground`
-token; the full status hue is a fill colour and is too light for small text in
-the light theme. `--success` light and `--warning` light were lowered so an icon
-also clears the 3:1 non-text floor.
+token; the full status hue is a fill colour and is too light for small text on
+that tint.
 
 ### Obsidian Dark palette
 
@@ -117,15 +116,8 @@ Why three values differ from the initial reference:
 Measured contrast (WCAG, dark): foreground on background 18.4:1, foreground on
 surface 17.8:1, muted on background 7.9:1, muted on surface 7.6:1, muted on
 overlay 6.9:1, accent foreground on accent 6.6:1, danger foreground on danger
-5.8:1. All body/secondary text passes 4.5:1.
-
-Measured contrast (WCAG, light): foreground on background 15.9:1, muted on
-background 5.5:1, accent foreground on accent 5.0:1, danger foreground on danger
-5.0:1, success foreground on success 5.1:1, `text-success` on canvas 4.7:1,
-`text-accent` on canvas 4.8:1. The focus ring measures 4.0:1 on the light canvas
-and 13.1:1 on the dark canvas (3:1 required). `--warning` is a fill/icon colour:
-an icon is 3.5:1 on the light canvas and dark text on the fill is 4.9:1; small
-warning text uses `--warning-soft-foreground`.
+5.8:1. All body/secondary text passes 4.5:1. The focus ring measures 13.1:1 on
+the dark canvas (3:1 required).
 
 Rules:
 
@@ -138,22 +130,21 @@ Rules:
 - Status is never colour-only: pair it with an icon or a label.
 - Status UI uses `success`/`warning`/`danger`/`accent` and their soft variants.
   Do not write `emerald-*`, `amber-*`, `sky-*`, `rose-*` for status chrome.
-- Fixed colours are allowed only where the colour is data, not theme: the PDF
-  page and its highlight/annotation/search layers, the screenshot overlay tool,
-  the user's selection colour, storage/cache data-visualisation series, AI
-  provider brand marks, and the native Electron window chrome mapping.
+- Fixed colours are allowed only where the colour is data, not app chrome: the
+  PDF page and its highlight/annotation/search layers, the screenshot overlay
+  tool, the user's selection colour, storage/cache data-visualisation series, AI
+  provider brand marks, and the native Electron window chrome constants.
 
-### Theme modes
+### Dark-only palette
 
-`appearanceStore.themeMode` is `dark | light | system`, persisted and synced to
-the main process. `dark` is the default so existing users see no change. The mode
-is applied to `<html>` as `class="dark|light"` and `data-theme`.
+QuizLab ships one dark theme. `src/shared/styles/modules/_theme.css` declares the
+Obsidian Dark tokens on `:root`; the root element also keeps `class="dark"` so
+HeroUI's own dark component layer matches. There is no theme preference, no
+system-following mode and no `light` palette.
 
-`--focus` derives from the user's selection colour but is mixed 40% toward
-`--foreground`. This keeps the chosen hue while moving the ring away from the
-canvas in both modes: the default `#EAB308` used to measure 1.8:1 on the light
-canvas and now measures 4.2:1. The selection highlight itself
-(`--selection-color-*`) is not altered.
+`--focus` is a neutral token and does not derive from the user's selection
+colour, so a bright PDF highlight cannot turn every input into a colored frame.
+The selection highlight itself (`--selection-color-*`) is not altered.
 
 ### CSS cascade contract
 
@@ -482,12 +473,12 @@ is themed. Do not add transforms, filters or `contain` to the viewer container.
 - Titlebar gutters use `.app-drag-gutter` / `.app-window-drag`; interactive
   children opt out with `-webkit-app-region: no-drag`.
 - Windows caption reserve is `.window-controls-safe` (152px).
-- The native window surface follows the renderer theme through the narrow
-  `set-window-theme` IPC channel: background colour plus the Windows caption
-  glyph colour (`WINDOW_CHROME` in `electron/app/window/windows.ts`). The
-  renderer sends it at bootstrap and on every theme change. Do **not** change
-  `nativeTheme.themeSource`: that would override `prefers-color-scheme` inside
-  the external AI sites.
+- The native window surface is fixed dark: `WINDOW_CHROME` in
+  `electron/app/window/windows.ts` supplies the background colour and the Windows
+  caption glyph colour at window creation. Do **not** change
+  `nativeTheme.themeSource`: the app stays dark through its own tokens and
+  `color-scheme: dark`, while external AI sites keep the `prefers-color-scheme`
+  they inherit from the OS.
 - Modal/popover layers must keep the existing `[data-escape-owned]` contract so
   the settings dialog does not close on the first Escape.
 - A focused portalled popup owns Tab while it is open; the dialog trap resumes
@@ -525,7 +516,7 @@ is themed. Do not add transforms, filters or `contain` to the viewer container.
   controls work inside that document; there is no new global hotkey and no
   hidden main-DOM clone left in the Tab order.
 - A readiness wait has one fixed 2000 ms deadline from the moment it starts.
-  Theme, language and toast-count updates do not restart it. If the overlay
+  Language and toast-count updates do not restart it. If the overlay
   fails (load, crash or deadline), the DOM stack owns presentation; one later
   new toast may rebuild the native overlay once, after which the DOM fallback is
   permanent for that renderer session. Never loop on renderer creation.
@@ -566,7 +557,7 @@ is themed. Do not add transforms, filters or `contain` to the viewer container.
 - Reordering is available from the keyboard: explicit move up/down buttons, not
   drag-only.
 - Colour contrast: body text ≥ 4.5:1, large text ≥ 3:1, control boundaries and
-  focus indicators ≥ 3:1 in both themes. Decorative hairlines (`--border`,
+  focus indicators ≥ 3:1 on the dark canvas. Decorative hairlines (`--border`,
   `--field-border`) are intentionally quieter; they are not the only cue that a
   control exists.
 - Focus: use HeroUI's ring (`focus-visible:ring-2 ring-focus`) or the global

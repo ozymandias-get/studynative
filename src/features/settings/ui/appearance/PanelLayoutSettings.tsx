@@ -2,12 +2,11 @@ import { useAppearance } from '@app/providers'
 import { SettingsSection } from '@shared/ui/components/primitives'
 import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
+import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { LayoutPanelLeftIcon, LayoutTwoColumnIcon } from '@hugeicons/core-free-icons'
-import { memo } from 'react'
+import { type Key, memo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
-
-import { AppearanceModeToggleGroup } from './AppearanceModeToggleGroup'
 
 const LAYOUT_MODES = ['pdf-ai', 'ai-pdf'] as const
 type LayoutMode = (typeof LAYOUT_MODES)[number]
@@ -38,19 +37,41 @@ const PanelLayoutSettings = memo(function PanelLayoutSettings() {
 
   const selectedMode: LayoutMode = isLayoutSwapped ? 'ai-pdf' : 'pdf-ai'
 
+  const handleSelectionChange = useCallback(
+    (keys: 'all' | Set<Key>) => {
+      if (keys === 'all') return
+      const next = [...keys][0]
+      if (next === 'pdf-ai' || next === 'ai-pdf') setIsLayoutSwapped(next === 'ai-pdf')
+    },
+    [setIsLayoutSwapped]
+  )
+
   return (
     <SettingsSection
       icon={<AppIcon icon={LayoutTwoColumnIcon} size={16} />}
       title={t('panel_layout')}
       detail={t('panel_layout_desc')}
     >
-      <AppearanceModeToggleGroup
-        modes={LAYOUT_MODES}
-        icons={LAYOUT_ICONS}
-        labelKeys={LAYOUT_LABEL_KEYS}
-        selectedMode={selectedMode}
-        onModeChange={(mode) => setIsLayoutSwapped(mode === 'ai-pdf')}
-      />
+      <ToggleButtonGroup
+        selectionMode="single"
+        disallowEmptySelection
+        selectedKeys={[selectedMode]}
+        onSelectionChange={handleSelectionChange}
+        className="w-full"
+        size="sm"
+      >
+        {LAYOUT_MODES.map((mode) => (
+          <ToggleButton
+            key={mode}
+            id={mode}
+            aria-label={t(LAYOUT_LABEL_KEYS[mode])}
+            className="flex-1 justify-center gap-1.5"
+          >
+            <AppIcon icon={LAYOUT_ICONS[mode]} size={14} />
+            <span className="text-ql-12">{t(LAYOUT_LABEL_KEYS[mode])}</span>
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
     </SettingsSection>
   )
 })

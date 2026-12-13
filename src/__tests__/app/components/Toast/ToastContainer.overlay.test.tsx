@@ -1,5 +1,4 @@
 import ToastContainer from '@app/components/Toast/ToastContainer'
-import { useAppearance } from '@shared/stores/appearanceStore'
 import { type Toast, useToastStore } from '@shared/stores/toastStore'
 
 import { ToastQueue } from '@heroui/react'
@@ -32,8 +31,6 @@ let intentListener:
 let interactionListener: ((paused: boolean) => void) | null = null
 let readyListener: ((ready: boolean) => void) | null = null
 let unavailableListener: (() => void) | null = null
-let systemLight = false
-let systemThemeListener: (() => void) | null = null
 
 const overlayApi = {
   sync,
@@ -124,23 +121,6 @@ beforeEach(() => {
   ;(ACTION_TOAST.onDismiss as ReturnType<typeof vi.fn>).mockClear()
   openExternal.mockClear()
   mockI18n.language = 'tr'
-  systemLight = false
-  systemThemeListener = null
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('prefers-color-scheme: light') ? systemLight : false,
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: (type: string, listener: () => void) => {
-          if (type === 'change') systemThemeListener = listener
-        },
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn()
-      }) as unknown as MediaQueryList
-  )
   Object.defineProperty(window, 'electronAPI', {
     configurable: true,
     value: { toastOverlay: overlayApi, openExternal }
@@ -149,7 +129,6 @@ beforeEach(() => {
 
 afterEach(() => {
   useToastStore.setState({ toasts: [] })
-  useAppearance.setState({ themeMode: 'dark' })
   Reflect.deleteProperty(window, 'electronAPI')
 })
 
@@ -167,7 +146,6 @@ describe('ToastContainer native overlay bridge', () => {
     await waitFor(() =>
       expect(sync).toHaveBeenCalledWith({
         language: 'tr',
-        theme: 'dark',
         toasts: [
           expect.objectContaining({
             id: 'toast-1',
@@ -267,47 +245,7 @@ describe('ToastContainer native overlay bridge', () => {
     expect(useToastStore.getState().toasts).toHaveLength(0)
   })
 
-  it('republishes the snapshot with the new effective theme without touching the queue', async () => {
-    setToasts(ACTION_TOAST)
-    render(<ToastContainer />)
-    await waitFor(() =>
-      expect(sync).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'dark' }))
-    )
-
-    act(() => {
-      useAppearance.setState({ themeMode: 'light' })
-    })
-
-    await waitFor(() =>
-      expect(sync).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          theme: 'light',
-          toasts: [expect.objectContaining({ id: 'toast-1' })]
-        })
-      )
-    )
-    expect(useToastStore.getState().toasts).toHaveLength(1)
-  })
-
-  it('follows an OS theme change while system mode is selected', async () => {
-    useAppearance.setState({ themeMode: 'system' })
-    setToasts(ACTION_TOAST)
-    render(<ToastContainer />)
-    await waitFor(() =>
-      expect(sync).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'dark' }))
-    )
-
-    act(() => {
-      systemLight = true
-      systemThemeListener?.()
-    })
-
-    await waitFor(() =>
-      expect(sync).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'light' }))
-    )
-  })
-
-  it('keeps the readiness deadline fixed across theme, language and toast changes', () => {
+  it('keeps the readiness deadline fixed across language and toast changes', () => {
     vi.useFakeTimers()
     const resume = vi.spyOn(ToastQueue.prototype, 'resumeAll')
     setToasts(ACTION_TOAST)
@@ -318,7 +256,6 @@ describe('ToastContainer native overlay bridge', () => {
       vi.advanceTimersByTime(1000)
     })
     act(() => {
-      useAppearance.setState({ themeMode: 'light' })
       mockI18n.language = 'en'
       useToastStore.setState({ toasts: [ACTION_TOAST, SECOND_TOAST] })
     })
@@ -348,7 +285,7 @@ describe('ToastContainer native overlay bridge', () => {
 
     // The failing toast stack itself does not trigger a rebuild.
     act(() => {
-      useAppearance.setState({ themeMode: 'light' })
+      setToasts(ACTION_TOAST)
     })
     expect(sync).not.toHaveBeenCalled()
 

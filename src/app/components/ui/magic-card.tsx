@@ -13,8 +13,8 @@ interface MagicCardProps {
  * This is the single hover owner for a large card: `surface` at rest, one
  * controlled step to `surface-secondary` plus a stronger hairline on hover.
  * Inner wrappers must stay transparent, otherwise a nested `default` fill is
- * brighter than the outer step in the dark theme and the whole card looks
- * washed out. The transition uses the central duration/easing tokens.
+ * brighter than the outer step and the whole card looks washed out. The
+ * transition uses the central duration/easing tokens.
  */
 export function MagicCard({ children, className }: MagicCardProps) {
   return (

@@ -7,7 +7,6 @@ import {
 } from '@app/components/Toast/toastOverlayBridge'
 import ToastQueueRow from '@app/components/Toast/ToastQueueRow'
 import { useToastQueue } from '@app/components/Toast/useToastQueue'
-import { applyThemeMode } from '@shared/lib/theme'
 import type { Toast as ToastData } from '@shared/stores/toastStore'
 
 import { Toast } from '@heroui/react'
@@ -53,8 +52,7 @@ function ToastOverlayApp() {
   const apiRef = useRef(getToastOverlayApi())
   const [state, setState] = useState<ToastOverlayState>(() => ({
     toasts: [],
-    language: i18n.language || 'en',
-    theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+    language: i18n.language || 'en'
   }))
   const [regionElement, setRegionElement] = useState<HTMLElement | null>(null)
   const [hasStateReceived, setHasStateReceived] = useState(false)
@@ -110,10 +108,6 @@ function ToastOverlayApp() {
     readySentRef.current = true
     api.notifyReady()
   }, [state.toasts.length, hasStateReceived, visibleCount])
-
-  useEffect(() => {
-    applyThemeMode(state.theme)
-  }, [state.theme])
 
   useEffect(() => {
     if (!state.language || i18n.language === state.language) return

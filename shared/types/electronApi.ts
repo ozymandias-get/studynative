@@ -178,11 +178,6 @@ export interface ElectronApi {
   /** Persist a single synced setting in the main process store. */
   saveAppSetting: (key: string, value: string) => Promise<boolean>
   /**
-   * Keep the native window surface in step with the renderer theme: window
-   * background (pre-paint/resize gaps) and the Windows caption glyph colour.
-   */
-  setWindowTheme: (theme: 'dark' | 'light') => Promise<boolean>
-  /**
    * Per-site Chrome session sharing: the settings list of sites that may pull
    * their login from the user's Chrome profile.
    */

@@ -18,7 +18,7 @@ describe('cn (className utility)', () => {
   // so it treated `text-ql-12` and `text-muted` as rivals and kept
   // only the last one - silently, in both orders. That is how a `default`
   // Button ended up with `bg-default` and no `text-accent-foreground`: white
-  // text on a white button, in every theme.
+  // text on a white button, on the dark surface.
   it('keeps a ql text size alongside a text color', () => {
     expect(cn('text-ql-12 text-muted')).toBe('text-ql-12 text-muted')
     expect(cn('text-accent-foreground text-ql-12')).toBe('text-accent-foreground text-ql-12')

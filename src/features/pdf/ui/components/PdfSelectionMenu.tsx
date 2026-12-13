@@ -49,7 +49,7 @@ const EDGE_MARGIN = 8
  * `shadow-overlay`, `rounded-xl`, 1px kenarlık, hafif backdrop blur.
  *
  * - İki eylem yan yana, dengeli genişlikte, ayrı ikonlu, kesintisiz metin.
- * - Açık/koyu temada uyumlu; hover ve `focus-visible` halkası belirgin.
+ * - Koyu temayla uyumlu; hover ve `focus-visible` halkası belirgin.
  * - Hareket yalnızca açılışta kısa opaklık + 3px yukarı geçişi; konum
  * sabit kalır. `prefers-reduced-motion` altında geçiş tamamen düşer.
  * - Geri bildirim (çalışma / hata) aynı yüzeyde satır içinde gösterilir;

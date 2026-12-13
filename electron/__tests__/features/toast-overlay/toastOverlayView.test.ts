@@ -122,7 +122,6 @@ const { views: aiViews } = await import('../../../features/ai-view/aiViewState.j
 
 const STATE = {
   language: 'en',
-  theme: 'dark',
   toasts: [{ id: 'toast-1', type: 'info', message: 'hello' }]
 } as const
 

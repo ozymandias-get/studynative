@@ -2,17 +2,16 @@
  * Tests for src/shared/stores/appearanceStore.ts
  *
  * Zustand store with persist middleware. Controls UI appearance:
- * bottom bar, selection colour, focus mode, tool/model visibility.
+ * panel layout, selection colour and focus mode.
  */
-import { resolveThemeMode, useAppearance } from '@shared/stores/appearanceStore'
+import { useAppearance } from '@shared/stores/appearanceStore'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 beforeEach(() => {
   window.localStorage.clear()
   useAppearance.persist.clearStorage()
   useAppearance.setState({
-    themeMode: 'dark',
     selectionColor: '#EAB308',
     isLayoutSwapped: false,
     focusMode: null
@@ -74,10 +73,11 @@ describe('appearanceStore', () => {
     })
 
     it('does not re-hydrate the removed theme preference', async () => {
-      persistEntry({ theme: 'light' })
+      persistEntry({ theme: 'light', themeMode: 'light' })
       await useAppearance.persist.rehydrate()
 
       expect(useAppearance.getState()).not.toHaveProperty('theme')
+      expect(useAppearance.getState()).not.toHaveProperty('themeMode')
     })
 
     it('still re-hydrates the settings that remain', async () => {
@@ -118,63 +118,6 @@ describe('appearanceStore', () => {
       expect(state).not.toHaveProperty('visibleModels')
       expect(state.selectionColor).toBe('#ff0000')
       expect(state.isLayoutSwapped).toBe(true)
-    })
-  })
-
-  describe('theme mode', () => {
-    it('defaults to dark on a clean install', async () => {
-      await rehydrateWith({})
-      expect(useAppearance.getState().themeMode).toBe('dark')
-    })
-
-    it('re-hydrates each supported theme mode', async () => {
-      for (const mode of ['dark', 'light', 'system'] as const) {
-        await rehydrateWith({ themeMode: mode })
-        expect(useAppearance.getState().themeMode).toBe(mode)
-      }
-    })
-
-    it('falls back to dark for an invalid persisted value', async () => {
-      await rehydrateWith({ themeMode: 'solarized' })
-      expect(useAppearance.getState().themeMode).toBe('dark')
-    })
-
-    it('falls back to dark when the persisted value is missing or null', async () => {
-      await rehydrateWith({ themeMode: null })
-      expect(useAppearance.getState().themeMode).toBe('dark')
-
-      await rehydrateWith({ selectionColor: '#123456' })
-      expect(useAppearance.getState().themeMode).toBe('dark')
-    })
-
-    it('writes the user choice to storage on a clean unload', async () => {
-      useAppearance.getState().setThemeMode('light')
-      // The adapter debounces writes and flushes on beforeunload.
-      window.dispatchEvent(new Event('beforeunload'))
-
-      const raw = JSON.parse(window.localStorage.getItem('appearance-storage') ?? '{}')
-      expect(raw.state.themeMode).toBe('light')
-    })
-
-    it('resolves only the three supported modes', () => {
-      expect(resolveThemeMode('dark')).toBe('dark')
-      expect(resolveThemeMode('light')).toBe('light')
-      expect(resolveThemeMode('system')).toBe('dark')
-      // Invalid persisted values must not drop both theme classes.
-      expect(resolveThemeMode('solarized')).toBe('dark')
-      expect(resolveThemeMode(null)).toBe('dark')
-      expect(resolveThemeMode(42)).toBe('dark')
-    })
-
-    it('resolves system from the OS preference', () => {
-      // Production only reads `.matches` (appearanceStore.ts); the global
-      // afterEach in setup.ts restores this spy.
-      vi.spyOn(window, 'matchMedia').mockImplementation(
-        (query: string) =>
-          ({ matches: query.includes('light'), media: query }) as unknown as MediaQueryList
-      )
-
-      expect(resolveThemeMode('system')).toBe('light')
     })
   })
 

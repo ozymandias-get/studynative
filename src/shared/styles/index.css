@@ -138,8 +138,11 @@
      second owner for the same property. The body defaults live in `_base.css`
      together with the font-smoothing decision (`_fonts.css`). */
 
+  /* QuizLab is dark-only. `color-scheme` lets native form controls and
+     scrollbars follow the same fixed palette. */
   html {
     @apply font-sans;
+    color-scheme: dark;
   }
 
   /* Native fallback for anything that is not a HeroUI control. HeroUI owns the
@@ -150,15 +153,5 @@
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
-  }
-
-  /* The theme class is the single switch. `color-scheme` lets native form
-     controls and scrollbars follow the same decision. */
-  html.light {
-    color-scheme: light;
-  }
-
-  html.dark {
-    color-scheme: dark;
   }
 }

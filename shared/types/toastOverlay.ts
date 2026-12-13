@@ -12,9 +12,6 @@
 
 export type ToastOverlayType = 'success' | 'error' | 'warning' | 'info'
 
-/** Theme resolved by the main renderer, so the overlay never guesses. */
-export type ToastOverlayTheme = 'dark' | 'light'
-
 /**
  * One toast as the overlay needs it.
  *
@@ -37,7 +34,6 @@ export interface ToastOverlayState {
   toasts: ToastOverlayItem[]
   /** Active i18n language, e.g. `tr` or `en`. */
   language: string
-  theme: ToastOverlayTheme
 }
 
 /**

@@ -14,9 +14,7 @@ import { AppProviders } from '@app/providers'
 import ToastOverlayApp from '@app/toast-overlay/ToastOverlayApp'
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { getStorageItem } from '@shared/hooks/localStorageUtils'
-import { getElectronApi, hasElectronApi } from '@shared/lib/electronApi'
-import { applyThemeMode } from '@shared/lib/theme'
-import { resolveThemeMode, useAppearance } from '@shared/stores/appearanceStore'
+import { hasElectronApi } from '@shared/lib/electronApi'
 import { hydratePreferenceStores } from '@shared/stores/hydratePreferenceStores'
 import { useLanguageInit } from '@shared/stores/languageStore'
 import ErrorBoundary from '@ui/components/ErrorBoundary'
@@ -40,7 +38,6 @@ async function bootstrap() {
     document.documentElement.classList.add('toast-overlay-document')
     document.body.classList.remove('bg-background', 'text-foreground')
     document.body.style.background = 'transparent'
-    applyThemeMode('dark')
     root.render(<ToastOverlayApp />)
     return
   }
@@ -58,15 +55,6 @@ async function bootstrap() {
   if (platform) {
     document.documentElement.dataset.platform = platform
   }
-
-  // Apply the locally persisted theme before the main-process round-trip. The
-  // window can already be revealed while the settings IPC is in flight, and a
-  // light-theme user must not be shown the dark canvas (or dark caption glyphs)
-  // for that gap. The post-hydration apply below stays authoritative because
-  // the main-process store can differ after a profile reset.
-  const earlyThemeMode = useAppearance.getState().themeMode ?? 'dark'
-  applyThemeMode(earlyThemeMode)
-  void getElectronApi()?.setWindowTheme?.(resolveThemeMode(earlyThemeMode))
 
   // Restore persisted preferences from the main process ConfigManager store
   // BEFORE React mounts so stores/hooks that read localStorage synchronously
@@ -92,14 +80,6 @@ async function bootstrap() {
   // PDF.js render-cancellation races out of the toast. The two listeners have a
   // required order, so they are installed together; see `installErrorReporting`.
   installErrorReporting()
-
-  // The persisted preference is already hydrated at this point, so the first
-  // paint uses the right theme instead of flashing the dark default.
-  const initialThemeMode = useAppearance.getState().themeMode ?? 'dark'
-  applyThemeMode(initialThemeMode)
-  // Match the native window surface before React mounts. AppEffects re-sends
-  // this on every later change and on OS changes in `system` mode.
-  void getElectronApi()?.setWindowTheme?.(resolveThemeMode(initialThemeMode))
 
   const savedLang = getStorageItem(STORAGE_KEYS.APP_LANGUAGE)
 

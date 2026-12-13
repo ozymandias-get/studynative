@@ -211,7 +211,7 @@ describe('useAiViewHost - corner radius', () => {
     // Regression guard on both halves of the same bug: the renderer dropped the
     // snapshot because it compared the rectangle only, and the manager therefore
     // never heard about the new radius even though it does treat it as part of
-    // the bounds message. A theme / density change (or a different panel
+    // the bounds message. A density change (or a different panel
     // wrapping the same host) would leave the native view clipped to the
     // previous corner radius while painting the new bounds.
     const rect = { x: 4, y: 6, width: 500, height: 400 }

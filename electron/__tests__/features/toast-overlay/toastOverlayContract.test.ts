@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest'
 
 const VALID_STATE = {
   language: 'tr',
-  theme: 'dark',
   toasts: [
     {
       id: 'toast-1',

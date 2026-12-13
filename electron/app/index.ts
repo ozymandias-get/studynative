@@ -6,7 +6,7 @@ import { registerCleanup, runCleanup } from '../core/appCleanup.js'
 import { runStartupCleanup } from '../core/cacheCleanup/index.js'
 import { startCacheScheduler, stopCacheScheduler } from '../core/cacheScheduler.js'
 import { hasTrustedIpcSender } from '../core/ipcSecurity.js'
-import { createIssueLogReport, flushToDisk, initLogger, Logger } from '../core/logger.js'
+import { flushToDisk, getRecentElectronLogs, initLogger, Logger } from '../core/logger.js'
 import { initUpdater } from '../core/updater.js'
 import { disposeAiViewHandlers } from '../features/ai-view/aiViewHandlers.js'
 import { destroyAllAiViews } from '../features/ai-view/aiWebContentsViewManager.js'
@@ -226,12 +226,9 @@ let isQuitRequested = false
 async function initializeApp() {
   initLogger({ userDataPath: app.getPath('userData'), logToDisk: true })
 
-  // QuizLab UI 2.0 supports dark, light and system themes in the renderer. The
-  // native source follows the OS so `prefers-color-scheme` (used by the
-  // `system` option) is truthful, and so native menus/scrollbars match the
-  // desktop. The app chrome itself is driven by the renderer's theme class, and
-  // an embedded AI site may follow the OS independently — that is expected: it
-  // is a website, not app chrome.
+  // QuizLab is dark-only. The native source stays `system` so external AI sites
+  // keep their own `prefers-color-scheme`, while the app window and renderer are
+  // painted dark by their own fixed surfaces and `color-scheme: dark`.
   nativeTheme.themeSource = 'system'
 
   registerGeneralHandlers()
@@ -345,19 +342,26 @@ async function saveCrashReport(type: string, error: unknown): Promise<void> {
   const errorStack = error instanceof Error ? error.stack : ''
   const now = new Date().toISOString()
 
-  const report = createIssueLogReport({
-    appVersion: app.getVersion(),
-    language: app.getLocale()
-  })
+  const logs = getRecentElectronLogs()
+  const logsBlock =
+    logs.length > 0
+      ? logs
+          .map((entry) => `[${entry.timestamp}] [${entry.level.toUpperCase()}] ${entry.message}`)
+          .join('\n')
+      : 'No buffered logs yet.'
 
   const crashReport = [
     `# Crash Report: ${type}`,
     `- Timestamp: ${now}`,
+    `- App Version: ${app.getVersion()}`,
+    `- Locale: ${app.getLocale()}`,
     `- Error: ${errorMessage}`,
     errorStack ? `\`\`\`\n${errorStack}\n\`\`\`` : '',
     '',
     '## App Logs',
-    report
+    '```text',
+    logsBlock,
+    '```'
   ].join('\n')
 
   const crashFile = path.join(logsDir, `crash-${now.replaceAll(/[.:]/g, '-')}.md`)

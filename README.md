@@ -129,7 +129,7 @@ lookup used by the update notifier.
 
 ### Appearance and system integration
 
-- **Theme** — light, dark or system.
+- **Appearance** — dark theme only.
 - **Panel layout** — PDF left/AI right, or the reverse.
 - **Selection colour** — also tints the AI send button.
 - **Languages** — English and Turkish, chosen on first run and changeable in
@@ -154,9 +154,9 @@ reloaded.
 
 Settings has five tabs in three groups.
 
-| General (appearance, layout, language)                                                                        | AI Lifecycle (warm tabs, sleep timeout)                                                                     |
-| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| ![General tab with theme, panel layout, selection colour and language](docs/screenshots/settings-general.png) | ![AI Lifecycle tab with concurrent tab and sleep timeout controls](docs/screenshots/settings-lifecycle.png) |
+| General (appearance, layout, language)                                                                 | AI Lifecycle (warm tabs, sleep timeout)                                                                     |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| ![General tab with panel layout, selection colour and language](docs/screenshots/settings-general.png) | ![AI Lifecycle tab with concurrent tab and sleep timeout controls](docs/screenshots/settings-lifecycle.png) |
 
 | Prompts (quick commands and prompt library)                                                            | AI Platforms (enable, favourite, default, add custom)                                                           |
 | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |

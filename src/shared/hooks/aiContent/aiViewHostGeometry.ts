@@ -62,7 +62,7 @@ export function toBounds(rect: DOMRect, borderRadius: number): AiViewBounds {
  *    square with only a warning in the log. Rounding here is what makes the
  *    native corner line up with the CSS corner instead of silently not existing.
  *
- * Reading all of it from the DOM also means a theme, density or radius change is
+ * Reading all of it from the DOM also means a density or radius change is
  * picked up for free instead of being hard-coded here.
  */
 const CORNER_PROPERTIES = [
@@ -119,7 +119,7 @@ export function resolveClipRadius(element: HTMLElement): number {
  *
  * `borderRadius` is part of that: it travels with the rectangle and is applied in
  * the same step as `setBounds`, so leaving it out made a radius-only change — a
- * theme or density switch, a different panel wrapping the same host — compare
+ * density switch, a different panel wrapping the same host — compare
  * equal and be dropped. The native view then kept the previous corner radius
  * while painting the new bounds.
  */

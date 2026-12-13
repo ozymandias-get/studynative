@@ -18,8 +18,6 @@ export const IPC_CHANNELS = {
   OPEN_EXTERNAL: 'open-external',
   CHECK_FOR_UPDATES: 'check-for-updates',
   GET_APP_VERSION: 'get-app-version',
-  /** Renderer -> main: sync the native window chrome with the resolved theme. */
-  SET_WINDOW_THEME: 'set-window-theme',
   SAVE_AI_CONFIG: 'save-ai-config',
   GET_AI_CONFIG: 'get-ai-config',
   DELETE_AI_CONFIG: 'delete-ai-config',
@@ -55,7 +53,7 @@ export const IPC_CHANNELS = {
 
   // Native toast overlay: a mirror of the renderer toast store, composited above
   // managed WebContentsViews. The store/queue stay authoritative.
-  /** Renderer -> main: the current toast snapshot (presentation + language + theme). */
+  /** Renderer -> main: the current toast snapshot (presentation + language). */
   TOAST_OVERLAY_SYNC: 'toast-overlay-sync',
   /** Overlay -> main: measured content height, so the view covers only the stack. */
   TOAST_OVERLAY_RESIZE: 'toast-overlay-resize',

@@ -580,7 +580,7 @@ export function noteFocusedSurface(kind: 'main' | 'ai', viewId?: string): void {
  * keeps both native layers describing the renderer that actually exists.
  */
 export function resetToastOverlayForRendererReload(): void {
-  latestState = { toasts: [], language: 'en', theme: 'dark' }
+  latestState = { toasts: [], language: 'en' }
   if (entry) {
     try {
       entry.view.setVisible(false)

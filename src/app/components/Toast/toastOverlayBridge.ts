@@ -49,14 +49,9 @@ export function getToastOverlayApi() {
  * mirror needs. Translations are kept as keys + params because the overlay runs
  * the same i18n bundle and must re-render when the language changes.
  */
-export function buildToastOverlayState(
-  toasts: Toast[],
-  language: string,
-  theme: 'dark' | 'light'
-): ToastOverlayState {
+export function buildToastOverlayState(toasts: Toast[], language: string): ToastOverlayState {
   return {
     language,
-    theme,
     toasts: toasts.map((toast) => ({
       id: toast.id,
       type: toast.type,

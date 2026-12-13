@@ -3,10 +3,5 @@
   "selection_color_preview_hint": "Önizleme (Metin seçerek kontrol edebilirsiniz)",
   "selection_color_settings": "Seçici Rengi",
   "ai_error_title": "{name} Hatası",
-  "custom_prompts": "Özel Promptlar",
-  "theme_mode": "Tema",
-  "theme_mode_desc": "Arayüz renklerini seçin. Sistem seçeneği işletim sistemi ayarını izler.",
-  "theme_dark": "Koyu",
-  "theme_light": "Açık",
-  "theme_system": "Sistem"
+  "custom_prompts": "Özel Promptlar"
 }

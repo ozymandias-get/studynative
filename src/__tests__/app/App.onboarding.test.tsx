@@ -23,7 +23,7 @@ vi.mock('@shared/stores/languageStore', () => ({
 }))
 
 vi.mock('@shared/stores/appearanceStore', () => ({
-  useAppearance: () => ({ themeMode: 'dark' })
+  useAppearance: () => ({})
 }))
 
 vi.mock('@app/ui/FocusOverlay', () => ({ default: () => null }))
@@ -63,7 +63,7 @@ vi.mock('@app/hooks/useAppShellState', () => ({
 }))
 vi.mock('@app/hooks/usePdfWorkspaceState', () => ({ usePdfWorkspaceState: () => ({}) }))
 vi.mock('@app/providers', () => ({
-  useAppearance: () => ({ themeMode: 'dark' }),
+  useAppearance: () => ({}),
   useAppToolActions: () => ({}),
   useAppToolQueueState: () => ({}),
   useAppToolScreenshotState: () => ({})

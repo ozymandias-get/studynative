@@ -260,7 +260,7 @@ Proje, Tailwind v4 `@theme` ile tanımlanmış merkezi bir token sistemine sahip
 
 **Kaydırma çubuğu renk tokenları** (`_theme.css`):
 
-- `--app-scrollbar-thumb`: Scrollbar thumb rengi (light/dark uyumlu)
+- `--app-scrollbar-thumb`: Scrollbar thumb rengi (koyu tema)
 - `--app-scrollbar-thumb-hover`: Hover durumu
 
 **Motion:** `prefers-reduced-motion: reduce` tercihi `_animations.css` içindeki global kural tarafından karşılanır: animasyon ve geçiş süreleri sıfıra yaklaştırılır, gecikmeler kaldırılır. Ayrı `motion-ok:` / `motion-not:` variant'ları yoktur.

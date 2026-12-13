@@ -1,7 +1,5 @@
 import { type Toast as ToastData, useToastList } from '@app/providers'
 import { TOAST_DURATION } from '@shared/constants/appConstants'
-import { watchSystemTheme } from '@shared/lib/theme'
-import { resolveThemeMode, useAppearance } from '@shared/stores/appearanceStore'
 
 import { Toast } from '@heroui/react'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
@@ -24,28 +22,9 @@ interface HeroToastPayload {
 /** Bounded wait for the native document to finish its readiness handshake. */
 const OVERLAY_READY_FALLBACK_MS = 2000
 
-/**
- * Resolves the product theme through the existing appearance store and follows
- * OS changes only while `system` is selected. No second theme store.
- */
-function useResolvedThemeMode(): 'dark' | 'light' {
-  const themeMode = useAppearance((state) => state.themeMode)
-  const [resolved, setResolved] = useState<'dark' | 'light'>(() => resolveThemeMode(themeMode))
-
-  useEffect(() => {
-    const apply = () => setResolved(resolveThemeMode(themeMode))
-    apply()
-    if (themeMode !== 'system') return
-    return watchSystemTheme(apply)
-  }, [themeMode])
-
-  return resolved
-}
-
 const ToastContainer = memo(function ToastContainer() {
   const { t, i18n } = useTranslation()
   const { toasts, removeToast } = useToastList()
-  const resolvedTheme = useResolvedThemeMode()
   const queue = useToastQueue<HeroToastPayload>()
   const queueKeysRef = useRef(new Map<string, string>())
   /** Prevents a duplicated overlay intent from running action/dismiss twice. */
@@ -121,8 +100,8 @@ const ToastContainer = memo(function ToastContainer() {
     // Sync even before readiness: the empty startup snapshot is what creates
     // and warms the native document, and later snapshots keep it current while
     // the DOM stack still owns presentation.
-    api.sync(buildToastOverlayState(toasts, i18n.language, resolvedTheme))
-  }, [i18n.language, isOverlayFailed, isOverlaySupported, resolvedTheme, toasts])
+    api.sync(buildToastOverlayState(toasts, i18n.language))
+  }, [i18n.language, isOverlayFailed, isOverlaySupported, toasts])
 
   const handleOverlayFailure = useCallback(() => {
     setIsOverlayReady(false)
@@ -152,8 +131,8 @@ const ToastContainer = memo(function ToastContainer() {
   /**
    * A native document that never confirms readiness must not hold timers
    * forever or leave a stale view above the page. The deadline starts when a
-   * readiness period begins and is deliberately independent of theme, language
-   * or toast-count updates; only leaving/entering the pending state restarts it.
+   * readiness period begins and is deliberately independent of language or
+   * toast-count updates; only leaving/entering the pending state restarts it.
    */
   useEffect(() => {
     if (!isReadinessPending) return

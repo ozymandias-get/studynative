@@ -3,7 +3,6 @@ import type {
   ToastOverlayIntent,
   ToastOverlayItem,
   ToastOverlayState,
-  ToastOverlayTheme,
   ToastOverlayType
 } from '../../../shared/types/toastOverlay.js'
 
@@ -103,10 +102,9 @@ export function parseToastOverlayState(value: unknown): ToastOverlayState | null
   }
 
   const language = parseText(value.language, MAX_LANGUAGE_LENGTH)
-  const theme = value.theme
-  if (!language || (theme !== 'dark' && theme !== 'light')) return null
+  if (!language) return null
 
-  return { toasts, language, theme: theme as ToastOverlayTheme }
+  return { toasts, language }
 }
 
 export function parseToastOverlayHeight(value: unknown): number | null {

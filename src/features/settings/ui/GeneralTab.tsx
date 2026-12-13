@@ -9,7 +9,6 @@ import { useShallow } from 'zustand/react/shallow'
 
 import PanelLayoutSettings from './appearance/PanelLayoutSettings'
 import SelectionColorSettings from './appearance/SelectionColorSettings'
-import ThemeModeSettings from './appearance/ThemeModeSettings'
 import LanguageSettings from './general/LanguageSettings'
 
 const GENERAL_ICON = (
@@ -19,9 +18,9 @@ const GENERAL_ICON = (
 )
 
 /**
- * The single preferences screen: appearance, panel layout, selection colour
- * and language. Each block still owns its own store subscription, so merging
- * the former Appearance and Language tabs did not move any persistence here.
+ * The single preferences screen: panel layout, selection colour and language.
+ * Each block still owns its own store subscription, so merging the former
+ * Appearance and Language tabs did not move any persistence here.
  */
 const GeneralTab = memo(() => {
   const { selectionColor, setSelectionColor } = useAppearance(
@@ -38,8 +37,6 @@ const GeneralTab = memo(() => {
       <SettingsTabIntro icon={GENERAL_ICON} description={t('general_description')} />
 
       <div className="space-y-4">
-        <ThemeModeSettings />
-
         <PanelLayoutSettings />
 
         <SelectionColorSettings

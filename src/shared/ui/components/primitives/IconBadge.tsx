@@ -33,7 +33,7 @@ export const IconBadge = ({
     primary: 'border-accent/25 bg-default-soft text-accent',
     // Text on a soft status fill uses the matching `*-soft-foreground` token:
     // the full status hue is a fill colour and measures below 4.5:1 as text on
-    // its own 15% tint in the light theme.
+    // its own 15% tint.
     success: 'border-success/25 bg-success-soft text-success-soft-foreground',
     warning: 'border-warning/25 bg-warning-soft text-warning-soft-foreground',
     danger: 'border-danger/25 bg-danger-soft text-danger-soft-foreground',

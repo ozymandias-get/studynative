@@ -5,18 +5,14 @@ import GeneralTab from '@features/settings/ui/GeneralTab'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockSetThemeMode, mockSetSelectionColor, mockSetIsLayoutSwapped, mockSetLanguage } =
-  vi.hoisted(() => ({
-    mockSetThemeMode: vi.fn(),
-    mockSetSelectionColor: vi.fn(),
-    mockSetIsLayoutSwapped: vi.fn(),
-    mockSetLanguage: vi.fn()
-  }))
+const { mockSetSelectionColor, mockSetIsLayoutSwapped, mockSetLanguage } = vi.hoisted(() => ({
+  mockSetSelectionColor: vi.fn(),
+  mockSetIsLayoutSwapped: vi.fn(),
+  mockSetLanguage: vi.fn()
+}))
 
 vi.mock('@app/providers', () => ({
   useAppearance: () => ({
-    themeMode: 'dark',
-    setThemeMode: mockSetThemeMode,
     selectionColor: '#00ff00',
     setSelectionColor: mockSetSelectionColor,
     isLayoutSwapped: false,
@@ -59,21 +55,13 @@ describe('GeneralTab', () => {
     vi.clearAllMocks()
   })
 
-  it('offers theme, panel layout, selection colour and language', () => {
+  it('offers panel layout, selection colour and language', () => {
     render(<GeneralTab />)
 
-    expect(screen.getByText('theme_mode')).toBeInTheDocument()
+    expect(screen.queryByText('theme_mode')).not.toBeInTheDocument()
     expect(screen.getByText('panel_layout')).toBeInTheDocument()
     expect(screen.getByText('selection_color_settings')).toBeInTheDocument()
     expect(screen.getByText('language')).toBeInTheDocument()
-  })
-
-  it('changes the theme mode', () => {
-    render(<GeneralTab />)
-
-    fireEvent.click(screen.getByRole('radio', { name: 'theme_light' }))
-
-    expect(mockSetThemeMode).toHaveBeenCalledWith('light')
   })
 
   it('swaps the panel layout', () => {

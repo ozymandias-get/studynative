@@ -10,37 +10,18 @@ const getAppPath = (...parts: string[]) => {
 }
 
 /**
- * Native window colours per resolved renderer theme.
+ * Native window chrome for the single, always-dark product surface.
  *
- * The renderer owns the visual theme, so the main process must follow it.
- * `nativeTheme.themeSource` is deliberately left at `system`: changing it would
+ * QuizLab ships one dark theme, so the window background and the Windows
+ * caption glyphs are fixed constants instead of following a renderer mode over
+ * IPC. `nativeTheme.themeSource` stays `system` on purpose: changing it would
  * also change `prefers-color-scheme` inside the external AI sites, overriding
- * the theme the user picked on those sites. Only the window surface and the
- * Windows caption glyphs are touched here.
- *
- * The light symbol colour is a dark neutral so the caption buttons keep a
- * legible contrast over the light title bar (the dark-theme grey sits around
- * 2.4:1 on `--background`, below the 3:1 non-text minimum).
+ * the theme the user picked on those sites. Only the app window is painted here;
+ * the renderer's own scrollbars and form controls follow `color-scheme: dark`.
  */
-const WINDOW_CHROME = {
-  dark: { background: '#060608', symbolColor: '#d4d4d8' },
-  light: { background: '#f7f7f8', symbolColor: '#27272a' }
-} as const
+const WINDOW_CHROME = { background: '#060608', symbolColor: '#d4d4d8' } as const
 
 const TITLEBAR_OVERLAY_HEIGHT = 36
-
-export function applyWindowChromeTheme(win: BrowserWindow, theme: 'dark' | 'light'): void {
-  if (win.isDestroyed()) return
-  const chrome = WINDOW_CHROME[theme]
-  win.setBackgroundColor(chrome.background)
-  if (process.platform === 'win32') {
-    win.setTitleBarOverlay({
-      color: '#00000000',
-      symbolColor: chrome.symbolColor,
-      height: TITLEBAR_OVERLAY_HEIGHT
-    })
-  }
-}
 
 export function resolveIconPath() {
   const extension = process.platform === 'win32' ? 'ico' : 'png'
@@ -67,7 +48,7 @@ export function createMainBrowserWindow(windowState: WindowState): BrowserWindow
     minHeight: APP_CONFIG.WINDOW.MIN_HEIGHT,
     icon: resolveIconPath(),
     autoHideMenuBar: true,
-    backgroundColor: WINDOW_CHROME.dark.background,
+    backgroundColor: WINDOW_CHROME.background,
     paintWhenInitiallyHidden: true,
     show: false,
     skipTaskbar: true,
@@ -85,7 +66,7 @@ export function createMainBrowserWindow(windowState: WindowState): BrowserWindow
           // keeps the native hover/close states working on top of it.
           titleBarOverlay: {
             color: '#00000000',
-            symbolColor: WINDOW_CHROME.dark.symbolColor,
+            symbolColor: WINDOW_CHROME.symbolColor,
             height: TITLEBAR_OVERLAY_HEIGHT
           }
         }

@@ -134,7 +134,7 @@ ve güncelleme bildirimi için GitHub Releases sorgusu.
 
 ### Görünüm ve sistem entegrasyonu
 
-- **Tema** — açık, koyu veya sistem.
+- **Görünüm** — yalnızca koyu tema.
 - **Panel yerleşimi** — PDF solda/AI sağda veya tersi.
 - **Seçim rengi** — AI gönder düğmesini de renklendirir.
 - **Diller** — İngilizce ve Türkçe; ilk çalıştırmada seçilir, **Ayarlar →
@@ -159,9 +159,9 @@ yeniden konumlanır.
 
 Ayarlar üç grupta beş sekme içerir.
 
-| Genel (görünüm, yerleşim, dil)                                                                           | YZ Yaşam Döngüsü (sıcak sekmeler, uyku süresi)                                                                           |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| ![Tema, panel yerleşimi, seçim rengi ve dil içeren Genel sekmesi](docs/screenshots/settings-general.png) | ![Eşzamanlı sekme ve uyku süresi denetimlerini içeren YZ Yaşam Döngüsü sekmesi](docs/screenshots/settings-lifecycle.png) |
+| Genel (görünüm, yerleşim, dil)                                                                     | YZ Yaşam Döngüsü (sıcak sekmeler, uyku süresi)                                                                           |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| ![Panel yerleşimi, seçim rengi ve dil içeren Genel sekmesi](docs/screenshots/settings-general.png) | ![Eşzamanlı sekme ve uyku süresi denetimlerini içeren YZ Yaşam Döngüsü sekmesi](docs/screenshots/settings-lifecycle.png) |
 
 | Promptlar (hızlı komutlar ve prompt kütüphanesi)                                                             | AI Platformları (etkinleştir, favorile, varsayılan yap, özel ekle)                                                          |
 | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |

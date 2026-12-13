@@ -14,7 +14,6 @@ import { registerShellOpenHandlers } from '../features/shell-open/shellOpenHandl
 import { registerToastOverlayHandlers } from '../features/toast-overlay/toastOverlayHandlers.js'
 import { registerSiteSessionHandlers } from '../features/web-session/siteSessionHandlers.js'
 import { setSiteSessionViewRefresher } from '../features/web-session/siteSessionViews.js'
-import { registerWindowThemeHandlers } from '../features/window/windowThemeHandlers.js'
 
 let isHandlersRegistered = false
 
@@ -36,7 +35,6 @@ export function registerGeneralHandlers() {
   // and only when the imported cookies changed the identities of its session.
   setSiteSessionViewRefresher(reloadManagedViewsInPartition)
   registerAppSettingsHandlers()
-  registerWindowThemeHandlers()
   registerNativeMessagingHandlers()
   registerAiViewHandlers()
   registerToastOverlayHandlers()

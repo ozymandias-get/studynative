@@ -6,117 +6,18 @@
  * system: every `bg-surface`, `text-muted`, `border-border`, `bg-default`,
  * `bg-danger-soft` utility and every HeroUI component reads these values.
  *
+ * QuizLab ships one dark theme. The tokens therefore live on `:root`; the root
+ * element still carries the `dark` class so HeroUI's own dark component layer
+ * matches the same surface.
+ *
  * Rules for future work:
  *  - never hardcode `zinc-*` / `white/x` surfaces in components; use semantic
  *    tokens (`bg-surface`, `border-border`, `bg-default`, `text-muted`)
  *  - the user's selection colour stays a selection/accent source; focus is a
  *    separate neutral signal so personalisation cannot paint colored rings
- *  - light values first, dark values second: both selectors match <html>, and
- *    the later declaration wins at equal specificity.
  */
 
 @layer base {
-  :root,
-  .light,
-  [data-theme='light'] {
-    color-scheme: light;
-
-    /* Brand */
-    --accent: oklch(0.545 0.185 268);
-    --accent-foreground: oklch(0.99 0 0);
-    --link: var(--accent);
-
-    /* Canvas + surfaces */
-    --background: oklch(0.965 0.002 265);
-    --background-secondary: oklch(0.982 0.002 265);
-    --foreground: oklch(0.225 0.008 265);
-    --surface: oklch(1 0 0);
-    --surface-foreground: var(--foreground);
-    --surface-secondary: oklch(0.963 0.003 265);
-    --surface-secondary-foreground: var(--foreground);
-    --surface-tertiary: oklch(0.938 0.005 265);
-    --surface-tertiary-foreground: var(--foreground);
-    --overlay: oklch(1 0 0);
-    --overlay-foreground: var(--foreground);
-    --muted: oklch(0.505 0.012 265);
-
-    /* Neutral control fill */
-    --default: oklch(0.225 0.008 265 / 0.06);
-    --default-foreground: var(--foreground);
-    --default-hover: oklch(0.225 0.008 265 / 0.1);
-
-    /* Fields */
-    --field-background: oklch(0.225 0.008 265 / 0.035);
-    --field-foreground: var(--foreground);
-    --field-placeholder: var(--muted);
-    --field-border: oklch(0.225 0.008 265 / 0.08);
-    --field-hover: oklch(0.225 0.008 265 / 0.06);
-    --field-focus: oklch(0.225 0.008 265 / 0.035);
-
-    /* Status. The light success fill sits at L 0.52 so both uses clear 4.5:1:
-       white text on the fill is 5.1:1 and `text-success` on the canvas is 4.7:1.
-       At the previous 0.56 those measured 4.2:1 and 4.0:1. */
-    --success: oklch(0.52 0.15 152);
-    --success-foreground: oklch(0.99 0 0);
-    /* Warning is used both as a fill (toast rail, soft tint) and as an icon
-       colour. L 0.62 keeps the icon above the 3:1 non-text floor (3.4:1 on the
-       canvas) and dark text on the fill above 4.5:1. The previous 0.68 measured
-       2.8:1 as ink on the light canvas. */
-    --warning: oklch(0.62 0.15 74);
-    --warning-foreground: oklch(0.2 0.02 74);
-    --danger: oklch(0.56 0.2 26);
-    --danger-foreground: oklch(0.99 0 0);
-
-    /* Lines */
-    --border: oklch(0.225 0.008 265 / 0.12);
-    --border-secondary: oklch(0.225 0.008 265 / 0.18);
-    --border-tertiary: oklch(0.225 0.008 265 / 0.26);
-    --separator: oklch(0.225 0.008 265 / 0.09);
-    --separator-secondary: oklch(0.225 0.008 265 / 0.14);
-    --separator-tertiary: oklch(0.225 0.008 265 / 0.2);
-    --segment: oklch(0.225 0.008 265 / 0.07);
-    --segment-foreground: var(--foreground);
-    --backdrop: oklch(0.2 0.01 265 / 0.32);
-
-    /* Focus is deliberately neutral and independent of the user's selection
-       colour. A bright PDF selection (yellow, pink, …) must never turn every
-       input into a colored frame. `--selection-color-*` remains untouched for
-       PDF selection, accents and personalisation. */
-    --focus: var(--muted);
-
-    /* Radius + control rhythm */
-    --radius: 0.5rem;
-    --field-radius: 0.5rem;
-    --border-width: 1px;
-    --field-border-width: 1px;
-    /* HeroUI composes its focus ring as `calc(2px + offset)`. A zero offset
-       keeps the keyboard ring a single 2px stroke instead of a 4px double
-       frame with a background-colored gap. */
-    --ring-offset-width: 0px;
-
-    /* Elevation: soft and neutral, never glowing. Fields have no elevation;
-       the transparent shadow keeps HeroUI's composed `box-shadow` lists valid
-       so its neutral keyboard rings still render on non-text controls. */
-    --surface-shadow: 0 1px 2px oklch(0.2 0.01 265 / 0.05);
-    --panel-shadow:
-      0 1px 2px oklch(0.2 0.01 265 / 0.06), 0 10px 26px -6px oklch(0.2 0.01 265 / 0.1),
-      inset 0 1px 0 oklch(1 0 0 / 0.85);
-    --overlay-shadow: 0 1px 2px oklch(0.2 0.01 265 / 0.06), 0 8px 24px oklch(0.2 0.01 265 / 0.12);
-    --field-shadow: 0 0 #00000000;
-
-    /* App-specific aliases. Elevation is HeroUI's `--surface-shadow`; only the
-       scrollbar density is ours (the HeroUI thumb is tuned for its own rail). */
-    --app-scrollbar-thumb: oklch(0.225 0.008 265 / 0.18);
-    --app-scrollbar-thumb-hover: oklch(0.225 0.008 265 / 0.3);
-
-    --skeleton-animation: shimmer;
-    --tooltip-delay: 300ms;
-    --tooltip-close-delay: 100ms;
-    --cursor-interactive: pointer;
-    --cursor-disabled: not-allowed;
-    --disabled-opacity: 0.45;
-  }
-
   /*
    * QuizLab Obsidian Dark.
    *
@@ -134,8 +35,7 @@
    * must stay above `overlay` (listbox/menu hover is painted with `bg-default`)
    * and the two hairlines measured below 1.3:1 against their own fill.
    */
-  .dark,
-  [data-theme='dark'] {
+  :root {
     color-scheme: dark;
 
     --accent: oklch(0.68 0.15 268);
@@ -190,9 +90,21 @@
     --segment-foreground: var(--foreground);
     --backdrop: oklch(0.08 0.004 285.8 / 0.62);
 
-    /* Same neutral focus contract as the light theme: selection colour is not
-       a focus source. */
+    /* Focus is deliberately neutral and independent of the user's selection
+       colour. A bright PDF selection (yellow, pink, …) must never turn every
+       input into a colored frame. `--selection-color-*` remains untouched for
+       PDF selection, accents and personalisation. */
     --focus: var(--muted);
+
+    /* Radius + control rhythm */
+    --radius: 0.5rem;
+    --field-radius: 0.5rem;
+    --border-width: 1px;
+    --field-border-width: 1px;
+    /* HeroUI composes its focus ring as `calc(2px + offset)`. A zero offset
+       keeps the keyboard ring a single 2px stroke instead of a 4px double
+       frame with a background-colored gap. */
+    --ring-offset-width: 0px;
 
     /* A deeper canvas needs a slightly stronger overlay separation, but the
        panel itself stays flat: one hairline, no glow. */
@@ -203,6 +115,8 @@
     --overlay-shadow: 0 2px 4px oklch(0 0 0 / 0.45), 0 12px 32px oklch(0 0 0 / 0.55);
     --field-shadow: 0 0 #00000000;
 
+    /* App-specific aliases. Elevation is HeroUI's `--surface-shadow`; only the
+       scrollbar density is ours (the HeroUI thumb is tuned for its own rail). */
     --app-scrollbar-thumb: oklch(1 0 0 / 0.18);
     --app-scrollbar-thumb-hover: oklch(1 0 0 / 0.32);
 
@@ -256,10 +170,10 @@
 /*
  * HeroUI gives every floating layer a fill and the level-2 shadow, but no
  * hairline. The surface matrix in DESIGN.md §2 requires one border on menus,
- * popovers, dropdowns and tooltips. Without it, a light-theme popover on a
- * light dialog is separated only by a soft shadow. These are HeroUI's public
- * BEM roots: a component that owns its own edge (QuizLab's MenuSurface) is not
- * in this list and keeps its single border.
+ * popovers, dropdowns and tooltips. Without it, an overlay on a dialog is
+ * separated only by a soft shadow. These are HeroUI's public BEM roots: a
+ * component that owns its own edge (QuizLab's MenuSurface) is not in this list
+ * and keeps its single border.
  */
 @layer components {
   :is(

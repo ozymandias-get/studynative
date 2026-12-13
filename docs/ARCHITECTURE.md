@@ -668,12 +668,12 @@ defaults are three warm views and a ten-minute sleep timeout.
 
 ### F.4 Persistence
 
-| What                                                                                 | Where it is written                                    | Owner                                                                                                                    |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Preferences (theme, prompts, AI tabs, model list, layout, language, reading history) | `localStorage` **and** mirrored to `app_settings.json` | `src/app/lib/settingsSync.ts:21` (`SETTINGS_SYNC_KEYS`) ↔ `electron/features/settings/appSettingsHandlers.ts:39`         |
-| Per-host AI selectors + automation config                                            | JSON under the user-data folder                        | `electron/features/ai/aiConfigHandlers.ts:393` + `aiConfigSanitize.ts:30` / `aiConfigDomain.ts`, through `ConfigManager` |
-| Site session import switches                                                         | `site-sessions.json`                                   | `electron/features/web-session/siteSessionConfig.ts`                                                                     |
-| PDF allowlist / reading resume                                                       | `pdf-allowlist.json`, `STORAGE_KEYS.LAST_PDF_READING`  | `electron/features/pdf/pdfProtocol.ts`, `src/features/pdf/hooks/readingHistoryRepository.ts`                             |
+| What                                                                          | Where it is written                                    | Owner                                                                                                                    |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Preferences (prompts, AI tabs, model list, layout, language, reading history) | `localStorage` **and** mirrored to `app_settings.json` | `src/app/lib/settingsSync.ts:21` (`SETTINGS_SYNC_KEYS`) ↔ `electron/features/settings/appSettingsHandlers.ts:39`         |
+| Per-host AI selectors + automation config                                     | JSON under the user-data folder                        | `electron/features/ai/aiConfigHandlers.ts:393` + `aiConfigSanitize.ts:30` / `aiConfigDomain.ts`, through `ConfigManager` |
+| Site session import switches                                                  | `site-sessions.json`                                   | `electron/features/web-session/siteSessionConfig.ts`                                                                     |
+| PDF allowlist / reading resume                                                | `pdf-allowlist.json`, `STORAGE_KEYS.LAST_PDF_READING`  | `electron/features/pdf/pdfProtocol.ts`, `src/features/pdf/hooks/readingHistoryRepository.ts`                             |
 
 The renderer is the source of truth while running (fast, reactive); the
 main-process copy guarantees preferences survive a cache/profile wipe.
