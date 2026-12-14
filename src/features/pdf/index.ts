@@ -73,5 +73,5 @@ export {
   AI_DRAFT_SLOT_ID,
   default as PdfDraftSlot
 } from './ui/components/PdfDraftSlot'
+export { default as PdfInlineDraftComposer } from './ui/components/PdfInlineDraftComposer'
 export type { SelectionMenuFeedback } from './ui/components/PdfSelectionMenu'
-export { default as PdfSelectionMenu } from './ui/components/PdfSelectionMenu'

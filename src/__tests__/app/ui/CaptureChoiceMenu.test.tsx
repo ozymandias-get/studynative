@@ -156,7 +156,7 @@ describe('CaptureChoiceMenu', () => {
 
   it('renders nothing when there is no pending capture', () => {
     render(<CaptureChoiceMenu />)
-    expect(screen.queryByTestId('pdf-selection-menu')).toBeNull()
+    expect(screen.queryByTestId('pdf-inline-draft-composer')).toBeNull()
   })
 
   /**
@@ -187,7 +187,7 @@ describe('CaptureChoiceMenu', () => {
 
       render(<CaptureChoiceMenu />)
 
-      const menu = screen.getByTestId('pdf-selection-menu')
+      const menu = screen.getByTestId('pdf-inline-draft-composer')
       // 296px menü, imlecin altında ve merkezinde: left = 420 - 296/2, top = 260 + 8
       expect(menu.style.left).toBe('272px')
       expect(menu.style.top).toBe('268px')
@@ -199,7 +199,7 @@ describe('CaptureChoiceMenu', () => {
 
       render(<CaptureChoiceMenu />)
 
-      const menu = screen.getByTestId('pdf-selection-menu')
+      const menu = screen.getByTestId('pdf-inline-draft-composer')
       expect(menu.style.left).toBe('272px')
       expect(menu.style.top).toBe('268px')
     })
@@ -221,7 +221,7 @@ describe('CaptureChoiceMenu', () => {
       render(<CaptureChoiceMenu />)
 
       expect(mockFindLastTextLineRect).toHaveBeenCalledWith(3)
-      const menu = screen.getByTestId('pdf-selection-menu')
+      const menu = screen.getByTestId('pdf-inline-draft-composer')
       expect(menu.style.top).toBe('628px')
       expect(menu.style.left).toBe('152px')
     })
@@ -233,7 +233,7 @@ describe('CaptureChoiceMenu', () => {
       render(<CaptureChoiceMenu />)
 
       // viewportFallbackAnchor: yatayda ortalı, dikeyde alt kenara 8px.
-      const menu = screen.getByTestId('pdf-selection-menu')
+      const menu = screen.getByTestId('pdf-inline-draft-composer')
       expect(menu.style.left).toBe('364px')
       expect(menu.style.top).toBe('716px')
     })
@@ -287,14 +287,14 @@ describe('CaptureChoiceMenu', () => {
       })
 
       // Karar verilmedi: bekleyen metin korunur, içerik kaybolmaz.
-      expect(screen.getByTestId('pdf-selection-menu')).toBeInTheDocument()
+      expect(screen.getByTestId('pdf-inline-draft-composer')).toBeInTheDocument()
     })
 
     it('dismisses the pending text on Escape', async () => {
       setFullPageText('sayfa metni')
 
       render(<CaptureChoiceMenu />)
-      expect(screen.getByTestId('pdf-selection-menu')).toBeInTheDocument()
+      expect(screen.getByTestId('pdf-inline-draft-composer')).toBeInTheDocument()
 
       await act(async () => {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
@@ -398,7 +398,7 @@ describe('CaptureChoiceMenu', () => {
       })
 
       // Yalnızca görünüm kapanır; kaynak iptal edilmez (blob hâlâ okunuyor).
-      expect(screen.queryByTestId('pdf-selection-menu')).toBeNull()
+      expect(screen.queryByTestId('pdf-inline-draft-composer')).toBeNull()
       expect(actions.dismissPendingFullPage).not.toHaveBeenCalled()
       expect(actions.sendImageDirectToAi).toHaveBeenCalledTimes(1)
 
@@ -462,7 +462,7 @@ describe('CaptureChoiceMenu', () => {
 
       expect(actions.confirmPendingFullPageAsDraft).toHaveBeenCalledTimes(1)
       expect(actions.dismissPendingFullPage).not.toHaveBeenCalled()
-      expect(screen.queryByTestId('pdf-selection-menu')).toBeNull()
+      expect(screen.queryByTestId('pdf-inline-draft-composer')).toBeNull()
       // "Taslağa Ekle" hiçbir gönderim tetiklemez.
       expect(actions.sendImageDirectToAi).not.toHaveBeenCalled()
     })

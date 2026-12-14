@@ -1,5 +1,5 @@
 import type { SelectionMenuFeedback } from '@features/pdf'
-import { PdfSelectionMenu } from '@features/pdf'
+import { PdfInlineDraftComposer } from '@features/pdf'
 
 import { useAppToolActions, useAppToolScreenshotState } from '@app/providers/AppToolContext'
 
@@ -94,6 +94,7 @@ function CaptureChoiceMenu() {
     dismissPendingFullPage,
     confirmPendingFullPageTextAsDraft,
     dismissPendingFullPageText,
+    queueTextForAi,
     sendTextDirectToAi,
     sendImageDirectToAi
   } = useAppToolActions()
@@ -209,30 +210,54 @@ function CaptureChoiceMenu() {
    * yeniden deneyebilir. Kabul edildiğinde ise menü **sessizce** kapanır —
    * görsel taslakta görünür olduğu için "eklendi" yazısı gereksizdir.
    */
-  const handleAddToDraft = useCallback(() => {
-    if (feedback === 'working') return
-    const isAccepted = pendingAreaRef.current
-      ? confirmPendingAreaAsDraft()
-      : pendingFullPageRef.current
-        ? confirmPendingFullPageAsDraft()
-        : pendingTextRef.current
-          ? confirmPendingFullPageTextAsDraft()
-          : false
-    if (!isAccepted) {
-      showFeedbackFor('error', 1800)
-      return
-    }
-    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current)
-    feedbackTimerRef.current = null
-    setFeedback('idle')
-    setHiddenCaptureId(null)
-  }, [
-    confirmPendingAreaAsDraft,
-    confirmPendingFullPageAsDraft,
-    confirmPendingFullPageTextAsDraft,
-    feedback,
-    showFeedbackFor
-  ])
+  const handleAddToDraft = useCallback(
+    (instruction?: string) => {
+      if (feedback === 'working') return
+      const trimmedInstruction = instruction?.trim()
+      let isAccepted = false
+
+      if (pendingAreaRef.current) {
+        const source = pendingAreaRef.current.meta?.source ?? null
+        isAccepted = confirmPendingAreaAsDraft()
+        if (isAccepted && trimmedInstruction) {
+          queueTextForAi(trimmedInstruction, { source })
+        }
+      } else if (pendingFullPageRef.current) {
+        const source = pendingFullPageRef.current.meta?.source ?? null
+        isAccepted = confirmPendingFullPageAsDraft()
+        if (isAccepted && trimmedInstruction) {
+          queueTextForAi(trimmedInstruction, { source })
+        }
+      } else if (pendingTextRef.current) {
+        if (trimmedInstruction) {
+          isAccepted = queueTextForAi(`${trimmedInstruction}\n\n${pendingTextRef.current.text}`, {
+            source: pendingTextRef.current.meta?.source ?? null
+          })
+          if (isAccepted) dismissPendingFullPageText()
+        } else {
+          isAccepted = confirmPendingFullPageTextAsDraft()
+        }
+      }
+
+      if (!isAccepted) {
+        showFeedbackFor('error', 1800)
+        return
+      }
+      if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current)
+      feedbackTimerRef.current = null
+      setFeedback('idle')
+      setHiddenCaptureId(null)
+    },
+    [
+      confirmPendingAreaAsDraft,
+      confirmPendingFullPageAsDraft,
+      confirmPendingFullPageTextAsDraft,
+      dismissPendingFullPageText,
+      feedback,
+      queueTextForAi,
+      showFeedbackFor
+    ]
+  )
 
   const { handleSendDirect, dismiss } = useCaptureChoiceActions({
     pendingAreaRef,
@@ -271,6 +296,7 @@ function CaptureChoiceMenu() {
       // bulur ve birinin tıklaması diğerini tüketirdi.
       const surface = surfaceRef.current
       if (surface && target && surface.contains(target)) return
+      if (target instanceof Element && target.closest('[data-inline-composer-portal]')) return
       dismiss()
     }
     document.addEventListener('keydown', handleKeyDown)
@@ -296,14 +322,16 @@ function CaptureChoiceMenu() {
 
   return createPortal(
     <div ref={surfaceRef}>
-      <PdfSelectionMenu
+      <PdfInlineDraftComposer
         top={anchor.top}
         left={anchor.left}
+        requestId={pendingKey ?? 'none'}
         feedback={feedback}
         previewSrc={previewSrc ?? undefined}
         previewLabel={previewPage ? `${t('page')} ${previewPage}` : undefined}
         onSendToAi={handleSendDirect}
         onAddToDraft={handleAddToDraft}
+        onClose={dismiss}
       />
     </div>,
     document.body

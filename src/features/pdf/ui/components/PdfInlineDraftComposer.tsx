@@ -36,12 +36,16 @@ import type { SelectionMenuFeedback } from './PdfSelectionMenu'
 interface PdfInlineDraftComposerProps {
   top: number
   left: number
-  /** Unique selection identifier; resets transient composer input on new selection. */
-  requestId: number
+  /** Unique selection/capture identifier; resets transient composer input on new target. */
+  requestId: number | string
   feedback?: SelectionMenuFeedback
   disabled?: boolean
   /** Fades the composer while the PDF page scrolls beneath it. */
   isScrolling?: boolean
+  /** Optional captured-image thumbnail shown above the composer input. */
+  previewSrc?: string
+  /** Caption next to the thumbnail, e.g. the captured page number. */
+  previewLabel?: string
   onAddToDraft: (instruction?: string) => void
   onSendToAi: (instruction?: string) => void
   onClose: () => void
@@ -89,6 +93,8 @@ function PdfInlineDraftComposer({
   feedback = 'idle',
   disabled: isDisabled = false,
   isScrolling = false,
+  previewSrc,
+  previewLabel,
   onAddToDraft,
   onSendToAi,
   onClose
@@ -267,6 +273,20 @@ function PdfInlineDraftComposer({
       onKeyDown={handleSurfaceKeyDown}
     >
       <BlurFade duration={0.12}>
+        {previewSrc && (
+          <div className="border-border flex items-center gap-2 border-b px-2 py-1.5">
+            <img
+              src={previewSrc}
+              alt=""
+              className="border-border h-10 w-auto max-w-[5rem] shrink-0 rounded-md border object-contain shadow-[var(--surface-shadow)]"
+            />
+            {previewLabel && (
+              <span className="text-sn-11 text-muted min-w-0 truncate font-medium">
+                {previewLabel}
+              </span>
+            )}
+          </div>
+        )}
         <div className="flex flex-col gap-1 p-1.5">
           {/* Row 1: Sparkles + auto-growing instruction input + compact icon actions */}
           <div className="flex items-start gap-1">
