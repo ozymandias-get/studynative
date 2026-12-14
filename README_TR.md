@@ -240,7 +240,7 @@ Platformunuz için yükleyiciyi
 
 Windows yükleyicisi imzasızdır, bu yüzden ilk çalıştırmada SmartScreen uyarısı
 gösterebilir. Kullanıcı düzeyinde kurulur, hiçbir zaman yetki istemez ve kaldırma
-sırasında `%AppData%\Quizlab Reader` yerinde kalır. İsteğe bağlı Gezgin sağ tık
+sırasında `%AppData%\StudyNative` yerinde kalır. İsteğe bağlı Gezgin sağ tık
 girdisi `SystemFileAssociations\.pdf` altına kullanıcı düzeyinde kaydedilir;
 varsayılan PDF uygulaması değişmez. Ayrıntı için
 [docs/windows-installer.md](docs/windows-installer.md) dosyasına bakın.
@@ -266,7 +266,9 @@ Geliştirme derlemeleri ayrı eklenti adı, kimliği, port aralığı (`52010-52
 eşleştirme anahtarı ve kullanıcı verisi klasörü kullanır. Geliştirme eklentisi
 kurulu uygulamaya, kurulu eklenti geliştirme uygulamasına erişemez. Uygulama
 güncellendikten sonra **Eklentiyi kur** düğmesine yeniden basın ve eklentiyi
-`chrome://extensions` üzerinden yeniden yükleyin.
+`chrome://extensions` üzerinden yeniden yükleyin. Sabitlenmiş eklenti kimliği
+Chrome depolamasını ve eşleştirmeyi korur; yalnızca klasör yolu değiştiği için
+yeni klasörü bir kez yüklemeniz yeterlidir.
 
 ## Kullanım
 
@@ -304,24 +306,21 @@ listenin tamamını belgeler; geliştirmede önemli olanlar:
 | `STUDYNATIVE_DISABLE_GPU=1`         | Donanım hızlandırmayı kapat                                                                               |
 | `STUDYNATIVE_EXTENSION_BRIDGE_PORT` | Chrome çerez köprüsü için yerel port; kurulu uygulama `51999-52009`, `npm run dev` `52010-52020` kullanır |
 
-Eski `QUIZLAB_PROFILE`, `QUIZLAB_USER_DATA_DIR`, `QUIZLAB_DISABLE_GPU` ve
-`QUIZLAB_EXTENSION_BRIDGE_PORT` adları da takma ad olarak kabul edilir.
-
 **Veriler nerede durur.** Uygulama her şeyden önce kullanıcı verisi dizinini
 taşır:
 
-| Profil   | Dizin                                                              |
-| -------- | ------------------------------------------------------------------ |
-| `stable` | `<appData>/Quizlab Reader` — Windows'ta `%AppData%\Quizlab Reader` |
-| `dev`    | `<appData>/Quizlab Reader Dev` (paketlenmemiş çalıştırmalar)       |
-| diğer    | `<appData>/Quizlab Reader <profil>`                                |
-| geçersiz | `STUDYNATIVE_USER_DATA_DIR`                                        |
+| Profil   | Dizin                                                        |
+| -------- | ------------------------------------------------------------ |
+| `stable` | `<appData>/StudyNative` — Windows'ta `%AppData%\StudyNative` |
+| `dev`    | `<appData>/StudyNative Dev` (paketlenmemiş çalıştırmalar)    |
+| diğer    | `<appData>/StudyNative <profil>`                             |
+| geçersiz | `STUDYNATIVE_USER_DATA_DIR`                                  |
 
-Bu klasör adları bilinçli olarak QuizLab döneminden değiştirilmedi. Yeniden
-markalandırma mevcut kullanıcı verisini taşımaz: ayarlar, PDF geçmişi, okuma
-ilerlemesi, yapay zeka oturumları, çerezler ve Chrome eşleştirmeleri önceki
-sürümlerin oluşturduğu klasörlerde kalır. Ayrı profil dizini geliştirme
-ortamını kurulu uygulamadan yine izole eder.
+Bu klasörler StudyNative'e aittir. Ayarlar, PDF geçmişi, okuma ilerlemesi,
+yapay zeka oturumları, çerezler ve Chrome eklentisi kopyası burada tutulur. Ayrı
+profil dizini geliştirme ortamını kurulu uygulamadan izole eder. Temiz bir
+StudyNative kurulumu bu klasörlerle başlar; farklı adla kurulmuş eski
+sürümlerin uygulama verisi içe aktarılmaz.
 
 Bu dizinin içinde `app_settings.json`, `ai_custom_selectors.json`,
 `ai_custom_platforms.json`, `pdf-allowlist.json`, `site-sessions.json`,

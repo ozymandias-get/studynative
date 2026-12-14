@@ -22,8 +22,8 @@
 ;(() => {
   'use strict'
 
-  const ENGINE = globalThis.QuizlabSelectorEngine
-  const UI_ATTRIBUTE = 'data-quizlab-learning-ui'
+  const ENGINE = globalThis.StudyNativeSelectorEngine
+  const UI_ATTRIBUTE = 'data-studynative-learning-ui'
   const SESSION_MS = 10 * 60 * 1000
   const SEND_WINDOW_MS = 3000
   const ATTEMPT_SETTLE_MS = 350
@@ -46,7 +46,7 @@
     messageListener = null
   }
 
-  for (const cleanupName of ['__quizlabLearningCleanup', '__quizlabPickerCleanup']) {
+  for (const cleanupName of ['__studynativeLearningCleanup', '__studynativePickerCleanup']) {
     if (typeof globalThis[cleanupName] === 'function') {
       try {
         globalThis[cleanupName]()
@@ -56,7 +56,7 @@
     }
   }
 
-  const { elementOf, isUserEvent } = globalThis.QuizlabPickerDom
+  const { elementOf, isUserEvent } = globalThis.StudyNativePickerDom
 
   function mountBadge(onStop) {
     const existing = document.querySelector(`[${UI_ATTRIBUTE}]`)
@@ -794,17 +794,17 @@
   function teardown() {
     stopActive('cleanup')
     removeMessageListener()
-    if (globalThis.__quizlabLearningCleanup === teardown) {
-      delete globalThis.__quizlabLearningCleanup
+    if (globalThis.__studynativeLearningCleanup === teardown) {
+      delete globalThis.__studynativeLearningCleanup
     }
   }
 
-  globalThis.__quizlabLearningCleanup = teardown
+  globalThis.__studynativeLearningCleanup = teardown
 
   if (chrome.runtime?.onMessage?.addListener) {
     messageListener = (message) => {
       if (!message || typeof message !== 'object') return
-      if (message.type !== 'quizlab_selector_learn') return
+      if (message.type !== 'studynative_selector_learn') return
       const sessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
       if (!sessionId) return
       if (message.startHref && message.startHref !== location.href) return

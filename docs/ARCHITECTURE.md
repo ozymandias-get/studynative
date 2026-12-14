@@ -854,7 +854,8 @@ The `pdfjsAssets()` plugin serves/stages the PDF.js assets (§E.11).
 
 ### G.3 Packaging — electron-builder
 
-The `build` block in `package.json`: `appId com.quizlab.reader`,
+The `build` block in `package.json` uses `appId com.studynative.app` and pins
+the installer identity with `nsis.guid`. It also declares
 `files: ["dist/**/*", "LICENSE"]`, icons **and** the Chrome extension as
 `extraResources`, output to `release/`, publish to GitHub Releases. Targets:
 NSIS x64 (per-user, `requestedExecutionLevel: asInvoker`), dmg/zip for macOS,

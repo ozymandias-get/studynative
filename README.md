@@ -235,7 +235,7 @@ Download the installer for your platform from
 | macOS    | Not built by CI — run `npm run build:mac` locally                |
 
 The Windows installer is unsigned, so SmartScreen warns on first run. It installs
-per user, never requests elevation, and leaves `%AppData%\Quizlab Reader` in place
+per user, never requests elevation, and leaves `%AppData%\StudyNative` in place
 on uninstall. The optional Explorer entry is registered per user under
 `SystemFileAssociations\.pdf` and does not change the default PDF handler. See
 [docs/windows-installer.md](docs/windows-installer.md) for the full install story.
@@ -260,7 +260,9 @@ The extension ships inside the app; there is no separate store listing.
 Development builds use a separate extension name, id, port range
 (`52010-52020`), pairing secret and user-data folder. A development extension
 cannot reach the installed app and vice versa. After an app update, press
-**Install** again and reload the extension from `chrome://extensions`.
+**Install** again and reload the extension from `chrome://extensions`. The
+pinned extension id keeps Chrome storage and the pairing; only the folder path
+changes, so load the new folder once.
 
 ## Usage
 
@@ -297,24 +299,21 @@ the development-relevant ones are:
 | `STUDYNATIVE_DISABLE_GPU=1`         | Disable hardware acceleration                                                                             |
 | `STUDYNATIVE_EXTENSION_BRIDGE_PORT` | Localhost port for the Chrome cookie bridge; release uses `51999-52009`, `npm run dev` uses `52010-52020` |
 
-The legacy `QUIZLAB_PROFILE`, `QUIZLAB_USER_DATA_DIR`, `QUIZLAB_DISABLE_GPU` and
-`QUIZLAB_EXTENSION_BRIDGE_PORT` names are still accepted as aliases.
-
 **Where data lives.** The app relocates its user-data directory before anything
 else runs:
 
-| Profile  | Directory                                                          |
-| -------- | ------------------------------------------------------------------ |
-| `stable` | `<appData>/Quizlab Reader` — `%AppData%\Quizlab Reader` on Windows |
-| `dev`    | `<appData>/Quizlab Reader Dev` (unpackaged runs)                   |
-| other    | `<appData>/Quizlab Reader <profile>`                               |
-| override | `STUDYNATIVE_USER_DATA_DIR`                                        |
+| Profile  | Directory                                                    |
+| -------- | ------------------------------------------------------------ |
+| `stable` | `<appData>/StudyNative` — `%AppData%\StudyNative` on Windows |
+| `dev`    | `<appData>/StudyNative Dev` (unpackaged runs)                |
+| other    | `<appData>/StudyNative <profile>`                            |
+| override | `STUDYNATIVE_USER_DATA_DIR`                                  |
 
-These folder names are intentionally unchanged from QuizLab. The rename does
-not move existing user data: settings, PDF history, reading progress, AI
-sessions, cookies and Chrome pairings stay in the folders the earlier builds
-created. A separate profile directory still isolates development from the
-installed app.
+These folders belong to StudyNative. Settings, PDF history, reading progress, AI
+sessions, cookies and the Chrome extension copy live there. A separate profile
+directory isolates development from the installed app. A fresh StudyNative
+install starts with these folders; application data from older, differently
+named builds is not imported.
 
 Inside it: `app_settings.json`, `ai_custom_selectors.json`,
 `ai_custom_platforms.json`, `pdf-allowlist.json`, `site-sessions.json`,

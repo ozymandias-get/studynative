@@ -51,7 +51,7 @@
     "postinstall": "patch-package"
   },
   "build": {
-    "appId": "com.quizlab.reader",
+    "appId": "com.studynative.app",
     "productName": "StudyNative",
     "copyright": "Copyright (c) 2026 StudyNative",
     "directories": {
@@ -97,6 +97,7 @@
       "forceCodeSigning": false
     },
     "nsis": {
+      "guid": "5638921b-b2e7-5a41-b7a3-ab23656d2d88",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,

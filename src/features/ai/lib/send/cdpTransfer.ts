@@ -80,7 +80,7 @@ export async function clearComposerTag(
     const attribute = ${JSON.stringify(CDP_COMPOSER_TAG_ATTRIBUTE)};
     document.querySelectorAll('[' + attribute + '="' + ${JSON.stringify(composerToken)} + '"]')
       .forEach((node) => node.removeAttribute(attribute));
-    ${composerNodeId ? `document.querySelectorAll('[data-quizlab-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]').forEach((node) => node.removeAttribute('data-quizlab-cdp-node'));` : ''}
+    ${composerNodeId ? `document.querySelectorAll('[data-studynative-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]').forEach((node) => node.removeAttribute('data-studynative-cdp-node'));` : ''}
     return true;
   })()`
   try {
@@ -133,7 +133,7 @@ export async function isComposerContinuityIntact(
   try {
     return (
       (await content.executeJavaScript(
-        `(() => { const __quizlabContinuityCheck = true; void __quizlabContinuityCheck; const el = document.querySelector('[data-quizlab-cdp-node="${composerNodeId}"]'); return Boolean(el && el.isConnected); })()`
+        `(() => { const __studynativeContinuityCheck = true; void __studynativeContinuityCheck; const el = document.querySelector('[data-studynative-cdp-node="${composerNodeId}"]'); return Boolean(el && el.isConnected); })()`
       )) === true
     )
   } catch {
@@ -179,11 +179,11 @@ export async function hasAttachmentsPersisted(
   const stems = [...new Set(fileNames.map(attachmentFileStem).filter(Boolean))]
   if (stems.length === 0 && blobOnlyCount <= 0) return false
   const script = `(() => {
-    const __quizlabAttachmentCheck = true;
-    void __quizlabAttachmentCheck;
+    const __studynativeAttachmentCheck = true;
+    void __studynativeAttachmentCheck;
     const names = ${JSON.stringify(stems)};
     const expectedBlobCount = ${JSON.stringify(Math.max(0, blobOnlyCount))};
-    const node = document.querySelector('[data-quizlab-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]');
+    const node = document.querySelector('[data-studynative-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]');
     if (!node) return false;
     const attachmentSelector = ${JSON.stringify(CDP_ATTACHMENT_SELECTOR)};
     const containers = ${JSON.stringify(CDP_COMPOSER_SCOPE_SELECTORS)};

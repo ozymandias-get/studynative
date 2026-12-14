@@ -135,7 +135,7 @@ describe('registerNativeMessagingHandlers', () => {
 
   describe('NATIVE_MESSAGING_EXTENSION_INSTALL handler', () => {
     const installed = {
-      path: '/data/extension/quizlab-session-extension',
+      path: '/data/extension/studynative-session-extension',
       version: '1.4.0',
       refreshed: true
     }

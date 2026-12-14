@@ -198,7 +198,7 @@ function wireTextTransport(
     async (method: string, params?: Record<string, unknown>) => {
       if (method === 'Runtime.evaluate') {
         const expression = String(params?.expression ?? '')
-        if (expression.includes('__quizlabFocusCheck')) {
+        if (expression.includes('__studynativeFocusCheck')) {
           return {
             result: {
               value: {
@@ -207,7 +207,7 @@ function wireTextTransport(
             }
           }
         }
-        if (expression.includes('__quizlabPayloadScan')) {
+        if (expression.includes('__studynativePayloadScan')) {
           if (control.scanFails) throw new Error('scan_failed')
           payloadScanCalls += 1
           const hitCount =
@@ -604,7 +604,7 @@ describe('applyTextViaCdp', () => {
     fakeDebugger.sendCommand.mockImplementation(
       async (method: string, params?: Record<string, unknown>) => {
         const expression = String(params?.expression ?? '')
-        if (method === 'Runtime.evaluate' && expression.includes('__quizlabFocusCheck')) {
+        if (method === 'Runtime.evaluate' && expression.includes('__studynativeFocusCheck')) {
           throw new Error('cdp_command_timeout')
         }
         return baseImplementation?.(method, params)

@@ -3,7 +3,7 @@ import { registerDomSlot, unregisterDomSlot } from '@shared/lib/domSlot'
 import { memo, useEffect, useRef } from 'react'
 
 /** Slot kimliği — PDF özelliği bu alanı sahiplenir, uygulama katmanı buraya portal yapar. */
-export const AI_DRAFT_SLOT_ID = 'quizlab-ai-draft'
+export const AI_DRAFT_SLOT_ID = 'studynative-ai-draft'
 
 /**
  * Drive'ın altında gerçek yerleşim alanı ayıran slot.
@@ -13,7 +13,7 @@ export const AI_DRAFT_SLOT_ID = 'quizlab-ai-draft'
  * mount olur, dolduğunda flex alanından yer ayırır ve native Drive host'unu
  * küçültür.
  */
-export const AI_DRAFT_DRIVE_SLOT_ID = 'quizlab-ai-draft-drive'
+export const AI_DRAFT_DRIVE_SLOT_ID = 'studynative-ai-draft-drive'
 
 /**
  * AI Draft Dock yuvası — PDF yüzeyinin **üzerine binen** yüzen katman alanı.

@@ -199,7 +199,7 @@ async function initProfileControls() {
 
   // A successful pair clears the revoked state in the worker; the open panel
   // has to reflect that without a reload.
-  document.addEventListener('quizlab:paired', () => {
+  document.addEventListener('studynative:paired', () => {
     void (async () => {
       applyRevokedState(await readRevoked())
       storedName = await readStoredName()
@@ -278,7 +278,7 @@ async function initPairingControls() {
           }
           if (typeof document.dispatchEvent === 'function') {
             try {
-              document.dispatchEvent(new CustomEvent('quizlab:paired'))
+              document.dispatchEvent(new CustomEvent('studynative:paired'))
             } catch {
               // Ignore in restricted contexts.
             }

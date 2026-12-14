@@ -75,24 +75,23 @@ describe('behavioral learning content script', () => {
     // `background.js` injects `pickerDom.js` before learning; its IIFE
     // destructures the shared helpers from that global, so run it first here too.
     new Function(PICKER_DOM_SOURCE)()
-    ;(globalThis as { QuizlabSelectorEngine?: unknown }).QuizlabSelectorEngine = new Function(
-      `${ENGINE_SOURCE}\n;return QuizlabSelectorEngine;`
-    )()
+    ;(globalThis as { StudyNativeSelectorEngine?: unknown }).StudyNativeSelectorEngine =
+      new Function(`${ENGINE_SOURCE}\n;return StudyNativeSelectorEngine;`)()
     ;(
-      globalThis as { __quizlabPickerTestTrustedEvents?: WeakSet<Event> }
-    ).__quizlabPickerTestTrustedEvents = trustedEvents
+      globalThis as { __studynativePickerTestTrustedEvents?: WeakSet<Event> }
+    ).__studynativePickerTestTrustedEvents = trustedEvents
     new Function(LEARNING_SOURCE)()
   })
 
   afterEach(() => {
-    ;(globalThis as { __quizlabLearningCleanup?: () => void }).__quizlabLearningCleanup?.()
+    ;(globalThis as { __studynativeLearningCleanup?: () => void }).__studynativeLearningCleanup?.()
     vi.unstubAllGlobals()
   })
 
   it('learns the pair after a real send and never carries the message text', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-1' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-1' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -132,7 +131,7 @@ describe('behavioral learning content script', () => {
   it('does not invent a button after an Enter-only interaction without evidence', async () => {
     const { editor } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-2' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-2' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -150,7 +149,7 @@ describe('behavioral learning content script', () => {
   it('ignores a new assistant turn and unrelated loading blocks', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-5' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-5' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -177,7 +176,7 @@ describe('behavioral learning content script', () => {
   it('drops the attempt when the composer element is replaced after the click', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-6' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-6' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -223,7 +222,7 @@ describe('behavioral learning content script', () => {
     stubRect(mic, 722, 690, 40, 40)
 
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-7' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-7' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -250,7 +249,7 @@ describe('behavioral learning content script', () => {
   it('rejects a wrapper whose only role is an assistant turn', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-8' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-8' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -274,7 +273,7 @@ describe('behavioral learning content script', () => {
   it('rejects an unknown-role conversation block', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-9' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-9' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -301,7 +300,7 @@ describe('behavioral learning content script', () => {
     conversation.appendChild(oldTurn)
 
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-10' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-10' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -322,7 +321,7 @@ describe('behavioral learning content script', () => {
   it('does not attribute a different chat load to the previous attempt', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-11' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-11' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -347,14 +346,14 @@ describe('behavioral learning content script', () => {
   it('learns a clicked control even when static pair evidence says no button', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-12' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-12' })
     }
 
     // The static pass found the composer but no button, so its pair evidence is
     // naturally rejected. A real click on the send control must still reach the
     // fallback path.
-    const engine = (globalThis as { QuizlabSelectorEngine?: Record<string, unknown> })
-      .QuizlabSelectorEngine as {
+    const engine = (globalThis as { StudyNativeSelectorEngine?: Record<string, unknown> })
+      .StudyNativeSelectorEngine as {
       discoverComposerPair: () => {
         result: Record<string, unknown>
         inputElement: Element | null
@@ -409,7 +408,7 @@ describe('behavioral learning content script', () => {
   it('does not attribute a one-message chat load after navigation to the attempt', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-13' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-13' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -432,7 +431,7 @@ describe('behavioral learning content script', () => {
   it('stops a session whose mutation budget is exhausted', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-14' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-14' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -456,7 +455,7 @@ describe('behavioral learning content script', () => {
   it('keeps click-time button evidence after the site removes the control', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-3' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-3' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
@@ -488,7 +487,7 @@ describe('behavioral learning content script', () => {
     conversation.appendChild(existingTurn)
 
     for (const listener of listeners) {
-      listener({ type: 'quizlab_selector_learn', sessionId: 'learn-4' })
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-4' })
     }
 
     editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))

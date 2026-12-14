@@ -21,11 +21,10 @@ export function resolveBridgeEnvironment(): StudyNativeEnvironment {
 /**
  * The file that records which environment owns a user data folder.
  *
- * The default folders of the two apps are different (`Quizlab Reader` and
- * `Quizlab Reader Dev`; the names are kept from the earlier branding so
- * existing data stays in place), so this file only ever matters when the user points
+ * The default folders of the two apps are different (`StudyNative` and
+ * `StudyNative Dev`), so this file only ever matters when the user points
  * both builds at one folder with `STUDYNATIVE_PROFILE` or
- * `STUDYNATIVE_USER_DATA_DIR` (the legacy `QUIZLAB_*` names also work).
+ * `STUDYNATIVE_USER_DATA_DIR`.
  * In that case the pairing secret, the Chrome profile selection and the installed
  * extension folder would be shared, which is exactly the mixing this feature
  * exists to prevent. The first build that opens the folder claims it; the other

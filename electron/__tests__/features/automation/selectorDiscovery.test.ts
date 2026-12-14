@@ -118,7 +118,7 @@ function buildComposer(
 describe('automatic composer discovery (generated engine)', () => {
   beforeEach(() => {
     document.body.replaceChildren()
-    delete (document.documentElement as { __quizlab?: unknown }).__quizlab
+    delete (document.documentElement as { __studynative?: unknown }).__studynative
   })
 
   it('finds the composer root and the send control, not a paragraph or a mic', () => {

@@ -8,7 +8,7 @@
  * Loaded by the extension content script, so the Chrome picker and the
  * Electron picker describe elements with the exact same rules.
  */
-var QuizlabSelectorEngine = (function () {
+var StudyNativeSelectorEngine = (function () {
   'use strict';
         const GENERATED_TOKEN_REGEX = /(^--)|(^\d{5,}$)|([\da-z]{15,})|([a-z]+[_-]\d{5,}$)/i;
         const SAFE_CLASS_TOKEN_REGEX = /^[A-Za-z][\w-]{0,63}$/;

@@ -3,26 +3,24 @@
 This document describes the Windows install story: identity, install mode,
 artifact naming, Chrome bridge packaging, and code-signing readiness.
 
-## Identity lock (do not rename)
+## Identity
 
-Existing installations are keyed off these values. Renaming the `appId` makes
-Windows treat the next release as a _second_ application (duplicate "Installed
-Apps" entries, orphaned shortcuts, stale registry keys). The visible product
-name and executable were renamed to StudyNative; the technical identity below
-was intentionally kept.
+StudyNative has its own application id, `com.studynative.app`. The NSIS GUID is
+pinned with `build.nsis.guid` to the GUID the previous installer used, so
+electron-builder still discovers an existing installation and upgrades it in
+place instead of creating a second "Installed Apps" entry.
 
 | Field                   | Value                                      | Source                         |
 | ----------------------- | ------------------------------------------ | ------------------------------ |
-| `appId`                 | `com.quizlab.reader`                       | `package.json` → `build.appId` |
+| `appId`                 | `com.studynative.app`                      | `package.json` → `build.appId` |
+| installer GUID          | `5638921b-b2e7-5a41-b7a3-ab23656d2d88`     | `package.json` → `build.nsis`  |
 | `productName`           | `StudyNative`                              | `package.json` → `build`       |
 | executable              | `StudyNative.exe`                          | `build.win.executableName`     |
 | fresh default folder    | `%LocalAppData%\Programs\StudyNative`      | NSIS per-user default          |
 | existing install folder | read from the registry under the same GUID | electron-builder upgrade path  |
 
-Because the `appId` (and therefore the installer GUID) is unchanged,
-electron-builder discovers the previous installation and keeps its folder. A
-fresh StudyNative install uses the new default folder. The user-data folder
-(see below) does not move.
+A fresh StudyNative install uses the new default folder. The user-data folder is
+StudyNative-owned; it is created fresh and is not imported from older builds.
 
 ## Install mode: per-user
 
@@ -52,14 +50,14 @@ StudyNative-Setup-<version>-x64.exe   (NSIS, x64, per-user)
 - Start Menu: `StudyNative` (`createStartMenuShortcut`, `shortcutName`).
 - Desktop: `StudyNative` (`createDesktopShortcut: true`, existing UX kept).
 - electron-builder keys shortcuts and the uninstall registry entry off the
-  stable `appId`, so upgrades/reinstalls never duplicate them.
+  pinned NSIS GUID, so upgrades/reinstalls never duplicate them.
 - "Installed Apps" shows product name, version and icon from the build
   metadata; no `Electron` / `electron-builder` strings are user-visible.
 
 ## Upgrade / reinstall / uninstall behavior
 
 - **Same-version reinstall**: in-place overwrite, no duplicates.
-- **Upgrade (vN → vN+1)**: in-place upgrade under the unchanged `appId`. If
+- **Upgrade (vN → vN+1)**: in-place upgrade under the pinned NSIS GUID. If
   the app is running, electron-builder's assisted installer detects the lock
   and asks the user to close the app first — there is intentionally no silent
   process kill, so open work is never destroyed. A taskbar item pinned to the
@@ -71,11 +69,8 @@ StudyNative-Setup-<version>-x64.exe   (NSIS, x64, per-user)
   same registry identity, so no duplicate entries appear.
 - **Uninstall**: removes binaries, installer-owned shortcuts and the
   installer registry entries. `deleteAppDataOnUninstall: false`, so
-  `%AppData%\Quizlab Reader` (settings, caches, bridge info) is preserved.
-  The folder name is a permanent technical identity: keeping it means an
-  existing install keeps its settings, PDF history, reading progress, AI
-  sessions and Chrome pairing after the rename. User documents are never
-  touched.
+  `%AppData%\StudyNative` (settings, caches, bridge info) is preserved.
+  User documents are never touched.
 
 ## Chrome session bridge
 
@@ -84,9 +79,7 @@ extension that ships inside the app and is installed from Settings → AI Platfo
 → Chrome Integration. It does **not** use Chrome Native Messaging:
 
 - No `NativeMessagingHosts` registry key is written by the installer or by
-  the app. Older installs that still carry the legacy
-  `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.quizlab.reader` key
-  have it removed on uninstall.
+  the app.
 - The app bundles the extension as an extra resource and copies it to a stable
   folder under its user-data directory when **Install** is pressed in Settings
   → AI Platforms → Chrome Integration. The user loads that folder unpacked in
@@ -98,7 +91,7 @@ extension that ships inside the app and is installed from Settings → AI Platfo
   never returned by the HTTP health endpoint or written into the extension
   package.
 - The app keeps its own copy of the secret in
-  `%AppData%\Quizlab Reader\bridge-secret.json`.
+  `%AppData%\StudyNative\bridge-secret.json`.
 
 The allowed HTTP origin
 (`chrome-extension://follalbajmbjmkejipfikekdiodbkggp`) is the id derived from
@@ -118,7 +111,7 @@ unpackaged (NSIS, no MSIX identity) app.
 Registry verb (the only mechanism; always registered):
 
 ```
-HKCU\Software\Classes\SystemFileAssociations\.pdf\shell\QuizlabReader
+HKCU\Software\Classes\SystemFileAssociations\.pdf\shell\StudyNativeReader
   (Default) = "<label>"
   Icon      = "$INSTDIR\StudyNative.exe,0"
   command   = '"$INSTDIR\StudyNative.exe" "%1"'
@@ -142,7 +135,7 @@ Rules:
   from the current UI locale. Upgrades keep an existing label instead of
   resetting it.
 - **Explicit opt-out survives upgrades.** The app writes
-  `HKCU\Software\Quizlab Reader\Integrations\PdfContextMenu` (`1` enabled,
+  `HKCU\Software\StudyNative\Integrations\PdfContextMenu` (`1` enabled,
   `0` disabled) before it changes the verb, and verifies the value can be read
   back. The installer reads it in `customInit` (before the old uninstaller
   removes the verb) and skips recreating the entry when it is `0`. A fresh
@@ -195,7 +188,7 @@ Rules:
   absent; an unreadable branch and an unprovable branch are `error`. An
   unpackaged DEV build is read-only and never rewrites the production entry.
 - **Upgrade** rewrites the keys idempotently (no duplicate entries).
-  **Uninstall** deletes the `QuizlabReader` verb key and the preference.
+  **Uninstall** deletes the `StudyNativeReader` verb key and the preference.
 - Out of scope on purpose: no default `.pdf` association, no custom URL
   protocol, no COM shell extension.
 

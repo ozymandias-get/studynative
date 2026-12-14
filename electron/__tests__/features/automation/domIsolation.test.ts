@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 describe('automation DOM isolation regressions', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
-    delete (window as typeof window & { __quizlabReaderAutomationCache?: unknown })
-      .__quizlabReaderAutomationCache
+    delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
+      .__studynativeReaderAutomationCache
   })
 
   it('contenteditable fallback inserts text exactly once (no paste double-insert)', async () => {

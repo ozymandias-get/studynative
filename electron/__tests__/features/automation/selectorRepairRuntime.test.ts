@@ -40,8 +40,8 @@ interface LocatorDiagnostics {
 }
 
 function clearCache() {
-  delete (window as typeof window & { __quizlabReaderAutomationCache?: unknown })
-    .__quizlabReaderAutomationCache
+  delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
+    .__studynativeReaderAutomationCache
 }
 
 function setElementBox(el: Element, width = 240, height = 40) {
@@ -397,7 +397,7 @@ describe('selector self-healing evidence', () => {
       })
     )
 
-    window.dispatchEvent(new Event('__quizlabSpaNav'))
+    window.dispatchEvent(new Event('__studynativeSpaNav'))
     document.body.innerHTML = ''
 
     const afterNav = await window.eval(

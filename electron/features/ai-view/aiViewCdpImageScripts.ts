@@ -146,8 +146,8 @@ export function probeFileInputExpression(
 ): string {
   const containerSelectorString = COMPOSER_CONTAINER_SELECTORS.join(', ')
   return `(() => {
-    const PROBE_KEY = '__quizlabCdpProbe_${probeToken}';
-    const TAG_ATTR = 'data-quizlab-cdp-file';
+    const PROBE_KEY = '__studynativeCdpProbe_${probeToken}';
+    const TAG_ATTR = 'data-studynative-cdp-file';
     const containers = ${JSON.stringify(containerSelectorString)};
     const attachmentSelector = ${JSON.stringify(ATTACHMENT_SELECTOR)};
     const composerToken = ${composerToken ? JSON.stringify(composerToken) : 'null'};
@@ -341,8 +341,8 @@ export function probeStateExpression(
 ): string {
   const containerSelectorString = COMPOSER_CONTAINER_SELECTORS.join(', ')
   return `(() => {
-    const probe = window['__quizlabCdpProbe_${probeToken}'];
-    let el = document.querySelector('input[type="file"][data-quizlab-cdp-file="${probeToken}"]');
+    const probe = window['__studynativeCdpProbe_${probeToken}'];
+    let el = document.querySelector('input[type="file"][data-studynative-cdp-file="${probeToken}"]');
     const composerToken = ${composerToken ? JSON.stringify(composerToken) : 'null'};
     const fileName = ${JSON.stringify(fileName)};
     const expectedMime = ${JSON.stringify(mimeType)};
@@ -406,7 +406,7 @@ export function probeStateExpression(
           .filter((candidate) => !candidate.disabled && acceptMatchesFile(candidate));
         if (candidates.length === 1) {
           el = candidates[0];
-          el.setAttribute('data-quizlab-cdp-file', '${probeToken}');
+          el.setAttribute('data-studynative-cdp-file', '${probeToken}');
         }
       } catch (_) {}
     }
@@ -567,8 +567,8 @@ export function probeStateExpression(
 
 export function cleanupProbeExpression(probeToken: string): string {
   return `(() => {
-    const probe = window['__quizlabCdpProbe_${probeToken}'];
-    const el = document.querySelector('input[type="file"][data-quizlab-cdp-file="${probeToken}"]');
+    const probe = window['__studynativeCdpProbe_${probeToken}'];
+    const el = document.querySelector('input[type="file"][data-studynative-cdp-file="${probeToken}"]');
     if (probe) {
       if (probe.handler && el) {
         try { el.removeEventListener('change', probe.handler); } catch (_) {}
@@ -581,9 +581,9 @@ export function cleanupProbeExpression(probeToken: string): string {
       }
     }
     if (el) {
-      try { el.removeAttribute('data-quizlab-cdp-file'); } catch (_) {}
+      try { el.removeAttribute('data-studynative-cdp-file'); } catch (_) {}
     }
-    try { delete window['__quizlabCdpProbe_${probeToken}']; } catch (_) {}
+    try { delete window['__studynativeCdpProbe_${probeToken}']; } catch (_) {}
     return true;
 })()`
 }

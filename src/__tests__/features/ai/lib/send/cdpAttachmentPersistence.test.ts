@@ -22,7 +22,7 @@ const COMPOSER_NODE = 'qznode-persist01'
 function installScope(inner: string): void {
   document.body.innerHTML = `
     <div data-testid="composer-scope">
-      <div data-quizlab-cdp-node="${COMPOSER_NODE}" contenteditable="true"></div>
+      <div data-studynative-cdp-node="${COMPOSER_NODE}" contenteditable="true"></div>
       <div data-composer-attachments>${inner}</div>
     </div>
   `

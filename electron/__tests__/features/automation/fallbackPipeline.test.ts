@@ -118,10 +118,10 @@ function buildHarness({
 describe('injected fallback pipeline', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
-    delete (window as typeof window & { __quizlabReaderAutomationCache?: unknown })
-      .__quizlabReaderAutomationCache
-    delete (window as typeof window & { __quizlabSpaProbeInstalled?: unknown })
-      .__quizlabSpaProbeInstalled
+    delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
+      .__studynativeReaderAutomationCache
+    delete (window as typeof window & { __studynativeSpaProbeInstalled?: unknown })
+      .__studynativeSpaProbeInstalled
   })
 
   it('keeps an element resolved by a strategy that overran its per-step budget', async () => {

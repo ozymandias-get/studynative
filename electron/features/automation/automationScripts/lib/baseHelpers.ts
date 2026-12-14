@@ -59,16 +59,16 @@ export const getBaseHelpers = (ambiguousSelectorBehavior: 'pick' | 'reject') => 
     // ── Run abort registry ─────────────────────────────────────────────────
     // SPA navigation / new-chat transitions must cancel pending waits and
     // MutationObservers immediately instead of letting them run until their
-    // timeout. The renderer aborts via window.__quizlabAbortController.abort()
+    // timeout. The renderer aborts via window.__studynativeAbortController.abort()
     // on did-navigate / did-navigate-in-page; every script run installs a
     // fresh controller so aborted state never leaks into the next run.
     const getAbortSignal = () => {
         try {
             if (typeof window === 'undefined') return null;
-            if (!window.__quizlabAbortController || window.__quizlabAbortController.signal.aborted) {
-                window.__quizlabAbortController = new AbortController();
+            if (!window.__studynativeAbortController || window.__studynativeAbortController.signal.aborted) {
+                window.__studynativeAbortController = new AbortController();
             }
-            return window.__quizlabAbortController.signal;
+            return window.__studynativeAbortController.signal;
         } catch (_) {
             return null;
         }
@@ -76,7 +76,7 @@ export const getBaseHelpers = (ambiguousSelectorBehavior: 'pick' | 'reject') => 
 
     const isAborted = () => {
         try {
-            const controller = typeof window !== 'undefined' ? window.__quizlabAbortController : null;
+            const controller = typeof window !== 'undefined' ? window.__studynativeAbortController : null;
             return Boolean(controller && controller.signal && controller.signal.aborted);
         } catch (_) {
             return false;

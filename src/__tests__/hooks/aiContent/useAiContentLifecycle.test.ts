@@ -142,10 +142,10 @@ describe('useAiContentLifecycle - loading and splash', () => {
       controller._emit('did-navigate', { url: 'https://x.test/c/1', isMainFrame: true })
     })
     expect(controller.executeJavaScript).toHaveBeenCalledWith(
-      expect.stringContaining('__quizlabAbortController')
+      expect.stringContaining('__studynativeAbortController')
     )
     expect(controller.executeJavaScript).toHaveBeenCalledWith(
-      expect.stringContaining('__quizlabSubmitAttempted')
+      expect.stringContaining('__studynativeSubmitAttempted')
     )
 
     act(() => {

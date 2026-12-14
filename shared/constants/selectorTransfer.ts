@@ -42,7 +42,7 @@ export const MAX_SELECTOR_BODY_SIZE = 32 * 1024
 export const MAX_SELECTOR_READ_SIZE = MAX_SELECTOR_BODY_SIZE + 4 * 1024
 
 /** The header that carries the idempotency key of one pick. */
-export const SELECTOR_REQUEST_ID_HEADER = 'x-quizlab-request-id'
+export const SELECTOR_REQUEST_ID_HEADER = 'x-studynative-request-id'
 
 /** How long a request id is remembered for replay detection. */
 export const SELECTOR_REQUEST_TTL_MS = 10 * 60 * 1000

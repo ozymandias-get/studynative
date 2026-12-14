@@ -97,7 +97,7 @@ function buildExportsBlock(): string {
  * `content/picker.js` file finds it.
  */
 export function buildSelectorEngineSource(): string {
-  return `${HEADER}var QuizlabSelectorEngine = (function () {
+  return `${HEADER}var StudyNativeSelectorEngine = (function () {
   'use strict';
 ${buildInjectedPickerDomHelpers()}
 ${buildInjectedDiscoveryHelpers()}

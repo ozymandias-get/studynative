@@ -27,8 +27,8 @@ const SITES_PATH = '/api/sites'
 const COOKIES_PATH = '/api/cookies'
 const NAME_PATH = '/api/profile/name'
 const REPAIR_PATH = '/api/profile/repair'
-const SCAN_ALARM = 'quizlabScan'
-const HEARTBEAT_ALARM = 'quizlabHeartbeat'
+const SCAN_ALARM = 'studynativeScan'
+const HEARTBEAT_ALARM = 'studynativeHeartbeat'
 
 /** The real timers, so a test can yield to the event loop with fake timers on. */
 const realSetImmediate = globalThis.setImmediate
@@ -290,7 +290,7 @@ function createHarness(options: HarnessOptions = {}) {
 
   /** The HMAC the app expects, or null when the request is not signed. */
   function signatureOf(headers: Record<string, string>, payload: string): string {
-    const profileId = headers['x-quizlab-profile-id'] ?? ''
+    const profileId = headers['x-studynative-profile-id'] ?? ''
     return createHmac('sha256', bridge.secret).update(`${profileId}\n${payload}`).digest('hex')
   }
 

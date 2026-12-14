@@ -52,7 +52,7 @@ describe('per-content cancellation', () => {
 
     function expectAbortInjection(content: AiContentController) {
       expect(content.executeJavaScript).toHaveBeenCalledWith(
-        expect.stringContaining('__quizlabAbortController')
+        expect.stringContaining('__studynativeAbortController')
       )
     }
 

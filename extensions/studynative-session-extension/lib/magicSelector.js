@@ -557,7 +557,7 @@ async function startSelectorPick(tabId, field, auto = false) {
   await openSelectorSession(session)
 
   const initMessage = {
-    type: 'quizlab_selector_init',
+    type: 'studynative_selector_init',
     sessionId,
     mode: auto ? 'auto' : target.field === 'pair' ? 'guided' : 'single',
     field: target.field,
@@ -644,7 +644,7 @@ async function startSelectorLearning(tabId) {
   await openSelectorSession(session)
 
   const initMessage = {
-    type: 'quizlab_selector_learn',
+    type: 'studynative_selector_learn',
     sessionId,
     startHref: target.url
   }

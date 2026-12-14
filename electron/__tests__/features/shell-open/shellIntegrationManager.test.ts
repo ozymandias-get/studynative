@@ -13,10 +13,10 @@ import {
   type ShellIntegrationAdapter
 } from '../../../features/shell-open/shellIntegrationManager.js'
 
-const SHELL_KEY = 'HKCU\\Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\QuizlabReader'
+const SHELL_KEY = 'HKCU\\Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\StudyNativeReader'
 const SHELL_COMMAND_KEY = `${SHELL_KEY}\\command`
 const LEGACY_CLSID_KEY = 'HKCU\\Software\\Classes\\CLSID\\{C7D9E4A1-5B2F-4C8D-9E1F-2A3B4C5D6E7F}'
-const PREFERENCE_KEY = 'HKCU\\Software\\Quizlab Reader\\Integrations'
+const PREFERENCE_KEY = 'HKCU\\Software\\StudyNative\\Integrations'
 const PREFERENCE_VALUE = 'PdfContextMenu'
 const EXE = 'C:\\Users\\Test\\AppData\\Local\\Programs\\StudyNative\\StudyNative.exe'
 const OLD_EXE = 'C:\\Old\\StudyNative\\StudyNative.exe'
@@ -146,7 +146,7 @@ describe('parseShellCommand', () => {
   })
 
   it('rejects unquoted executables and broken quotes', () => {
-    expect(parseShellCommand('C:\\StudyNative\\QuizlabReader.exe "%1"')).toBeNull()
+    expect(parseShellCommand('C:\\StudyNative\\StudyNativeReader.exe "%1"')).toBeNull()
     expect(parseShellCommand(`"${EXE}`)).toBeNull()
     expect(parseShellCommand(`"${EXE}" "%1`)).toBeNull()
     expect(parseShellCommand('   ')).toBeNull()
@@ -157,7 +157,7 @@ describe('extractRegistryValue', () => {
   it('returns the label from a /ve response', () => {
     expect(
       extractRegistryValue(
-        'HKEY_CURRENT_USER\\Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\QuizlabReader\n    (Default)    REG_SZ    Open with StudyNative\n'
+        'HKEY_CURRENT_USER\\Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\StudyNativeReader\n    (Default)    REG_SZ    Open with StudyNative\n'
       )
     ).toBe('Open with StudyNative')
   })
@@ -165,18 +165,18 @@ describe('extractRegistryValue', () => {
   it('treats the localized "(value not set)" placeholder as no value', () => {
     expect(
       extractRegistryValue(
-        'HKEY_CURRENT_USER\\...\\QuizlabReader\n    (Default)    REG_SZ    (value not set)\n'
+        'HKEY_CURRENT_USER\\...\\StudyNativeReader\n    (Default)    REG_SZ    (value not set)\n'
       )
     ).toBeNull()
     expect(
       extractRegistryValue(
-        'HKEY_CURRENT_USER\\...\\QuizlabReader\n    (Default)    REG_SZ    (değer ayarlanmadı)\n'
+        'HKEY_CURRENT_USER\\...\\StudyNativeReader\n    (Default)    REG_SZ    (değer ayarlanmadı)\n'
       )
     ).toBeNull()
   })
 
   it('returns null when the response has no REG_SZ value', () => {
-    expect(extractRegistryValue('HKEY_CURRENT_USER\\...\\QuizlabReader\n')).toBeNull()
+    expect(extractRegistryValue('HKEY_CURRENT_USER\\...\\StudyNativeReader\n')).toBeNull()
   })
 })
 

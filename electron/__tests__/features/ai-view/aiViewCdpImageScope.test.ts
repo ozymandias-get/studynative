@@ -34,8 +34,8 @@ const { applyImageViaCdp } = await import('../../../features/ai-view/aiViewCdpIm
 const { cleanupAllCdpUploads } = await import('../../../features/ai-view/aiViewCdpUploads.js')
 type ManagedAiView = import('../../../features/ai-view/aiViewState.js').ManagedAiView
 
-const COMPOSER_ATTR = 'data-quizlab-cdp-composer'
-const FILE_TAG_ATTR = 'data-quizlab-cdp-file'
+const COMPOSER_ATTR = 'data-studynative-cdp-composer'
+const FILE_TAG_ATTR = 'data-studynative-cdp-file'
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const PNG_DATA_URL = `data:image/png;base64,${Buffer.concat([PNG_SIGNATURE, Buffer.from('scope')]).toString('base64')}`
 

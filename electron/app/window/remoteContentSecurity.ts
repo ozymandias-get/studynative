@@ -69,7 +69,7 @@ export const REMOTE_CONTENT_CLIPBOARD_PROTECTION_SCRIPT = `
       // (marked on the event object in the same JS world). These carry the
       // payload in their clipboardData and never touch the system clipboard,
       // so they cannot leak another partition's clipboard content.
-      if (e && e.__quizlabInternalPaste) return;
+      if (e && e.__studynativeInternalPaste) return;
       // A trusted event originated in the browser: the user pressed the
       // shortcut, or the main process invoked a paste command.
       if (e && e.isTrusted) return;

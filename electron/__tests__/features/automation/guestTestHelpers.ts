@@ -17,9 +17,9 @@ const ENGINE_PATH = path.join(
 /** Loads the generated classic script and returns its public surface. */
 export function loadEngine<T>(): T {
   const source = readFileSync(ENGINE_PATH, 'utf-8')
-  // `var QuizlabSelectorEngine` is function-scoped inside the wrapper, which is
+  // `var StudyNativeSelectorEngine` is function-scoped inside the wrapper, which is
   // exactly how the injected file exposes it to the next content script.
-  return new Function(`${source}\n;return QuizlabSelectorEngine;`)() as T
+  return new Function(`${source}\n;return StudyNativeSelectorEngine;`)() as T
 }
 
 /** Stubs `getBoundingClientRect` with a fixed rect; jsdom reports zeros. */

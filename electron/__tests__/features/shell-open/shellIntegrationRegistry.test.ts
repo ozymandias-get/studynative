@@ -19,9 +19,9 @@ const CLASSES_KEY = 'HKCU\\Software\\Classes'
 const SFA_KEY = 'HKCU\\Software\\Classes\\SystemFileAssociations'
 const PDF_KEY = 'HKCU\\Software\\Classes\\SystemFileAssociations\\.pdf'
 const SHELL_PARENT_KEY = 'HKCU\\Software\\Classes\\SystemFileAssociations\\.pdf\\shell'
-const SHELL_KEY = `${SHELL_PARENT_KEY}\\QuizlabReader`
+const SHELL_KEY = `${SHELL_PARENT_KEY}\\StudyNativeReader`
 const SHELL_COMMAND_KEY = `${SHELL_KEY}\\command`
-const PREFERENCE_KEY = 'HKCU\\Software\\Quizlab Reader\\Integrations'
+const PREFERENCE_KEY = 'HKCU\\Software\\StudyNative\\Integrations'
 const PREFERENCE_VALUE = 'PdfContextMenu'
 const EXE = 'C:\\Apps\\StudyNative.exe'
 
@@ -143,7 +143,7 @@ describe('production registry query classification', () => {
 
   it('reports an existing but unreadable parent as error', async () => {
     const tree = readableChain({
-      [SHELL_PARENT_KEY]: { readable: false, children: ['QuizlabReader'] }
+      [SHELL_PARENT_KEY]: { readable: false, children: ['StudyNativeReader'] }
     })
 
     await expect(queryWith(tree)(SHELL_KEY)).resolves.toEqual({
@@ -170,7 +170,7 @@ describe('production registry query classification', () => {
 
   it('does not mistake a sibling with the same prefix for the key', async () => {
     const query = queryWith(
-      readableChain({ [SHELL_PARENT_KEY]: { children: ['QuizlabReaderLegacy'] } })
+      readableChain({ [SHELL_PARENT_KEY]: { children: ['StudyNativeReaderLegacy'] } })
     )
 
     await expect(query(SHELL_KEY)).resolves.toEqual({ status: 'missing', value: null })
@@ -243,7 +243,7 @@ describe('manager with the production query', () => {
 
   it('aborts remove without writing the preference when the verb is unreadable', async () => {
     const tree = readableChain({
-      [SHELL_PARENT_KEY]: { children: ['QuizlabReader'] },
+      [SHELL_PARENT_KEY]: { children: ['StudyNativeReader'] },
       [SHELL_KEY]: { readable: false }
     })
 

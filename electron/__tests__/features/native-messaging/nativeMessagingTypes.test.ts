@@ -15,29 +15,14 @@ import {
  */
 describe('BRIDGE_PORT', () => {
   const ORIGINAL_ENV = process.env.STUDYNATIVE_EXTENSION_BRIDGE_PORT
-  const ORIGINAL_LEGACY_ENV = process.env.QUIZLAB_EXTENSION_BRIDGE_PORT
-
-  function restore(name: string, value: string | undefined): void {
-    if (value === undefined) {
-      delete process.env[name]
-    } else {
-      process.env[name] = value
-    }
-  }
 
   afterEach(() => {
-    restore('STUDYNATIVE_EXTENSION_BRIDGE_PORT', ORIGINAL_ENV)
-    restore('QUIZLAB_EXTENSION_BRIDGE_PORT', ORIGINAL_LEGACY_ENV)
+    if (ORIGINAL_ENV === undefined) {
+      delete process.env.STUDYNATIVE_EXTENSION_BRIDGE_PORT
+    } else {
+      process.env.STUDYNATIVE_EXTENSION_BRIDGE_PORT = ORIGINAL_ENV
+    }
     vi.resetModules()
-  })
-
-  it('accepts the legacy QUIZLAB_EXTENSION_BRIDGE_PORT alias', async () => {
-    delete process.env.STUDYNATIVE_EXTENSION_BRIDGE_PORT
-    process.env.QUIZLAB_EXTENSION_BRIDGE_PORT = '52000'
-    vi.resetModules()
-    const { BRIDGE_PORT } =
-      await import('../../../features/native-messaging/nativeMessagingTypes.js')
-    expect(BRIDGE_PORT).toBe(52000)
   })
 
   async function readBridgePort(envValue: string | undefined): Promise<number> {
@@ -46,7 +31,6 @@ describe('BRIDGE_PORT', () => {
     } else {
       process.env.STUDYNATIVE_EXTENSION_BRIDGE_PORT = envValue
     }
-    delete process.env.QUIZLAB_EXTENSION_BRIDGE_PORT
     vi.resetModules()
     const { BRIDGE_PORT } =
       await import('../../../features/native-messaging/nativeMessagingTypes.js')

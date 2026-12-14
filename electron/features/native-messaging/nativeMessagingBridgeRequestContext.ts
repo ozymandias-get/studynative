@@ -15,8 +15,8 @@ import { isProfileId, normalizeProfileName } from './nativeMessagingProfiles.js'
 export { doesSignatureMatch, requireManagerSignature, sendJson } from './nativeMessagingBridgeIo.js'
 
 /** The headers that identify the Chrome profile an extension instance runs in. */
-export const PROFILE_ID_HEADER = 'x-quizlab-profile-id'
-export const PROFILE_NAME_HEADER = 'x-quizlab-profile-name'
+export const PROFILE_ID_HEADER = 'x-studynative-profile-id'
+export const PROFILE_NAME_HEADER = 'x-studynative-profile-name'
 
 /**
  * The header an extension uses to name its own build.
@@ -27,7 +27,7 @@ export const PROFILE_NAME_HEADER = 'x-quizlab-profile-name'
  * extension that predates the header sends none, which stays acceptable for the
  * release build.
  */
-export const ENVIRONMENT_HEADER = 'x-quizlab-environment'
+export const ENVIRONMENT_HEADER = 'x-studynative-environment'
 
 export function getOriginPolicy(manager: unknown): BridgeOriginPolicy {
   const environment = readManagerEnvironment(manager)

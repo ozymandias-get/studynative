@@ -17,8 +17,8 @@
 ;(() => {
   'use strict'
 
-  const ENGINE = globalThis.QuizlabSelectorEngine
-  const UI_ATTRIBUTE = 'data-quizlab-picker-ui'
+  const ENGINE = globalThis.StudyNativeSelectorEngine
+  const UI_ATTRIBUTE = 'data-studynative-picker-ui'
 
   const TEXTS = {
     toolbarTitleInput: 'Sihirli Seçici · Mesaj giriş alanı',
@@ -90,7 +90,7 @@
     messageListener = null
   }
 
-  for (const cleanupName of ['__quizlabPickerCleanup', '__quizlabLearningCleanup']) {
+  for (const cleanupName of ['__studynativePickerCleanup', '__studynativeLearningCleanup']) {
     if (typeof globalThis[cleanupName] === 'function') {
       try {
         globalThis[cleanupName]()
@@ -100,7 +100,7 @@
     }
   }
 
-  const { elementOf, isUserEvent } = globalThis.QuizlabPickerDom
+  const { elementOf, isUserEvent } = globalThis.StudyNativePickerDom
 
   function isOwnUi(node) {
     const current = active
@@ -409,7 +409,7 @@
 
     const toolbarNextBtn = document.createElement('button')
     toolbarNextBtn.type = 'button'
-    toolbarNextBtn.setAttribute('data-quizlab-action', 'next')
+    toolbarNextBtn.setAttribute('data-studynative-action', 'next')
     toolbarNextBtn.textContent = TEXTS.nextToButton
     toolbarNextBtn.style.cssText = [
       'all: unset',
@@ -439,7 +439,7 @@
 
     const toolbarCancelBtn = document.createElement('button')
     toolbarCancelBtn.type = 'button'
-    toolbarCancelBtn.setAttribute('data-quizlab-action', 'toolbar-cancel')
+    toolbarCancelBtn.setAttribute('data-studynative-action', 'toolbar-cancel')
     toolbarCancelBtn.textContent = TEXTS.cancel
     toolbarCancelBtn.setAttribute('aria-label', 'Seçimi iptal et')
     toolbarCancelBtn.style.cssText = [
@@ -545,7 +545,7 @@
       const button = document.createElement('button')
       button.type = 'button'
       button.textContent = text
-      button.setAttribute('data-quizlab-action', actionName)
+      button.setAttribute('data-studynative-action', actionName)
       const isPrimary = variant === 'primary'
       const isGhost = variant === 'ghost'
       button.style.cssText = [
@@ -600,8 +600,8 @@
       reselectButtonBtn,
       cancelButton
     }
-    if (globalThis.__quizlabPickerTestHandles === true) {
-      globalThis.__quizlabPickerTestUi = ui
+    if (globalThis.__studynativePickerTestHandles === true) {
+      globalThis.__studynativePickerTestUi = ui
     }
     return ui
   }
@@ -646,16 +646,16 @@
     } catch {
       // Already detached.
     }
-    if (globalThis.__quizlabPickerTestUi === current.ui) {
-      delete globalThis.__quizlabPickerTestUi
+    if (globalThis.__studynativePickerTestUi === current.ui) {
+      delete globalThis.__studynativePickerTestUi
     }
   }
 
   function teardown() {
     disposeSession()
     removeMessageListener()
-    if (globalThis.__quizlabPickerCleanup === teardown) {
-      delete globalThis.__quizlabPickerCleanup
+    if (globalThis.__studynativePickerCleanup === teardown) {
+      delete globalThis.__studynativePickerCleanup
     }
   }
 
@@ -987,7 +987,7 @@
 
   /**
    * Builds a verified selector bundle for `element` using the shared
-   * `QuizlabSelectorEngine` rules (matching Master's `generateLocatorBundle`
+   * `StudyNativeSelectorEngine` rules (matching Master's `generateLocatorBundle`
    * + Electron runtime lookup contract).
    */
   function buildPayloadForElement(element, field) {
@@ -2098,12 +2098,12 @@
     }
   }
 
-  globalThis.__quizlabPickerCleanup = teardown
+  globalThis.__studynativePickerCleanup = teardown
 
   if (chrome.runtime?.onMessage?.addListener) {
     messageListener = (message) => {
       if (!message || typeof message !== 'object') return
-      if (message.type !== 'quizlab_selector_init') return
+      if (message.type !== 'studynative_selector_init') return
       const sessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
       if (!sessionId) return
       initSession({

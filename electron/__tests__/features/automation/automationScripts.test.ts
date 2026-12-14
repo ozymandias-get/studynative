@@ -10,10 +10,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 describe('automationScripts', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
-    delete (window as typeof window & { __quizlabReaderAutomationCache?: unknown })
-      .__quizlabReaderAutomationCache
-    delete (window as typeof window & { __quizlabSpaNavListenerInstalled?: unknown })
-      .__quizlabSpaNavListenerInstalled
+    delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
+      .__studynativeReaderAutomationCache
+    delete (window as typeof window & { __studynativeSpaNavListenerInstalled?: unknown })
+      .__studynativeSpaNavListenerInstalled
   })
 
   it('reuses cached input elements across repeated sends', async () => {
@@ -48,7 +48,7 @@ describe('automationScripts', () => {
         `
     const addSpy = vi.spyOn(window, 'addEventListener')
     const countSpaNavListeners = () =>
-      addSpy.mock.calls.filter(([type]) => type === '__quizlabSpaNav').length
+      addSpy.mock.calls.filter(([type]) => type === '__studynativeSpaNav').length
 
     const script = generateAutoSendScript(
       { input: '#input', button: '#send', submitMode: 'click' },
@@ -244,9 +244,9 @@ describe('automationScripts', () => {
     const execution = window.eval(script)
     setTimeout(() => {
       const automationWindow = window as Window & {
-        __quizlabAbortController?: AbortController
+        __studynativeAbortController?: AbortController
       }
-      automationWindow.__quizlabAbortController?.abort()
+      automationWindow.__studynativeAbortController?.abort()
     }, 50)
 
     const result = await execution
@@ -732,8 +732,8 @@ describe('automationScripts', () => {
       // gelirse metin kutuda kalmalı ama mesaj gönderilmemeli.
       setTimeout(() => {
         ;(
-          window as Window & { __quizlabAbortController?: AbortController }
-        ).__quizlabAbortController?.abort()
+          window as Window & { __studynativeAbortController?: AbortController }
+        ).__studynativeAbortController?.abort()
       }, 300)
 
       const result = await window.eval(script)
@@ -979,8 +979,8 @@ describe('automationScripts', () => {
         'hello',
         true
       )
-      expect(clickScript).toContain('__quizlabSubmitAttempted = true')
-      expect(clickScript.indexOf('__quizlabSubmitAttempted = true')).toBeLessThan(
+      expect(clickScript).toContain('__studynativeSubmitAttempted = true')
+      expect(clickScript.indexOf('__studynativeSubmitAttempted = true')).toBeLessThan(
         clickScript.indexOf('button.click()')
       )
 
@@ -989,8 +989,8 @@ describe('automationScripts', () => {
         'hello',
         true
       )
-      expect(enterScript).toContain('__quizlabSubmitAttempted = true')
-      expect(enterScript).toContain('__quizlabSubmitAttempted = false')
+      expect(enterScript).toContain('__studynativeSubmitAttempted = true')
+      expect(enterScript).toContain('__studynativeSubmitAttempted = false')
     })
 
     it('prevents script injection via malicious text payloads', () => {

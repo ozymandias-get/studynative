@@ -14,18 +14,18 @@
  * let the browser GC the entries when hosts are removed, so the page does not
  * leak memory as components mount/unmount.
  *
- * The patch is installed once per page (`window.__quizlabShadowHookInstalled`).
+ * The patch is installed once per page (`window.__studynativeShadowHookInstalled`).
  * It only appends bookkeeping — it never alters the returned root or the
  * created tree, so existing page behaviour is preserved.
  */
 export const shadowRootRegistryRuntime = `    const __installShadowRootRegistry = () => {
         if (typeof window === 'undefined') return null;
-        if (window.__quizlabShadowHosts) return window.__quizlabShadowHosts;
+        if (window.__studynativeShadowHosts) return window.__studynativeShadowHosts;
         try {
             const hosts = new WeakMap();
-            window.__quizlabShadowHosts = hosts;
-            if (typeof Element === 'function' && typeof Element.prototype.attachShadow === 'function' && !window.__quizlabShadowHookInstalled) {
-                window.__quizlabShadowHookInstalled = true;
+            window.__studynativeShadowHosts = hosts;
+            if (typeof Element === 'function' && typeof Element.prototype.attachShadow === 'function' && !window.__studynativeShadowHookInstalled) {
+                window.__studynativeShadowHookInstalled = true;
                 const originalAttachShadow = Element.prototype.attachShadow;
                 Element.prototype.attachShadow = function attachShadow(init) {
                     const root = originalAttachShadow.call(this, init);
@@ -42,7 +42,7 @@ export const shadowRootRegistryRuntime = `    const __installShadowRootRegistry 
     const getShadowRootForHost = (host) => {
         try {
             if (host && host.shadowRoot) return host.shadowRoot;
-            const hosts = window.__quizlabShadowHosts;
+            const hosts = window.__studynativeShadowHosts;
             if (hosts && typeof hosts.get === 'function' && host) return hosts.get(host) || null;
         } catch (_) {}
         return null;

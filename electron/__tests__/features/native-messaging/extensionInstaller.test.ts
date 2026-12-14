@@ -91,7 +91,7 @@ describe('BundledExtensionInstaller', () => {
   beforeEach(async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-extension-'))
     sourceDirectory = path.join(root, 'bundle')
-    targetDirectory = path.join(root, 'user-data', 'extension', 'quizlab-session-extension')
+    targetDirectory = path.join(root, 'user-data', 'extension', 'studynative-session-extension')
     appState.userData = path.join(root, 'user-data')
     appState.isPackaged = false
     appState.version = '7.5.2'
@@ -108,7 +108,7 @@ describe('BundledExtensionInstaller', () => {
 
   function devInstaller(
     appVersion = '7.5.2',
-    target = path.join(root, 'user-data', 'extension', 'quizlab-session-extension-dev')
+    target = path.join(root, 'user-data', 'extension', 'studynative-session-extension-dev')
   ): BundledExtensionInstaller {
     return new BundledExtensionInstaller({
       sourceDirectory,
@@ -427,14 +427,16 @@ describe('BundledExtensionInstaller', () => {
 
     const result = await new BundledExtensionInstaller().install()
 
-    expect(result.path).toBe(path.join(appState.userData, 'extension', 'quizlab-session-extension'))
+    expect(result.path).toBe(
+      path.join(appState.userData, 'extension', 'studynative-session-extension')
+    )
     await expect(readTarget('manifest.json')).resolves.toContain('1.4.0')
     appState.isPackaged = false
   })
 
   describe('the development build', () => {
     function devTarget(): string {
-      return path.join(root, 'user-data', 'extension', 'quizlab-session-extension-dev')
+      return path.join(root, 'user-data', 'extension', 'studynative-session-extension-dev')
     }
 
     it('writes the dev identity into its own folder and keeps the source code', async () => {
@@ -527,7 +529,7 @@ describe('BundledExtensionInstaller', () => {
       const result = await dev.install()
 
       expect(result.path).toBe(
-        path.join(appState.userData, 'extension', 'quizlab-session-extension-dev')
+        path.join(appState.userData, 'extension', 'studynative-session-extension-dev')
       )
       const manifest = JSON.parse(
         await fs.readFile(path.join(result.path, 'manifest.json'), 'utf-8')

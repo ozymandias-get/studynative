@@ -141,7 +141,7 @@ describe('remote content clipboard guard', () => {
       const event = {
         type: 'paste',
         isTrusted: false,
-        __quizlabInternalPaste: true,
+        __studynativeInternalPaste: true,
         preventDefault: vi.fn(),
         stopImmediatePropagation: vi.fn()
       } as unknown as Event
@@ -153,7 +153,7 @@ describe('remote content clipboard guard', () => {
       const event = {
         type: 'paste',
         isTrusted: false,
-        __quizlabInternalPaste: false,
+        __studynativeInternalPaste: false,
         preventDefault: vi.fn(),
         stopImmediatePropagation: vi.fn()
       } as unknown as Event

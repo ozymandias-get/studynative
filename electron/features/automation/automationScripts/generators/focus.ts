@@ -46,10 +46,10 @@ const generateFocusScript = (config: AutomationConfig, composerToken?: string): 
                 // Kalıcı düğüm kimliği: aynı öğede yeniden odaklamada aynı kalır;
                 // pipeline refocus'un farklı bir composer'a geçip geçmediğini
                 // bununla kanıtlar (token özniteliği her odaklamada değişir).
-                composerNodeId = element.getAttribute('data-quizlab-cdp-node');
+                composerNodeId = element.getAttribute('data-studynative-cdp-node');
                 if (!composerNodeId) {
                     composerNodeId = 'qznode-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-                    element.setAttribute('data-quizlab-cdp-node', composerNodeId);
+                    element.setAttribute('data-studynative-cdp-node', composerNodeId);
                 }
             }
 

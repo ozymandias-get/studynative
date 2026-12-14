@@ -57,9 +57,6 @@ defaults; the ones you are most likely to want:
 | `STUDYNATIVE_DISABLE_GPU=1`         | Disable hardware acceleration                                                                                     |
 | `STUDYNATIVE_EXTENSION_BRIDGE_PORT` | Localhost port for the Chrome cookie bridge; the release app uses `51999-52009`, `npm run dev` uses `52010-52020` |
 
-The legacy `QUIZLAB_*` names are accepted as aliases, so existing shells and
-scripts keep working.
-
 On Windows PowerShell:
 
 ```powershell

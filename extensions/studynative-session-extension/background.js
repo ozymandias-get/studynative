@@ -43,8 +43,8 @@ const EXTENSION_ENVIRONMENT = chrome.runtime.id === DEV_EXTENSION_ID ? 'dev' : '
 const PORT_START = EXTENSION_ENVIRONMENT === 'dev' ? 52010 : 51999
 const PORT_END = EXTENSION_ENVIRONMENT === 'dev' ? 52020 : 52009
 const SCAN_INTERVAL_MS = 30000
-const SCAN_ALARM = 'quizlabScan'
-const HEARTBEAT_ALARM = 'quizlabHeartbeat'
+const SCAN_ALARM = 'studynativeScan'
+const HEARTBEAT_ALARM = 'studynativeHeartbeat'
 /**
  * The app has to learn about a switch the user just flipped within 30 seconds,
  * and 30 seconds is the shortest period `chrome.alarms` accepts.
@@ -66,7 +66,7 @@ const COOKIE_PATH = '/api/cookies'
 const SELECTOR_TRANSFER_PATH = '/api/selectors'
 const SELECTOR_SITES_PATH = '/api/selectors/sites'
 const SELECTOR_TRANSFER_VERSION = 1
-const SELECTOR_REQUEST_ID_HEADER = 'x-quizlab-request-id'
+const SELECTOR_REQUEST_ID_HEADER = 'x-studynative-request-id'
 const SELECTOR_SITES_KEY = 'selectorSites'
 const SELECTOR_SESSIONS_KEY = 'selectorSessions'
 const SELECTOR_LAST_OUTCOME_KEY = 'selectorLastOutcome'
@@ -285,12 +285,12 @@ function baseHeaders() {
     // Names the build, so the bridge can refuse an extension of the other
     // environment even before it reads the request. The port range and the
     // pinned origin already separate them; this is a third, independent check.
-    'x-quizlab-environment': EXTENSION_ENVIRONMENT
+    'x-studynative-environment': EXTENSION_ENVIRONMENT
   }
   const origin = getExtensionOrigin()
   if (origin) headers['Origin'] = origin
-  if (profileId) headers['x-quizlab-profile-id'] = profileId
-  if (profileName) headers['x-quizlab-profile-name'] = encodeURIComponent(profileName)
+  if (profileId) headers['x-studynative-profile-id'] = profileId
+  if (profileName) headers['x-studynative-profile-name'] = encodeURIComponent(profileName)
   return headers
 }
 

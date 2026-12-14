@@ -8,7 +8,7 @@
  * strategy names.
  *
  * The same shapes are returned by:
- *   - the generated Chrome selector engine (`QuizlabSelectorEngine.discoverComposerPair`),
+ *   - the generated Chrome selector engine (`StudyNativeSelectorEngine.discoverComposerPair`),
  *   - the Electron discovery generator (`generateDiscoverComposerScript`),
  *   - the behavioral learner.
  *

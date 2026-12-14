@@ -16,7 +16,7 @@
   function isUserEvent(event) {
     if (!event) return false
     if (event.isTrusted === true) return true
-    const testTrusted = globalThis.__quizlabPickerTestTrustedEvents
+    const testTrusted = globalThis.__studynativePickerTestTrustedEvents
     return Boolean(testTrusted) && typeof testTrusted.has === 'function' && testTrusted.has(event)
   }
 
@@ -26,5 +26,5 @@
     return node.parentElement || null
   }
 
-  globalThis.QuizlabPickerDom = { elementOf, isUserEvent }
+  globalThis.StudyNativePickerDom = { elementOf, isUserEvent }
 })()

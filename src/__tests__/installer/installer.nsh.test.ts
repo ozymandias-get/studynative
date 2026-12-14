@@ -50,7 +50,7 @@ describe('installer.nsh context-menu preference', () => {
       `ReadRegStr $StudyNativePdfMenuCommand HKCU "\${STUDYNATIVE_PDF_MENU_KEY}\\command" ""`,
       '${OrIf} $StudyNativePdfMenuCommand != ""',
       'EnumRegKey $1 HKCU "Software\\Classes\\SystemFileAssociations\\.pdf\\shell" $0',
-      'StrCmp $1 "QuizlabReader"'
+      'StrCmp $1 "StudyNativeReader"'
     ]) {
       expect(installer).toContain(literal)
     }
@@ -58,11 +58,11 @@ describe('installer.nsh context-menu preference', () => {
 
   it('keeps the per-user verb scope and does not recreate a disabled entry', () => {
     expect(installer).toContain(
-      'Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\QuizlabReader'
+      'Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\StudyNativeReader'
     )
     // The preference key keeps its original name so an existing opt-out is
     // still honoured after the rebrand.
-    expect(installer).toContain('Software\\Quizlab Reader\\Integrations')
+    expect(installer).toContain('Software\\StudyNative\\Integrations')
     expect(installer).not.toMatch(/WriteReg(?:Str|DWORD|ExpandStr)\s+HKLM/i)
     expect(installer).not.toMatch(/SetRegView\s+64/i)
     expect(installer).toMatch(/\$StudyNativePdfMenuPreference == "0"/)

@@ -23,4 +23,4 @@ export const COMPOSER_CONTAINER_SELECTORS = [
  * All three have to agree on the spelling, so it lives here rather than as a
  * literal in each process half.
  */
-export const CDP_COMPOSER_TAG_ATTRIBUTE = 'data-quizlab-cdp-composer'
+export const CDP_COMPOSER_TAG_ATTRIBUTE = 'data-studynative-cdp-composer'

@@ -98,7 +98,7 @@ export function buildPerformSubmitScript(options: BuildPerformSubmitScriptOption
                 {
                     // Submit gerçekleştikten sonra navigasyon abort'u gönderimi
                     // "iptal" saymamalı; observation'ın tamamlanmasına izin ver.
-                    try { window.__quizlabSubmitAttempted = true; } catch (_) {}
+                    try { window.__studynativeSubmitAttempted = true; } catch (_) {}
                     const eventParams = {
                         key: 'Enter',
                         code: 'Enter',
@@ -187,7 +187,7 @@ ${inputRepairCredit('                ')}`
             const expectedComposerNodeId = ${JSON.stringify(expectedComposerNodeId)};
             {
                 const verifiedInput = (typeof inputElement !== 'undefined' && inputElement) || null;
-                if (!verifiedInput || !verifiedInput.isConnected || verifiedInput.getAttribute('data-quizlab-cdp-node') !== expectedComposerNodeId) {
+                if (!verifiedInput || !verifiedInput.isConnected || verifiedInput.getAttribute('data-studynative-cdp-node') !== expectedComposerNodeId) {
                     diagnostics.submitOutcome = 'not_attempted';
                     diagnostics.submitMs = roundMs(now() - start);
                     return { success: false, error: 'composer_changed', notReadyReason: 'composer_changed' };
@@ -196,7 +196,7 @@ ${inputRepairCredit('                ')}`
     : ''
   const expectedNodeClickGuardBlock = expectedComposerNodeId
     ? `
-                    if (!submitInput || !submitInput.isConnected || submitInput.getAttribute('data-quizlab-cdp-node') !== expectedComposerNodeId) {
+                    if (!submitInput || !submitInput.isConnected || submitInput.getAttribute('data-studynative-cdp-node') !== expectedComposerNodeId) {
                         diagnostics.submitWrongControl = 'composer_changed';
                         diagnostics.submitOutcome = 'not_attempted';
                         notReadyReason = 'composer_changed';
@@ -409,7 +409,7 @@ ${expectedNodeClickGuardBlock}                    if (submitInput && pairRelatio
                         const beforeClick = __submitFingerprint(submitInput, button);
                         // Aşağıdaki navigasyon abort'u bu gönderimi iptal etmiş
                         // gibi göstermemeli; submit geri alınamaz.
-                        try { window.__quizlabSubmitAttempted = true; } catch (_) {}
+                        try { window.__studynativeSubmitAttempted = true; } catch (_) {}
                         button.click();
                         diagnostics.submitMethod = 'button_click';
                         // Click üzerinde de Enter ile AYNI dürüstlük sözleşmesi

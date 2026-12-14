@@ -82,8 +82,8 @@ const DEV_EXTENSION_ID = STUDYNATIVE_DEV_EXTENSION_ID
 const DEV_EXTENSION_ORIGIN = STUDYNATIVE_DEV_EXTENSION_ORIGIN
 const TEST_PROFILE_ID = 'test-profile-1234'
 const TEST_PROFILE_NAME = 'Test Chrome'
-const SCAN_ALARM = 'quizlabScan'
-const HEARTBEAT_ALARM = 'quizlabHeartbeat'
+const SCAN_ALARM = 'studynativeScan'
+const HEARTBEAT_ALARM = 'studynativeHeartbeat'
 const SITE_LIST_PATH = '/api/sites'
 const COOKIE_PATH = '/api/cookies'
 const PROFILE_NAME_PATH = '/api/profile/name'
@@ -654,7 +654,7 @@ function createHarness(options: HarnessOptions = {}): Harness {
       })
     }
     if (target.endsWith(SELECTOR_TRANSFER_PATH)) {
-      const requestId = headers['x-quizlab-request-id'] ?? ''
+      const requestId = headers['x-studynative-request-id'] ?? ''
       const expected = createHmac('sha256', BRIDGE_SECRET)
         .update(
           `${TEST_PROFILE_ID}\n${SELECTOR_TRANSFER_PATH}\n${requestId}\n${String(init?.body ?? '')}`
@@ -984,8 +984,8 @@ describe('extension bridge behaviour', () => {
     expect(call?.method).toBe('GET')
     expect(call?.headers['x-protocol-version']).toBe(String(SITE_SESSION_PROTOCOL_VERSION))
     expect(call?.headers['Origin']).toBe(EXTENSION_ORIGIN)
-    expect(call?.headers['x-quizlab-profile-id']).toBe(TEST_PROFILE_ID)
-    expect(call?.headers['x-quizlab-profile-name']).toBe(encodeURIComponent(TEST_PROFILE_NAME))
+    expect(call?.headers['x-studynative-profile-id']).toBe(TEST_PROFILE_ID)
+    expect(call?.headers['x-studynative-profile-name']).toBe(encodeURIComponent(TEST_PROFILE_NAME))
     expect(call?.headers['x-hmac-signature']).toBe(sign(SITE_LIST_PATH))
   })
 
@@ -1067,8 +1067,8 @@ describe('extension bridge behaviour', () => {
     expect(call?.method).toBe('POST')
     expect(call?.headers['x-protocol-version']).toBe(String(SITE_SESSION_PROTOCOL_VERSION))
     expect(call?.headers['Origin']).toBe(EXTENSION_ORIGIN)
-    expect(call?.headers['x-quizlab-profile-id']).toBe(TEST_PROFILE_ID)
-    expect(call?.headers['x-quizlab-profile-name']).toBe(encodeURIComponent(TEST_PROFILE_NAME))
+    expect(call?.headers['x-studynative-profile-id']).toBe(TEST_PROFILE_ID)
+    expect(call?.headers['x-studynative-profile-name']).toBe(encodeURIComponent(TEST_PROFILE_NAME))
     expect(call?.headers['x-hmac-signature']).toBe(sign(call?.body ?? ''))
   })
 
@@ -1646,7 +1646,7 @@ describe('extension environment isolation', () => {
 
     const call = callsTo(harness, SITE_LIST_PATH)[0]
     expect(call?.headers['Origin']).toBe(DEV_EXTENSION_ORIGIN)
-    expect(call?.headers['x-quizlab-environment']).toBe('dev')
+    expect(call?.headers['x-studynative-environment']).toBe('dev')
     expect(harness.packets).toHaveLength(2)
   })
 
@@ -1655,7 +1655,7 @@ describe('extension environment isolation', () => {
     await harness.settle()
 
     const call = callsTo(harness, SITE_LIST_PATH)[0]
-    expect(call?.headers['x-quizlab-environment']).toBe('prod')
+    expect(call?.headers['x-studynative-environment']).toBe('prod')
     expect(call?.headers['Origin']).toBe(EXTENSION_ORIGIN)
   })
 
@@ -1855,7 +1855,7 @@ describe('extension magic selector', () => {
     expect(harness.tabMessages[0]).toMatchObject({
       tabId: 7,
       message: {
-        type: 'quizlab_selector_init',
+        type: 'studynative_selector_init',
         field: 'input',
         sessionId: response.sessionId
       }
@@ -1874,7 +1874,7 @@ describe('extension magic selector', () => {
     })
     expect(harness.tabMessages.at(-1)).toMatchObject({
       tabId: 7,
-      message: { type: 'quizlab_selector_learn', sessionId: response.sessionId }
+      message: { type: 'studynative_selector_learn', sessionId: response.sessionId }
     })
   })
 
@@ -1930,7 +1930,7 @@ describe('extension magic selector', () => {
       field: 'input',
       selector: '#composer'
     })
-    expect(harness.selectorPosts[0].headers['x-quizlab-request-id']).toBe(body.requestId)
+    expect(harness.selectorPosts[0].headers['x-studynative-request-id']).toBe(body.requestId)
     // The pick is a signed selector request, never a cookie packet.
     expect(harness.packets).toHaveLength(2)
   })
@@ -2097,7 +2097,7 @@ describe('extension magic selector', () => {
     expect(harness.tabMessages[0]).toMatchObject({
       tabId: 7,
       message: {
-        type: 'quizlab_selector_init',
+        type: 'studynative_selector_init',
         mode: 'guided',
         field: 'pair',
         sessionId: started.sessionId

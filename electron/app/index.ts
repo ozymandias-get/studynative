@@ -28,7 +28,7 @@ import { getProfileName, resolveUserDataProfile } from './userDataProfile.js'
 import { createWindow, getMainWindow } from './windowManager.js'
 
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.quizlab.reader')
+  app.setAppUserModelId('com.studynative.app')
 }
 
 resolveUserDataProfile()
@@ -212,7 +212,7 @@ app.commandLine.appendSwitch('enable-parallel-downloading')
 app.commandLine.appendSwitch('enable-quic')
 app.commandLine.appendSwitch('disable-gpu-process-crash-limit')
 
-if (process.env.STUDYNATIVE_DISABLE_GPU === '1' || process.env.QUIZLAB_DISABLE_GPU === '1') {
+if (process.env.STUDYNATIVE_DISABLE_GPU === '1') {
   app.disableHardwareAcceleration()
 }
 

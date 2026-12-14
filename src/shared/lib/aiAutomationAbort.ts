@@ -3,13 +3,13 @@ import type { AiContentController } from '@shared-core/types/aiContent'
 /**
  * Pending automation run'larını iptal eden sayfa içi komut.
  *
- * `__quizlabSubmitAttempted` submit tetiklendikten sonra `true` olur. Bu
+ * `__studynativeSubmitAttempted` submit tetiklendikten sonra `true` olur. Bu
  * noktadan sonra abort etmek gönderimi geri alamaz; yalnızca teslimat
  * gözlemini yarıda kesip başarılı bir gönderimi "belirsiz" gibi gösterir.
  * Bu yüzden submit sonrası observation tamamlanmasına izin verilir.
  */
 const ABORT_PENDING_AUTOMATION_SCRIPT =
-  'try{if(!window.__quizlabSubmitAttempted){window.__quizlabAbortController&&window.__quizlabAbortController.abort()}}catch(e){}'
+  'try{if(!window.__studynativeSubmitAttempted){window.__studynativeAbortController&&window.__studynativeAbortController.abort()}}catch(e){}'
 
 /**
  * Bir content için henüz sonuçlanmamış abort komutu.

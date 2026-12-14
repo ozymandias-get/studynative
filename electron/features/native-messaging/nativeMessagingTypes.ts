@@ -34,12 +34,11 @@ export function resolveBridgePortRange(environment: StudyNativeEnvironment): Bri
  * `STUDYNATIVE_EXTENSION_BRIDGE_PORT` still overrides the port for local
  * debugging, but only inside the range of the running environment. A value from
  * the other environment's range is ignored instead of moving the bridge out of
- * its range. The legacy `QUIZLAB_EXTENSION_BRIDGE_PORT` name is accepted too.
+ * its range.
  */
 export function resolveBridgePort(
   environment: StudyNativeEnvironment,
-  raw: string | undefined = process.env.STUDYNATIVE_EXTENSION_BRIDGE_PORT ??
-    process.env.QUIZLAB_EXTENSION_BRIDGE_PORT
+  raw: string | undefined = process.env.STUDYNATIVE_EXTENSION_BRIDGE_PORT
 ): number {
   const range = resolveBridgePortRange(environment)
   const value = raw?.trim()

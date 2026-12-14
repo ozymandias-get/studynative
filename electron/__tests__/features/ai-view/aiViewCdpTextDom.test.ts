@@ -33,8 +33,8 @@ const { views } = await import('../../../features/ai-view/aiViewState.js')
 const { applyTextViaCdp } = await import('../../../features/ai-view/aiViewCdpText.js')
 type ManagedAiView = import('../../../features/ai-view/aiViewState.js').ManagedAiView
 
-const COMPOSER_ATTR = 'data-quizlab-cdp-composer'
-const NODE_ATTR = 'data-quizlab-cdp-node'
+const COMPOSER_ATTR = 'data-studynative-cdp-composer'
+const NODE_ATTR = 'data-studynative-cdp-node'
 const VIEW_ID = 'tab-text-dom'
 const TOKEN = 'qztextdom12345'
 const NODE_ID = 'qznode-dom0001'
@@ -98,7 +98,7 @@ function installEvaluatingEntry(harness: TextHarness) {
       async (method: string, params?: Record<string, unknown>): Promise<unknown> => {
         if (method === 'Runtime.evaluate') {
           const expression = String(params?.expression ?? '')
-          if (expression.includes('__quizlabFocusCheck')) harness.onFocusCheck?.()
+          if (expression.includes('__studynativeFocusCheck')) harness.onFocusCheck?.()
           const value = evaluateInPage(expression)
           return { result: { value } }
         }

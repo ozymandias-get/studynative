@@ -33,7 +33,7 @@ describe('ExtensionStatusCard', () => {
     state.install.mockReset()
     state.copy.mockReset()
     state.install.mockResolvedValue({
-      path: '/home/user/.config/quizlab/extension/quizlab-session-extension',
+      path: '/home/user/.config/studynative/extension/studynative-session-extension',
       version: '1.4.0',
       refreshed: true
     })
@@ -112,11 +112,11 @@ describe('ExtensionStatusCard', () => {
     await waitFor(() => expect(state.install).toHaveBeenCalledTimes(1))
     await waitFor(() =>
       expect(state.copy).toHaveBeenCalledWith(
-        '/home/user/.config/quizlab/extension/quizlab-session-extension'
+        '/home/user/.config/studynative/extension/studynative-session-extension'
       )
     )
     expect(
-      await findByText('/home/user/.config/quizlab/extension/quizlab-session-extension')
+      await findByText('/home/user/.config/studynative/extension/studynative-session-extension')
     ).toBeInTheDocument()
     expect(await findByText(/ws_extension_install_ready/)).toBeInTheDocument()
     expect(await findByText('ws_extension_install_hint')).toBeInTheDocument()

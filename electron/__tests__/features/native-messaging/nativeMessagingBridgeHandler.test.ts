@@ -86,8 +86,8 @@ function sign(body: string): string {
 function profileHeaders(): Record<string, string> {
   return {
     Origin: EXTENSION_ORIGIN,
-    'x-quizlab-profile-id': PROFILE_ID,
-    'x-quizlab-profile-name': PROFILE_NAME
+    'x-studynative-profile-id': PROFILE_ID,
+    'x-studynative-profile-name': PROFILE_NAME
   }
 }
 
@@ -114,8 +114,8 @@ function createRequestDouble(signature: string) {
     url: COOKIE_PATH,
     headers: {
       origin: EXTENSION_ORIGIN,
-      'x-quizlab-profile-id': PROFILE_ID,
-      'x-quizlab-profile-name': PROFILE_NAME,
+      'x-studynative-profile-id': PROFILE_ID,
+      'x-studynative-profile-name': PROFILE_NAME,
       'x-hmac-signature': signature
     } as Record<string, string>,
     socket: { end: vi.fn() }
@@ -178,8 +178,8 @@ describe('the bridge of the site session', () => {
       headers: {
         'Content-Type': 'application/json',
         Origin: EXTENSION_ORIGIN,
-        'x-quizlab-profile-id': profileId,
-        'x-quizlab-profile-name': PROFILE_NAME,
+        'x-studynative-profile-id': profileId,
+        'x-studynative-profile-name': PROFILE_NAME,
         'x-hmac-signature': signature
       },
       body,
@@ -486,8 +486,8 @@ describe('the bridge of the site session', () => {
     const response = await fetch(`http://127.0.0.1:${port}/api/health`, {
       headers: {
         Origin: EXTENSION_ORIGIN,
-        'x-quizlab-profile-id': 'forged-profile-1234',
-        'x-quizlab-profile-name': 'Forged'
+        'x-studynative-profile-id': 'forged-profile-1234',
+        'x-studynative-profile-name': 'Forged'
       }
     })
 
@@ -623,7 +623,7 @@ describe('the bridge of the site session', () => {
 
   it('refuses a request that names the other environment', async () => {
     const response = await fetch(`http://127.0.0.1:${port}/api/health`, {
-      headers: { Origin: EXTENSION_ORIGIN, 'x-quizlab-environment': 'dev' }
+      headers: { Origin: EXTENSION_ORIGIN, 'x-studynative-environment': 'dev' }
     })
 
     expect(response.status).toBe(403)
@@ -631,7 +631,7 @@ describe('the bridge of the site session', () => {
 
   it('answers a request that names its own environment', async () => {
     const response = await fetch(`http://127.0.0.1:${port}/api/health`, {
-      headers: { Origin: EXTENSION_ORIGIN, 'x-quizlab-environment': 'prod' }
+      headers: { Origin: EXTENSION_ORIGIN, 'x-studynative-environment': 'prod' }
     })
 
     expect(response.status).toBe(200)
@@ -640,7 +640,7 @@ describe('the bridge of the site session', () => {
   it('applies the origin check to the selector endpoints before routing them', async () => {
     const response = await fetch(`http://127.0.0.1:${port}/api/selectors`, {
       method: 'POST',
-      headers: { Origin: 'https://evil.example', 'x-quizlab-profile-id': PROFILE_ID },
+      headers: { Origin: 'https://evil.example', 'x-studynative-profile-id': PROFILE_ID },
       body: '{}'
     })
 
@@ -650,7 +650,7 @@ describe('the bridge of the site session', () => {
 
   it('refuses a selector request that names the other environment', async () => {
     const response = await fetch(`http://127.0.0.1:${port}/api/selectors/sites`, {
-      headers: { ...profileHeaders(), 'x-quizlab-environment': 'dev' }
+      headers: { ...profileHeaders(), 'x-studynative-environment': 'dev' }
     })
 
     expect(response.status).toBe(403)
@@ -670,7 +670,7 @@ describe('the bridge of the site session', () => {
 
     const response = await fetch(`http://127.0.0.1:${port}/api/selectors`, {
       method: 'POST',
-      headers: { ...profileHeaders(), 'x-quizlab-environment': 'prod' },
+      headers: { ...profileHeaders(), 'x-studynative-environment': 'prod' },
       body: '{}'
     })
 

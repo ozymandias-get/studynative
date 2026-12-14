@@ -37,23 +37,23 @@ export const selectorEngine =
      * tetikler.
      */
     const __installSpaNavigationProbe = () => {
-        if (window.__quizlabSpaProbeInstalled) return;
-        window.__quizlabSpaProbeInstalled = true;
+        if (window.__studynativeSpaProbeInstalled) return;
+        window.__studynativeSpaProbeInstalled = true;
         try {
             const originalPush = history.pushState;
             const originalReplace = history.replaceState;
             history.pushState = function () {
                 const result = originalPush.apply(this, arguments);
-                window.dispatchEvent(new Event('__quizlabSpaNav'));
+                window.dispatchEvent(new Event('__studynativeSpaNav'));
                 return result;
             };
             history.replaceState = function () {
                 const result = originalReplace.apply(this, arguments);
-                window.dispatchEvent(new Event('__quizlabSpaNav'));
+                window.dispatchEvent(new Event('__studynativeSpaNav'));
                 return result;
             };
             window.addEventListener('popstate', () => {
-                window.dispatchEvent(new Event('__quizlabSpaNav'));
+                window.dispatchEvent(new Event('__studynativeSpaNav'));
             });
         } catch (e) {
             // SPA probe kurulamadıysa cache invalidation yalnızca DOM bazlı olur
@@ -79,9 +79,9 @@ export const selectorEngine =
         // this block, and an unguarded addEventListener with a fresh closure
         // identity could never be removed. That left one listener per send,
         // each fanning out a full cache reset on every pushState.
-        if (!window.__quizlabSpaNavListenerInstalled) {
-            window.__quizlabSpaNavListenerInstalled = true;
-            window.addEventListener('__quizlabSpaNav', __softInvalidateAllOnNav);
+        if (!window.__studynativeSpaNavListenerInstalled) {
+            window.__studynativeSpaNavListenerInstalled = true;
+            window.addEventListener('__studynativeSpaNav', __softInvalidateAllOnNav);
         }
     }
 

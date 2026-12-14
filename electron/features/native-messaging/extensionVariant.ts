@@ -38,8 +38,8 @@ export interface ExtensionVariant {
   backupFolderName: string
 }
 
-const PROD_FOLDER = 'quizlab-session-extension'
-const DEV_FOLDER = 'quizlab-session-extension-dev'
+const PROD_FOLDER = 'studynative-session-extension'
+const DEV_FOLDER = 'studynative-session-extension-dev'
 
 export function resolveExtensionVariant(environment: StudyNativeEnvironment): ExtensionVariant {
   if (environment === 'dev') {

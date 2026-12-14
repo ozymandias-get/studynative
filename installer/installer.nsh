@@ -5,12 +5,13 @@
 ; prompt appears and "Launch StudyNative" at the end starts the app in the
 ; normal user context - never elevated.
 ;
-; Identity lock (do NOT rename - existing installs key off these values):
-;   appId          = com.quizlab.reader
+; Application identity:
+;   appId          = com.studynative.app
+;   installer GUID = preserved from the previous app identity (nsis.guid)
 ;   productName    = StudyNative
 ;   executable     = ${APP_EXECUTABLE_FILENAME}
 ;   default dir    = %LocalAppData%\Programs\StudyNative
-;   shell verb     = SystemFileAssociations\.pdf\shell\QuizlabReader
+;   shell verb     = SystemFileAssociations\.pdf\shell\StudyNativeReader
 ;
 ; electron-builder already handles: running-app detection on upgrade,
 ; single-version registry identity, shortcut creation without duplicates,
@@ -25,10 +26,8 @@
 ; The verb key is installer/app owned and per-user. The preference value only
 ; answers "did the user deliberately turn the entry off?"; the verb key itself
 ; remains the source of truth for whether the entry exists.
-!define STUDYNATIVE_PDF_MENU_KEY "Software\Classes\SystemFileAssociations\.pdf\shell\QuizlabReader"
-; The value keeps the original folder name so an opt-out saved by an earlier
-; build is still read after the rename.
-!define STUDYNATIVE_INTEGRATIONS_KEY "Software\Quizlab Reader\Integrations"
+!define STUDYNATIVE_PDF_MENU_KEY "Software\Classes\SystemFileAssociations\.pdf\shell\StudyNativeReader"
+!define STUDYNATIVE_INTEGRATIONS_KEY "Software\StudyNative\Integrations"
 !define STUDYNATIVE_PDF_MENU_PREF "PdfContextMenu"
 
 Var StudyNativeHadPreviousInstall
@@ -94,7 +93,7 @@ Var StudyNativeRegistryReadable
       EnumRegKey $1 HKCU "Software\Classes\SystemFileAssociations\.pdf\shell" $0
       IfErrors studynative_enum_verb_done
       StrCmp $1 "" studynative_enum_verb_done
-      StrCmp $1 "QuizlabReader" 0 studynative_enum_verb_next
+      StrCmp $1 "StudyNativeReader" 0 studynative_enum_verb_next
         StrCpy $StudyNativePdfMenuVerbExists "1"
         Goto studynative_enum_verb_done
       studynative_enum_verb_next:
@@ -204,16 +203,7 @@ Var StudyNativeRegistryReadable
   ; longer shipped. New installs never create it.
   DeleteRegKey HKCU "Software\Classes\CLSID\{C7D9E4A1-5B2F-4C8D-9E1F-2A3B4C5D6E7F}"
 
-  ; Remove the legacy Chrome Native Messaging host registration. The bridge
-  ; no longer uses native messaging; this deletes keys written by older
-  ; installers or older app versions.
-  DeleteRegKey HKCU "Software\Google\Chrome\NativeMessagingHosts\com.quizlab.reader"
-
-  ; The installer-owned manifest copy of older versions lives under $INSTDIR;
-  ; this explicit delete covers custom install locations.
-  Delete "$INSTDIR\resources\extensions\quizlab-session-extension\com.quizlab.reader.json"
-
-  ; Intentionally NOT deleting %AppData%\Quizlab Reader (settings, bridge
+  ; Intentionally NOT deleting %AppData%\StudyNative (settings, bridge
   ; info, extension copy): uninstall must never destroy user data
   ; (deleteAppDataOnUninstall=false). Those files are inert without the
   ; registry key above and are re-used by a later reinstall.

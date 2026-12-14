@@ -11,10 +11,9 @@ const execFileAsync = promisify(execFile)
 // Per-user Explorer context-menu konumu. HKCU kullanıldığı için UAC
 // gerekmez ve varsayılan PDF handler'ına dokunulmaz — sadece sağ tıkta
 // ek bir "StudyNative ile Aç" girdisi çıkar.
-// The registry key name stays `QuizlabReader`: it is the permanent technical
-// identity of the existing shell verb. Renaming it would leave the old entry
-// behind and register a second right-click item for the same app.
-const SHELL_KEY = 'HKCU\\Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\QuizlabReader'
+// The verb key is shared with the installer; changing it here requires the same
+// change in installer/installer.nsh, otherwise status checks and upgrades drift.
+const SHELL_KEY = 'HKCU\\Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\StudyNativeReader'
 const SHELL_COMMAND_KEY = `${SHELL_KEY}\\command`
 
 // v6.0.4'e kadar kaydedilen IExplorerCommand COM eklentisinin CLSID'i.
@@ -30,9 +29,8 @@ const LEGACY_SHELL_EXT_CLSID_KEY =
  * tek kaynağı olmaya devam eder. Installer güncelleme sırasında bu değeri
  * okuyarak kapalı bir entegrasyonu yeniden açmaz.
  */
-// The key keeps the original folder name so an existing opt-out survives the
-// rename and the installer/app read the same value.
-const PREFERENCE_KEY = 'HKCU\\Software\\Quizlab Reader\\Integrations'
+// The preference key is shared by the installer and the runtime manager.
+const PREFERENCE_KEY = 'HKCU\\Software\\StudyNative\\Integrations'
 const PREFERENCE_VALUE = 'PdfContextMenu'
 
 /** Bounded ancestor walk for ambiguous `reg query` exit codes. */
@@ -142,7 +140,7 @@ function expandRegistryRoot(key: string): string {
     .toLowerCase()
 }
 
-/** Exact key-name match; avoids a sibling such as `QuizlabReaderLegacy`. */
+/** Exact key-name match; avoids a sibling such as `StudyNativeReaderLegacy`. */
 function doesListingContainKey(stdout: string, key: string): boolean {
   const normalized = expandRegistryRoot(key)
   return stdout.split(/\r?\n/).some((line) => expandRegistryRoot(line.trim()) === normalized)

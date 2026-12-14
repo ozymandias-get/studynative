@@ -46,7 +46,7 @@ const generateClickSendScript = (
             if (expectedComposerNodeId) {
                 const continuityResult = await waitForElement(config.input, 'input', diagnostics.input, config, 10000, false);
                 const continuityElement = continuityResult.element;
-                if (!continuityElement || continuityElement.getAttribute('data-quizlab-cdp-node') !== expectedComposerNodeId) {
+                if (!continuityElement || continuityElement.getAttribute('data-studynative-cdp-node') !== expectedComposerNodeId) {
                     return {
                         success: false,
                         error: 'composer_changed',

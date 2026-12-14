@@ -81,7 +81,7 @@ export function resolveFieldExpression(
     const expectedNodeId = ${nodeLiteral};
     let el = null;
     if (expectedNodeId) {
-      el = document.querySelector('[data-quizlab-cdp-node="' + expectedNodeId + '"]');
+      el = document.querySelector('[data-studynative-cdp-node="' + expectedNodeId + '"]');
       if (el && token && el.getAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}') !== token) el = null;
     } else if (token) {
       el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + token + '"]');
@@ -94,7 +94,7 @@ export function resolveFieldExpression(
       || (tag === 'INPUT' && /^(?:text|search|url|email)?$/i.test(el.getAttribute('type') || 'text'));
     const isCE = el.isContentEditable === true || el.getAttribute('contenteditable') === 'true';
     if (!isField && !isCE) return { kind: 'other', variants: [], nodeId: null };
-    const nodeId = el.getAttribute('data-quizlab-cdp-node');
+    const nodeId = el.getAttribute('data-studynative-cdp-node');
     if (isField) return { kind: 'field', variants: [String(el.value || '')], nodeId, selectionStart: null, selectionEnd: null, editableSelection: null };
     let inner = '';
     try { inner = typeof el.innerText === 'string' ? el.innerText : (el.textContent || ''); }
@@ -123,7 +123,7 @@ export function prepareFieldExpression(
     try { el.focus(); } catch (_) {}
     const appendMode = ${appendMode ? 'true' : 'false'};
     ${EDITABLE_SELECTION_STATE_FN}
-    const nodeId = el.getAttribute('data-quizlab-cdp-node');
+    const nodeId = el.getAttribute('data-studynative-cdp-node');
     if (isField) {
       const value = String(el.value || '');
       try {
@@ -175,14 +175,14 @@ export function focusCheckExpression(
   const nodeLiteral = composerNodeId ? JSON.stringify(composerNodeId) : 'null'
   const expectationLiteral = expectation ? JSON.stringify(expectation) : 'null'
   return `(() => {
-    const __quizlabFocusCheck = true;
-    void __quizlabFocusCheck;
+    const __studynativeFocusCheck = true;
+    void __studynativeFocusCheck;
     const token = ${tokenLiteral};
     const expectedNodeId = ${nodeLiteral};
     const expectation = ${expectationLiteral};
     let el = null;
     if (expectedNodeId) {
-      el = document.querySelector('[data-quizlab-cdp-node="' + expectedNodeId + '"]');
+      el = document.querySelector('[data-studynative-cdp-node="' + expectedNodeId + '"]');
       if (el && token && el.getAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}') !== token) el = null;
     } else if (token) {
       el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + token + '"]');
@@ -225,8 +225,8 @@ export function payloadScanExpression(
   const tokenLiteral = composerToken ? JSON.stringify(composerToken) : 'null'
   const nodeLiteral = composerNodeId ? JSON.stringify(composerNodeId) : 'null'
   return `(() => {
-    const __quizlabPayloadScan = true;
-    void __quizlabPayloadScan;
+    const __studynativePayloadScan = true;
+    void __studynativePayloadScan;
     const normalize = (value) => String(value || '')
       .normalize('NFC')
       .replace(/[\\u200B-\\u200D\\uFEFF\\u2060]/g, '')
@@ -238,7 +238,7 @@ export function payloadScanExpression(
     const expectedNodeId = ${nodeLiteral};
     let tokenEl = null;
     if (expectedNodeId) {
-      tokenEl = document.querySelector('[data-quizlab-cdp-node="' + expectedNodeId + '"]');
+      tokenEl = document.querySelector('[data-studynative-cdp-node="' + expectedNodeId + '"]');
       if (tokenEl && token && tokenEl.getAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}') !== token) tokenEl = null;
     } else if (token) {
       tokenEl = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + token + '"]');

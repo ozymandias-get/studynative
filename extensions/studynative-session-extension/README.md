@@ -116,10 +116,9 @@ same staged transfer path as a manual pick.
 ## Develop against the extension
 
 1. Run `npm run dev`. The development app prepares its own folder under the
-   development user-data directory (`…/Quizlab Reader Dev/extension/
-quizlab-session-extension-dev`) on every start. The folder names are kept from
-   the earlier branding so the app keeps finding existing data and the Chrome
-   extension folder the user already loaded.
+   development user-data directory (`…/StudyNative Dev/extension/
+studynative-session-extension-dev`) on every start. The pinned extension key/id
+   stays stable, so Chrome keeps the same extension identity across reloads.
 2. Open **Settings → AI Platforms → Chrome Integration → Install extension**
    in the development app and copy the reported path.
 3. Load that folder once in `chrome://extensions` (Developer mode → Load

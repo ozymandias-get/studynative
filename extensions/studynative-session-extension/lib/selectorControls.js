@@ -607,7 +607,7 @@ async function initSelectorControls() {
   })
 
   if (typeof document.addEventListener === 'function') {
-    document.addEventListener('quizlab:paired', () => {
+    document.addEventListener('studynative:paired', () => {
       void refresh()
     })
   }

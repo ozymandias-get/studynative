@@ -35,7 +35,7 @@ const SYNC_KEY_SET = new Set<string>(SETTINGS_SYNC_KEYS)
  * The storage key keeps its original name: it may hold an outbox written by an
  * earlier build, and renaming it would silently drop that pending write.
  */
-export const PENDING_SETTINGS_SYNC_KEY = 'quizlab_settings_pending_sync_v1'
+export const PENDING_SETTINGS_SYNC_KEY = 'studynative_settings_pending_sync_v1'
 
 /**
  * The mirror of a deleted setting.
@@ -48,7 +48,7 @@ export const PENDING_SETTINGS_SYNC_KEY = 'quizlab_settings_pending_sync_v1'
  * The sentinel keeps its original value because it is compared against data
  * already stored by older builds; changing it would revive deleted settings.
  */
-export const SETTINGS_REMOVED_VALUE = '\u0000__quizlab_setting_removed__'
+export const SETTINGS_REMOVED_VALUE = '\u0000__studynative_setting_removed__'
 
 let isInstalled = false
 let isSuppressingForwarding = false

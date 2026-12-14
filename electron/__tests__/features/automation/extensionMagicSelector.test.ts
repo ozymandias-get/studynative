@@ -103,7 +103,7 @@ function createHarness(): Harness {
     init: (options = {}) => {
       for (const listener of listeners) {
         listener({
-          type: 'quizlab_selector_init',
+          type: 'studynative_selector_init',
           sessionId: options.sessionId ?? 'session-1',
           mode: options.mode ?? (options.field === 'pair' ? 'guided' : 'single'),
           field: options.field ?? 'input'
@@ -116,15 +116,16 @@ function createHarness(): Harness {
   // `background.js` injects `pickerDom.js` before the picker; its IIFE
   // destructures the shared helpers from that global, so run it first here too.
   new Function(PICKER_DOM_SOURCE)()
-  ;(globalThis as { QuizlabSelectorEngine?: unknown }).QuizlabSelectorEngine = new Function(
-    `${ENGINE_SOURCE}\n;return QuizlabSelectorEngine;`
+  ;(globalThis as { StudyNativeSelectorEngine?: unknown }).StudyNativeSelectorEngine = new Function(
+    `${ENGINE_SOURCE}\n;return StudyNativeSelectorEngine;`
   )()
   // The picker UI lives in a closed shadow root. Tests opt into a handle the
   // content script would never expose to the page world.
-  ;(globalThis as { __quizlabPickerTestHandles?: boolean }).__quizlabPickerTestHandles = true
+  ;(globalThis as { __studynativePickerTestHandles?: boolean }).__studynativePickerTestHandles =
+    true
   ;(
-    globalThis as { __quizlabPickerTestTrustedEvents?: WeakSet<Event> }
-  ).__quizlabPickerTestTrustedEvents = trustedEvents
+    globalThis as { __studynativePickerTestTrustedEvents?: WeakSet<Event> }
+  ).__studynativePickerTestTrustedEvents = trustedEvents
   new Function(PICKER_SOURCE)()
   return harness
 }
@@ -137,13 +138,13 @@ function trustedEvent<T extends Event>(event: T): T {
 }
 
 function pickerHost(): HTMLElement | null {
-  return document.querySelector('[data-quizlab-picker-ui]')
+  return document.querySelector('[data-studynative-picker-ui]')
 }
 
 function shadowButton(_host: HTMLElement, index: number): HTMLButtonElement {
   const ui = (
     globalThis as {
-      __quizlabPickerTestUi?: {
+      __studynativePickerTestUi?: {
         panel?: HTMLElement
         shadow?: ShadowRoot
         confirmButton?: HTMLButtonElement
@@ -151,7 +152,7 @@ function shadowButton(_host: HTMLElement, index: number): HTMLButtonElement {
         cancelButton?: HTMLButtonElement
       }
     }
-  ).__quizlabPickerTestUi
+  ).__studynativePickerTestUi
   if (!ui?.shadow) throw new Error('the picker UI must expose its shadow root to the test harness')
   const panelButtons = ui.panel
     ? [...ui.panel.querySelectorAll('button')].filter((btn) => btn.style.display !== 'none')
@@ -162,10 +163,10 @@ function shadowButton(_host: HTMLElement, index: number): HTMLButtonElement {
 }
 
 function shadowActionButton(action: string): HTMLButtonElement {
-  const root = (globalThis as { __quizlabPickerTestUi?: { shadow?: ShadowRoot } })
-    .__quizlabPickerTestUi?.shadow
+  const root = (globalThis as { __studynativePickerTestUi?: { shadow?: ShadowRoot } })
+    .__studynativePickerTestUi?.shadow
   if (!root) throw new Error('the picker UI must expose its shadow root to the test harness')
-  const button = root.querySelector(`button[data-quizlab-action="${action}"]`)
+  const button = root.querySelector(`button[data-studynative-action="${action}"]`)
   if (!button) throw new Error(`missing picker action button ${action}`)
   return button as HTMLButtonElement
 }
@@ -196,22 +197,25 @@ function clickButton(button: HTMLButtonElement, trusted = true): void {
 
 describe('chrome magic selector content script', () => {
   beforeEach(() => {
-    const cleanup = (globalThis as { __quizlabPickerCleanup?: () => void }).__quizlabPickerCleanup
+    const cleanup = (globalThis as { __studynativePickerCleanup?: () => void })
+      .__studynativePickerCleanup
     cleanup?.()
-    delete (globalThis as { __quizlabPickerCleanup?: unknown }).__quizlabPickerCleanup
-    delete (globalThis as { __quizlabPickerTestUi?: unknown }).__quizlabPickerTestUi
-    for (const host of document.querySelectorAll('[data-quizlab-picker-ui]')) host.remove()
+    delete (globalThis as { __studynativePickerCleanup?: unknown }).__studynativePickerCleanup
+    delete (globalThis as { __studynativePickerTestUi?: unknown }).__studynativePickerTestUi
+    for (const host of document.querySelectorAll('[data-studynative-picker-ui]')) host.remove()
     document.body.replaceChildren()
   })
 
   afterEach(() => {
-    const cleanup = (globalThis as { __quizlabPickerCleanup?: () => void }).__quizlabPickerCleanup
+    const cleanup = (globalThis as { __studynativePickerCleanup?: () => void })
+      .__studynativePickerCleanup
     cleanup?.()
-    delete (globalThis as { __quizlabPickerCleanup?: unknown }).__quizlabPickerCleanup
-    delete (globalThis as { __quizlabPickerTestUi?: unknown }).__quizlabPickerTestUi
-    delete (globalThis as { __quizlabPickerTestHandles?: unknown }).__quizlabPickerTestHandles
-    delete (globalThis as { __quizlabPickerTestTrustedEvents?: unknown })
-      .__quizlabPickerTestTrustedEvents
+    delete (globalThis as { __studynativePickerCleanup?: unknown }).__studynativePickerCleanup
+    delete (globalThis as { __studynativePickerTestUi?: unknown }).__studynativePickerTestUi
+    delete (globalThis as { __studynativePickerTestHandles?: unknown })
+      .__studynativePickerTestHandles
+    delete (globalThis as { __studynativePickerTestTrustedEvents?: unknown })
+      .__studynativePickerTestTrustedEvents
     vi.unstubAllGlobals()
   })
 
@@ -321,7 +325,7 @@ describe('chrome magic selector content script', () => {
     harness.init({ sessionId: 'first' })
     harness.init({ sessionId: 'second' })
 
-    expect(document.querySelectorAll('[data-quizlab-picker-ui]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-studynative-picker-ui]')).toHaveLength(1)
   })
 
   it('swallows Enter so the focused composer cannot send the message', () => {
@@ -389,8 +393,8 @@ describe('chrome magic selector content script', () => {
     harness.respond({ ok: true, state: 'saved' })
     await Promise.resolve()
 
-    const shadow = (globalThis as { __quizlabPickerTestUi?: { shadow?: ShadowRoot } })
-      .__quizlabPickerTestUi?.shadow
+    const shadow = (globalThis as { __studynativePickerTestUi?: { shadow?: ShadowRoot } })
+      .__studynativePickerTestUi?.shadow
     expect(shadow?.textContent).toContain('aktarıldı')
   })
 
@@ -406,13 +410,13 @@ describe('chrome magic selector content script', () => {
     expect(event.defaultPrevented).toBe(true)
     const ui = (
       globalThis as {
-        __quizlabPickerTestUi?: {
+        __studynativePickerTestUi?: {
           toolbarTitle?: HTMLElement
           panel?: HTMLElement
           box?: HTMLElement
         }
       }
-    ).__quizlabPickerTestUi
+    ).__studynativePickerTestUi
     expect(ui?.toolbarTitle?.textContent).toContain('Sihirli Seçici')
     expect(ui?.panel?.style.display).toBe('none')
     expect(ui?.box?.style.display).not.toBe('block')
@@ -447,8 +451,8 @@ describe('chrome magic selector content script', () => {
     await Promise.resolve()
 
     const ui = (
-      globalThis as { __quizlabPickerTestUi?: { shadow?: ShadowRoot; panel?: HTMLElement } }
-    ).__quizlabPickerTestUi
+      globalThis as { __studynativePickerTestUi?: { shadow?: ShadowRoot; panel?: HTMLElement } }
+    ).__studynativePickerTestUi
     // The new session is still running and did not inherit the old success.
     expect(ui?.panel?.style.display).toBe('none')
     expect(ui?.shadow?.textContent).not.toContain('aktarıldı')
@@ -498,9 +502,9 @@ describe('chrome magic selector content script', () => {
       // Review panel appears with StudyNative'e Aktar
       const ui = (
         globalThis as {
-          __quizlabPickerTestUi?: { panel?: HTMLElement; panelTitle?: HTMLElement }
+          __studynativePickerTestUi?: { panel?: HTMLElement; panelTitle?: HTMLElement }
         }
-      ).__quizlabPickerTestUi
+      ).__studynativePickerTestUi
       expect(ui?.panel?.style.display).toBe('block')
       expect(ui?.panelTitle?.textContent).toContain('hazır')
 
@@ -555,8 +559,8 @@ describe('chrome magic selector content script', () => {
     harness.respond({ ok: false, state: 'save_failed' })
     await Promise.resolve()
 
-    const ui = (globalThis as { __quizlabPickerTestUi?: { panelMessage?: HTMLElement } })
-      .__quizlabPickerTestUi
+    const ui = (globalThis as { __studynativePickerTestUi?: { panelMessage?: HTMLElement } })
+      .__studynativePickerTestUi
     expect(ui?.panelMessage?.textContent).toContain('kaydedilemedi')
     expect(ui?.panelMessage?.textContent).not.toContain('aktarıldı')
   })
@@ -581,8 +585,8 @@ describe('chrome magic selector content script', () => {
       pointerDown(sendBtn)
       clickButton(shadowActionButton('confirm'))
 
-      const ui = (globalThis as { __quizlabPickerTestUi?: { panelMessage?: HTMLElement } })
-        .__quizlabPickerTestUi
+      const ui = (globalThis as { __studynativePickerTestUi?: { panelMessage?: HTMLElement } })
+        .__studynativePickerTestUi
       expect(ui?.panelMessage?.textContent).toContain('aynı mesaj alanına ait değil')
       expect(harness.sent.some((message) => message.type === 'selector_pick_result')).toBe(false)
     } finally {
@@ -619,8 +623,8 @@ describe('chrome magic selector content script', () => {
       pointerDown(sendBtn)
       clickButton(shadowActionButton('confirm'))
 
-      const ui = (globalThis as { __quizlabPickerTestUi?: { panelMessage?: HTMLElement } })
-        .__quizlabPickerTestUi
+      const ui = (globalThis as { __studynativePickerTestUi?: { panelMessage?: HTMLElement } })
+        .__studynativePickerTestUi
       expect(ui?.panelMessage?.textContent).toContain('aynı mesaj alanına ait değil')
       expect(harness.sent.some((message) => message.type === 'selector_pick_result')).toBe(false)
     } finally {
@@ -636,7 +640,8 @@ describe('chrome magic selector automatic mode', () => {
   })
 
   afterEach(() => {
-    const cleanup = (globalThis as { __quizlabPickerCleanup?: () => void }).__quizlabPickerCleanup
+    const cleanup = (globalThis as { __studynativePickerCleanup?: () => void })
+      .__studynativePickerCleanup
     cleanup?.()
   })
 
@@ -694,9 +699,9 @@ describe('chrome magic selector automatic mode', () => {
     // panel instead shows the manual-selection fallback.
     const ui = (
       globalThis as {
-        __quizlabPickerTestUi?: { panel?: HTMLElement; toolbarHint?: HTMLElement }
+        __studynativePickerTestUi?: { panel?: HTMLElement; toolbarHint?: HTMLElement }
       }
-    ).__quizlabPickerTestUi
+    ).__studynativePickerTestUi
     expect(ui?.toolbarHint?.textContent || '').toContain('Manuel seçim')
     expect(harness.sent.some((entry) => entry.type === 'selector_pick_result')).toBe(false)
   })

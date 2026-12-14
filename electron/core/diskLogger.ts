@@ -141,11 +141,7 @@ async function cleanOldLogs(): Promise<void> {
 
     await Promise.all(
       files.map(async (file) => {
-        // Keep cleaning the log files written before the rename so they do not
-        // accumulate forever next to the new ones.
-        const isLogFile =
-          (file.startsWith('studynative-') || file.startsWith('quizlab-')) && file.endsWith('.log')
-        if (!isLogFile) return
+        if (!file.startsWith('studynative-') || !file.endsWith('.log')) return
         const filePath = path.join(logDir, file)
         try {
           const stat = await fs.promises.stat(filePath)

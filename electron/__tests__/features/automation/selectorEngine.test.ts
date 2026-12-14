@@ -35,7 +35,7 @@ function append<T extends Element>(element: T): T {
 describe('generated chrome selector engine', () => {
   it('generates a self-contained engine script', () => {
     const source = buildSelectorEngineSource()
-    expect(source).toContain('var QuizlabSelectorEngine')
+    expect(source).toContain('var StudyNativeSelectorEngine')
     expect(source).toContain('const generateLocatorBundle =')
     expect(source).toContain('const normalizeTarget =')
   })

@@ -41,8 +41,8 @@ function stubLayout(): () => void {
 
 beforeEach(() => {
   document.body.innerHTML = ''
-  delete (window as typeof window & { __quizlabReaderAutomationCache?: unknown })
-    .__quizlabReaderAutomationCache
+  delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
+    .__studynativeReaderAutomationCache
   restoreLayout = stubLayout()
 })
 
@@ -60,7 +60,7 @@ describe('clickSend composer continuity', () => {
         <button id="other-send" type="submit">Send</button>
       </form>
       <form id="verified-form">
-        <textarea id="verified-input" data-quizlab-cdp-node="qznode-good">verified draft</textarea>
+        <textarea id="verified-input" data-studynative-cdp-node="qznode-good">verified draft</textarea>
         <button id="verified-send" type="submit">Send</button>
       </form>
     `
@@ -91,7 +91,7 @@ describe('clickSend composer continuity', () => {
   it('refuses to submit when the verified composer is replaced while waiting for the button', async () => {
     document.body.innerHTML = `
       <form id="verified-form">
-        <textarea id="verified-input" data-quizlab-cdp-node="qznode-good">verified draft</textarea>
+        <textarea id="verified-input" data-studynative-cdp-node="qznode-good">verified draft</textarea>
       </form>
     `
     const verifiedForm = document.getElementById('verified-form') as HTMLElement

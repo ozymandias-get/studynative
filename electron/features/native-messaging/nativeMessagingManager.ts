@@ -148,9 +148,8 @@ class NativeMessagingManager {
    * Whether this environment claimed the user data folder.
    *
    * False means the folder belongs to the other environment (a custom
-   * `STUDYNATIVE_PROFILE`/`STUDYNATIVE_USER_DATA_DIR`, or the legacy `QUIZLAB_*`
-   * aliases). The bridge then refuses to start instead of sharing the pairing
-   * secret and the profile selection.
+   * `STUDYNATIVE_PROFILE`/`STUDYNATIVE_USER_DATA_DIR`). The bridge then refuses
+   * to start instead of sharing the pairing secret and the profile selection.
    */
   get environmentReady(): boolean {
     return this._environmentReady
@@ -534,9 +533,9 @@ class NativeMessagingManager {
     // The pairing secret, the Chrome profile selection and the prepared
     // extension folder all live in the user data directory. Before anything is
     // read or written there, the folder has to belong to this environment; a
-    // custom `STUDYNATIVE_PROFILE`/`STUDYNATIVE_USER_DATA_DIR` (or a legacy
-    // `QUIZLAB_*` alias) can otherwise point both builds at one folder and
-    // silently share the very data this feature keeps apart.
+    // custom `STUDYNATIVE_PROFILE`/`STUDYNATIVE_USER_DATA_DIR` can otherwise
+    // point both builds at one folder and silently share the very data this
+    // feature keeps apart.
     const claim = await claimBridgeEnvironment(this._environment)
     if (!claim.ok) {
       this._environmentReady = false

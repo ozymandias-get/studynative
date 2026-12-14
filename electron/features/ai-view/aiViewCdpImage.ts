@@ -222,7 +222,7 @@ async function applyImageViaCdpUnlocked(
       if (typeof rootNodeId !== 'number') throw new Error('cdp_document_missing')
       const selectorResult = (await session.sendCommand('DOM.querySelector', {
         nodeId: rootNodeId,
-        selector: `input[type="file"][data-quizlab-cdp-file="${probeToken}"]`
+        selector: `input[type="file"][data-studynative-cdp-file="${probeToken}"]`
       })) as { nodeId?: number } | undefined
       if (typeof selectorResult?.nodeId !== 'number' || selectorResult.nodeId === 0) {
         return { status: 'not_started', reason: 'file_input_node_missing' }

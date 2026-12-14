@@ -14,7 +14,7 @@ function createScriptPreamble(
     (async function() {
         ${buildCommonHelpers(ambiguousSelectorBehavior)}
         getAbortSignal();
-        try { if (typeof window !== 'undefined') window.__quizlabSubmitAttempted = false; } catch (_) {}
+        try { if (typeof window !== 'undefined') window.__studynativeSubmitAttempted = false; } catch (_) {}
         const scriptStartedAt = now();
         const config = ${JSON.stringify(config)};
         const diagnostics = createDiagnostics('${kind}', {

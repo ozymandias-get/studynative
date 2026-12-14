@@ -85,7 +85,7 @@ export function buildSetInputValueScript(): string {
                     // Marked so the app's clipboard protection (security.ts) lets
                     // this event through — the payload travels in clipboardData
                     // and never reads from the real system clipboard.
-                    evt.__quizlabInternalPaste = true;
+                    evt.__studynativeInternalPaste = true;
                     target.dispatchEvent(evt);
                     return true;
                 } catch (_) {

@@ -326,8 +326,8 @@ describe('In-page Magic Selector (content/picker.js)', () => {
       HTMLElement,
       Element,
       Node,
-      __quizlabPickerTestHandles: true,
-      __quizlabPickerTestTrustedEvents: trustedEvents,
+      __studynativePickerTestHandles: true,
+      __studynativePickerTestTrustedEvents: trustedEvents,
       chrome: {
         runtime: {
           sendMessage,
@@ -352,20 +352,20 @@ describe('In-page Magic Selector (content/picker.js)', () => {
     vm.runInContext(pickerSource, context, {
       filename: 'extensions/studynative-session-extension/content/picker.js'
     })
-    if (typeof ctx.__quizlabPickerCleanup === 'function') {
-      cleanups.push(ctx.__quizlabPickerCleanup as () => void)
+    if (typeof ctx.__studynativePickerCleanup === 'function') {
+      cleanups.push(ctx.__studynativePickerCleanup as () => void)
     }
 
     for (const fn of listeners) {
       fn({
-        type: 'quizlab_selector_init',
+        type: 'studynative_selector_init',
         sessionId: 'sess-1',
         field,
         startHref: window.location.href
       })
     }
 
-    const ui = ctx.__quizlabPickerTestUi as {
+    const ui = ctx.__studynativePickerTestUi as {
       toolbar: HTMLElement
       toolbarHint: HTMLElement
       panel: HTMLElement

@@ -10,10 +10,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 describe('SPA-aware cache invalidation', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
-    delete (window as typeof window & { __quizlabReaderAutomationCache?: unknown })
-      .__quizlabReaderAutomationCache
-    delete (window as typeof window & { __quizlabSpaProbeInstalled?: boolean })
-      .__quizlabSpaProbeInstalled
+    delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
+      .__studynativeReaderAutomationCache
+    delete (window as typeof window & { __studynativeSpaProbeInstalled?: boolean })
+      .__studynativeSpaProbeInstalled
   })
 
   it.each(['pushState', 'replaceState'] as const)(
@@ -63,8 +63,8 @@ describe('SPA-aware cache invalidation', () => {
 
     await window.eval(script)
     const probeStateAfterFirst = (
-      window as typeof window & { __quizlabSpaProbeInstalled?: boolean }
-    ).__quizlabSpaProbeInstalled
+      window as typeof window & { __studynativeSpaProbeInstalled?: boolean }
+    ).__studynativeSpaProbeInstalled
     expect(probeStateAfterFirst).toBe(true)
 
     const pushStateRef = window.history.pushState

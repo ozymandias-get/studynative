@@ -65,10 +65,10 @@ function makeContent(
     getURL: vi.fn(() => 'https://chatgpt.com/'),
     executeJavaScript: vi.fn(
       async (script: string): Promise<ScriptResult | string | boolean | null> => {
-        if (script.includes('__quizlabContinuityCheck')) {
+        if (script.includes('__studynativeContinuityCheck')) {
           return options.continuityOk ?? true
         }
-        if (script.includes('__quizlabAttachmentCheck')) {
+        if (script.includes('__studynativeAttachmentCheck')) {
           return options.attachmentsPresent ?? true
         }
         if (script.startsWith('/*focus:')) {
@@ -81,10 +81,10 @@ function makeContent(
             diagnostics: {}
           }
         }
-        if (script.includes('data-quizlab-cdp-node="qznode-')) {
+        if (script.includes('data-studynative-cdp-node="qznode-')) {
           return options.previousComposerAlive ?? false
         }
-        if (script.includes('data-quizlab-cdp-composer')) {
+        if (script.includes('data-studynative-cdp-composer')) {
           return 'qztoken123456'
         }
         if (script === '/*click*/') {
@@ -635,7 +635,7 @@ describe('image pipeline CDP path', () => {
     expect(result.success).toBe(true)
     const checkScript = content.executeJavaScript.mock.calls
       .map(([script]) => script)
-      .find((script) => script.includes('__quizlabAttachmentCheck'))
+      .find((script) => script.includes('__studynativeAttachmentCheck'))
     expect(checkScript).toContain('const expectedBlobCount = 1')
   })
 })
