@@ -159,15 +159,16 @@ yeniden konumlanır.
 
 ## Ayarlar
 
-Ayarlar üç grupta beş sekme içerir.
+Ayarlar üç grupta beş üst düzey sekme içerir. Selektörler ve Oturum, AI
+Platformları içindeki alt sekmelerdir.
 
 | Genel (görünüm, yerleşim, dil)                                                                     | YZ Yaşam Döngüsü (sıcak sekmeler, uyku süresi)                                                                           |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | ![Panel yerleşimi, seçim rengi ve dil içeren Genel sekmesi](docs/screenshots/settings-general.png) | ![Eşzamanlı sekme ve uyku süresi denetimlerini içeren YZ Yaşam Döngüsü sekmesi](docs/screenshots/settings-lifecycle.png) |
 
-| Promptlar (hızlı komutlar ve prompt kütüphanesi)                                                             | AI Platformları (etkinleştir, favorile, varsayılan yap, özel ekle)                                                          |
-| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| ![Sekiz hızlı komut ve prompt kütüphanesini içeren Promptlar sekmesi](docs/screenshots/settings-prompts.png) | ![Platform ayrıntıları ve etkin platform listesini içeren AI Platformları sekmesi](docs/screenshots/settings-platforms.png) |
+| Promptlar (hızlı komutlar ve prompt kütüphanesi)                                    | AI Platformları (etkinleştir, favorile, varsayılan yap, özel ekle)                                                          |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| ![Hızlı komutları açılmış Promptlar sekmesi](docs/screenshots/settings-prompts.png) | ![Platform ayrıntıları ve etkin platform listesini içeren AI Platformları sekmesi](docs/screenshots/settings-platforms.png) |
 
 | Selektörler (platform başına)                                                                                            | Oturum ve Chrome entegrasyonu                                                            |
 | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
@@ -267,8 +268,10 @@ eşleştirme anahtarı ve kullanıcı verisi klasörü kullanır. Geliştirme ek
 kurulu uygulamaya, kurulu eklenti geliştirme uygulamasına erişemez. Uygulama
 güncellendikten sonra **Eklentiyi kur** düğmesine yeniden basın ve eklentiyi
 `chrome://extensions` üzerinden yeniden yükleyin. Sabitlenmiş eklenti kimliği
-Chrome depolamasını ve eşleştirmeyi korur; yalnızca klasör yolu değiştiği için
-yeni klasörü bir kez yüklemeniz yeterlidir.
+Chrome depolamasını korur. StudyNative'in ilk açılışı yeni bir köprü sırrı
+kullanır; yeni klasörü yükledikten sonra bir kez yeniden eşleştirin, sonraki
+StudyNative güncellemeleri bu sırrı korur. `chrome://extensions` içinde farklı
+bir klasöre işaret eden eski paketlenmemiş kaydı kaldırın.
 
 ## Kullanım
 
@@ -302,7 +305,7 @@ listenin tamamını belgeler; geliştirmede önemli olanlar:
 | `APP_RENDERER_URL`                  | Ana pencerenin yüklediği geliştirme sunucu adresi (varsayılan `http://localhost:5173`)                    |
 | `APP_OPEN_DEVTOOLS=1`               | Başlangıçta DevTools'u aç                                                                                 |
 | `STUDYNATIVE_PROFILE`               | Kullanıcı verisi dizini son eki; `stable` dışındaki değer tek örnekli kilidi de kapatır                   |
-| `STUDYNATIVE_USER_DATA_DIR`         | Kullanıcı verisi için mutlak yol geçersiz kılma                                                           |
+| `STUDYNATIVE_USER_DATA_DIR`         | Mutlak yol geçersiz kılma; `STUDYNATIVE_PROFILE=stable` değilse tek örnekli kilidi kapatır                |
 | `STUDYNATIVE_DISABLE_GPU=1`         | Donanım hızlandırmayı kapat                                                                               |
 | `STUDYNATIVE_EXTENSION_BRIDGE_PORT` | Chrome çerez köprüsü için yerel port; kurulu uygulama `51999-52009`, `npm run dev` `52010-52020` kullanır |
 
@@ -314,13 +317,13 @@ taşır:
 | `stable` | `<appData>/StudyNative` — Windows'ta `%AppData%\StudyNative` |
 | `dev`    | `<appData>/StudyNative Dev` (paketlenmemiş çalıştırmalar)    |
 | diğer    | `<appData>/StudyNative <profil>`                             |
-| geçersiz | `STUDYNATIVE_USER_DATA_DIR`                                  |
+| özel yol | `STUDYNATIVE_USER_DATA_DIR`                                  |
 
 Bu klasörler StudyNative'e aittir. Ayarlar, PDF geçmişi, okuma ilerlemesi,
 yapay zeka oturumları, çerezler ve Chrome eklentisi kopyası burada tutulur. Ayrı
 profil dizini geliştirme ortamını kurulu uygulamadan izole eder. Temiz bir
 StudyNative kurulumu bu klasörlerle başlar; farklı adla kurulmuş eski
-sürümlerin uygulama verisi içe aktarılmaz.
+sürümlerin uygulama verisi diskte olduğu gibi bırakılır ve içe aktarılmaz.
 
 Bu dizinin içinde `app_settings.json`, `ai_custom_selectors.json`,
 `ai_custom_platforms.json`, `pdf-allowlist.json`, `site-sessions.json`,

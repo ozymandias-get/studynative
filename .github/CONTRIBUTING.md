@@ -53,7 +53,7 @@ defaults; the ones you are most likely to want:
 | `APP_RENDERER_URL`                  | Dev-server URL the main window loads (default `http://localhost:5173`)                                            |
 | `APP_OPEN_DEVTOOLS=1`               | Open DevTools on startup                                                                                          |
 | `STUDYNATIVE_PROFILE`               | Suffix for the user-data directory; any value other than `stable` also lifts the single-instance lock             |
-| `STUDYNATIVE_USER_DATA_DIR`         | Absolute path override for user data                                                                              |
+| `STUDYNATIVE_USER_DATA_DIR`         | Absolute path override; also lifts the single-instance lock unless `STUDYNATIVE_PROFILE=stable`                   |
 | `STUDYNATIVE_DISABLE_GPU=1`         | Disable hardware acceleration                                                                                     |
 | `STUDYNATIVE_EXTENSION_BRIDGE_PORT` | Localhost port for the Chrome cookie bridge; the release app uses `51999-52009`, `npm run dev` uses `52010-52020` |
 

@@ -31,7 +31,8 @@ secret belongs in the repository.
 
 ## Install the extension from the app
 
-The extension ships inside StudyNative; there is no separate download.
+The extension ships inside StudyNative. The release page also publishes the same
+folder as a zip for manual download.
 
 1. In StudyNative, open **Settings → AI Platforms → Chrome Integration** and press
    **Install** (**Eklentiyi kur**). The app copies the bundled extension to a
@@ -48,7 +49,9 @@ The extension ships inside StudyNative; there is no separate download.
    requested site domains. Then import its session.
 
 After an app update, press **Install** again to refresh the copied folder at
-the same path, then reload the extension from `chrome://extensions`. The
+the same StudyNative user-data path, then reload the extension from
+`chrome://extensions`. If the app moved to a new data folder, remove the old
+unpacked entry and load the new folder path once. The
 installer compares the content fingerprint, so a changed file is copied even
 when the version number stayed the same; Chrome still needs its Reload button
 to run the new files.

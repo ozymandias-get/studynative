@@ -174,18 +174,18 @@ Inter Variable. The app scale is intentionally compact:
 
 | Token        | Size | Use                          |
 | ------------ | ---- | ---------------------------- |
-| `text-ql-10` | 11px | Micro labels, keyboard hints |
-| `text-ql-11` | 12px | Captions, badges             |
-| `text-ql-12` | 12px | Secondary UI text            |
-| `text-ql-13` | 13px | Default control/body         |
-| `text-ql-14` | 14px | Reading body                 |
-| `text-ql-15` | 15px | Emphasised body              |
-| `text-ql-16` | 16px | Section/panel title          |
-| `text-ql-18` | 18px | Large panel title            |
-| `text-ql-20` | 20px | Dialog title                 |
-| `text-ql-28` | 28px | Rare hero only               |
+| `text-sn-10` | 11px | Micro labels, keyboard hints |
+| `text-sn-11` | 12px | Captions, badges             |
+| `text-sn-12` | 12px | Secondary UI text            |
+| `text-sn-13` | 13px | Default control/body         |
+| `text-sn-14` | 14px | Reading body                 |
+| `text-sn-15` | 15px | Emphasised body              |
+| `text-sn-16` | 16px | Section/panel title          |
+| `text-sn-18` | 18px | Large panel title            |
+| `text-sn-20` | 20px | Dialog title                 |
+| `text-sn-28` | 28px | Rare hero only               |
 
-Tracking has three levels: `tracking-ql-tight`, `-label`, `-caps`.
+Tracking has three levels: `tracking-sn-tight`, `-label`, `-caps`.
 Uppercase micro labels use `-label`. Do not invent new values.
 
 Weights: 400 body, 500 controls, 600 headings/labels, 700 rare emphasis.

@@ -154,15 +154,16 @@ reloaded.
 
 ## Settings
 
-Settings has five tabs in three groups.
+Settings has five top-level tabs in three groups. Selectors and Session are
+sub-tabs inside AI Platforms.
 
 | General (appearance, layout, language)                                                                 | AI Lifecycle (warm tabs, sleep timeout)                                                                     |
 | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | ![General tab with panel layout, selection colour and language](docs/screenshots/settings-general.png) | ![AI Lifecycle tab with concurrent tab and sleep timeout controls](docs/screenshots/settings-lifecycle.png) |
 
-| Prompts (quick commands and prompt library)                                                            | AI Platforms (enable, favourite, default, add custom)                                                           |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| ![Prompts tab with eight quick commands and the prompt library](docs/screenshots/settings-prompts.png) | ![AI Platforms tab with platform details and the active platform list](docs/screenshots/settings-platforms.png) |
+| Prompts (quick commands and prompt library)                                        | AI Platforms (enable, favourite, default, add custom)                                                           |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| ![Prompts tab with Quick Commands expanded](docs/screenshots/settings-prompts.png) | ![AI Platforms tab with platform details and the active platform list](docs/screenshots/settings-platforms.png) |
 
 | Selectors (per platform)                                                                                    | Session and Chrome integration                                                           |
 | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -261,8 +262,10 @@ Development builds use a separate extension name, id, port range
 (`52010-52020`), pairing secret and user-data folder. A development extension
 cannot reach the installed app and vice versa. After an app update, press
 **Install** again and reload the extension from `chrome://extensions`. The
-pinned extension id keeps Chrome storage and the pairing; only the folder path
-changes, so load the new folder once.
+pinned extension id keeps Chrome storage. The first StudyNative start uses a
+fresh bridge secret, so pair again once after loading the new folder; later
+StudyNative updates keep that secret. Remove any old unpacked entry in
+`chrome://extensions` that still points to a different folder.
 
 ## Usage
 
@@ -295,7 +298,7 @@ the development-relevant ones are:
 | `APP_RENDERER_URL`                  | Dev-server URL the main window loads (default `http://localhost:5173`)                                    |
 | `APP_OPEN_DEVTOOLS=1`               | Open DevTools on startup                                                                                  |
 | `STUDYNATIVE_PROFILE`               | Suffix for the user-data directory; any value other than `stable` also disables the single-instance lock  |
-| `STUDYNATIVE_USER_DATA_DIR`         | Absolute path override for user data                                                                      |
+| `STUDYNATIVE_USER_DATA_DIR`         | Absolute path override; also disables the single-instance lock unless `STUDYNATIVE_PROFILE=stable`        |
 | `STUDYNATIVE_DISABLE_GPU=1`         | Disable hardware acceleration                                                                             |
 | `STUDYNATIVE_EXTENSION_BRIDGE_PORT` | Localhost port for the Chrome cookie bridge; release uses `51999-52009`, `npm run dev` uses `52010-52020` |
 
@@ -312,8 +315,8 @@ else runs:
 These folders belong to StudyNative. Settings, PDF history, reading progress, AI
 sessions, cookies and the Chrome extension copy live there. A separate profile
 directory isolates development from the installed app. A fresh StudyNative
-install starts with these folders; application data from older, differently
-named builds is not imported.
+install starts with these folders; data from older, differently named builds is
+left untouched on disk and is not imported.
 
 Inside it: `app_settings.json`, `ai_custom_selectors.json`,
 `ai_custom_platforms.json`, `pdf-allowlist.json`, `site-sessions.json`,

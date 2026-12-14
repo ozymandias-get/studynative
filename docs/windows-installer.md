@@ -20,7 +20,8 @@ place instead of creating a second "Installed Apps" entry.
 | existing install folder | read from the registry under the same GUID | electron-builder upgrade path  |
 
 A fresh StudyNative install uses the new default folder. The user-data folder is
-StudyNative-owned; it is created fresh and is not imported from older builds.
+StudyNative-owned; it is created fresh. Data from older, differently named
+builds is left untouched on disk and is not imported.
 
 ## Install mode: per-user
 
@@ -132,21 +133,19 @@ Rules:
   installer.
 - **Label follows the installer language**, and the app can relabel it
   later from Settings ("Onar / Dili Güncelle"), which writes the label
-  from the current UI locale. Upgrades keep an existing label instead of
-  resetting it.
-- **Explicit opt-out survives upgrades.** The app writes
+  from the current UI locale. Later StudyNative upgrades keep an existing
+  label; an upgrade from the previous identity starts with the
+  installer-language label.
+- **Explicit opt-out survives later StudyNative upgrades.** The app writes
   `HKCU\Software\StudyNative\Integrations\PdfContextMenu` (`1` enabled,
   `0` disabled) before it changes the verb, and verifies the value can be read
   back. The installer reads it in `customInit` (before the old uninstaller
   removes the verb) and skips recreating the entry when it is `0`. A fresh
-  install still creates the entry by default. An install from before this
-  preference existed is migrated from the verb itself: a label, command value,
-  or the key itself means the verb exists and is treated as enabled (a missing
-  label alone does not prove an opt-out); a completely absent verb on an
-  existing install is treated as the user's opt-out. An explicitly readable
-  `0`/`1` wins even if the coarse hive probe fails. If no usable preference can
-  be read and the hive probe fails, the preference stays `unknown`; the
-  installer does not invent a preference. A non-empty captured command is used
+  install, and an upgrade from the previous identity whose verb key has a
+  different name, starts enabled by default. An explicitly readable `0`/`1`
+  wins even if the coarse hive probe fails. If no usable preference can be read
+  and the hive probe fails, the preference stays `unknown`; the installer does
+  not invent a preference. A non-empty captured command is used
   only as evidence that a verb existed: recovery recreates the known
   `"$INSTDIR\StudyNative.exe" "%1"` shape with the current install directory
   and current icon. The captured command is never restored verbatim, because a
@@ -162,8 +161,8 @@ Rules:
 - **Legacy COM cleanup is best-effort.** The v6.0.4 CLSID is inert and is not
   part of the user-visible menu. A failure to delete it does not turn a
   successful menu removal into a failed operation the off switch cannot retry;
-  the next install/uninstall retries it. The main verb removal, the `0`
-  preference and the disabled status remain authoritative.
+  the next uninstall or runtime remove action retries it. The main verb
+  removal, the `0` preference and the disabled status remain authoritative.
 - **Multi-select** starts one process per selected file (Explorer
   behavior for a plain verb). Each instance forwards its path to the
   running window via `second-instance`, so every selected PDF still
