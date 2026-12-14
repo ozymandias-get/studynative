@@ -26,8 +26,8 @@ describe('pdfSource metadata', () => {
       totalPages: 59,
       captureKind: 'text-selection'
     })
-    expect(buildTextSourceHeader(source)).toBe('[PDF Kaynağı — Metin — Sayfa 13/59]')
-    expect(buildImageSourceHeader(source)).toBe('[PDF Kaynağı — Görsel — Sayfa 13/59]')
+    expect(buildTextSourceHeader(source)).toBe('📄 Sayfa 13/59 · Metin')
+    expect(buildImageSourceHeader(source)).toBe('🖼️ Sayfa 13/59 · Görsel')
   })
 
   it('decorates text with header, keeping user text separate', () => {
@@ -38,7 +38,7 @@ describe('pdfSource metadata', () => {
       captureKind: 'text-selection'
     })
     expect(decorateTextWithSource('seçili metin', source, 'text')).toBe(
-      '[PDF Kaynağı — Metin — Sayfa 11/59]\nseçili metin'
+      '📄 Sayfa 11/59 · Metin\nseçili metin'
     )
   })
 
@@ -49,7 +49,7 @@ describe('pdfSource metadata', () => {
       captureKind: 'text-selection'
     })
     expect(source.totalPages).toBeUndefined()
-    expect(buildTextSourceHeader(source)).toBe('[PDF Kaynağı — Metin — Sayfa 13]')
+    expect(buildTextSourceHeader(source)).toBe('📄 Sayfa 13 · Metin')
   })
 
   it('represents multi-page selections as a real range, not a single page', () => {
@@ -60,7 +60,7 @@ describe('pdfSource metadata', () => {
       totalPages: 59,
       captureKind: 'text-selection'
     })
-    expect(buildTextSourceHeader(source)).toBe('[PDF Kaynağı — Metin — Sayfa 11–12/59]')
+    expect(buildTextSourceHeader(source)).toBe('📄 Sayfa 11–12/59 · Metin')
   })
 
   it('keeps different documents separate via docId', () => {

@@ -91,15 +91,15 @@ function buildSourceHeader(
 ): string | null {
   const label = formatSourcePageLabel(source)
   if (!label) return null
-  return `[PDF Kaynağı — ${kind === 'text' ? 'Metin' : 'Görsel'} — ${label}]`
+  return kind === 'text' ? `📄 ${label} · Metin` : `🖼️ ${label} · Görsel`
 }
 
-/** "[PDF Kaynağı — Metin — Sayfa 13/59]" — AI'ye giden kaynak başlığı. */
+/** "📄 Sayfa 13/59 · Metin" — AI'ye giden kaynak başlığı. */
 export function buildTextSourceHeader(source: PdfSourceMeta | null | undefined): string | null {
   return buildSourceHeader(source, 'text')
 }
 
-/** "[PDF Kaynağı — Görsel — Sayfa 13/59]" */
+/** "🖼️ Sayfa 13/59 · Görsel" */
 export function buildImageSourceHeader(source: PdfSourceMeta | null | undefined): string | null {
   return buildSourceHeader(source, 'image')
 }

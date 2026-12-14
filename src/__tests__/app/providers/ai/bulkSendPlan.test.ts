@@ -43,7 +43,7 @@ describe('planSingleMessageSend', () => {
 
   it('plans a single text with its source header', () => {
     const plan = planSingleMessageSend([textItem('t1', 'hello', 13)])
-    expect(plan?.combinedBody).toBe('[PDF Kaynağı — Metin — Sayfa 13/59]\nhello')
+    expect(plan?.combinedBody).toBe('📄 Sayfa 13/59 · Metin\nhello')
     expect(plan?.itemIds).toEqual(['t1'])
     expect(plan?.images).toHaveLength(0)
   })
