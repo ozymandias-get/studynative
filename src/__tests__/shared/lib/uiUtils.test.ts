@@ -14,25 +14,25 @@ describe('cn (className utility)', () => {
     expect(cn('text-red-500', 'text-blue-500')).toBe('text-blue-500')
   })
 
-  // The app's typography scale is `text-ql-*`. tailwind-merge did not know it,
-  // so it treated `text-ql-12` and `text-muted` as rivals and kept
+  // The app's typography scale is `text-sn-*`. tailwind-merge did not know it,
+  // so it treated `text-sn-12` and `text-muted` as rivals and kept
   // only the last one - silently, in both orders. That is how a `default`
   // Button ended up with `bg-default` and no `text-accent-foreground`: white
   // text on a white button, on the dark surface.
   it('keeps a ql text size alongside a text color', () => {
-    expect(cn('text-ql-12 text-muted')).toBe('text-ql-12 text-muted')
-    expect(cn('text-accent-foreground text-ql-12')).toBe('text-accent-foreground text-ql-12')
-    expect(cn('text-ql-11 text-danger')).toBe('text-ql-11 text-danger')
+    expect(cn('text-sn-12 text-muted')).toBe('text-sn-12 text-muted')
+    expect(cn('text-accent-foreground text-sn-12')).toBe('text-accent-foreground text-sn-12')
+    expect(cn('text-sn-11 text-danger')).toBe('text-sn-11 text-danger')
   })
 
   it('still resolves two text colors against each other', () => {
-    expect(cn('text-ql-12 text-muted', 'text-foreground')).toBe('text-ql-12 text-foreground')
+    expect(cn('text-sn-12 text-muted', 'text-foreground')).toBe('text-sn-12 text-foreground')
   })
 
   it('still resolves two ql text sizes against each other (later wins)', () => {
-    expect(cn('text-ql-10', 'text-ql-14')).toBe('text-ql-14')
+    expect(cn('text-sn-10', 'text-sn-14')).toBe('text-sn-14')
     // The scale overrides a variant size, which is what `size="sm"` supplies.
-    expect(cn('text-xs text-ql-12')).toBe('text-ql-12')
+    expect(cn('text-xs text-sn-12')).toBe('text-sn-12')
   })
 })
 

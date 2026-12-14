@@ -44,18 +44,18 @@ const AiHomeSection = memo(function AiHomeSection({
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
                 <span
-                  className="text-ql-13 text-foreground min-w-0 truncate font-semibold"
+                  className="text-sn-13 text-foreground min-w-0 truncate font-semibold"
                   title={title}
                 >
                   {title}
                 </span>
                 {count > 0 && (
-                  <span className="text-ql-11 border-border/80 bg-default text-muted shrink-0 rounded-full border px-2 py-0.25 font-medium tabular-nums">
+                  <span className="text-sn-11 border-border/80 bg-default text-muted shrink-0 rounded-full border px-2 py-0.25 font-medium tabular-nums">
                     {count}
                   </span>
                 )}
               </div>
-              <div className="text-ql-11 text-muted/90 mt-0.5 line-clamp-1" title={detail}>
+              <div className="text-sn-11 text-muted/90 mt-0.5 line-clamp-1" title={detail}>
                 {detail}
               </div>
             </div>

@@ -52,7 +52,7 @@ const PromptSectionHeader = memo(function PromptSectionHeader({
       count={count}
       status={
         activeLabel ? (
-          <span className="text-ql-10 text-accent border-accent/25 bg-accent/10 inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-px font-medium">
+          <span className="text-sn-10 text-accent border-accent/25 bg-accent/10 inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-px font-medium">
             <span aria-hidden className="bg-accent size-1.5 rounded-full" />
             {activeLabel}
           </span>
@@ -163,7 +163,7 @@ const PromptsTab = memo(() => {
           />
           <Accordion.Panel>
             <Accordion.Body className="border-border/40 @container space-y-4 border-t px-4 pt-3 pb-4">
-              <p className="text-ql-12 text-muted leading-relaxed">
+              <p className="text-sn-12 text-muted leading-relaxed">
                 {t('prompts_auto_append_desc')}
               </p>
 
@@ -176,10 +176,10 @@ const PromptsTab = memo(() => {
                     <AppIcon icon={Tick02Icon} size={12} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-ql-10 text-accent tracking-ql-label font-semibold uppercase">
+                    <div className="text-sn-10 text-accent tracking-sn-label font-semibold uppercase">
                       {t('active_prompt')}
                     </div>
-                    <p className="text-ql-12 text-foreground mt-0.5 line-clamp-2 leading-snug">
+                    <p className="text-sn-12 text-foreground mt-0.5 line-clamp-2 leading-snug">
                       {selectedPrompt.text}
                     </p>
                   </div>
@@ -191,7 +191,7 @@ const PromptsTab = memo(() => {
                     className="text-muted hover:text-foreground -mt-1 -mr-1 shrink-0 gap-1 px-1.5"
                   >
                     <AppIcon icon={Cancel01Icon} size={12} />
-                    <span className="text-ql-11">{t('prompts_clear_selection')}</span>
+                    <span className="text-sn-11">{t('prompts_clear_selection')}</span>
                   </Button>
                 </div>
               )}
@@ -205,7 +205,7 @@ const PromptsTab = memo(() => {
                   <AppIcon icon={SparklesIcon} size={12} className="text-accent" />
                   <Label
                     htmlFor="prompt-textarea"
-                    className="text-ql-10 text-muted tracking-ql-label font-semibold uppercase"
+                    className="text-sn-10 text-muted tracking-sn-label font-semibold uppercase"
                   >
                     {t('prompts_new_label')}
                   </Label>
@@ -216,7 +216,7 @@ const PromptsTab = memo(() => {
                   onChange={(e) => setNewPromptText(e.target.value)}
                   placeholder={t('prompt_placeholder')}
                   rows={2}
-                  className="custom-scrollbar text-ql-13 min-h-[56px] resize-none border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
+                  className="custom-scrollbar text-sn-13 min-h-[56px] resize-none border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
                 />
                 <div className="border-border/70 mt-1.5 flex justify-end border-t pt-2">
                   <Button
@@ -227,7 +227,7 @@ const PromptsTab = memo(() => {
                     disabled={!newPromptText.trim()}
                   >
                     <AppIcon icon={Add01Icon} size={14} />
-                    <span className="text-ql-12">{t('add')}</span>
+                    <span className="text-sn-12">{t('add')}</span>
                   </Button>
                 </div>
               </form>
@@ -237,10 +237,10 @@ const PromptsTab = memo(() => {
                 {customPrompts.length > 0 && (
                   <div className="space-y-2">
                     <div className="text-muted flex items-center gap-2">
-                      <span className="text-ql-10 tracking-ql-label shrink-0 font-semibold uppercase">
+                      <span className="text-sn-10 tracking-sn-label shrink-0 font-semibold uppercase">
                         {t('custom_prompts')}
                       </span>
-                      <span className="text-ql-10 border-border bg-default shrink-0 rounded-full border px-1.5 py-px font-medium tabular-nums">
+                      <span className="text-sn-10 border-border bg-default shrink-0 rounded-full border px-1.5 py-px font-medium tabular-nums">
                         {customPrompts.length}
                       </span>
                       <span aria-hidden className="bg-border h-px flex-1" />
@@ -278,8 +278,8 @@ const PromptsTab = memo(() => {
                     <div className="border-accent/20 bg-accent/10 text-accent mb-3 flex size-10 items-center justify-center rounded-xl border">
                       <AppIcon icon={SparklesIcon} size={16} />
                     </div>
-                    <p className="text-ql-13 text-foreground font-medium">{t('prompts_empty')}</p>
-                    <p className="text-ql-11 text-muted mt-1 max-w-xs leading-relaxed">
+                    <p className="text-sn-13 text-foreground font-medium">{t('prompts_empty')}</p>
+                    <p className="text-sn-11 text-muted mt-1 max-w-xs leading-relaxed">
                       {t('prompts_empty_desc')}
                     </p>
                   </div>

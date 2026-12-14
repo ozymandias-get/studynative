@@ -47,17 +47,17 @@ const SettingsAccordionHeader = memo(function SettingsAccordionHeader({
           {/* Wrap before the title is squeezed to nothing: the fixed counter
               and status pill move to the next line on narrow panels. */}
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="text-ql-13 text-foreground max-w-full min-w-0 truncate font-semibold">
+            <span className="text-sn-13 text-foreground max-w-full min-w-0 truncate font-semibold">
               {title}
             </span>
             {typeof count === 'number' && count > 0 && (
-              <span className="text-ql-11 border-border/80 bg-surface-secondary text-muted shrink-0 rounded-full border px-2 py-0.25 font-medium tabular-nums">
+              <span className="text-sn-11 border-border/80 bg-surface-secondary text-muted shrink-0 rounded-full border px-2 py-0.25 font-medium tabular-nums">
                 {count}
               </span>
             )}
             {status}
           </div>
-          {detail && <div className="text-ql-11 text-muted/90 mt-0.5 line-clamp-1">{detail}</div>}
+          {detail && <div className="text-sn-11 text-muted/90 mt-0.5 line-clamp-1">{detail}</div>}
         </div>
         <Accordion.Indicator className="text-muted group-hover/trigger:text-foreground h-4 w-4 shrink-0 transition-colors">
           <AppIcon icon={ArrowDown01Icon} size={16} />

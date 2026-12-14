@@ -56,7 +56,7 @@ const GoogleSharedSessionSection = forwardRef<HTMLDivElement, GoogleSharedSessio
           ) : (
             <p
               role={placeholder.role}
-              className={`text-ql-12 border-border rounded-lg border px-3 py-2.5 leading-relaxed ${placeholder.className}`}
+              className={`text-sn-12 border-border rounded-lg border px-3 py-2.5 leading-relaxed ${placeholder.className}`}
             >
               {t(placeholder.key)}
             </p>

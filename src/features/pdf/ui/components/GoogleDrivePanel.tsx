@@ -84,12 +84,12 @@ function GoogleDrivePanel({
             {getAiIcon('gdrive')}
           </div>
           <div className="min-w-0">
-            <div className="text-ql-13 text-foreground truncate font-semibold">{title}</div>
-            <div className="text-ql-12 text-muted truncate">{description}</div>
+            <div className="text-sn-13 text-foreground truncate font-semibold">{title}</div>
+            <div className="text-sn-12 text-muted truncate">{description}</div>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={reload} className="text-ql-12">
+          <Button type="button" variant="outline" size="sm" onClick={reload} className="text-sn-12">
             <AppIcon icon={RefreshIcon} size={14} />
             {reloadLabel}
           </Button>
@@ -145,7 +145,7 @@ function GoogleDrivePanel({
         {error && (
           <div className="bg-surface absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-6 text-center">
             <AppIcon icon={Alert02Icon} size={20} className="text-amber-500" />
-            <p className="text-ql-12 text-muted max-w-sm break-words">{error}</p>
+            <p className="text-sn-12 text-muted max-w-sm break-words">{error}</p>
             {handleRetry && (
               <Button type="button" variant="outline" size="sm" onClick={handleRetry}>
                 <AppIcon icon={RefreshIcon} size={14} />

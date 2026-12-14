@@ -42,9 +42,9 @@ function CacheActionsSection({
     <div className="space-y-1.5">
       <div className="flex items-center gap-2">
         <AppIcon icon={Delete02Icon} size={14} className="text-muted shrink-0" />
-        <span className="text-ql-12 text-foreground font-medium">{t('clear_cache_title')}</span>
+        <span className="text-sn-12 text-foreground font-medium">{t('clear_cache_title')}</span>
       </div>
-      <p className="text-ql-11 text-muted">{t('clear_cache_desc')}</p>
+      <p className="text-sn-11 text-muted">{t('clear_cache_desc')}</p>
 
       <Button
         type="button"
@@ -64,27 +64,27 @@ function CacheActionsSection({
       </Button>
 
       {visibleError ? (
-        <p role="alert" className="text-ql-11 text-danger">
+        <p role="alert" className="text-sn-11 text-danger">
           {t('toast_cache_cleared_failed')}
         </p>
       ) : status === 'failed' ? (
-        <p role="alert" className="text-ql-11 text-danger">
+        <p role="alert" className="text-sn-11 text-danger">
           {t('cache_clear_failed')}
         </p>
       ) : status === 'partial' || status === 'success' ? (
         <div role="status" className="space-y-1">
           {status === 'partial' ? (
-            <p className="text-ql-11 text-amber-500">{t('cache_clear_partial')}</p>
+            <p className="text-sn-11 text-amber-500">{t('cache_clear_partial')}</p>
           ) : (
-            <p className="text-ql-11 text-success">{t('cache_clear_success')}</p>
+            <p className="text-sn-11 text-success">{t('cache_clear_success')}</p>
           )}
           {result && result.bytesFreed > 0 && (
-            <p className="text-ql-11 text-muted">
+            <p className="text-sn-11 text-muted">
               {t('cache_clear_bytes_freed', { bytes: formatBytes(result.bytesFreed) })}
             </p>
           )}
           {result && result.skippedPartitions > 0 && (
-            <p className="text-ql-11 text-muted">
+            <p className="text-sn-11 text-muted">
               {t('cache_clear_skipped_partitions', { count: result.skippedPartitions })}
             </p>
           )}

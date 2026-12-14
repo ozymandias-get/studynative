@@ -39,35 +39,35 @@ function TotalCacheSection({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-ql-12 text-foreground flex items-center gap-2 font-medium">
+        <span className="text-sn-12 text-foreground flex items-center gap-2 font-medium">
           <AppIcon icon={HardDriveIcon} size={14} className="text-muted shrink-0" />
           {t('total_cache')}
         </span>
 
         {isLoading ? (
-          <span role="status" className="text-ql-11 text-muted flex items-center gap-1.5">
+          <span role="status" className="text-sn-11 text-muted flex items-center gap-1.5">
             <AppIcon icon={Loading03Icon} size={14} className="motion-safe:animate-spin" />
             {t('cache_measuring')}
           </span>
         ) : hasMeasurementFailed || totalBytes === undefined ? (
-          <span role="alert" className="text-ql-11 text-danger">
+          <span role="alert" className="text-sn-11 text-danger">
             {t('cache_measure_failed')}
           </span>
         ) : (
-          <span className="text-ql-13 text-foreground font-semibold tabular-nums">
+          <span className="text-sn-13 text-foreground font-semibold tabular-nums">
             {formatBytes(totalBytes)}
           </span>
         )}
       </div>
 
-      <p className="text-ql-11 text-muted">{t('cache_auto_managed_desc')}</p>
+      <p className="text-sn-11 text-muted">{t('cache_auto_managed_desc')}</p>
 
       {lastCleanup ? (
-        <p className="text-ql-11 text-muted">
+        <p className="text-sn-11 text-muted">
           {t('cache_last_cleanup', { time: formatTimeAgo(lastCleanup, language) })}
         </p>
       ) : (
-        <p className="text-ql-11 text-muted">{t('cache_never_cleaned')}</p>
+        <p className="text-sn-11 text-muted">{t('cache_never_cleaned')}</p>
       )}
     </div>
   )

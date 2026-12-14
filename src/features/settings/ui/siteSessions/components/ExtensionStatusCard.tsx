@@ -100,7 +100,7 @@ function ExtensionStatusCard({
             role="status"
             aria-live="polite"
             aria-atomic="true"
-            className="text-ql-12 text-muted min-w-0"
+            className="text-sn-12 text-muted min-w-0"
           >
             {t(statusKey(extensionInfo ?? null))}
           </span>
@@ -119,7 +119,7 @@ function ExtensionStatusCard({
               onClick={() => getElectronApi()?.openExternal('https://gemini.google.com/app')}
               className="text-amber-400 hover:text-amber-300 @max-[420px]:flex-1"
             >
-              <span className="text-ql-11 font-semibold">{t('ws_extension_wake_btn')}</span>
+              <span className="text-sn-11 font-semibold">{t('ws_extension_wake_btn')}</span>
             </Button>
           )}
           <Button
@@ -135,7 +135,7 @@ function ExtensionStatusCard({
             ) : (
               <AppIcon icon={FolderImportIcon} size={14} />
             )}
-            <span className="text-ql-11 font-semibold">{t('ws_extension_install_btn')}</span>
+            <span className="text-sn-11 font-semibold">{t('ws_extension_install_btn')}</span>
           </Button>
           <Button
             type="button"
@@ -144,7 +144,7 @@ function ExtensionStatusCard({
             className="gap-1.5 @max-[420px]:flex-1"
           >
             <AppIcon icon={Key01Icon} size={14} />
-            <span className="text-ql-11 font-semibold">{t('ws_extension_pair_btn')}</span>
+            <span className="text-sn-11 font-semibold">{t('ws_extension_pair_btn')}</span>
           </Button>
         </div>
       </div>
@@ -154,7 +154,7 @@ function ExtensionStatusCard({
           release folder in a development session and wondering why it never
           connects. */}
       {isDevBuild && (
-        <p className="text-ql-11 text-muted mt-2 leading-relaxed">
+        <p className="text-sn-11 text-muted mt-2 leading-relaxed">
           {t('ws_extension_dev_build_notice')}
         </p>
       )}
@@ -169,7 +169,7 @@ function ExtensionStatusCard({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span
-              className={`text-ql-11 font-semibold ${
+              className={`text-sn-11 font-semibold ${
                 hasInstalledPaired ? 'text-emerald-400' : 'text-amber-400'
               }`}
             >
@@ -187,7 +187,7 @@ function ExtensionStatusCard({
               ) : (
                 <AppIcon icon={Copy01Icon} size={12} />
               )}
-              <span className="text-ql-10 font-semibold">
+              <span className="text-sn-10 font-semibold">
                 {isPathCopied
                   ? t('ws_extension_install_copied')
                   : t('ws_extension_install_copy_btn')}
@@ -195,15 +195,15 @@ function ExtensionStatusCard({
             </Button>
           </div>
           <code
-            className="text-ql-10 text-muted truncate font-mono select-all"
+            className="text-sn-10 text-muted truncate font-mono select-all"
             title={installed.path}
           >
             {installed.path}
           </code>
-          <p className="text-ql-11 text-muted leading-relaxed">{t('ws_extension_install_hint')}</p>
-          <p className="text-ql-11 text-muted leading-relaxed">{t(installStatusKey)}</p>
+          <p className="text-sn-11 text-muted leading-relaxed">{t('ws_extension_install_hint')}</p>
+          <p className="text-sn-11 text-muted leading-relaxed">{t(installStatusKey)}</p>
           {installed.refreshed && hasInstalledLoaded && (
-            <p className="text-ql-11 leading-relaxed text-amber-400">
+            <p className="text-sn-11 leading-relaxed text-amber-400">
               {t('ws_extension_install_reload_hint')}
             </p>
           )}
@@ -211,7 +211,7 @@ function ExtensionStatusCard({
       )}
 
       {hasInstallFailed && (
-        <p role="alert" className="text-ql-11 text-danger mt-2">
+        <p role="alert" className="text-sn-11 text-danger mt-2">
           {t('ws_extension_install_error')}
         </p>
       )}

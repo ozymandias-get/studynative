@@ -30,8 +30,7 @@ const DOM = `
 `
 
 function resetAutomationCache(): void {
-  delete (window as { __studynativeReaderAutomationCache?: unknown })
-    .__studynativeReaderAutomationCache
+  delete (window as { __studynativeAutomationCache?: unknown }).__studynativeAutomationCache
 }
 
 async function directPatch(existing?: AiSelectorConfig): Promise<AiSelectorConfig> {

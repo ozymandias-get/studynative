@@ -290,7 +290,7 @@ async function initPairingControls() {
             )
           } else if (response.notSelected) {
             showFeedback(
-              'Eşleştirildi. Bu Chrome profili StudyNative’de seçili değil; Ayarlar → Site Oturumları bölümünden bu profili seçin.',
+              'Eşleştirildi. Bu Chrome profili StudyNative’de seçili değil; Ayarlar → AI Platformları → Oturum panelinden bu profili seçin.',
               false
             )
           } else if (response.result === 'refused') {
@@ -415,7 +415,7 @@ async function initImportControls() {
         }
         if (!error && response?.result === 'not_selected') {
           showFeedback(
-            'Bu Chrome profili StudyNative’de seçili değil. StudyNative → Ayarlar → Site Oturumları bölümünden bu profili seçin, sonra burada yeniden Aktar’a basın.',
+            'Bu Chrome profili StudyNative’de seçili değil. StudyNative → Ayarlar → AI Platformları → Oturum panelinden bu profili seçin, sonra burada yeniden Aktar’a basın.',
             false
           )
         } else if (!error && response?.result === 'no_cookies') {

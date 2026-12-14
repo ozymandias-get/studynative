@@ -19,11 +19,11 @@ function BrowserFallback() {
           />
         </div>
 
-        <h1 className="text-ql-20 text-foreground tracking-ql-tight mb-2 font-bold">
+        <h1 className="text-sn-20 text-foreground tracking-sn-tight mb-2 font-bold">
           {t('browser_fallback_title')}
         </h1>
 
-        <p className="text-ql-13 text-muted mb-6 leading-relaxed">
+        <p className="text-sn-13 text-muted mb-6 leading-relaxed">
           {t('browser_fallback_description')}
         </p>
 

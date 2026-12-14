@@ -78,7 +78,7 @@ function PdfRecentList({
                 variant="link"
                 size="xs"
                 onClick={onClearSearch}
-                className="text-ql-12 text-accent rounded-md px-2 py-1 font-medium underline-offset-4"
+                className="text-sn-12 text-accent rounded-md px-2 py-1 font-medium underline-offset-4"
               >
                 {t('clear_search')}
               </Button>
@@ -99,9 +99,9 @@ function PdfRecentList({
         <div key={group.id} className="space-y-2">
           {group.labelKey && (
             <div
-              className={`text-ql-10 text-muted/90 flex items-center gap-2 font-semibold uppercase ${groupIndex > 0 ? 'mt-4' : 'mt-1'}`}
+              className={`text-sn-10 text-muted/90 flex items-center gap-2 font-semibold uppercase ${groupIndex > 0 ? 'mt-4' : 'mt-1'}`}
             >
-              <span className="tracking-ql-label shrink-0">{t(group.labelKey)}</span>
+              <span className="tracking-sn-label shrink-0">{t(group.labelKey)}</span>
               <span aria-hidden className="bg-border/60 h-px flex-1" />
             </div>
           )}

@@ -273,8 +273,8 @@ jobs:
       - name: List downloaded files
         run: find artifacts -type f
 
-      # The Chrome extension is not bundled into the app. It is shipped as its
-      # own zip so the user can download it, unzip it and load it unpacked.
+      # The Chrome extension ships inside the app. CI also publishes the same
+      # folder as its own zip so the user can unzip it and load it unpacked.
       - name: Package Chrome extension
         run: |
           cd extensions
@@ -299,7 +299,7 @@ jobs:
             **Chrome extension:** `studynative-session-extension.zip` — unzip it, open
             `chrome://extensions`, enable Developer mode, choose **Load unpacked**
             and select the unzipped folder. Pair it with the code shown in
-            **Settings → Session Import**.
+            **Settings → AI Platforms → Chrome Integration**.
 
             ### Core Features
             - **Embedded AI panels** (ChatGPT, Gemini, Claude, and more)

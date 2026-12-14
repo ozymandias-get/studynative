@@ -32,11 +32,11 @@ function SleepPlaceholderViewImpl({ onWakeUp, t }: SleepPlaceholderViewProps) {
             />
             <AppIcon icon={Moon02Icon} size={28} className="text-foreground relative" />
           </div>
-          <p className="text-ql-16 text-foreground font-semibold">{t('ai_session.sleep_title')}</p>
-          <p className="text-ql-12 text-muted mt-1 max-w-xs leading-relaxed">
+          <p className="text-sn-16 text-foreground font-semibold">{t('ai_session.sleep_title')}</p>
+          <p className="text-sn-12 text-muted mt-1 max-w-xs leading-relaxed">
             {t('ai_session.sleep_description')}
           </p>
-          <span className="text-ql-12 motion-normal border-border bg-default text-foreground group-hover:bg-default-hover mt-4 inline-flex items-center rounded-full border px-4 py-1.5 font-semibold transition-colors">
+          <span className="text-sn-12 motion-normal border-border bg-default text-foreground group-hover:bg-default-hover mt-4 inline-flex items-center rounded-full border px-4 py-1.5 font-semibold transition-colors">
             {t('ai_session.wake_action')}
           </span>
         </div>

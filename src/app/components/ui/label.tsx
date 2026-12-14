@@ -7,7 +7,7 @@ function Label({ className, ...props }: React.ComponentProps<typeof HeroLabel>) 
   return (
     <HeroLabel
       className={cn(
-        'text-ql-13 flex items-center gap-2 leading-none font-medium select-none',
+        'text-sn-13 flex items-center gap-2 leading-none font-medium select-none',
         className
       )}
       {...props}

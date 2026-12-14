@@ -54,7 +54,7 @@ const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
     <div className="border-border/80 bg-surface-secondary/50 flex flex-col gap-3 rounded-xl border p-3.5">
       {label && (
         <div className="text-muted flex items-center gap-2">
-          <span className="text-ql-10 tracking-ql-label shrink-0 font-semibold uppercase">
+          <span className="text-sn-10 tracking-sn-label shrink-0 font-semibold uppercase">
             {label}
           </span>
           <span aria-hidden className="bg-border h-px flex-1" />
@@ -90,7 +90,7 @@ const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
           )}
         >
           <ColorSwatch size="lg" className="border-border size-8 shrink-0 rounded-lg border" />
-          <span className="text-ql-12 text-foreground truncate font-mono font-medium">{color}</span>
+          <span className="text-sn-12 text-foreground truncate font-mono font-medium">{color}</span>
         </HeroColorPicker.Trigger>
 
         {/* The settings dialog owns Escape at the window level. Marking the open
@@ -125,7 +125,7 @@ const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
 
           <ColorField aria-label={t('value')} className="px-1">
             <ColorField.Group variant="secondary" className="h-8 rounded-lg">
-              <ColorField.Input className="text-ql-12 font-mono" />
+              <ColorField.Input className="text-sn-12 font-mono" />
             </ColorField.Group>
           </ColorField>
         </HeroColorPicker.Popover>

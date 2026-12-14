@@ -39,12 +39,12 @@ const StorageSettingsSection = () => {
         <AppIcon icon={HardDriveIcon} size={14} className="text-muted shrink-0" />
         <h3
           id="about-storage-title"
-          className="text-ql-12 text-foreground tracking-ql-tight font-semibold"
+          className="text-sn-12 text-foreground tracking-sn-tight font-semibold"
         >
           {t('storage')}
         </h3>
       </div>
-      <p className="text-ql-11 text-muted mb-2.5 leading-relaxed">{t('storage_description')}</p>
+      <p className="text-sn-11 text-muted mb-2.5 leading-relaxed">{t('storage_description')}</p>
 
       <div className="space-y-3">
         <TotalCacheSection

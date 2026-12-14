@@ -40,7 +40,7 @@ function AutoSendTogglePill({
           disabled={isDisabled}
           aria-label={isAutoSend ? t('auto_send_on') : t('auto_send_off')}
         />
-        <span className="text-ql-11 text-muted font-medium">{t('ai_send_mode_auto')}</span>
+        <span className="text-sn-11 text-muted font-medium">{t('ai_send_mode_auto')}</span>
         <span
           style={
             isAutoSend
@@ -52,7 +52,7 @@ function AutoSendTogglePill({
               : undefined
           }
           className={cn(
-            'text-ql-10 shrink-0 rounded-full px-1.5 py-0.5 font-semibold transition-colors @max-[24rem]:hidden',
+            'text-sn-10 shrink-0 rounded-full px-1.5 py-0.5 font-semibold transition-colors @max-[24rem]:hidden',
             isAutoSend ? 'bg-default text-accent' : 'text-muted bg-default/60'
           )}
         >

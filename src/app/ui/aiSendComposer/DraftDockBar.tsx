@@ -145,7 +145,7 @@ function DraftDockBar({
 
         <span
           data-testid="ai-draft-dock-title"
-          className="text-ql-12 text-foreground tracking-ql-tight shrink-0 font-semibold @max-[20rem]:hidden"
+          className="text-sn-12 text-foreground tracking-sn-tight shrink-0 font-semibold @max-[20rem]:hidden"
         >
           {t('ai_draft_badge')}
         </span>
@@ -161,7 +161,7 @@ function DraftDockBar({
               : undefined
           }
           className={cn(
-            'text-ql-10 shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums transition-colors @max-[15rem]:hidden',
+            'text-sn-10 shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums transition-colors @max-[15rem]:hidden',
             itemCount > 0 ? 'text-accent bg-default' : 'text-muted bg-default'
           )}
         >
@@ -200,7 +200,7 @@ function DraftDockBar({
             />
             <span
               className={cn(
-                'text-ql-11 max-w-[12rem] truncate font-medium @max-[24rem]:sr-only',
+                'text-sn-11 max-w-[12rem] truncate font-medium @max-[24rem]:sr-only',
                 statusTone === 'error' && 'text-danger',
                 statusTone === 'warning' && 'text-warning',
                 statusTone === 'neutral' && 'text-muted'
@@ -229,7 +229,7 @@ function DraftDockBar({
             onClick={onJumpToFirstPage}
             aria-label={t('ai_draft_jump_first_page', { page: firstPage })}
             data-testid="ai-draft-jump-first-page"
-            className="text-ql-11 border-border/80 bg-surface-secondary text-muted hover:border-border-secondary hover:bg-surface-tertiary hover:text-foreground h-8 shrink-0 gap-1 rounded-full border px-2.5 font-medium tabular-nums transition-colors"
+            className="text-sn-11 border-border/80 bg-surface-secondary text-muted hover:border-border-secondary hover:bg-surface-tertiary hover:text-foreground h-8 shrink-0 gap-1 rounded-full border px-2.5 font-medium tabular-nums transition-colors"
           >
             <AppIcon icon={ArrowTurnBackwardIcon} size={12} />
             <span>{t('ai_draft_first_page_short', { page: firstPage })}</span>
@@ -247,7 +247,7 @@ function DraftDockBar({
             aria-label={sendLabel}
             data-testid="ai-draft-pill-send"
             className={cn(
-              'text-ql-11 h-8 shrink-0 gap-1.5 rounded-full px-3.5 font-semibold transition-[background-color,color,box-shadow]',
+              'text-sn-11 h-8 shrink-0 gap-1.5 rounded-full px-3.5 font-semibold transition-[background-color,color,box-shadow]',
               canSend
                 ? 'bg-foreground text-background hover:bg-foreground/90'
                 : 'bg-surface-tertiary text-muted hover:bg-surface-tertiary border-0 opacity-100 shadow-none'

@@ -66,7 +66,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
         className={
           isCompact
             ? 'sr-only'
-            : `motion-normal tracking-ql-label text-ql-12 min-w-0 truncate transition-colors ${
+            : `motion-normal tracking-sn-label text-sn-12 min-w-0 truncate transition-colors ${
                 isActive
                   ? 'text-foreground font-semibold'
                   : 'text-muted group-hover:text-foreground font-medium'

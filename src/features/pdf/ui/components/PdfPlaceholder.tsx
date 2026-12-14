@@ -95,10 +95,10 @@ function PdfPlaceholder({
                 </span>
 
                 <div className="relative space-y-1.5">
-                  <h2 className="text-ql-16 text-foreground tracking-ql-tight font-semibold">
+                  <h2 className="text-sn-16 text-foreground tracking-sn-tight font-semibold">
                     {t('no_pdf_loaded')}
                   </h2>
-                  <p className="text-ql-12 text-muted mx-auto max-w-[260px] leading-relaxed">
+                  <p className="text-sn-12 text-muted mx-auto max-w-[260px] leading-relaxed">
                     {t('drop_pdf_here')}
                   </p>
                 </div>

@@ -15,7 +15,7 @@ import PlatformSessionSection from './PlatformSessionSection'
 type PlatformSection = 'general' | 'selectors' | 'session'
 
 const SECTION_TOGGLE_CLASS =
-  'text-ql-11 text-muted data-[selected]:border-border/80 data-[selected]:bg-surface data-[selected]:text-foreground hover:text-foreground h-auto rounded-lg border border-transparent px-3 py-1.5 font-medium data-[selected]:font-semibold data-[selected]:shadow-xs'
+  'text-sn-11 text-muted data-[selected]:border-border/80 data-[selected]:bg-surface data-[selected]:text-foreground hover:text-foreground h-auto rounded-lg border border-transparent px-3 py-1.5 font-medium data-[selected]:font-semibold data-[selected]:shadow-xs'
 
 interface PlatformDetailsProps extends PlatformSelectorActions {
   aiKey: string

@@ -24,8 +24,8 @@ import { makeInteractiveButton } from './guestTestHelpers'
 describe('selector target integrity (resolver + cache)', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
-    delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
-      .__studynativeReaderAutomationCache
+    delete (window as typeof window & { __studynativeAutomationCache?: unknown })
+      .__studynativeAutomationCache
   })
 
   it('T06: identical twins are rejected safely instead of picking the first', async () => {

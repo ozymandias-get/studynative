@@ -22,7 +22,7 @@ function SettingsModalFallback() {
     <div className="z-overlay bg-surface fixed inset-0 flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
         <InlineSpinner size="xl" className="border-border border-t-primary" />
-        <span className="text-ql-12 text-muted tracking-ql-caps font-medium uppercase">
+        <span className="text-sn-12 text-muted tracking-sn-caps font-medium uppercase">
           {t('loading')}
         </span>
       </div>

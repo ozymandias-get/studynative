@@ -22,10 +22,10 @@ const AiErrorView = memo(({ error, onRetry, aiName }: AiErrorViewProps) => {
         <div className="bg-danger/10 flex h-12 w-12 items-center justify-center rounded-full">
           <AppIcon icon={AlertCircleIcon} size={24} className="text-danger/80" />
         </div>
-        <h3 className="font-display text-ql-16 text-foreground font-semibold">
+        <h3 className="font-display text-sn-16 text-foreground font-semibold">
           {t('ai_error_title', { name: aiName || 'AI' })}
         </h3>
-        <p className="text-ql-12 text-muted leading-relaxed">{error}</p>
+        <p className="text-sn-12 text-muted leading-relaxed">{error}</p>
         <Button
           type="button"
           variant="outline"

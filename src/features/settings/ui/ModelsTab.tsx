@@ -332,14 +332,14 @@ const ModelsTab = memo(function ModelsTab({ onClose }: ModelsTabProps = {}) {
             />
 
             <div className="border-border/60 flex flex-wrap items-center justify-between gap-2 border-t px-1 pt-3">
-              <p className="text-ql-12 text-muted">
+              <p className="text-sn-12 text-muted">
                 {t('active_platforms')}:{' '}
                 <span className="text-foreground font-medium tabular-nums">
                   {enabledModelsCount} / {modelsList.length}
                 </span>{' '}
                 {t('ai_platforms_count')}
               </p>
-              <p className="text-ql-12 text-muted">{t('ai_platforms_hint')}</p>
+              <p className="text-sn-12 text-muted">{t('ai_platforms_hint')}</p>
             </div>
           </div>
         }

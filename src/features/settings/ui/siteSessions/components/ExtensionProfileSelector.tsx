@@ -217,10 +217,10 @@ function ExtensionProfileSelector({
   const content = (
     <>
       <div className="flex flex-col gap-3">
-        <p className="text-ql-12 text-muted leading-relaxed">{t('ws_profile_desc')}</p>
+        <p className="text-sn-12 text-muted leading-relaxed">{t('ws_profile_desc')}</p>
 
         {selectedProfileId === null && (
-          <p className="text-ql-11 text-warning bg-warning/10 border-warning/20 rounded-lg border px-3 py-2 leading-relaxed">
+          <p className="text-sn-11 text-warning bg-warning/10 border-warning/20 rounded-lg border px-3 py-2 leading-relaxed">
             {t('ws_profile_none_selected')}
           </p>
         )}
@@ -246,7 +246,7 @@ function ExtensionProfileSelector({
           ))}
         </div>
 
-        <p className="text-ql-11 text-muted leading-relaxed">{t('ws_profile_hint')}</p>
+        <p className="text-sn-11 text-muted leading-relaxed">{t('ws_profile_hint')}</p>
       </div>
 
       <ConfirmDialog {...confirmProps} />

@@ -112,16 +112,16 @@ const AiModelRow = memo(function AiModelRow({
 
         <div className="min-w-0 space-y-0.5">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="text-ql-13 text-foreground truncate font-semibold">
+            <span className="text-sn-13 text-foreground truncate font-semibold">
               {highlightMatch(platformLabel, searchQuery)}
             </span>
             {isCustom && (
-              <span className="text-accent border-accent/20 bg-surface-secondary text-ql-10 shrink-0 rounded-md border px-1.5 py-0.5 font-semibold uppercase">
+              <span className="text-accent border-accent/20 bg-surface-secondary text-sn-10 shrink-0 rounded-md border px-1.5 py-0.5 font-semibold uppercase">
                 {t('custom_badge')}
               </span>
             )}
           </div>
-          <div className="text-ql-11 flex min-w-0 items-center gap-1.5">
+          <div className="text-sn-11 flex min-w-0 items-center gap-1.5">
             <span
               aria-hidden
               className={`size-1.5 shrink-0 rounded-full ${

@@ -99,7 +99,7 @@ const ChromeIntegrationSection = memo(function ChromeIntegrationSection({
                   ) : (
                     <CloseIcon className="h-4 w-4" />
                   )}
-                  <span className="text-ql-12 font-semibold">
+                  <span className="text-sn-12 font-semibold">
                     {clearProgress
                       ? t('ws_clear_all_progress', {
                           done: String(clearProgress.done),
@@ -109,14 +109,14 @@ const ChromeIntegrationSection = memo(function ChromeIntegrationSection({
                   </span>
                 </Button>
 
-                <p className="text-ql-11 text-muted leading-relaxed">{t('ws_clear_all_hint')}</p>
+                <p className="text-sn-11 text-muted leading-relaxed">{t('ws_clear_all_hint')}</p>
 
                 {failedClearSites.length > 0 && (
                   <div
                     role="status"
                     className="border-danger/30 bg-danger/5 flex flex-col gap-2 rounded-lg border p-3"
                   >
-                    <p className="text-ql-12 text-danger leading-relaxed">
+                    <p className="text-sn-12 text-danger leading-relaxed">
                       {t('ws_clear_all_failed_notice', {
                         count: String(failedClearSites.length),
                         sites: failedClearSites.map((view) => t(view.labelKey)).join(', ')
@@ -130,7 +130,7 @@ const ChromeIntegrationSection = memo(function ChromeIntegrationSection({
                       disabled={isBusy}
                       className="self-start"
                     >
-                      <span className="text-ql-11 font-semibold">
+                      <span className="text-sn-11 font-semibold">
                         {t('ws_clear_all_retry_btn')}
                       </span>
                     </Button>

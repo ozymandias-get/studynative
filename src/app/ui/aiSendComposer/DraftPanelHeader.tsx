@@ -74,7 +74,7 @@ function DraftPanelHeader({
           <AppIcon icon={SparklesIcon} size={14} />
         )}
       </span>
-      <p className="text-ql-12 text-foreground tracking-ql-tight shrink-0 font-semibold">
+      <p className="text-sn-12 text-foreground tracking-sn-tight shrink-0 font-semibold">
         {t('ai_draft_badge')}
       </p>
       <span
@@ -88,7 +88,7 @@ function DraftPanelHeader({
             : undefined
         }
         className={cn(
-          'text-ql-10 shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums transition-colors',
+          'text-sn-10 shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums transition-colors',
           totalItems > 0 ? 'bg-default text-accent' : 'text-muted bg-surface'
         )}
       >
@@ -104,7 +104,7 @@ function DraftPanelHeader({
             onClick={onJumpToFirstPage}
             aria-label={t('ai_draft_jump_first_page', { page: firstPage })}
             data-testid="ai-draft-panel-jump-first-page"
-            className="text-ql-11 border-border/80 bg-surface-secondary text-muted hover:border-border-secondary hover:bg-surface-tertiary hover:text-foreground h-7 shrink-0 gap-1 rounded-full border px-2.5 font-medium tabular-nums transition-colors"
+            className="text-sn-11 border-border/80 bg-surface-secondary text-muted hover:border-border-secondary hover:bg-surface-tertiary hover:text-foreground h-7 shrink-0 gap-1 rounded-full border px-2.5 font-medium tabular-nums transition-colors"
           >
             <AppIcon icon={ArrowTurnBackwardIcon} size={12} />
             <span>{t('ai_draft_first_page_short', { page: firstPage })}</span>

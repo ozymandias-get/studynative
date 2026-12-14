@@ -42,7 +42,7 @@ const SelectorCardDetails = memo(function SelectorCardDetails({
     <div className="grid gap-3 @min-[640px]:grid-cols-2">
       <div className="border-border bg-surface-secondary flex flex-col gap-2 rounded-xl border p-4">
         <div className="text-muted flex items-center gap-2">
-          <span className="text-ql-10 tracking-ql-label shrink-0 font-semibold uppercase">
+          <span className="text-sn-10 tracking-sn-label shrink-0 font-semibold uppercase">
             {t('selectors_saved_host_label')}
           </span>
           <span aria-hidden className="bg-border h-px flex-1" />
@@ -50,26 +50,26 @@ const SelectorCardDetails = memo(function SelectorCardDetails({
 
         <div className="flex items-center justify-between gap-3">
           <span
-            className="text-ql-13 text-foreground truncate font-semibold"
+            className="text-sn-13 text-foreground truncate font-semibold"
             title={savedHost ?? undefined}
           >
             {savedHost || t('selectors_host_unavailable')}
           </span>
           {hasExistingTab && (
-            <span className="text-ql-10 text-muted border-border/80 bg-surface shrink-0 rounded-full border px-2 py-0.5 font-medium">
+            <span className="text-sn-10 text-muted border-border/80 bg-surface shrink-0 rounded-full border px-2 py-0.5 font-medium">
               {t('selectors_tab_ready')}
             </span>
           )}
         </div>
 
         {selectorHealth === 'needs_repick' && (
-          <p className="text-ql-12 border-warning/30 bg-warning-soft text-warning-soft-foreground rounded-lg border px-3 py-2 leading-relaxed">
+          <p className="text-sn-12 border-warning/30 bg-warning-soft text-warning-soft-foreground rounded-lg border px-3 py-2 leading-relaxed">
             {t('selectors_repick_warning')}
           </p>
         )}
 
         {!canTestOnCurrentTab && (
-          <p className="text-ql-12 text-muted leading-relaxed">
+          <p className="text-sn-12 text-muted leading-relaxed">
             {t('selectors_test_requires_active_tab')}
           </p>
         )}
@@ -79,7 +79,7 @@ const SelectorCardDetails = memo(function SelectorCardDetails({
 
       <div className="border-border bg-surface-secondary flex flex-col gap-2 rounded-xl border p-4 @min-[640px]:col-span-2">
         <div className="text-muted flex items-center gap-2">
-          <span className="text-ql-10 tracking-ql-label shrink-0 font-semibold uppercase">
+          <span className="text-sn-10 tracking-sn-label shrink-0 font-semibold uppercase">
             {t('selectors_submit_mode_label')}
           </span>
           <span aria-hidden className="bg-border h-px flex-1" />
@@ -103,7 +103,7 @@ const SelectorCardDetails = memo(function SelectorCardDetails({
             <ToggleButton
               key={option.value}
               id={option.value}
-              className="text-ql-12 text-muted data-[selected]:border-border-secondary data-[selected]:bg-surface-tertiary data-[selected]:text-foreground hover:bg-surface-tertiary hover:text-foreground h-auto rounded-lg border border-transparent px-3 py-1.5 font-medium data-[selected]:font-semibold"
+              className="text-sn-12 text-muted data-[selected]:border-border-secondary data-[selected]:bg-surface-tertiary data-[selected]:text-foreground hover:bg-surface-tertiary hover:text-foreground h-auto rounded-lg border border-transparent px-3 py-1.5 font-medium data-[selected]:font-semibold"
             >
               {t(option.labelKey)}
             </ToggleButton>

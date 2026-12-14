@@ -108,7 +108,7 @@ function OverflowMenu({
                     <span className="text-muted group-hover:text-foreground flex shrink-0 items-center transition-colors [&>svg]:h-3.5 [&>svg]:w-3.5">
                       {getTabIcon(tab)}
                     </span>
-                    <span className="text-ql-12 text-foreground min-w-0 flex-1 truncate font-medium">
+                    <span className="text-sn-12 text-foreground min-w-0 flex-1 truncate font-medium">
                       {label}
                     </span>
                   </button>

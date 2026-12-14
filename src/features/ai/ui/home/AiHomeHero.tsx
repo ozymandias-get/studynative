@@ -27,7 +27,7 @@ const AiHomeHero = memo(function AiHomeHero({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h1 className="text-foreground text-ql-16 tracking-ql-tight font-semibold">
+        <h1 className="text-foreground text-sn-16 tracking-sn-tight font-semibold">
           {t('ai_home.platforms_title')}
         </h1>
         {chromeStatus}
@@ -45,7 +45,7 @@ const AiHomeHero = memo(function AiHomeHero({
             <SearchField.SearchIcon className="text-muted ms-3.5 size-4" />
             <SearchField.Input
               placeholder={t('ai_home.search_placeholder')}
-              className="text-ql-13 text-foreground placeholder:text-muted/70 h-9 px-3"
+              className="text-sn-13 text-foreground placeholder:text-muted/70 h-9 px-3"
             />
             {searchQuery && (
               <div className="me-2 flex shrink-0 items-center">

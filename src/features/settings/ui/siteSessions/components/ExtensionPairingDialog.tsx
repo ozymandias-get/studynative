@@ -57,10 +57,10 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
   return (
     <Dialog isOpen={isOpen} onClose={onClose} size="md" ariaLabelledBy={titleId}>
       <div className="flex flex-col gap-4 p-6 text-left">
-        <h3 id={titleId} className="text-ql-16 text-foreground font-semibold">
+        <h3 id={titleId} className="text-sn-16 text-foreground font-semibold">
           {t('ws_extension_pairing_title')}
         </h3>
-        <p className="text-ql-13 text-muted leading-relaxed">{t('ws_extension_pairing_desc')}</p>
+        <p className="text-sn-13 text-muted leading-relaxed">{t('ws_extension_pairing_desc')}</p>
 
         <div className="flex flex-col gap-2">
           <Button
@@ -75,7 +75,7 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
             ) : (
               <AppIcon icon={FolderImportIcon} size={16} />
             )}
-            <span className="text-ql-12 font-semibold">{t('ws_extension_install_btn')}</span>
+            <span className="text-sn-12 font-semibold">{t('ws_extension_install_btn')}</span>
           </Button>
 
           {installed && installStatusKey && (
@@ -87,7 +87,7 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
               }`}
             >
               <span
-                className={`text-ql-11 font-semibold ${
+                className={`text-sn-11 font-semibold ${
                   hasInstalledPaired ? 'text-emerald-400' : 'text-amber-400'
                 }`}
               >
@@ -95,7 +95,7 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
               </span>
               <div className="flex items-center justify-between gap-2">
                 <code
-                  className="text-ql-10 text-muted min-w-0 flex-1 truncate font-mono select-all"
+                  className="text-sn-10 text-muted min-w-0 flex-1 truncate font-mono select-all"
                   title={installed.path}
                 >
                   {installed.path}
@@ -112,16 +112,16 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
                   ) : (
                     <AppIcon icon={Copy01Icon} size={12} />
                   )}
-                  <span className="text-ql-10 font-semibold">
+                  <span className="text-sn-10 font-semibold">
                     {isPathCopied
                       ? t('ws_extension_install_copied')
                       : t('ws_extension_install_copy_btn')}
                   </span>
                 </Button>
               </div>
-              <p className="text-ql-11 text-muted leading-relaxed">{t(installStatusKey)}</p>
+              <p className="text-sn-11 text-muted leading-relaxed">{t(installStatusKey)}</p>
               {installed.refreshed && hasInstalledLoaded && (
-                <p className="text-ql-11 leading-relaxed text-amber-400">
+                <p className="text-sn-11 leading-relaxed text-amber-400">
                   {t('ws_extension_install_reload_hint')}
                 </p>
               )}
@@ -129,29 +129,29 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
           )}
 
           {hasInstallFailed && (
-            <p role="alert" className="text-ql-11 text-danger">
+            <p role="alert" className="text-sn-11 text-danger">
               {t('ws_extension_install_error')}
             </p>
           )}
         </div>
 
         <ol className="flex flex-col gap-2">
-          <li className="text-ql-12 text-muted leading-relaxed">
+          <li className="text-sn-12 text-muted leading-relaxed">
             {t('ws_extension_pairing_step1')}
           </li>
-          <li className="text-ql-12 text-muted leading-relaxed">
+          <li className="text-sn-12 text-muted leading-relaxed">
             {t('ws_extension_pairing_step2')}
           </li>
-          <li className="text-ql-12 text-muted leading-relaxed">
+          <li className="text-sn-12 text-muted leading-relaxed">
             {t('ws_extension_pairing_step3')}
           </li>
-          <li className="text-ql-12 text-muted leading-relaxed">
+          <li className="text-sn-12 text-muted leading-relaxed">
             {t('ws_extension_pairing_step4')}
           </li>
         </ol>
 
         <div className="flex flex-col gap-2">
-          <span className="text-ql-12 text-foreground font-semibold">
+          <span className="text-sn-12 text-foreground font-semibold">
             {t('ws_extension_pairing_code_label')}
           </span>
           <div className="border-border bg-surface flex items-center justify-between gap-2 rounded-lg border p-2">
@@ -161,7 +161,7 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
               // what tells a screen reader which of those happened.
               aria-live="polite"
               aria-busy={isLoading || undefined}
-              className="text-ql-12 text-muted min-w-0 flex-1 truncate font-mono select-all"
+              className="text-sn-12 text-muted min-w-0 flex-1 truncate font-mono select-all"
             >
               {isLoading ? (
                 <>
@@ -183,12 +183,12 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
               }
             >
               {isCopied ? (
-                <span className="text-ql-11 flex items-center gap-1 font-semibold text-emerald-400">
+                <span className="text-sn-11 flex items-center gap-1 font-semibold text-emerald-400">
                   <AppIcon icon={Tick02Icon} size={12} />
                   {t('ws_extension_pairing_copied')}
                 </span>
               ) : (
-                <span className="text-ql-11 flex items-center gap-1">
+                <span className="text-sn-11 flex items-center gap-1">
                   <AppIcon icon={Copy01Icon} size={12} />
                   {t('ws_extension_pairing_copy_btn')}
                 </span>
@@ -198,12 +198,12 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
               {isCopied ? t('ws_extension_pairing_copied') : ''}
             </span>
           </div>
-          <p className="text-ql-11 text-muted leading-relaxed">
+          <p className="text-sn-11 text-muted leading-relaxed">
             {t('ws_extension_pairing_code_hint')}
           </p>
         </div>
 
-        <p role="status" className="text-ql-12 text-muted">
+        <p role="status" className="text-sn-12 text-muted">
           {isPaired
             ? t('ws_extension_pairing_status_paired')
             : isConnected
@@ -212,7 +212,7 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
         </p>
 
         <Button type="button" variant="secondary" onClick={onClose} className="mt-1 w-full">
-          <span className="text-ql-12">{t('ws_extension_pairing_done_btn')}</span>
+          <span className="text-sn-12">{t('ws_extension_pairing_done_btn')}</span>
         </Button>
       </div>
     </Dialog>

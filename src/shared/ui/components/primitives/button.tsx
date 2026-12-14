@@ -38,10 +38,10 @@ const VARIANT_MAP: Record<ButtonVariant, HeroVariant> = {
 
 /** Control heights: xs 24, sm 28, default 34, lg 36, icon 32. */
 const SIZE_CLASS: Record<ButtonSize, string> = {
-  default: 'h-8.5 gap-1.5 px-3 text-ql-14 md:h-8.5',
-  xs: 'h-6 gap-1 rounded-md px-2 text-ql-12',
-  sm: 'h-7 gap-1 rounded-md px-2.5 text-ql-12',
-  lg: 'h-9 gap-1.5 px-4 text-ql-14',
+  default: 'h-8.5 gap-1.5 px-3 text-sn-14 md:h-8.5',
+  xs: 'h-6 gap-1 rounded-md px-2 text-sn-12',
+  sm: 'h-7 gap-1 rounded-md px-2.5 text-sn-12',
+  lg: 'h-9 gap-1.5 px-4 text-sn-14',
   icon: 'size-8 rounded-lg',
   'icon-sm': 'size-7 rounded-md'
 }

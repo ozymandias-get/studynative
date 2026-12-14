@@ -118,8 +118,8 @@ function buildHarness({
 describe('injected fallback pipeline', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
-    delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
-      .__studynativeReaderAutomationCache
+    delete (window as typeof window & { __studynativeAutomationCache?: unknown })
+      .__studynativeAutomationCache
     delete (window as typeof window & { __studynativeSpaProbeInstalled?: unknown })
       .__studynativeSpaProbeInstalled
   })

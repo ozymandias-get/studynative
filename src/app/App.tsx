@@ -144,7 +144,7 @@ function App() {
         className="app-drag-region window-controls-safe flex h-9 shrink-0 items-center select-none"
       >
         <div className="flex min-w-0 flex-1 items-center px-3 sm:px-4">
-          <span className="text-ql-12 tracking-ql-tight text-muted/80 font-medium">
+          <span className="text-sn-12 tracking-sn-tight text-muted/80 font-medium">
             StudyNative
           </span>
         </div>

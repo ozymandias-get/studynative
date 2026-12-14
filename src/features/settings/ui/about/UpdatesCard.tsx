@@ -31,17 +31,17 @@ function renderUpdateStatusContent(
   switch (status) {
     case 'idle':
       // `idle` means no check has finished yet, not that an update is absent.
-      return <p className="text-ql-11 text-muted">{t('update_not_checked')}</p>
+      return <p className="text-sn-11 text-muted">{t('update_not_checked')}</p>
     case 'latest':
       return (
-        <div className="text-ql-11 flex items-center gap-2 font-medium">
+        <div className="text-sn-11 flex items-center gap-2 font-medium">
           <StatusDot tone="success" />
           {t('you_have_latest')}
         </div>
       )
     case 'checking':
       return (
-        <div className="text-ql-11 text-muted flex items-center gap-2">
+        <div className="text-sn-11 text-muted flex items-center gap-2">
           <InlineSpinner size="xs" aria-label={t('checking_updates')} />
           {t('checking_updates')}
         </div>
@@ -52,16 +52,16 @@ function renderUpdateStatusContent(
       return (
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span className="text-ql-11 text-foreground font-semibold">{t('new_version')}:</span>
-            <span className="text-ql-11 text-foreground font-mono font-medium">
+            <span className="text-sn-11 text-foreground font-semibold">{t('new_version')}:</span>
+            <span className="text-sn-11 text-foreground font-mono font-medium">
               {updateInfo.version}
             </span>
           </div>
           {updateInfo.releaseName && (
-            <p className="text-ql-11 text-muted italic">&ldquo;{updateInfo.releaseName}&rdquo;</p>
+            <p className="text-sn-11 text-muted italic">&ldquo;{updateInfo.releaseName}&rdquo;</p>
           )}
           {updateInfo.releaseNotes && (
-            <p className="text-ql-11 text-muted line-clamp-3 leading-relaxed">
+            <p className="text-sn-11 text-muted line-clamp-3 leading-relaxed">
               {updateInfo.releaseNotes}
             </p>
           )}
@@ -69,7 +69,7 @@ function renderUpdateStatusContent(
       )
     case 'error':
       return (
-        <div className="text-ql-11 text-danger flex items-center gap-2 font-medium">
+        <div className="text-sn-11 text-danger flex items-center gap-2 font-medium">
           <StatusDot tone="danger" />
           {t('update_error')}
         </div>
@@ -92,7 +92,7 @@ const UpdatesCard = memo(
         <div className="min-w-0 flex-1">
           <h3
             id="about-updates-title"
-            className="text-ql-12 text-foreground tracking-ql-tight font-semibold"
+            className="text-sn-12 text-foreground tracking-sn-tight font-semibold"
           >
             {t('updates')}
           </h3>
@@ -110,7 +110,7 @@ const UpdatesCard = memo(
             className="shrink-0 gap-1.5"
           >
             <DownloadIcon className="size-3.5" />
-            <span className="text-ql-12 font-medium">{t('download_from_github')}</span>
+            <span className="text-sn-12 font-medium">{t('download_from_github')}</span>
           </Button>
         ) : (
           <Button
@@ -122,7 +122,7 @@ const UpdatesCard = memo(
             aria-busy={isChecking}
             className="shrink-0 whitespace-nowrap"
           >
-            <span className="text-ql-12 font-medium">{t('check_for_updates')}</span>
+            <span className="text-sn-12 font-medium">{t('check_for_updates')}</span>
           </Button>
         )}
       </section>

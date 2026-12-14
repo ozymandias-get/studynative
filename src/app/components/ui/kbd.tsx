@@ -12,9 +12,9 @@ const VARIANT_CLASSES = {
 } as const
 
 const SIZE_CLASSES = {
-  xs: 'text-ql-10 h-4 min-w-4 rounded-sm px-1 leading-none',
-  sm: 'text-ql-11 h-5 min-w-5 rounded-md px-1.5 leading-none',
-  default: 'text-ql-12 h-5.5 min-w-5.5 rounded-md px-2 leading-none'
+  xs: 'text-sn-10 h-4 min-w-4 rounded-sm px-1 leading-none',
+  sm: 'text-sn-11 h-5 min-w-5 rounded-md px-1.5 leading-none',
+  default: 'text-sn-12 h-5.5 min-w-5.5 rounded-md px-2 leading-none'
 } as const
 
 interface KbdProps extends Omit<React.ComponentProps<'kbd'>, 'children'> {

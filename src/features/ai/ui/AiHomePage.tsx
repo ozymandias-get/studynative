@@ -61,13 +61,13 @@ function writeExpandedSections(keys: string[]) {
 /** Section spacing and header recipe shared by every home grid section. */
 const HOME_SECTION_CLASS = 'flex flex-col gap-3'
 const HOME_SECTION_HEADER_CLASS = 'flex items-center gap-2 px-0.5'
-const HOME_SECTION_TITLE_CLASS = 'text-ql-13 text-foreground font-semibold'
+const HOME_SECTION_TITLE_CLASS = 'text-sn-13 text-foreground font-semibold'
 const HOME_SECTION_ICON_CLASS =
   'border-border bg-surface text-muted flex size-6 items-center justify-center rounded-md border'
 const HOME_SECTION_COUNT_CLASS =
-  'text-ql-11 border-border/80 bg-surface text-muted rounded-full border px-2 py-0.25 font-medium tabular-nums'
+  'text-sn-11 border-border/80 bg-surface text-muted rounded-full border px-2 py-0.25 font-medium tabular-nums'
 /** Search results reuse the layout but keep the quieter list heading. */
-const SEARCH_SECTION_TITLE_CLASS = 'text-ql-12 text-muted px-0.5 font-semibold'
+const SEARCH_SECTION_TITLE_CLASS = 'text-sn-12 text-muted px-0.5 font-semibold'
 
 interface AiHomePageProps {
   onOpenModel: (modelId: string) => void
@@ -249,7 +249,7 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
           {filteredResults ? (
             <div className="flex flex-col gap-4">
               <div className="text-muted flex items-center justify-between px-1">
-                <span className="text-ql-11 font-medium tabular-nums">
+                <span className="text-sn-11 font-medium tabular-nums">
                   {t('ai_home.search_results_count', { count: filteredResults.total })}
                 </span>
               </div>
@@ -259,7 +259,7 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
                   <div className="border-border bg-default text-muted flex size-10 items-center justify-center rounded-xl border">
                     <AppIcon icon={Search01Icon} size={16} />
                   </div>
-                  <p className="text-ql-13 text-muted">
+                  <p className="text-sn-13 text-muted">
                     {t('ai_home.search_empty', { query: searchQuery.trim() })}
                   </p>
                   <Button
@@ -329,7 +329,7 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
                     ids={favoriteOrder}
                   />
                 ) : (
-                  <p className="border-border/70 bg-surface/50 text-ql-12 text-muted rounded-xl border border-dashed px-4 py-3.5">
+                  <p className="border-border/70 bg-surface/50 text-sn-12 text-muted rounded-xl border border-dashed px-4 py-3.5">
                     {t('ai_home.favorites_empty')}
                   </p>
                 )}
@@ -357,7 +357,7 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
                       onRemove={removePinnedProject}
                     />
                   ) : (
-                    <p className="text-ql-12 text-muted py-2">{t('ai_home.pinned_empty')}</p>
+                    <p className="text-sn-12 text-muted py-2">{t('ai_home.pinned_empty')}</p>
                   )}
                 </AiHomeSection>
 
@@ -376,7 +376,7 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
                       onRemove={removeRecentWork}
                     />
                   ) : (
-                    <p className="text-ql-12 text-muted py-2">{t('ai_home.recent_empty')}</p>
+                    <p className="text-sn-12 text-muted py-2">{t('ai_home.recent_empty')}</p>
                   )}
                 </AiHomeSection>
               </Accordion>

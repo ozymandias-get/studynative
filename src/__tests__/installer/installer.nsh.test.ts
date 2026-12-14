@@ -12,6 +12,15 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const installer = readFileSync(join(ROOT, 'installer', 'installer.nsh'), 'utf-8')
+const packageJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8')) as {
+  build?: {
+    appId?: string
+    productName?: string
+    win?: { executableName?: string }
+    nsis?: { guid?: string; deleteAppDataOnUninstall?: boolean }
+  }
+}
+const mainEntry = readFileSync(join(ROOT, 'electron', 'app', 'index.ts'), 'utf-8')
 const customInit = installer.slice(
   installer.indexOf('!macro customInit'),
   installer.indexOf('!macro customInstall')
@@ -36,13 +45,21 @@ function indexOfOrFail(source: string, needle: string): number {
   return index
 }
 
+describe('application identity', () => {
+  it('pins the StudyNative app identity and the installer GUID', () => {
+    expect(packageJson.build?.appId).toBe('com.studynative.app')
+    expect(packageJson.build?.productName).toBe('StudyNative')
+    expect(packageJson.build?.win?.executableName).toBe('StudyNative')
+    expect(packageJson.build?.nsis?.guid).toBe('5638921b-b2e7-5a41-b7a3-ab23656d2d88')
+    expect(packageJson.build?.nsis?.deleteAppDataOnUninstall).toBe(false)
+    expect(mainEntry).toContain(`app.setAppUserModelId('${packageJson.build?.appId}')`)
+  })
+})
+
 describe('installer.nsh context-menu preference', () => {
-  it('captures the previous install and preference before the old uninstaller runs', () => {
+  it('captures the preference before the old uninstaller runs', () => {
     expect(installer).toMatch(/!macro customInit/)
     for (const literal of [
-      '${INSTALL_REGISTRY_KEY}',
-      '${UNINSTALL_REGISTRY_KEY}',
-      '$StudyNativeHadPreviousInstall',
       '$StudyNativePdfMenuPreference',
       'EnumRegKey $0 HKCU "Software" 0',
       'StrCpy $StudyNativePdfMenuPreference "unknown"',
@@ -54,6 +71,10 @@ describe('installer.nsh context-menu preference', () => {
     ]) {
       expect(installer).toContain(literal)
     }
+    // A fresh install and an upgrade from the previous identity both default
+    // the new verb to enabled; the new key's absence is not an opt-out.
+    expect(installer).not.toContain('$StudyNativeHadPreviousInstall')
+    expect(customInit).toContain('StrCpy $StudyNativePdfMenuPreference "1"')
   })
 
   it('keeps the per-user verb scope and does not recreate a disabled entry', () => {

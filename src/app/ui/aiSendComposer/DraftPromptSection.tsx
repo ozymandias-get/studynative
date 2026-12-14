@@ -34,7 +34,7 @@ const NONE_VALUE = '__none__'
  * rozetindeki chevron görünmüyordu). Esneme, metni `line-clamp-1` ile kısaltır.
  */
 const TRIGGER_CLASS =
-  'h-7 min-h-7 min-w-0 max-w-full shrink items-center gap-1.5 rounded-full border border-border bg-surface-secondary py-0 ps-2.5 pe-7 text-ql-11 font-medium shadow-none transition-colors hover:bg-surface-tertiary'
+  'h-7 min-h-7 min-w-0 max-w-full shrink items-center gap-1.5 rounded-full border border-border bg-surface-secondary py-0 ps-2.5 pe-7 text-sn-11 font-medium shadow-none transition-colors hover:bg-surface-tertiary'
 
 /** Accent tint both triggers wear while a value is selected. */
 const SELECTED_TRIGGER_STYLE: CSSProperties = {
@@ -90,7 +90,7 @@ function DraftSelectPopover({
 function NoneOption({ label }: { label: string }) {
   return (
     <ListBox.Item id={NONE_VALUE} textValue={label}>
-      <span className="text-ql-12 text-muted">{label}</span>
+      <span className="text-sn-12 text-muted">{label}</span>
       <ListBox.ItemIndicator />
     </ListBox.Item>
   )
@@ -183,7 +183,7 @@ function DraftPromptSection({
                 key={preset.key}
                 id={preset.key}
                 textValue={preset.label}
-                className="text-ql-12"
+                className="text-sn-12"
               >
                 <span className="flex items-center gap-1.5">
                   <AppIcon icon={preset.icon} size={14} className="text-muted shrink-0" />
@@ -225,7 +225,7 @@ function DraftPromptSection({
             className="text-muted shrink-0"
           />
           {/* Tetikleyici yalnızca kısa etiketi taşır; tam prompt menüde okunur. */}
-          <span className="text-ql-11 min-w-0 truncate">{promptLabel}</span>
+          <span className="text-sn-11 min-w-0 truncate">{promptLabel}</span>
           <Select.Indicator />
         </Select.Trigger>
         <DraftSelectPopover
@@ -239,13 +239,13 @@ function DraftPromptSection({
                 key={prompt.id}
                 id={prompt.id}
                 textValue={toPromptLabel(prompt.text)}
-                className="text-ql-12"
+                className="text-sn-12"
               >
                 {/* Menüde kısa etiket + tam metin; dar dropdown'da iki satırlık
                     kırpılmış prompt gösterilmez. */}
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="truncate font-medium">{toPromptLabel(prompt.text)}</span>
-                  <span className="text-ql-10 text-muted line-clamp-2 break-words whitespace-normal">
+                  <span className="text-sn-10 text-muted line-clamp-2 break-words whitespace-normal">
                     {prompt.text}
                   </span>
                 </span>

@@ -4,14 +4,14 @@ import { extendTailwindMerge } from 'tailwind-merge'
 const HEX_COLOR_REGEX = /^#([\da-f]{3}){1,2}$/i
 
 /**
- * Uygulamanın tek tipografi ölçeği `--text-ql-*` tokenlarıdır (`text-ql-10` …
- * `text-ql-28`). tailwind-merge bu özel ölçekleri tanımadığı için
- * `text-ql-12 text-muted` gibi bir dizgide birini diğerine "çakışan"
+ * Uygulamanın tek tipografi ölçeği `--text-sn-*` tokenlarıdır (`text-sn-10` …
+ * `text-sn-28`). tailwind-merge bu özel ölçekleri tanımadığı için
+ * `text-sn-12 text-muted` gibi bir dizgide birini diğerine "çakışan"
  * sanıp sonuncuyu atıyordu: renk kazanınca punto, punto kazanınca renk kayboluyordu.
  * Bu sessiz bir hataydı — birincil düğmede beyaz zemin üzerine beyaz metin gibi.
  *
- * Ölçek `font-size` grubuna **önek olmadan** (`ql-12`) kaydedilir; artık bir
- * `text-ql-*` ile bir renk sınıfı aynı anda kullanılabilir ve ikisi de korunur.
+ * Ölçek `font-size` grubuna **önek olmadan** (`sn-12`) kaydedilir; artık bir
+ * `text-sn-*` ile bir renk sınıfı aynı anda kullanılabilir ve ikisi de korunur.
  */
 const twMerge = extendTailwindMerge({
   extend: {
@@ -19,16 +19,16 @@ const twMerge = extendTailwindMerge({
       'font-size': [
         {
           text: [
-            'ql-10',
-            'ql-11',
-            'ql-12',
-            'ql-13',
-            'ql-14',
-            'ql-15',
-            'ql-16',
-            'ql-18',
-            'ql-20',
-            'ql-28'
+            'sn-10',
+            'sn-11',
+            'sn-12',
+            'sn-13',
+            'sn-14',
+            'sn-15',
+            'sn-16',
+            'sn-18',
+            'sn-20',
+            'sn-28'
           ]
         }
       ]

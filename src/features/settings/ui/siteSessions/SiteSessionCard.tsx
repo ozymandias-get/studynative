@@ -79,7 +79,7 @@ function SiteSessionCard({
             className="text-muted border-border/80 bg-surface-secondary flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
           >
             {icon ?? (
-              <span className="text-ql-13 text-foreground font-bold uppercase">
+              <span className="text-sn-13 text-foreground font-bold uppercase">
                 {t(view.labelKey).charAt(0)}
               </span>
             )}
@@ -89,7 +89,7 @@ function SiteSessionCard({
               label={t(view.labelKey)}
               contentClassName="max-w-[min(22rem,80vw)] whitespace-normal break-words"
             >
-              <p className="text-ql-13 text-foreground font-semibold [overflow-wrap:anywhere] break-words">
+              <p className="text-sn-13 text-foreground font-semibold [overflow-wrap:anywhere] break-words">
                 {t(view.labelKey)}
               </p>
             </WithTooltip>
@@ -97,12 +97,12 @@ function SiteSessionCard({
               label={subtitle}
               contentClassName="max-w-[min(22rem,80vw)] whitespace-normal break-words"
             >
-              <p className="text-ql-11 text-muted mt-0.5 [overflow-wrap:anywhere] break-words">
+              <p className="text-sn-11 text-muted mt-0.5 [overflow-wrap:anywhere] break-words">
                 {subtitle}
               </p>
             </WithTooltip>
             {/* Readiness lives with the name, not buried under the switch. */}
-            <p className="text-ql-11 text-muted mt-1 flex min-w-0 items-center gap-1.5">
+            <p className="text-sn-11 text-muted mt-1 flex min-w-0 items-center gap-1.5">
               <SiteSessionStatusDot status={view.status} />
               <span className="truncate">{t(`ws_status_${view.status}`)}</span>
             </p>
@@ -113,7 +113,7 @@ function SiteSessionCard({
           className="flex shrink-0 flex-col items-end gap-1.5"
           aria-busy={isClearing || undefined}
         >
-          <label htmlFor={switchId} className="text-ql-11 text-muted font-medium">
+          <label htmlFor={switchId} className="text-sn-11 text-muted font-medium">
             {t('ws_toggle_label')}
           </label>
           {isClearing && (
@@ -133,12 +133,12 @@ function SiteSessionCard({
       <SiteSessionLastError code={view.lastError} t={t} />
 
       {importedAt && (
-        <p className="text-ql-11 text-muted">{t('ws_last_pull', { time: importedAt })}</p>
+        <p className="text-sn-11 text-muted">{t('ws_last_pull', { time: importedAt })}</p>
       )}
 
       {view.kind === 'google' && (
         <>
-          <p className="text-ql-12 text-muted">{t('ws_google_drive_note')}</p>
+          <p className="text-sn-12 text-muted">{t('ws_google_drive_note')}</p>
 
           <div className="border-border bg-surface-secondary flex flex-wrap items-center gap-1.5 rounded-lg border p-2">
             <SiteSessionMemberChips names={memberNames} />

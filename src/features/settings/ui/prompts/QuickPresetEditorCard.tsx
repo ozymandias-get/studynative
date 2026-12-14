@@ -85,16 +85,16 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="text-ql-13 text-foreground truncate font-semibold">
+            <span className="text-sn-13 text-foreground truncate font-semibold">
               {preset.label || preset.defaultLabel}
             </span>
-            <span className="text-ql-10 text-muted shrink-0">
+            <span className="text-sn-10 text-muted shrink-0">
               · {preset.isPrimary ? t('preset_primary_short') : t('preset_menu_short')}
             </span>
           </div>
           {!isEditing && (
             <p
-              className="text-ql-11 text-muted mt-0.5 line-clamp-2 leading-relaxed"
+              className="text-sn-11 text-muted mt-0.5 line-clamp-2 leading-relaxed"
               title={preset.value || preset.defaultValue}
             >
               {preset.value || preset.defaultValue}
@@ -112,7 +112,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 className="text-muted hover:text-foreground shrink-0 gap-1 px-1.5"
               >
                 <AppIcon icon={RotateLeft01Icon} size={12} />
-                <span className="text-ql-10">{t('reset')}</span>
+                <span className="text-sn-10">{t('reset')}</span>
               </Button>
             )}
             <Button
@@ -124,7 +124,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               className="text-muted hover:text-foreground shrink-0 gap-1 px-2"
             >
               <AppIcon icon={PencilEdit01Icon} size={12} />
-              <span className="text-ql-10">{t('preset_edit')}</span>
+              <span className="text-sn-10">{t('preset_edit')}</span>
             </Button>
           </div>
         )}
@@ -136,7 +136,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
             <div className="space-y-1">
               <Label
                 htmlFor={`preset-label-${preset.key}`}
-                className="text-ql-10 text-muted tracking-ql-label px-0.5 font-semibold uppercase"
+                className="text-sn-10 text-muted tracking-sn-label px-0.5 font-semibold uppercase"
               >
                 {t('prompt_label')}
               </Label>
@@ -147,7 +147,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 onChange={handleLabelChange}
                 onBlur={() => setLabelError(preset.label.trim() ? '' : 'error_name_required')}
                 placeholder={preset.defaultLabel}
-                className="text-ql-12 h-8"
+                className="text-sn-12 h-8"
                 aria-invalid={!!labelError}
                 aria-describedby={labelError ? `preset-label-error-${preset.key}` : undefined}
               />
@@ -155,7 +155,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 <span
                   id={`preset-label-error-${preset.key}`}
                   role="alert"
-                  className="text-danger text-ql-11 block px-1"
+                  className="text-danger text-sn-11 block px-1"
                 >
                   {t(labelError)}
                 </span>
@@ -164,7 +164,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
             <div className="space-y-1">
               <Label
                 htmlFor={`preset-value-${preset.key}`}
-                className="text-ql-10 text-muted tracking-ql-label px-0.5 font-semibold uppercase"
+                className="text-sn-10 text-muted tracking-sn-label px-0.5 font-semibold uppercase"
               >
                 {t('prompt_prompt')}
               </Label>
@@ -175,7 +175,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 placeholder={preset.defaultValue}
                 rows={2}
                 size="sm"
-                className="text-ql-12 min-h-[52px] resize-none py-1.5 leading-snug"
+                className="text-sn-12 min-h-[52px] resize-none py-1.5 leading-snug"
               />
             </div>
           </div>
@@ -190,7 +190,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 className="text-muted hover:text-foreground h-7 shrink-0 gap-1.5 px-3"
               >
                 <AppIcon icon={RotateLeft01Icon} size={14} />
-                <span className="text-ql-11">{t('reset')}</span>
+                <span className="text-sn-11">{t('reset')}</span>
               </Button>
             )}
             <Button
@@ -201,7 +201,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               className="h-7 shrink-0 gap-1.5 px-3"
             >
               <AppIcon icon={Tick02Icon} size={14} />
-              <span className="text-ql-11">{t('preset_done')}</span>
+              <span className="text-sn-11">{t('preset_done')}</span>
             </Button>
           </div>
         </div>

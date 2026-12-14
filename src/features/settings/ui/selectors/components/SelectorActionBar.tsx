@@ -46,7 +46,7 @@ const SelectorActionBar = memo(function SelectorActionBar({
         ) : (
           <RefreshIcon className="h-3.5 w-3.5" />
         )}
-        <span className="text-ql-11 font-semibold">
+        <span className="text-sn-11 font-semibold">
           {t(canTestOnCurrentTab ? 'selectors_test_current_tab' : 'selectors_open_tab_and_test')}
         </span>
       </Button>
@@ -62,7 +62,7 @@ const SelectorActionBar = memo(function SelectorActionBar({
           className="gap-2 rounded-lg"
         >
           <TrashIcon className="h-3.5 w-3.5" />
-          <span className="text-ql-11 font-semibold">{t('reset')}</span>
+          <span className="text-sn-11 font-semibold">{t('reset')}</span>
         </Button>
       )}
     </div>

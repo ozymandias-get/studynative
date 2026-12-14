@@ -68,7 +68,7 @@ const PanelLayoutSettings = memo(function PanelLayoutSettings() {
             className="flex-1 justify-center gap-1.5"
           >
             <AppIcon icon={LAYOUT_ICONS[mode]} size={14} />
-            <span className="text-ql-12">{t(LAYOUT_LABEL_KEYS[mode])}</span>
+            <span className="text-sn-12">{t(LAYOUT_LABEL_KEYS[mode])}</span>
           </ToggleButton>
         ))}
       </ToggleButtonGroup>

@@ -77,7 +77,7 @@ export const TabPillLabel = React.forwardRef<
     <span
       ref={ref}
       className={cn(
-        'text-ql-12 min-w-0 truncate font-medium',
+        'text-sn-12 min-w-0 truncate font-medium',
         isActive ? 'text-foreground' : 'text-muted',
         className
       )}

@@ -113,7 +113,7 @@ const PdfThumbnail = memo(function PdfThumbnail({
       </span>
       <span
         className={cn(
-          'text-ql-10 tabular-nums transition-colors',
+          'text-sn-10 tabular-nums transition-colors',
           isActive ? 'text-accent font-semibold' : 'text-muted'
         )}
       >

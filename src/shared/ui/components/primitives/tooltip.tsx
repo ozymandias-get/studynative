@@ -301,7 +301,7 @@ function Tooltip({
         offset={sideOffset}
         shouldFlip={shouldFlip}
         showArrow={false}
-        className={cn('text-ql-11 max-w-64', className)}
+        className={cn('text-sn-11 max-w-64', className)}
       >
         {contentChildren}
       </HeroTooltip.Content>

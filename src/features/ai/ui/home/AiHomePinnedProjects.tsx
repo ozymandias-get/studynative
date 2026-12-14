@@ -45,7 +45,7 @@ const AiHomePinnedProjects = memo(function AiHomePinnedProjects({
         const letterFallback = (
           <span
             aria-hidden
-            className="border-accent/20 from-accent/20 to-accent/5 text-accent text-ql-13 flex size-full items-center justify-center rounded-[inherit] border bg-gradient-to-br font-bold uppercase"
+            className="border-accent/20 from-accent/20 to-accent/5 text-accent text-sn-13 flex size-full items-center justify-center rounded-[inherit] border bg-gradient-to-br font-bold uppercase"
           >
             {project.name.charAt(0)}
           </span>

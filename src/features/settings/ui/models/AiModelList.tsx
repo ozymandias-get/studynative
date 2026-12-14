@@ -44,9 +44,9 @@ type FilterMode = 'all' | 'active' | 'favorites'
 const SECTION_HEADER_CLASS = 'flex items-center gap-2 px-0.5'
 const SECTION_ICON_CLASS =
   'border-border/80 bg-surface text-muted flex size-6 items-center justify-center rounded-md border'
-const SECTION_TITLE_CLASS = 'text-ql-12 text-foreground font-semibold'
+const SECTION_TITLE_CLASS = 'text-sn-12 text-foreground font-semibold'
 const SECTION_COUNT_CLASS =
-  'text-ql-11 border-border/80 bg-surface text-muted rounded-full border px-2 py-0.25 font-medium tabular-nums'
+  'text-sn-11 border-border/80 bg-surface text-muted rounded-full border px-2 py-0.25 font-medium tabular-nums'
 
 const AiModelList = memo(function AiModelList({
   modelsList,
@@ -210,13 +210,13 @@ const AiModelList = memo(function AiModelList({
             onChange={setSearchQuery}
             onClear={() => setSearchQuery('')}
             aria-label={t('search_ai_placeholder')}
-            className="text-ql-12 flex-1"
+            className="text-sn-12 flex-1"
           >
             <SearchField.Group className="border-border/80 bg-surface focus-within:border-border-secondary h-10 w-full rounded-xl border shadow-none transition-colors">
               <SearchField.SearchIcon className="text-muted ms-3 size-4" />
               <SearchField.Input
                 placeholder={t('search_ai_placeholder')}
-                className="text-ql-13 min-w-0 px-2.5"
+                className="text-sn-13 min-w-0 px-2.5"
               />
               {searchQuery && (
                 <SearchField.ClearButton
@@ -237,7 +237,7 @@ const AiModelList = memo(function AiModelList({
               aria-pressed={filterMode === 'all'}
               aria-label={`${t('ai_home.all_platforms_title')} (${modelsList.length})`}
               onClick={() => setFilterMode('all')}
-              className={`text-ql-11 cursor-pointer rounded-lg px-2.5 py-1.5 font-medium transition-colors ${
+              className={`text-sn-11 cursor-pointer rounded-lg px-2.5 py-1.5 font-medium transition-colors ${
                 filterMode === 'all'
                   ? 'bg-surface-secondary text-foreground'
                   : 'text-muted hover:text-foreground'
@@ -250,7 +250,7 @@ const AiModelList = memo(function AiModelList({
               aria-pressed={filterMode === 'active'}
               aria-label={`${t('active_platforms')} (${enabledModelCount})`}
               onClick={() => setFilterMode('active')}
-              className={`text-ql-11 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium transition-colors ${
+              className={`text-sn-11 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium transition-colors ${
                 filterMode === 'active'
                   ? 'bg-surface-secondary text-foreground'
                   : 'text-muted hover:text-foreground'
@@ -265,7 +265,7 @@ const AiModelList = memo(function AiModelList({
                 aria-pressed={filterMode === 'favorites'}
                 aria-label={`${t('ai_home.favorites_title')} (${favoriteModels.length})`}
                 onClick={() => setFilterMode('favorites')}
-                className={`text-ql-11 inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 font-medium transition-colors ${
+                className={`text-sn-11 inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 font-medium transition-colors ${
                   filterMode === 'favorites'
                     ? 'bg-surface-secondary text-foreground'
                     : 'text-muted hover:text-foreground'
@@ -294,11 +294,11 @@ const AiModelList = memo(function AiModelList({
                 )}
               </SettingsRowIcon>
               <div className="min-w-0">
-                <h3 className="text-ql-14 text-foreground truncate font-semibold">
+                <h3 className="text-sn-14 text-foreground truncate font-semibold">
                   {getAiPlatformLabel(expandedSite, expandedPlatformId, t)}
                 </h3>
                 {expandedSite.url && (
-                  <p className="text-ql-11 text-muted truncate">{expandedSite.url}</p>
+                  <p className="text-sn-11 text-muted truncate">{expandedSite.url}</p>
                 )}
               </div>
             </div>
@@ -322,7 +322,7 @@ const AiModelList = memo(function AiModelList({
 
       {isSearchingOrFiltering ? (
         filteredModelsList.length === 0 ? (
-          <p role="status" className="text-muted text-ql-12 py-6 text-center">
+          <p role="status" className="text-muted text-sn-12 py-6 text-center">
             {t('ai_catalog_no_results')}
           </p>
         ) : (
@@ -370,7 +370,7 @@ const AiModelList = memo(function AiModelList({
                     className="border-border/80 bg-surface hover:border-border-secondary hover:bg-surface-secondary gap-2 rounded-full px-4"
                   >
                     <AppIcon icon={ArrowDown01Icon} size={14} />
-                    <span className="text-ql-12">
+                    <span className="text-sn-12">
                       {t('ai_home.show_all_platforms')} ({inactiveIds.length})
                     </span>
                   </Button>

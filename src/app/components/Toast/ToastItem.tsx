@@ -132,7 +132,7 @@ function renderToastMessage(text: string, openExternal: (url: string) => void): 
         <code
           key={`${index}-path`}
           title={value}
-          className="text-ql-11 border-border bg-default rounded border px-1 py-0.5 font-mono break-all select-all"
+          className="text-sn-11 border-border bg-default rounded border px-1 py-0.5 font-mono break-all select-all"
         >
           {value}
         </code>
@@ -230,13 +230,13 @@ const ToastItem = memo(function ToastItem({
         aria-atomic="true"
         data-testid="toast-content"
       >
-        <HeroToast.Title className="text-ql-13 leading-tight font-semibold">
+        <HeroToast.Title className="text-sn-13 leading-tight font-semibold">
           {title}
         </HeroToast.Title>
         <HeroToast.Description
           data-testid="toast-message"
           className={cn(
-            'text-ql-12 text-muted leading-relaxed break-words',
+            'text-sn-12 text-muted leading-relaxed break-words',
             // Warnings and info carry diagnostics and actionable links that
             // cannot be reached anywhere else, so only the short success
             // confirmation keeps the compact two-line preview.
@@ -252,7 +252,7 @@ const ToastItem = memo(function ToastItem({
           variant="ghost"
           size="sm"
           onPress={handleAction}
-          className="text-ql-11 text-accent mt-1.5 h-auto justify-start px-0 underline underline-offset-2 hover:bg-transparent hover:opacity-80"
+          className="text-sn-11 text-accent mt-1.5 h-auto justify-start px-0 underline underline-offset-2 hover:bg-transparent hover:opacity-80"
         >
           {t(toast.actionLabel)}
         </HeroToast.ActionButton>

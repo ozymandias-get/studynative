@@ -30,7 +30,6 @@
 !define STUDYNATIVE_INTEGRATIONS_KEY "Software\StudyNative\Integrations"
 !define STUDYNATIVE_PDF_MENU_PREF "PdfContextMenu"
 
-Var StudyNativeHadPreviousInstall
 Var StudyNativePdfMenuPreference
 Var StudyNativePdfMenuLabel
 Var StudyNativePdfMenuCommand
@@ -49,16 +48,9 @@ Var StudyNativeRegistryReadable
 
 !macro customInit
   ; This runs before electron-builder's old-version uninstaller, which deletes
-  ; the verb key on upgrade. Capture the previous install + preference here so
-  ; customInstall can tell "fresh install" from "user turned it off".
-  StrCpy $StudyNativeHadPreviousInstall "0"
-  ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
-  ReadRegStr $1 HKCU "${UNINSTALL_REGISTRY_KEY}" DisplayVersion
-  ${If} $0 != ""
-  ${OrIf} $1 != ""
-    StrCpy $StudyNativeHadPreviousInstall "1"
-  ${EndIf}
-
+  ; the verb key on upgrade. Capture the user preference here so customInstall
+  ; can honour an explicit opt-out.
+  ;
   ; Probe read access without requiring a value that may legitimately be
   ; absent. HKCU\Software always exists; EnumRegKey only succeeds when the
   ; hive is readable, which separates "missing" from "cannot read".
@@ -112,17 +104,10 @@ Var StudyNativeRegistryReadable
     ; No usable preference and the hive probe failed: do not guess.
     StrCpy $StudyNativePdfMenuPreference "unknown"
   ${Else}
-    ; Installs from before this preference always created the verb. An
-    ; existing verb (label, command or the key itself) is migrated as enabled.
-    ; Only a fully absent verb on an existing install is treated as opt-out.
-    ; Fresh installs keep the historical default (enabled).
-    ${If} $StudyNativePdfMenuVerbExists == "1"
-      StrCpy $StudyNativePdfMenuPreference "1"
-    ${ElseIf} $StudyNativeHadPreviousInstall == "1"
-      StrCpy $StudyNativePdfMenuPreference "0"
-    ${Else}
-      StrCpy $StudyNativePdfMenuPreference "1"
-    ${EndIf}
+    ; No explicit preference exists. The verb key belongs to the new identity,
+    ; so a fresh install and an upgrade from the previous identity both start
+    ; enabled, matching the historical default.
+    StrCpy $StudyNativePdfMenuPreference "1"
   ${EndIf}
 !macroend
 
@@ -183,8 +168,7 @@ Var StudyNativeRegistryReadable
   ; --- Chrome extension bridge ---
   ; The session bridge is a loopback HTTP server plus an unpacked extension
   ; the user loads from Settings. It uses no native messaging host, so the
-  ; installer no longer registers a Chrome NativeMessagingHosts key. Old
-  ; installs that still carry the key are cleaned up by customUnInstall.
+  ; installer does not register a Chrome NativeMessagingHosts key.
 !macroend
 
 !macro customUnInstall
@@ -205,8 +189,8 @@ Var StudyNativeRegistryReadable
 
   ; Intentionally NOT deleting %AppData%\StudyNative (settings, bridge
   ; info, extension copy): uninstall must never destroy user data
-  ; (deleteAppDataOnUninstall=false). Those files are inert without the
-  ; registry key above and are re-used by a later reinstall.
+  ; (deleteAppDataOnUninstall=false). Those files are inert without the app
+  ; and are re-used by a later reinstall.
 !macroend
 
 !macro customInstallMode

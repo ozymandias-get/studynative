@@ -44,10 +44,10 @@ const DropOverlay = ({ isVisible, t }: { isVisible: boolean; t: (key: string) =>
           <AppIcon icon={FileImportIcon} size={24} />
         </div>
         <div>
-          <h3 className="text-ql-13 text-foreground font-semibold tracking-tight">
+          <h3 className="text-sn-13 text-foreground font-semibold tracking-tight">
             {t('drop_pdf_title')}
           </h3>
-          <p className="text-ql-11 text-muted mt-0.5">{t('drop_pdf_desc')}</p>
+          <p className="text-sn-11 text-muted mt-0.5">{t('drop_pdf_desc')}</p>
         </div>
       </div>
     </div>

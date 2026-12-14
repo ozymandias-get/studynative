@@ -92,7 +92,7 @@ function PdfSearchBar({
         // A valid query with no matches is not an invalid field: keep the
         // count's danger tone instead of painting the input as a mistake.
         aria-label={t('search')}
-        className="text-ql-12 min-w-0 flex-1"
+        className="text-sn-12 min-w-0 flex-1"
       >
         <SearchField.Group
           className={cn(
@@ -118,7 +118,7 @@ function PdfSearchBar({
             }}
             placeholder={t('search_placeholder')}
             aria-describedby="pdf-search-match-count"
-            className="text-ql-12 placeholder:text-muted/80 min-w-0 px-2"
+            className="text-sn-12 placeholder:text-muted/80 min-w-0 px-2"
           />
 
           {showInlineControls && (
@@ -130,7 +130,7 @@ function PdfSearchBar({
                   variant="ghost"
                   size="sm"
                   aria-label={t('search_match_case')}
-                  className="text-ql-10 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 font-semibold md:h-5"
+                  className="text-sn-10 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 font-semibold md:h-5"
                 >
                   Aa
                 </ToggleButton>
@@ -142,7 +142,7 @@ function PdfSearchBar({
                   variant="ghost"
                   size="sm"
                   aria-label={t('search_whole_word')}
-                  className="text-ql-10 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 font-semibold md:h-5"
+                  className="text-sn-10 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 font-semibold md:h-5"
                 >
                   W
                 </ToggleButton>
@@ -152,7 +152,7 @@ function PdfSearchBar({
                 id="pdf-search-match-count"
                 data-testid="pdf-search-match-count"
                 aria-live="polite"
-                className={`text-ql-10 shrink-0 px-1 font-mono tabular-nums ${
+                className={`text-sn-10 shrink-0 px-1 font-mono tabular-nums ${
                   hasNoMatches ? 'text-danger font-semibold' : 'text-muted'
                 }`}
               >

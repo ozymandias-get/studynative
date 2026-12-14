@@ -239,7 +239,7 @@ function PdfPageNav({
             onBlur={handleBlur}
             aria-invalid={isPageInvalid || undefined}
             aria-describedby={isPageInvalid ? pageErrorId : undefined}
-            className="text-ql-12 @max-[430px]:text-ql-10 border-border bg-surface h-7 rounded-md py-0.5 pr-6 pl-1.5 text-center font-medium tabular-nums"
+            className="text-sn-12 @max-[430px]:text-sn-10 border-border bg-surface h-7 rounded-md py-0.5 pr-6 pl-1.5 text-center font-medium tabular-nums"
             style={{
               width: `${totalPages.toString().length + 2}ch`,
               minWidth: '54px'
@@ -269,7 +269,7 @@ function PdfPageNav({
             <span
               id={pageErrorId}
               role="alert"
-              className="border-danger/30 text-danger text-ql-11 z-dropdown bg-overlay shadow-overlay absolute bottom-full left-1/2 mb-2 w-max max-w-64 -translate-x-1/2 rounded-md border px-2 py-1 text-center"
+              className="border-danger/30 text-danger text-sn-11 z-dropdown bg-overlay shadow-overlay absolute bottom-full left-1/2 mb-2 w-max max-w-64 -translate-x-1/2 rounded-md border px-2 py-1 text-center"
             >
               {t('page_input_range', { max: String(totalPages) })}
             </span>
@@ -284,7 +284,7 @@ function PdfPageNav({
             size="xs"
             onClick={startPageInput}
             aria-describedby={shouldShowRevertNotice ? revertNoticeId : undefined}
-            className="text-ql-12 text-foreground @max-[430px]:text-ql-10 hover:bg-surface-tertiary/70 data-[hovered=true]:bg-surface-tertiary/70 h-7 min-w-[46px] cursor-text rounded-md border-0 bg-transparent px-2 text-center font-medium tabular-nums [--button-bg-hover:transparent] [--button-bg-pressed:transparent] active:scale-100 data-[pressed=true]:scale-100"
+            className="text-sn-12 text-foreground @max-[430px]:text-sn-10 hover:bg-surface-tertiary/70 data-[hovered=true]:bg-surface-tertiary/70 h-7 min-w-[46px] cursor-text rounded-md border-0 bg-transparent px-2 text-center font-medium tabular-nums [--button-bg-hover:transparent] [--button-bg-pressed:transparent] active:scale-100 data-[pressed=true]:scale-100"
           >
             {currentPage} <span className="text-muted/70 mx-0.5">/</span>{' '}
             <span className="text-muted">{totalPages}</span>
@@ -293,7 +293,7 @@ function PdfPageNav({
             <span
               id={revertNoticeId}
               role="alert"
-              className="border-danger/30 text-danger text-ql-11 z-dropdown bg-overlay shadow-overlay absolute bottom-full left-1/2 mb-2 w-max max-w-64 -translate-x-1/2 rounded-md border px-2 py-1 text-center"
+              className="border-danger/30 text-danger text-sn-11 z-dropdown bg-overlay shadow-overlay absolute bottom-full left-1/2 mb-2 w-max max-w-64 -translate-x-1/2 rounded-md border px-2 py-1 text-center"
             >
               {t('page_input_reverted', {
                 page: String(currentPage),

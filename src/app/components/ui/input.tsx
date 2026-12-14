@@ -18,8 +18,8 @@ function Input({ className, size = 'default', ...props }: InputProps) {
     <HeroInput
       className={cn(
         'w-full min-w-0 rounded-lg',
-        'text-ql-14 h-8.5 px-3',
-        size === 'sm' && 'text-ql-12 h-7 rounded-md px-2.5',
+        'text-sn-14 h-8.5 px-3',
+        size === 'sm' && 'text-sn-12 h-7 rounded-md px-2.5',
         className
       )}
       {...props}

@@ -38,14 +38,14 @@ const LanguageSettings = memo(() => {
               </Radio.Control>
 
               <SettingsRowIcon>
-                <span className="text-ql-14 leading-none">{lang.flag}</span>
+                <span className="text-sn-14 leading-none">{lang.flag}</span>
               </SettingsRowIcon>
 
               <div className="min-w-0 flex-1">
-                <span className="text-foreground text-ql-13 block truncate font-semibold">
+                <span className="text-foreground text-sn-13 block truncate font-semibold">
                   {lang.nativeName}
                 </span>
-                <span className="text-muted text-ql-12 mt-0.5 block truncate">{lang.name}</span>
+                <span className="text-muted text-sn-12 mt-0.5 block truncate">{lang.name}</span>
               </div>
             </Radio.Content>
           </Radio>
@@ -53,7 +53,7 @@ const LanguageSettings = memo(() => {
       </RadioGroup>
 
       <div className="border-border border-t pt-4">
-        <p className="text-muted text-ql-12">
+        <p className="text-muted text-sn-12">
           {t('current_language')}:{' '}
           <span className="text-foreground font-semibold">
             {languages[language]?.nativeName || language}

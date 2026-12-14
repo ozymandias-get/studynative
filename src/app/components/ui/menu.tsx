@@ -52,7 +52,7 @@ function MenuItem({
       type="button"
       data-slot="menu-item"
       className={cn(
-        'text-ql-12 flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-medium transition-colors',
+        'text-sn-12 flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-medium transition-colors',
         'hover:bg-default focus-visible:ring-focus focus-visible:ring-2 focus-visible:outline-none',
         'disabled:cursor-not-allowed disabled:opacity-50',
         isDanger ? 'text-danger hover:bg-danger-soft' : 'text-foreground',
@@ -65,7 +65,7 @@ function MenuItem({
       )}
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {shortcut && (
-        <kbd className="text-ql-10 border-border bg-default text-muted shrink-0 rounded border px-1.5 py-0.5 font-mono">
+        <kbd className="text-sn-10 border-border bg-default text-muted shrink-0 rounded border px-1.5 py-0.5 font-mono">
           {shortcut}
         </kbd>
       )}

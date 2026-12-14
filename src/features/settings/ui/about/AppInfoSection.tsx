@@ -28,11 +28,11 @@ const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
         />
 
         <div className="min-w-0">
-          <h2 className="text-ql-15 text-foreground tracking-ql-tight truncate font-semibold">
+          <h2 className="text-sn-15 text-foreground tracking-sn-tight truncate font-semibold">
             {t('app_name')}
           </h2>
           <div className="mt-1 flex min-w-0 items-center gap-1.5">
-            <span className="text-ql-11 text-muted shrink-0">{t('version')}</span>
+            <span className="text-sn-11 text-muted shrink-0">{t('version')}</span>
             <Button
               type="button"
               variant="ghost"
@@ -43,7 +43,7 @@ const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
               disabled={!appVersion}
               title={isCopied ? t('copied') : t('copy_version')}
               aria-label={t('copy_version')}
-              className="text-ql-12 text-foreground hover:bg-surface-secondary min-w-0 gap-1 px-2 font-mono font-semibold"
+              className="text-sn-12 text-foreground hover:bg-surface-secondary min-w-0 gap-1 px-2 font-mono font-semibold"
             >
               <span className="truncate">{appVersion ?? t('loading')}</span>
               {isCopied && (
@@ -63,7 +63,7 @@ const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
           className="text-muted hover:text-foreground hover:bg-surface-secondary focus-visible:ring-focus flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           <GithubIcon className="size-4" aria-hidden />
-          <span className="text-ql-12 hidden font-medium sm:inline">{t('github_repository')}</span>
+          <span className="text-sn-12 hidden font-medium sm:inline">{t('github_repository')}</span>
           <AppIcon icon={LinkSquare02Icon} size={12} className="shrink-0" />
         </a>
       </WithTooltip>

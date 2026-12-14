@@ -76,7 +76,7 @@ const HomeCardShell = memo(function HomeCardShell({
               <div className="relative min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <h3
-                    className="text-ql-13 text-foreground truncate font-semibold"
+                    className="text-sn-13 text-foreground truncate font-semibold"
                     onMouseEnter={(event) => syncTruncatedTitle(event.currentTarget, title)}
                   >
                     {title}
@@ -84,7 +84,7 @@ const HomeCardShell = memo(function HomeCardShell({
                   {titleAccessory}
                 </div>
                 <p
-                  className="text-ql-11 text-muted mt-0.5 flex min-w-0 items-center gap-1.5"
+                  className="text-sn-11 text-muted mt-0.5 flex min-w-0 items-center gap-1.5"
                   onMouseEnter={(event) => {
                     if (metaTitle && metaTitle !== metaText) {
                       event.currentTarget.title = metaTitle

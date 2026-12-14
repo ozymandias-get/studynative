@@ -101,8 +101,8 @@ const AddAiModelForm = memo(function AddAiModelForm({
           <form onSubmit={handleAddAi} className="flex flex-col gap-4">
             <div className="@container">
               <div className="grid grid-cols-1 gap-4 @min-[520px]:grid-cols-2">
-                <div className="text-ql-12 space-y-1.5">
-                  <Label htmlFor={nameId} className="text-ql-11 text-muted font-medium">
+                <div className="text-sn-12 space-y-1.5">
+                  <Label htmlFor={nameId} className="text-sn-11 text-muted font-medium">
                     {t('name')}
                   </Label>
                   <Input
@@ -116,20 +116,20 @@ const AddAiModelForm = memo(function AddAiModelForm({
                     placeholder={t('placeholder_ai_name')}
                     aria-invalid={!!nameError}
                     aria-describedby={nameError ? nameErrorId : undefined}
-                    className="text-ql-12"
+                    className="text-sn-12"
                   />
                   {/* Reserved slot: validation never pushes the form down. */}
                   <span
                     id={nameErrorId}
                     role="alert"
                     aria-live="polite"
-                    className="text-danger text-ql-11 block min-h-[1.25rem] px-1"
+                    className="text-danger text-sn-11 block min-h-[1.25rem] px-1"
                   >
                     {nameError}
                   </span>
                 </div>
-                <div className="text-ql-12 space-y-1.5">
-                  <Label htmlFor={urlId} className="text-ql-11 text-muted font-medium">
+                <div className="text-sn-12 space-y-1.5">
+                  <Label htmlFor={urlId} className="text-sn-11 text-muted font-medium">
                     {t('url')}
                   </Label>
                   <Input
@@ -143,20 +143,20 @@ const AddAiModelForm = memo(function AddAiModelForm({
                     placeholder="https://..."
                     aria-invalid={!!urlError}
                     aria-describedby={urlError ? urlErrorId : undefined}
-                    className="text-ql-12"
+                    className="text-sn-12"
                   />
                   <span
                     id={urlErrorId}
                     role="alert"
                     aria-live="polite"
-                    className="text-danger text-ql-11 block min-h-[1.25rem] px-1"
+                    className="text-danger text-sn-11 block min-h-[1.25rem] px-1"
                   >
                     {urlError}
                   </span>
                 </div>
               </div>
             </div>
-            <div className="text-ql-12 flex justify-end">
+            <div className="text-sn-12 flex justify-end">
               <Button
                 type="submit"
                 variant="secondary"

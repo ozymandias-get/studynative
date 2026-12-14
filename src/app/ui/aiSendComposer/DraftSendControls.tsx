@@ -88,7 +88,7 @@ function DraftSendControls({
           variant="ghost"
           size="xs"
           onClick={onRetry}
-          className="text-ql-11 text-muted hover:text-foreground h-5 shrink-0 gap-1 rounded-full px-2 font-medium"
+          className="text-sn-11 text-muted hover:text-foreground h-5 shrink-0 gap-1 rounded-full px-2 font-medium"
         >
           <AppIcon icon={RotateLeft01Icon} size={12} className="shrink-0" />
           {t('ai_send_retry')}
@@ -103,7 +103,7 @@ function DraftSendControls({
           variant="ghost"
           size="xs"
           onClick={onDismiss}
-          className="text-ql-11 text-muted hover:text-foreground h-5 shrink-0 rounded-full px-2 font-medium"
+          className="text-sn-11 text-muted hover:text-foreground h-5 shrink-0 rounded-full px-2 font-medium"
         >
           {t('ai_send_dismiss')}
         </Button>
@@ -133,7 +133,7 @@ function DraftSendControls({
           />
           <span
             className={cn(
-              'text-ql-11 max-w-[12rem] truncate font-medium',
+              'text-sn-11 max-w-[12rem] truncate font-medium',
               hasSecondaryAction && '@max-[24rem]:max-w-full',
               statusTone
             )}
@@ -201,7 +201,7 @@ export function DraftSendButton({
         aria-busy={intent === 'sending' || undefined}
         data-testid="ai-draft-send"
         className={cn(
-          'text-ql-11 h-7 min-w-[120px] shrink-0 justify-center gap-1.5 rounded-full px-3 font-semibold transition-[background-color,color,box-shadow] @max-[330px]:min-w-0 @max-[330px]:px-2.5',
+          'text-sn-11 h-7 min-w-[120px] shrink-0 justify-center gap-1.5 rounded-full px-3 font-semibold transition-[background-color,color,box-shadow] @max-[330px]:min-w-0 @max-[330px]:px-2.5',
           isDisabled
             ? 'bg-surface-tertiary text-muted hover:bg-surface-tertiary border-0 opacity-100 shadow-none'
             : 'bg-foreground text-background hover:bg-foreground/90'

@@ -226,7 +226,7 @@ function PdfSelectionMenu({
             className="border-border h-12 w-auto max-w-[5.5rem] shrink-0 rounded-md border object-contain shadow-[var(--surface-shadow)]"
           />
           {previewLabel && (
-            <span className="text-ql-11 text-muted min-w-0 truncate font-medium">
+            <span className="text-sn-11 text-muted min-w-0 truncate font-medium">
               {previewLabel}
             </span>
           )}
@@ -241,7 +241,7 @@ function PdfSelectionMenu({
             className="flex items-center gap-2.5 rounded-xl px-2.5 py-2"
           >
             {feedbackContent.icon}
-            <span className={['text-ql-12 min-w-0 font-medium', feedbackContent.tone].join(' ')}>
+            <span className={['text-sn-12 min-w-0 font-medium', feedbackContent.tone].join(' ')}>
               {feedbackContent.text}
             </span>
           </div>
@@ -257,7 +257,7 @@ function PdfSelectionMenu({
                 backgroundColor: 'var(--selection-color-source, var(--accent))',
                 color: 'var(--selection-color-ink, var(--accent-foreground))'
               }}
-              className="focus-visible:ring-focus group text-ql-12 relative flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-2.5 font-semibold whitespace-nowrap shadow-[var(--surface-shadow)] transition-[filter,transform] hover:brightness-105 focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+              className="focus-visible:ring-focus group text-sn-12 relative flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-2.5 font-semibold whitespace-nowrap shadow-[var(--surface-shadow)] transition-[filter,transform] hover:brightness-105 focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
             >
               <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden>
                 {feedback === 'working' ? (
@@ -275,7 +275,7 @@ function PdfSelectionMenu({
               data-testid="pdf-selection-draft"
               disabled={isBusy}
               onClick={onAddToDraft}
-              className="focus-visible:ring-focus group text-ql-12 text-foreground hover:bg-default focus-visible:bg-default flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+              className="focus-visible:ring-focus group text-sn-12 text-foreground hover:bg-default focus-visible:bg-default flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
             >
               <span
                 style={{ color: 'var(--selection-color-source, var(--accent))' }}

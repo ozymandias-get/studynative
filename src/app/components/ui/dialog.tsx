@@ -27,14 +27,14 @@ const panelSizeClasses: Record<DialogPanelSize, string> = {
 }
 
 export function DialogTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn('text-ql-15 text-foreground font-semibold', className)} {...props} />
+  return <h2 className={cn('text-sn-15 text-foreground font-semibold', className)} {...props} />
 }
 
 export function DialogDescription({
   className,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-ql-13 text-muted mt-2', className)} {...props} />
+  return <p className={cn('text-sn-13 text-muted mt-2', className)} {...props} />
 }
 
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

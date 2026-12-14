@@ -72,7 +72,7 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
     <section aria-labelledby="about-support-title" className="border-border border-t px-4 py-3">
       <h3
         id="about-support-title"
-        className="text-ql-12 text-foreground tracking-ql-tight font-semibold"
+        className="text-sn-12 text-foreground tracking-sn-tight font-semibold"
       >
         {t('support')}
       </h3>
@@ -94,7 +94,7 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
           <Accordion.Panel>
             <Accordion.Body className="space-y-2 px-0 pt-2 pb-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-ql-11 text-muted">{t('preview_report_data')}</p>
+                <p className="text-sn-11 text-muted">{t('preview_report_data')}</p>
                 <div className="flex items-center gap-1">
                   <Button
                     type="button"
@@ -105,7 +105,7 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
                     className="gap-1"
                   >
                     <AppIcon icon={RefreshIcon} size={12} />
-                    <span className="text-ql-11 font-medium">{t('refresh_report')}</span>
+                    <span className="text-sn-11 font-medium">{t('refresh_report')}</span>
                   </Button>
                   <Button
                     type="button"
@@ -121,12 +121,12 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
                     ) : (
                       <AppIcon icon={Copy01Icon} size={12} />
                     )}
-                    <span className="text-ql-11 font-medium">{t('copy_logs')}</span>
+                    <span className="text-sn-11 font-medium">{t('copy_logs')}</span>
                   </Button>
                 </div>
               </div>
 
-              <pre className="custom-scrollbar text-ql-11 text-muted border-border/80 bg-surface-secondary/60 max-h-56 overflow-auto rounded-lg border p-3 font-mono break-words whitespace-pre-wrap">
+              <pre className="custom-scrollbar text-sn-11 text-muted border-border/80 bg-surface-secondary/60 max-h-56 overflow-auto rounded-lg border p-3 font-mono break-words whitespace-pre-wrap">
                 {report}
               </pre>
             </Accordion.Body>

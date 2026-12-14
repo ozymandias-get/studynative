@@ -201,17 +201,17 @@ function PdfRecentListItem({
 
               <div className="min-w-0 flex-1">
                 <h3
-                  className="text-ql-13 text-foreground truncate font-semibold"
+                  className="text-sn-13 text-foreground truncate font-semibold"
                   onMouseEnter={(event) => syncTruncatedTitle(event.currentTarget, item.name)}
                 >
                   {item.name}
                 </h3>
                 <div
-                  className={`text-ql-12 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-normal ${isInvalid ? 'text-danger' : 'text-muted'}`}
+                  className={`text-sn-12 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-normal ${isInvalid ? 'text-danger' : 'text-muted'}`}
                 >
                   {shouldShowProgress ? (
                     <span
-                      className="text-ql-10 border-border/80 bg-default/70 text-muted inline-flex items-center rounded-full border px-2 py-0.5 font-semibold whitespace-nowrap tabular-nums"
+                      className="text-sn-10 border-border/80 bg-default/70 text-muted inline-flex items-center rounded-full border px-2 py-0.5 font-semibold whitespace-nowrap tabular-nums"
                       data-testid="pdf-recent-progress-label"
                     >
                       {t('pdf_page_progress', {
@@ -233,7 +233,7 @@ function PdfRecentListItem({
                   <span className="min-w-0 truncate">{openedMeta}</span>
                 </div>
                 {isInvalid && (
-                  <div className="text-ql-12 text-danger mt-1.5">{t('recent_invalid_hint')}</div>
+                  <div className="text-sn-12 text-danger mt-1.5">{t('recent_invalid_hint')}</div>
                 )}
               </div>
             </div>
@@ -253,7 +253,7 @@ function PdfRecentListItem({
                     title={t('choose_new_location')}
                   >
                     <AppIcon icon={FolderOpenIcon} size={14} />
-                    <span className="text-ql-12 hidden @min-[440px]:inline">
+                    <span className="text-sn-12 hidden @min-[440px]:inline">
                       {t('choose_new_location_short')}
                     </span>
                   </Button>

@@ -52,12 +52,12 @@ function PdfRecentControls({
           <span className="border-border/80 bg-default/70 text-muted flex size-7 shrink-0 items-center justify-center rounded-lg border">
             <AppIcon icon={Clock01Icon} size={14} />
           </span>
-          <h3 className="text-ql-13 text-foreground truncate font-semibold">
+          <h3 className="text-sn-13 text-foreground truncate font-semibold">
             {t('resume_reading')}
           </h3>
           {recentCount > 0 && (
             <span
-              className="text-ql-11 border-border/80 bg-default/70 text-muted inline-flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 font-medium tabular-nums"
+              className="text-sn-11 border-border/80 bg-default/70 text-muted inline-flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 font-medium tabular-nums"
               aria-label={t('recent_count_aria', { count: recentCount })}
             >
               {recentCount}
@@ -97,7 +97,7 @@ function PdfRecentControls({
           </IconButton>
 
           <div
-            className={`${isMobileSearchOpen ? 'flex' : 'hidden'} text-ql-12 min-w-0 flex-1 @max-[440px]:order-last @max-[440px]:basis-full @min-[440px]:flex`}
+            className={`${isMobileSearchOpen ? 'flex' : 'hidden'} text-sn-12 min-w-0 flex-1 @max-[440px]:order-last @max-[440px]:basis-full @min-[440px]:flex`}
           >
             <SearchField
               fullWidth
@@ -109,7 +109,7 @@ function PdfRecentControls({
                 <SearchField.SearchIcon className="text-muted ms-2.5 size-3.5" />
                 <SearchField.Input
                   placeholder={t('search_recent_placeholder')}
-                  className="text-ql-12 min-w-0 px-1.5"
+                  className="text-sn-12 min-w-0 px-1.5"
                 />
               </SearchField.Group>
             </SearchField>
@@ -120,7 +120,7 @@ function PdfRecentControls({
             onSelectionChange={(key) => handleSortChange(String(key))}
             aria-label={t('sort_recent_list')}
           >
-            <Select.Trigger className="border-border/80 bg-surface hover:border-border-secondary hover:bg-surface-secondary text-foreground text-ql-12 h-8 min-h-8 shrink-0 items-center gap-1.5 rounded-lg border py-0 ps-2.5 pe-7 transition-colors [&_svg]:size-3.5">
+            <Select.Trigger className="border-border/80 bg-surface hover:border-border-secondary hover:bg-surface-secondary text-foreground text-sn-12 h-8 min-h-8 shrink-0 items-center gap-1.5 rounded-lg border py-0 ps-2.5 pe-7 transition-colors [&_svg]:size-3.5">
               <AppIcon
                 icon={ArrowUpDownIcon}
                 size={14}

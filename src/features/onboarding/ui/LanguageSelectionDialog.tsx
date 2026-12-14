@@ -51,10 +51,10 @@ export function LanguageSelectionDialog() {
             tabIndex={-1}
             className="animate-surface-in border-border bg-overlay text-foreground shadow-overlay mx-4 w-full max-w-md rounded-2xl border p-6 text-center outline-none"
           >
-            <h2 id={titleId} className="text-ql-20 text-foreground font-semibold">
+            <h2 id={titleId} className="text-sn-20 text-foreground font-semibold">
               {t('onboarding_language_title', { lng: 'en' })}
             </h2>
-            <p className="text-ql-13 text-muted mt-1">
+            <p className="text-sn-13 text-muted mt-1">
               {t('onboarding_language_title', { lng: 'tr' })}
             </p>
 
@@ -74,15 +74,15 @@ export function LanguageSelectionDialog() {
                       <Radio.Content className="flex w-full items-center gap-3.5 p-3 text-left">
                         <span
                           aria-hidden
-                          className="text-ql-20 border-border bg-default flex size-10 shrink-0 items-center justify-center rounded-lg border"
+                          className="text-sn-20 border-border bg-default flex size-10 shrink-0 items-center justify-center rounded-lg border"
                         >
                           {lang.flag}
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="text-ql-13 text-foreground font-semibold">
+                          <span className="text-sn-13 text-foreground font-semibold">
                             {lang.nativeName}
                           </span>
-                          <span className="text-ql-12 text-muted">{lang.name}</span>
+                          <span className="text-sn-12 text-muted">{lang.name}</span>
                         </div>
                         <Radio.Control className="ms-auto size-5">
                           <Radio.Indicator />

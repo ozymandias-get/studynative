@@ -25,7 +25,7 @@ function SettingsTabIntro({
         {hasBody && (
           <div className="max-w-2xl min-w-0">
             {description && !shouldHideDescription && (
-              <p className="text-ql-12 text-muted leading-relaxed [@media(max-height:700px)]:hidden">
+              <p className="text-sn-12 text-muted leading-relaxed [@media(max-height:700px)]:hidden">
                 {description}
               </p>
             )}

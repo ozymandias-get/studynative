@@ -92,10 +92,10 @@ function AiOverflowMenu({
               >
                 <span className="text-muted shrink-0">
                   {getAiIcon(getIconKey(tab)) || (
-                    <span className="text-ql-10 font-bold uppercase">{label.charAt(0)}</span>
+                    <span className="text-sn-10 font-bold uppercase">{label.charAt(0)}</span>
                   )}
                 </span>
-                <span className="text-ql-12 text-foreground min-w-0 flex-1 truncate">{label}</span>
+                <span className="text-sn-12 text-foreground min-w-0 flex-1 truncate">{label}</span>
               </button>
               <Tooltip>
                 <TooltipTrigger asChild>

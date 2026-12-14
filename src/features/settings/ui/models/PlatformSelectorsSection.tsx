@@ -49,10 +49,10 @@ const PlatformSelectorsSection = memo(function PlatformSelectorsSection({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className={`text-ql-10 rounded-full border px-2 py-0.5 font-medium ${tone.badge}`}>
+          <span className={`text-sn-10 rounded-full border px-2 py-0.5 font-medium ${tone.badge}`}>
             {t(getHealthLabelKey(selectorHealth))}
           </span>
-          <span className="text-ql-11 text-muted truncate">
+          <span className="text-sn-11 text-muted truncate">
             {hasSelectors ? t('selectors_active') : t('no_selectors')}
           </span>
         </div>
@@ -64,12 +64,12 @@ const PlatformSelectorsSection = memo(function PlatformSelectorsSection({
           className="shrink-0 gap-1.5 rounded-lg"
         >
           <ExternalLinkIcon />
-          <span className="text-ql-11 font-semibold">{t('selectors_open_site')}</span>
+          <span className="text-sn-11 font-semibold">{t('selectors_open_site')}</span>
         </Button>
       </div>
 
       {!hasSelectors && (
-        <p className="text-ql-12 text-muted border-border bg-surface rounded-lg border px-3 py-2 leading-relaxed">
+        <p className="text-sn-12 text-muted border-border bg-surface rounded-lg border px-3 py-2 leading-relaxed">
           {t('selectors_chrome_hint')}
         </p>
       )}

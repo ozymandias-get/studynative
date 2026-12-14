@@ -50,7 +50,7 @@ const NeverSleepSiteItem = memo(function NeverSleepSiteItem({
       <SettingsRowIcon>
         <AiIcon modelKey={site.id} className="h-4 w-4" />
       </SettingsRowIcon>
-      <span className="text-ql-12 text-foreground grow truncate font-medium">
+      <span className="text-sn-12 text-foreground grow truncate font-medium">
         {site.displayName || site.id}
       </span>
       <SettingsToggleSwitch
@@ -95,10 +95,10 @@ const AiLifecycleTab = memo(() => {
       >
         <div className="border-border/80 bg-surface-secondary/50 rounded-xl border p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-ql-12 text-foreground font-medium">
+            <span className="text-sn-12 text-foreground font-medium">
               {t('max_alive_tabs_value', { count: maxAliveTabs })}
             </span>
-            <span className="text-ql-11 text-muted font-mono tabular-nums">
+            <span className="text-sn-11 text-muted font-mono tabular-nums">
               {maxAliveTabs} / {MAX_ALIVE_TABS_MAX}
             </span>
           </div>
@@ -118,7 +118,7 @@ const AiLifecycleTab = memo(() => {
               <Slider.Thumb />
             </Slider.Track>
           </Slider>
-          <div className="text-ql-10 mt-2.5 flex items-center justify-between gap-2 font-medium">
+          <div className="text-sn-10 mt-2.5 flex items-center justify-between gap-2 font-medium">
             <span className="text-success">{t('max_alive_low_ram')}</span>
             <span className="text-warning">{t('max_alive_balanced')}</span>
             <span className="text-accent">{t('max_alive_performance')}</span>
@@ -132,7 +132,7 @@ const AiLifecycleTab = memo(() => {
         title={t('sleep_timeout')}
         detail={t('sleep_timeout_description')}
         action={
-          <span className="text-muted text-ql-11 border-border/80 bg-surface-secondary rounded-full border px-2.5 py-1 font-medium">
+          <span className="text-muted text-sn-11 border-border/80 bg-surface-secondary rounded-full border px-2.5 py-1 font-medium">
             {sleepLabel}
           </span>
         }
@@ -156,7 +156,7 @@ const AiLifecycleTab = memo(() => {
               aria-label={t(option.labelKey)}
               className="h-8 w-full justify-center rounded-lg"
             >
-              <span className="text-ql-12 font-medium">{t(option.labelKey)}</span>
+              <span className="text-sn-12 font-medium">{t(option.labelKey)}</span>
             </ToggleButton>
           ))}
         </ToggleButtonGroup>

@@ -112,7 +112,7 @@ function PromptItem({
 
         <span className="min-w-0 flex-1">
           <span
-            className={`text-ql-13 line-clamp-2 leading-snug ${isSelected ? 'text-foreground font-medium' : 'text-muted'}`}
+            className={`text-sn-13 line-clamp-2 leading-snug ${isSelected ? 'text-foreground font-medium' : 'text-muted'}`}
           >
             {prompt.text}
           </span>

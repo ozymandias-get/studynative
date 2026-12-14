@@ -28,7 +28,7 @@ function QuickPresetsSection() {
   return (
     <section className="flex flex-col gap-4">
       <div className="text-muted flex items-center gap-2">
-        <span className="text-ql-10 tracking-ql-label shrink-0 font-semibold uppercase">
+        <span className="text-sn-10 tracking-sn-label shrink-0 font-semibold uppercase">
           {t('quick_presets_section_title')}
         </span>
         {hasAnyCustomized && (
@@ -40,13 +40,13 @@ function QuickPresetsSection() {
             className="shrink-0 gap-1 px-2"
           >
             <AppIcon icon={RotateLeft01Icon} size={12} />
-            <span className="text-ql-11">{t('quick_preset_reset_all')}</span>
+            <span className="text-sn-11">{t('quick_preset_reset_all')}</span>
           </Button>
         )}
         <span aria-hidden className="bg-border h-px flex-1" />
       </div>
 
-      <p className="text-ql-12 text-muted leading-relaxed">{t('quick_presets_section_desc')}</p>
+      <p className="text-sn-12 text-muted leading-relaxed">{t('quick_presets_section_desc')}</p>
 
       <div className="space-y-3">
         {presets.map((preset) => (

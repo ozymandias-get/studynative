@@ -212,7 +212,7 @@ function FocusOverlay({
       {shouldShowEscHint && (
         <div
           key="esc-hint"
-          className="animate-surface-in text-foreground text-ql-11 border-border bg-overlay shadow-overlay pointer-events-none absolute top-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-1.5 font-medium"
+          className="animate-surface-in text-foreground text-sn-11 border-border bg-overlay shadow-overlay pointer-events-none absolute top-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-1.5 font-medium"
         >
           <Kbd size="xs">ESC</Kbd>
           <span>{t('focus_esc_hint')}</span>
@@ -231,7 +231,7 @@ function FocusOverlay({
             buttons, which sit above the renderer in that corner. */}
         <header className="window-controls-safe border-border bg-surface flex h-12 shrink-0 items-center border-b">
           <div className="flex min-w-0 flex-1 items-center justify-between px-4">
-            <span className="text-ql-12 text-muted min-w-0 truncate font-medium">{focusTitle}</span>
+            <span className="text-sn-12 text-muted min-w-0 truncate font-medium">{focusTitle}</span>
             <FocusCloseButton
               ref={closeButtonRef}
               onClick={handleCloseRequest}

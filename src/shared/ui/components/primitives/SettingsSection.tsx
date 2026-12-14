@@ -42,12 +42,12 @@ function SettingsSection({
 
         <div className="min-w-0 flex-1">
           <h3
-            className="text-ql-13 text-foreground truncate font-semibold"
+            className="text-sn-13 text-foreground truncate font-semibold"
             onMouseEnter={(e) => syncTruncatedTitle(e.currentTarget, title)}
           >
             {title}
           </h3>
-          {detail && <p className="text-ql-12 text-muted mt-0.5 line-clamp-2">{detail}</p>}
+          {detail && <p className="text-sn-12 text-muted mt-0.5 line-clamp-2">{detail}</p>}
         </div>
 
         {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}

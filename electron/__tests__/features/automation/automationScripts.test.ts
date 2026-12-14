@@ -10,8 +10,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 describe('automationScripts', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
-    delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
-      .__studynativeReaderAutomationCache
+    delete (window as typeof window & { __studynativeAutomationCache?: unknown })
+      .__studynativeAutomationCache
     delete (window as typeof window & { __studynativeSpaNavListenerInstalled?: unknown })
       .__studynativeSpaNavListenerInstalled
   })

@@ -129,7 +129,7 @@ export default memo(function SettingsModalContent({
               <SettingsTabIcon>
                 <SettingsIcon className="h-5 w-5" />
               </SettingsTabIcon>
-              <p className="text-ql-13 text-foreground font-semibold">
+              <p className="text-sn-13 text-foreground font-semibold">
                 {t('select_setting_from_list')}
               </p>
             </div>

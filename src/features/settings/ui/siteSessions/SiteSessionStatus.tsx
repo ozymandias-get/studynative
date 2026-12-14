@@ -22,7 +22,7 @@ export function SiteSessionLastError({
   t: SiteSessionTranslate
 }) {
   if (!code) return null
-  return <p className="text-ql-11 text-danger">{t(`ws_error_${code}`)}</p>
+  return <p className="text-sn-11 text-danger">{t(`ws_error_${code}`)}</p>
 }
 
 /** App-name chips for a shared (Google) session; the wrapper stays with the caller. */
@@ -32,7 +32,7 @@ export function SiteSessionMemberChips({ names }: { names: string[] }) {
       {names.map((name) => (
         <span
           key={name}
-          className="text-muted text-ql-11 border-border bg-surface-tertiary rounded-full border px-2.5 py-1 font-medium"
+          className="text-muted text-sn-11 border-border bg-surface-tertiary rounded-full border px-2.5 py-1 font-medium"
         >
           {name}
         </span>

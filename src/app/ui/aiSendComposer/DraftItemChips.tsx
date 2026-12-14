@@ -136,7 +136,7 @@ function DraftItemChips({
       <p
         // Dar panelde tek satıra sığmayan açıklama `truncate` ile kesiliyordu;
         // boş taslakta bu satır tek yönlendirme olduğu için tamamı okunmalı.
-        className="text-ql-11 text-muted border-border bg-surface-secondary mx-3 mt-2.5 mb-0.5 rounded-lg border border-dashed px-3 py-1.5 text-center leading-relaxed"
+        className="text-sn-11 text-muted border-border bg-surface-secondary mx-3 mt-2.5 mb-0.5 rounded-lg border border-dashed px-3 py-1.5 text-center leading-relaxed"
         data-testid="ai-draft-empty"
       >
         {t('ai_draft_empty_hint')}
@@ -252,7 +252,7 @@ function DraftItemChip({
           className="flex h-full min-w-0 items-center gap-2 rounded-md px-1 text-left"
         >
           <span
-            className="text-muted text-ql-10 bg-surface flex size-4 shrink-0 items-center justify-center rounded-md font-semibold tabular-nums"
+            className="text-muted text-sn-10 bg-surface flex size-4 shrink-0 items-center justify-center rounded-md font-semibold tabular-nums"
             aria-hidden
           >
             {order}
@@ -268,9 +268,9 @@ function DraftItemChip({
               <AppIcon icon={Image02Icon} size={14} />
             )}
           </span>
-          <span className="text-ql-11 text-foreground shrink-0 font-medium">{kindLabel}</span>
+          <span className="text-sn-11 text-foreground shrink-0 font-medium">{kindLabel}</span>
           {pageLabel && (
-            <span className="text-muted text-ql-10 shrink-0 font-mono tabular-nums">
+            <span className="text-muted text-sn-10 shrink-0 font-mono tabular-nums">
               · {pageLabel}
             </span>
           )}
@@ -324,33 +324,33 @@ function DraftItemPreview({ id, item }: { id: string; item: AiDraftItem }) {
       className="border-border bg-surface mx-3 mt-1 mb-1 flex flex-col gap-2 rounded-xl border p-3"
     >
       <div className="flex min-w-0 items-center gap-2">
-        <span className="text-ql-10 text-muted tracking-ql-label shrink-0 font-semibold uppercase">
+        <span className="text-sn-10 text-muted tracking-sn-label shrink-0 font-semibold uppercase">
           {item.type === 'text' ? t('ai_draft_item_text') : t('ai_draft_item_image')}
         </span>
         {pageLabel && (
-          <span className="text-ql-10 text-muted shrink-0 font-mono tabular-nums">
+          <span className="text-sn-10 text-muted shrink-0 font-mono tabular-nums">
             · {pageLabel}
           </span>
         )}
         {docName && (
-          <span className="text-ql-10 text-muted ml-auto max-w-[60%] truncate">{docName}</span>
+          <span className="text-sn-10 text-muted ml-auto max-w-[60%] truncate">{docName}</span>
         )}
       </div>
 
       {item.type === 'text' ? (
-        <p className="text-ql-12 text-foreground leading-relaxed break-words whitespace-pre-wrap">
+        <p className="text-sn-12 text-foreground leading-relaxed break-words whitespace-pre-wrap">
           {item.text}
         </p>
       ) : (
         <>
           {imageState === 'loading' && (
-            <p className="text-ql-11 text-muted flex items-center gap-1.5">
+            <p className="text-sn-11 text-muted flex items-center gap-1.5">
               <AppIcon icon={Loading03Icon} size={14} className="shrink-0 animate-spin" />
               {t('ai_draft_preview_preparing')}
             </p>
           )}
           {imageState === 'failed' && (
-            <p className="text-ql-11 text-muted">{t('ai_draft_preview_unavailable')}</p>
+            <p className="text-sn-11 text-muted">{t('ai_draft_preview_unavailable')}</p>
           )}
           {imageSrc && (
             <img

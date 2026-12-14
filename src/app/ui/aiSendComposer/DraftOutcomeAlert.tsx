@@ -35,7 +35,7 @@ function DraftOutcomeAlert({ feedback, message, alertRef }: DraftOutcomeAlertPro
     >
       <p
         className={cn(
-          'text-ql-11 leading-snug font-medium',
+          'text-sn-11 leading-snug font-medium',
           feedback === 'incomplete' ? 'text-warning' : 'text-danger'
         )}
       >

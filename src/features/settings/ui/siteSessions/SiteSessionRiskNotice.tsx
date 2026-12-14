@@ -8,7 +8,7 @@ function NoticeListHeading({ title, titleClassName }: { title: string; titleClas
   return (
     <div className="text-muted flex items-center gap-2">
       <span
-        className={`text-ql-10 tracking-ql-label shrink-0 font-semibold uppercase ${titleClassName}`}
+        className={`text-sn-10 tracking-sn-label shrink-0 font-semibold uppercase ${titleClassName}`}
       >
         {title}
       </span>
@@ -22,7 +22,7 @@ function NoticeListItem({ marker, children }: { marker: ReactNode; children: Rea
   return (
     <li className="flex items-start gap-2.5">
       {marker}
-      <span className="text-ql-12 text-muted leading-relaxed">{children}</span>
+      <span className="text-sn-12 text-muted leading-relaxed">{children}</span>
     </li>
   )
 }
@@ -54,7 +54,7 @@ function SiteSessionRiskNotice({
                 marker={
                   <span
                     aria-hidden
-                    className="text-ql-11 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-500/15 font-semibold text-amber-400"
+                    className="text-sn-11 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-500/15 font-semibold text-amber-400"
                   >
                     {index + 1}
                   </span>
@@ -88,7 +88,7 @@ function SiteSessionRiskNotice({
           </ul>
         </div>
 
-        <p className="text-ql-12 text-muted leading-relaxed">
+        <p className="text-sn-12 text-muted leading-relaxed">
           <span className="text-foreground font-semibold">{t('gcli_note')}</span>{' '}
           {t('ws_official_warning')}
         </p>

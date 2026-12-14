@@ -113,7 +113,7 @@ function AiVisibleTabButton({
             <span className="relative flex shrink-0 items-center justify-center">
               <TabPillIcon>
                 {tabIcon || (
-                  <span className="text-ql-10 font-bold uppercase">{label.charAt(0)}</span>
+                  <span className="text-sn-10 font-bold uppercase">{label.charAt(0)}</span>
                 )}
               </TabPillIcon>
               {(isActive || isSleeping) && (

@@ -3,7 +3,7 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
     const CACHE_CONNECTED_RECHECK_MS = 5000;
 
     const getAutomationCache = () => {
-        const cacheKey = '__studynativeReaderAutomationCache';
+        const cacheKey = '__studynativeAutomationCache';
         const globalCache = window[cacheKey] || {};
 
         if (!globalCache.elements || typeof globalCache.elements !== 'object') {

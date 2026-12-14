@@ -71,7 +71,7 @@ const GridCard = memo<GridCardProps>(function GridCard({
   const letterFallback = (
     <span
       aria-hidden
-      className="border-accent/25 bg-accent/10 text-accent text-ql-13 flex size-full items-center justify-center rounded-[inherit] border font-bold uppercase"
+      className="border-accent/25 bg-accent/10 text-accent text-sn-13 flex size-full items-center justify-center rounded-[inherit] border font-bold uppercase"
     >
       {displayName.charAt(0)}
     </span>
@@ -136,7 +136,7 @@ const GridCard = memo<GridCardProps>(function GridCard({
               <HomeCardIconTile accent={accent} icon={icon} fallback={letterFallback} />
               <div className="min-w-0 flex-1">
                 <h3
-                  className="text-ql-13 text-foreground truncate font-semibold"
+                  className="text-sn-13 text-foreground truncate font-semibold"
                   onMouseEnter={(event) => syncTruncatedTitle(event.currentTarget, displayName)}
                 >
                   {displayName}

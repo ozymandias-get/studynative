@@ -219,13 +219,13 @@ function AiProvider({ children }: { children: ReactNode }) {
                                     role="alert"
                                     className="bg-background flex h-screen w-screen flex-col items-center justify-center gap-3 p-6 text-center"
                                   >
-                                    <p className="text-foreground text-ql-14 font-medium">
+                                    <p className="text-foreground text-sn-14 font-medium">
                                       {t('error_registry_not_loaded')}
                                     </p>
                                     <Button
                                       type="button"
                                       variant="outline"
-                                      className="text-ql-14 h-auto px-4 py-2 md:h-auto"
+                                      className="text-sn-14 h-auto px-4 py-2 md:h-auto"
                                       onClick={() => void refetch()}
                                     >
                                       {t('try_again')}

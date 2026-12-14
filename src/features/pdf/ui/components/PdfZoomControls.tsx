@@ -109,7 +109,7 @@ function PdfZoomControls({ ZoomIn, ZoomOut, CurrentScale }: PdfZoomControlsProps
             return (
               <Popover>
                 <Popover.Trigger
-                  className="text-ql-12 text-foreground @max-[430px]:text-ql-10 focus-visible:ring-focus hover:bg-surface-tertiary/70 inline-flex h-7 min-w-[44px] cursor-pointer items-center justify-center rounded-md px-1.5 text-center font-medium tabular-nums transition-colors outline-none select-none focus-visible:ring-2"
+                  className="text-sn-12 text-foreground @max-[430px]:text-sn-10 focus-visible:ring-focus hover:bg-surface-tertiary/70 inline-flex h-7 min-w-[44px] cursor-pointer items-center justify-center rounded-md px-1.5 text-center font-medium tabular-nums transition-colors outline-none select-none focus-visible:ring-2"
                   aria-label={t('zoom_presets')}
                 >
                   {pct}%
@@ -125,7 +125,7 @@ function PdfZoomControls({ ZoomIn, ZoomOut, CurrentScale }: PdfZoomControlsProps
                         onClick={() => props.zoomTo?.(preset / 100)}
                         disabled={!props.zoomTo}
                         className={cn(
-                          'text-ql-12 text-muted hover:text-foreground h-auto w-full justify-between rounded-md px-2.5 py-1.5 text-left',
+                          'text-sn-12 text-muted hover:text-foreground h-auto w-full justify-between rounded-md px-2.5 py-1.5 text-left',
                           pct === preset && 'text-accent bg-default font-semibold'
                         )}
                       >
@@ -146,7 +146,7 @@ function PdfZoomControls({ ZoomIn, ZoomOut, CurrentScale }: PdfZoomControlsProps
                         size="xs"
                         onClick={() => props[action]?.()}
                         disabled={!props[action]}
-                        className="text-ql-12 text-muted hover:text-foreground h-auto w-full justify-start rounded-md px-2.5 py-1.5 text-left"
+                        className="text-sn-12 text-muted hover:text-foreground h-auto w-full justify-start rounded-md px-2.5 py-1.5 text-left"
                       >
                         {label}
                       </Button>

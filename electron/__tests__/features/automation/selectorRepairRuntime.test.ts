@@ -40,8 +40,8 @@ interface LocatorDiagnostics {
 }
 
 function clearCache() {
-  delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
-    .__studynativeReaderAutomationCache
+  delete (window as typeof window & { __studynativeAutomationCache?: unknown })
+    .__studynativeAutomationCache
 }
 
 function setElementBox(el: Element, width = 240, height = 40) {

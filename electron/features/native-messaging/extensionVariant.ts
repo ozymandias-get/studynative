@@ -61,8 +61,8 @@ export function resolveExtensionVariant(environment: StudyNativeEnvironment): Ex
     extensionName: extensionNameForEnvironment('prod'),
     folderName: PROD_FOLDER,
     manifestRewrite: null,
-    // The release names stay exactly what they were: an update of an existing
-    // install must keep finding its own marker, staging and backup folders.
+    // The marker, staging and backup names stay fixed so an update of an
+    // existing install keeps finding its own files.
     markerFileName: '.install.json',
     stagingFolderName: '.install-staging',
     backupFolderName: '.install-backup'

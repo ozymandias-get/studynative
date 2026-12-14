@@ -46,9 +46,9 @@ export const EmptyState = ({
           <Icon className={sizeConfig.iconInner} />
         </div>
       )}
-      <h3 className="text-ql-14 text-foreground mb-1 font-semibold tracking-tight">{title}</h3>
+      <h3 className="text-sn-14 text-foreground mb-1 font-semibold tracking-tight">{title}</h3>
       {description && (
-        <div className="text-ql-12 text-muted mb-4 max-w-sm leading-relaxed">{description}</div>
+        <div className="text-sn-12 text-muted mb-4 max-w-sm leading-relaxed">{description}</div>
       )}
       {action && <div>{action}</div>}
     </div>

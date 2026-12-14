@@ -41,8 +41,8 @@ function stubLayout(): () => void {
 
 beforeEach(() => {
   document.body.innerHTML = ''
-  delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
-    .__studynativeReaderAutomationCache
+  delete (window as typeof window & { __studynativeAutomationCache?: unknown })
+    .__studynativeAutomationCache
   restoreLayout = stubLayout()
 })
 

@@ -359,7 +359,7 @@ function PdfToolbar({
               const label = t('zoom_level', { value: pct })
               return (
                 <span
-                  className="text-ql-11 text-foreground border-border/80 bg-surface-secondary/70 inline-flex h-7 min-w-[40px] items-center justify-center rounded-md border px-1.5 text-center font-medium tabular-nums select-none"
+                  className="text-sn-11 text-foreground border-border/80 bg-surface-secondary/70 inline-flex h-7 min-w-[40px] items-center justify-center rounded-md border px-1.5 text-center font-medium tabular-nums select-none"
                   aria-label={label}
                 >
                   {pct}%

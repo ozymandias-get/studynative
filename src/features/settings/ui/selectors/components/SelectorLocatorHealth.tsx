@@ -75,7 +75,7 @@ export default function SelectorLocatorHealth({ config, t }: SelectorLocatorHeal
   return (
     <div className="border-border bg-surface-secondary flex flex-col gap-1.5 rounded-xl border px-3.5 py-2.5">
       <div className="flex items-center gap-2">
-        <span className="text-ql-11 text-muted font-medium">
+        <span className="text-sn-11 text-muted font-medium">
           {t('selectors_locator_health_label')}
         </span>
         <span aria-hidden className="bg-border h-px flex-1" />
@@ -83,7 +83,7 @@ export default function SelectorLocatorHealth({ config, t }: SelectorLocatorHeal
       <Accordion hideSeparator className="flex flex-col">
         <Accordion.Item id="locator-technical-details">
           <Accordion.Heading className="m-0">
-            <Accordion.Trigger className="text-ql-11 text-muted hover:text-foreground focus-visible:ring-focus flex cursor-pointer items-center gap-1.5 self-start rounded-md py-0.5 select-none focus-visible:ring-2 focus-visible:outline-none">
+            <Accordion.Trigger className="text-sn-11 text-muted hover:text-foreground focus-visible:ring-focus flex cursor-pointer items-center gap-1.5 self-start rounded-md py-0.5 select-none focus-visible:ring-2 focus-visible:outline-none">
               <Accordion.Indicator className="ms-0 size-3.5 shrink-0">
                 <AppIcon icon={ArrowDown01Icon} size={14} />
               </Accordion.Indicator>
@@ -101,18 +101,18 @@ export default function SelectorLocatorHealth({ config, t }: SelectorLocatorHeal
                   const state = row.hasLocator ? resolveHealthState(row, configHealth) : 'missing'
                   return (
                     <li key={row.kind} className="flex flex-wrap items-center gap-2">
-                      <span className="text-ql-12 text-foreground w-16 shrink-0 font-medium">
+                      <span className="text-sn-12 text-foreground w-16 shrink-0 font-medium">
                         {t(row.labelKey)}
                       </span>
                       <span
-                        className={`text-ql-10 rounded-full border px-2 py-0.5 font-medium ${
+                        className={`text-sn-10 rounded-full border px-2 py-0.5 font-medium ${
                           STATE_STYLES[state] ?? STATE_STYLES.missing
                         }`}
                       >
                         {t(`selectors_health_${state}`)}
                       </span>
                       {row.repaired && (
-                        <span className="text-ql-11 text-muted">
+                        <span className="text-sn-11 text-muted">
                           {t('selectors_repair_summary', {
                             confidence: t(`selectors_confidence_${row.confidenceLevel ?? 'high'}`),
                             date: row.repairedAt
@@ -122,7 +122,7 @@ export default function SelectorLocatorHealth({ config, t }: SelectorLocatorHeal
                         </span>
                       )}
                       {row.awaitingPromotion && !row.repaired && (
-                        <span className="text-ql-11 text-muted">
+                        <span className="text-sn-11 text-muted">
                           {t('selectors_repair_pending')}
                         </span>
                       )}

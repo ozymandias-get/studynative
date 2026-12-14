@@ -10,8 +10,7 @@
  * pinned key is a pinned identity that does not change with the load path.
  *
  *   - `prod` is the build the installed app prepares. Its id must never change:
- *     the bridge allowlist, every existing pairing and the Chrome storage of the
- *     user are tied to it.
+ *     the bridge allowlist and Chrome's extension storage are tied to it.
  *   - `dev` is the build the source checkout prepares for `npm run dev`. It has
  *     its own public key, its own id, its own port range and its own user data
  *     directory, so both builds can be loaded in the same Chrome and run next to

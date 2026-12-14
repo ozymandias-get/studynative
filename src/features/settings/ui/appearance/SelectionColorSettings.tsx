@@ -35,7 +35,7 @@ const SelectionColorSettings = memo(
             className="border-border h-6 w-10 shrink-0 rounded-lg border shadow-[var(--surface-shadow)]"
             style={previewStyle}
           />
-          <span className="text-ql-12 text-muted truncate">
+          <span className="text-sn-12 text-muted truncate">
             {t('selection_color_preview_hint')}
           </span>
         </div>

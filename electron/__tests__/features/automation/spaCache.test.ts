@@ -10,8 +10,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 describe('SPA-aware cache invalidation', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
-    delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
-      .__studynativeReaderAutomationCache
+    delete (window as typeof window & { __studynativeAutomationCache?: unknown })
+      .__studynativeAutomationCache
     delete (window as typeof window & { __studynativeSpaProbeInstalled?: boolean })
       .__studynativeSpaProbeInstalled
   })

@@ -136,18 +136,18 @@ function ExtensionProfileRow({
                 className="max-w-56"
               />
             ) : (
-              <span className="text-ql-13 text-foreground truncate font-semibold">
+              <span className="text-sn-13 text-foreground truncate font-semibold">
                 {displayName}
               </span>
             )}
             {isSelected && (
-              <span className="bg-default text-accent border-accent/20 text-ql-10 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold">
+              <span className="bg-default text-accent border-accent/20 text-sn-10 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold">
                 <AppIcon icon={Tick02Icon} size={12} />
                 {t('ws_profile_selected')}
               </span>
             )}
           </div>
-          <span className="text-ql-11 text-muted">{t(profileStateKey(profile))}</span>
+          <span className="text-sn-11 text-muted">{t(profileStateKey(profile))}</span>
         </div>
       </div>
 
@@ -175,7 +175,7 @@ function ExtensionProfileRow({
                 }}
                 disabled={isProfileActionPending}
               >
-                <span className="text-ql-11">{t('ws_profile_rename_clear')}</span>
+                <span className="text-sn-11">{t('ws_profile_rename_clear')}</span>
               </Button>
             ) : null}
             <Button
@@ -222,7 +222,7 @@ function ExtensionProfileRow({
               disabled={isSelected || isProfileActionPending}
               className="shrink-0"
             >
-              <span className="text-ql-11 font-semibold">
+              <span className="text-sn-11 font-semibold">
                 {isSelected ? t('ws_profile_selected') : t('ws_profile_select_btn')}
               </span>
             </Button>

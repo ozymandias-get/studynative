@@ -18,7 +18,7 @@ function Textarea({ className, size = 'default', ...props }: TextareaProps) {
     <TextArea
       className={cn(
         'min-h-16 w-full resize-none rounded-lg px-2.5 py-2',
-        size === 'sm' ? 'text-ql-12' : 'text-ql-14 max-md:text-ql-16',
+        size === 'sm' ? 'text-sn-12' : 'text-sn-14 max-md:text-sn-16',
         className
       )}
       {...props}

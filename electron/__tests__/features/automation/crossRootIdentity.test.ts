@@ -27,8 +27,8 @@ import { makeInteractiveButton } from './guestTestHelpers'
 describe('cross-root target identity', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
-    delete (window as typeof window & { __studynativeReaderAutomationCache?: unknown })
-      .__studynativeReaderAutomationCache
+    delete (window as typeof window & { __studynativeAutomationCache?: unknown })
+      .__studynativeAutomationCache
   })
 
   it('X1: legacy iframe pick is never resolved to the main-document twin', async () => {

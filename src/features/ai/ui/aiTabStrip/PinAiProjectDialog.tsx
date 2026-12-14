@@ -145,15 +145,15 @@ const PinAiProjectDialog = function PinAiProjectDialog({
                 <Radio.Content className="flex w-full items-center gap-2.5">
                   <div className="border-border bg-default flex size-7 shrink-0 items-center justify-center rounded-lg border">
                     {icon ?? (
-                      <span className="text-accent text-ql-12 font-bold uppercase" aria-hidden>
+                      <span className="text-accent text-sn-12 font-bold uppercase" aria-hidden>
                         {label.charAt(0)}
                       </span>
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-ql-13 text-foreground truncate font-medium">{label}</div>
+                    <div className="text-sn-13 text-foreground truncate font-medium">{label}</div>
                     {tabUrl && (
-                      <div className="text-ql-10 text-muted mt-0.5 truncate">
+                      <div className="text-sn-10 text-muted mt-0.5 truncate">
                         {tabUrl.replace(/^https?:\/\//, '')}
                       </div>
                     )}
@@ -170,7 +170,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
         <div className="mt-4">
           <label
             htmlFor={`${titleId}-name`}
-            className="text-ql-12 text-foreground mb-1.5 block font-medium"
+            className="text-sn-12 text-foreground mb-1.5 block font-medium"
           >
             {t('ai_home.pin_name_label')}
           </label>
@@ -189,12 +189,12 @@ const PinAiProjectDialog = function PinAiProjectDialog({
             }}
           />
           {selectedTab && (
-            <div className="text-ql-11 text-muted mt-2 flex items-center gap-1.5">
+            <div className="text-sn-11 text-muted mt-2 flex items-center gap-1.5">
               <AppIcon icon={PinIcon} size={12} />
               {getTabLabel(selectedTab, aiSites)}
             </div>
           )}
-          {error && <p className="text-ql-11 text-danger mt-2">{error}</p>}
+          {error && <p className="text-sn-11 text-danger mt-2">{error}</p>}
         </div>
       )}
 

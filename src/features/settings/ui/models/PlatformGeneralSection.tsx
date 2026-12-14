@@ -46,15 +46,15 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
   return (
     <div className="border-border bg-surface divide-border flex flex-col divide-y rounded-lg border">
       <div className="flex flex-col gap-2 px-3 py-2.5">
-        <span className="text-ql-10 tracking-ql-label text-muted font-semibold uppercase">
+        <span className="text-sn-10 tracking-sn-label text-muted font-semibold uppercase">
           {t('ai_platform_default_label')}
         </span>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-ql-12 text-muted leading-relaxed">
+          <span className="text-sn-12 text-muted leading-relaxed">
             {isDefault ? t('ai_platform_default_current') : t('ai_platform_default_hint')}
           </span>
           {isDefault ? (
-            <span className="text-ql-10 border-accent/25 bg-accent/10 text-accent rounded-full border px-2 py-0.5 font-semibold">
+            <span className="text-sn-10 border-accent/25 bg-accent/10 text-accent rounded-full border px-2 py-0.5 font-semibold">
               {t('is_default_model')}
             </span>
           ) : (
@@ -66,7 +66,7 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
               onClick={onSetDefault}
               className="shrink-0"
             >
-              <span className="text-ql-11 font-semibold">{t('set_as_default')}</span>
+              <span className="text-sn-11 font-semibold">{t('set_as_default')}</span>
             </Button>
           )}
         </div>
@@ -74,10 +74,10 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
 
       {hostname && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
-          <span className="text-ql-10 tracking-ql-label text-muted font-semibold uppercase">
+          <span className="text-sn-10 tracking-sn-label text-muted font-semibold uppercase">
             {t('ai_platform_address_label')}
           </span>
-          <code className="text-ql-11 text-foreground truncate font-mono" title={site.url}>
+          <code className="text-sn-11 text-foreground truncate font-mono" title={site.url}>
             {hostname}
           </code>
         </div>
@@ -86,12 +86,12 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
       <div className="flex flex-col gap-2.5 px-3 py-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-ql-12 text-foreground font-semibold">{t('clear_ai_model_data')}</p>
-            <p className="text-ql-11 text-muted mt-0.5 leading-relaxed">
+            <p className="text-sn-12 text-foreground font-semibold">{t('clear_ai_model_data')}</p>
+            <p className="text-sn-11 text-muted mt-0.5 leading-relaxed">
               {t('ai_platform_clear_data_hint')}
             </p>
             {isUsingGooglePartition && (
-              <p className="text-ql-11 text-warning mt-1 leading-relaxed">
+              <p className="text-sn-11 text-warning mt-1 leading-relaxed">
                 {t('ai_platform_clear_google_hint')}
               </p>
             )}
@@ -105,15 +105,15 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
             className="shrink-0 gap-1.5"
           >
             <RefreshIcon className="h-3.5 w-3.5" />
-            <span className="text-ql-11 font-semibold">{t('reset')}</span>
+            <span className="text-sn-11 font-semibold">{t('reset')}</span>
           </Button>
         </div>
 
         {site.isCustom && (
           <div className="border-border flex flex-wrap items-start justify-between gap-3 border-t pt-2.5">
             <div className="min-w-0">
-              <p className="text-ql-12 text-foreground font-semibold">{t('delete_custom_ai')}</p>
-              <p className="text-ql-11 text-muted mt-0.5 leading-relaxed">
+              <p className="text-sn-12 text-foreground font-semibold">{t('delete_custom_ai')}</p>
+              <p className="text-sn-11 text-muted mt-0.5 leading-relaxed">
                 {t('ai_platform_delete_hint')}
               </p>
             </div>
@@ -126,7 +126,7 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
               className="shrink-0 gap-1.5"
             >
               <TrashIcon className="h-3.5 w-3.5" />
-              <span className="text-ql-11 font-semibold">{t('delete')}</span>
+              <span className="text-sn-11 font-semibold">{t('delete')}</span>
             </Button>
           </div>
         )}

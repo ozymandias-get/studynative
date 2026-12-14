@@ -29,17 +29,17 @@ const SelectorDiagnosticTile = memo(function SelectorDiagnosticTile({
 }: SelectorDiagnosticTileProps) {
   return (
     <div className="border-border bg-surface-secondary flex flex-col gap-1 rounded-xl border p-4">
-      <p className="text-muted text-ql-10 tracking-ql-label font-semibold uppercase">
+      <p className="text-muted text-sn-10 tracking-sn-label font-semibold uppercase">
         {t(labelKey)}
       </p>
-      <p className="text-ql-13 text-foreground font-semibold">
+      <p className="text-sn-13 text-foreground font-semibold">
         {diagnostics?.strategy || t('selectors_no_match')}
       </p>
-      <p className="text-ql-12 text-muted break-all">
+      <p className="text-sn-12 text-muted break-all">
         {diagnostics?.matchedSelector || diagnostics?.requestedSelector || t('selectors_no_match')}
       </p>
       {diagnostics && (
-        <p className="text-ql-11 text-muted">
+        <p className="text-sn-11 text-muted">
           {t(
             diagnostics.recovered ? 'selectors_resolution_recovered' : 'selectors_resolution_direct'
           )}
@@ -72,11 +72,11 @@ const SelectorValidationPanel = memo(function SelectorValidationPanel({
       } `}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-ql-11 text-muted font-medium">
+        <span className="text-sn-11 text-muted font-medium">
           {t('selectors_test_result_label')}
         </span>
         <span
-          className={`text-ql-13 font-semibold ${
+          className={`text-sn-13 font-semibold ${
             validation.status === 'success'
               ? 'text-emerald-400'
               : validation.status === 'loading'
