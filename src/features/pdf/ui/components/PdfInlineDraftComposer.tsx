@@ -1,0 +1,464 @@
+import type { QuickPresetKey } from '@features/ai'
+import { useQuickAiPresets } from '@features/ai'
+
+import { BlurFade } from '@app/components/ui/blur-fade'
+import { Textarea } from '@app/components/ui/textarea'
+import { cn } from '@shared/lib/uiUtils'
+import { Button, WithTooltip } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
+
+import {
+  Add01Icon,
+  AlertCircleIcon,
+  ArrowUp02Icon,
+  Cancel01Icon,
+  Loading03Icon,
+  MoreHorizontalIcon,
+  SparklesIcon,
+  Tick02Icon
+} from '@hugeicons/core-free-icons'
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { DEFAULT_INLINE_COMPOSER_SIZE } from '../../text/selectionPage'
+import type { SelectionMenuFeedback } from './PdfSelectionMenu'
+
+interface PdfInlineDraftComposerProps {
+  top: number
+  left: number
+  /** Unique selection identifier; resets transient composer input on new selection. */
+  requestId: number
+  feedback?: SelectionMenuFeedback
+  disabled?: boolean
+  /** Fades the composer while the PDF page scrolls beneath it. */
+  isScrolling?: boolean
+  onAddToDraft: (instruction?: string) => void
+  onSendToAi: (instruction?: string) => void
+  onClose: () => void
+}
+
+const EDGE_MARGIN = 8
+
+const ACTIVE_CHIP_STYLE: CSSProperties = {
+  borderColor: 'color-mix(in oklch, var(--selection-color-source, var(--accent)) 40%, transparent)',
+  backgroundColor:
+    'color-mix(in oklch, var(--selection-color-source, var(--accent)) 12%, transparent)'
+}
+
+function combineInlineInstruction(
+  quickActionText: string | undefined,
+  noteText: string
+): string | undefined {
+  const parts: string[] = []
+  const preset = quickActionText?.trim()
+  if (preset) parts.push(preset)
+  const note = noteText.trim()
+  if (note) parts.push(note)
+  return parts.length > 0 ? parts.join('\n\n') : undefined
+}
+
+/**
+ * Compact Inline AI Draft Composer anchored directly to the active PDF text selection.
+ *
+ * Uses StudyNative's Obsidian Dark tokens, HeroUI controls, and Hugeicons:
+ * - Row 1: Sparkles indicator, auto-growing single-line instruction input, Add to Draft (+),
+ *   Send Direct (↑), and Close (×) icon actions.
+ * - Row 2: Primary quick presets (Explain, Summarize, Quiz) + compact overflow menu for
+ *   secondary presets from `useQuickAiPresets()`.
+ *
+ * Keyboard contract inside the composer:
+ * - Enter: Add to Draft
+ * - Ctrl/Cmd + Enter: Send Direct to AI
+ * - Shift + Enter: Insert newline
+ * - Escape: Close overflow menu first, then close composer
+ */
+function PdfInlineDraftComposer({
+  top,
+  left,
+  requestId,
+  feedback = 'idle',
+  disabled: isDisabled = false,
+  isScrolling = false,
+  onAddToDraft,
+  onSendToAi,
+  onClose
+}: PdfInlineDraftComposerProps) {
+  const { t } = useTranslation()
+  const { presets, primaryPresets, secondaryPresets } = useQuickAiPresets()
+
+  const [noteText, setNoteText] = useState('')
+  const [quickActionKey, setQuickActionKey] = useState<QuickPresetKey | null>(null)
+  const [isOverflowOpen, setIsOverflowOpen] = useState(false)
+
+  const surfaceRef = useRef<HTMLDivElement>(null)
+  const overflowRef = useRef<HTMLDivElement>(null)
+  const nudgeRef = useRef<{ x: number; y: number } | null>(null)
+  const [nudge, setNudge] = useState<{ x: number; y: number } | null>(null)
+
+  const isWorking = feedback === 'working'
+  const isBusy = isWorking || isDisabled
+
+  // Reset transient composer state whenever a brand-new PDF selection arrives
+  // so an instruction written for one selection is never attached to another.
+  useEffect(() => {
+    setNoteText('')
+    setQuickActionKey(null)
+    setIsOverflowOpen(false)
+  }, [requestId])
+
+  // Close overflow popover on outside click inside the composer.
+  useEffect(() => {
+    if (!isOverflowOpen) return
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null
+      if (!target) return
+      if (overflowRef.current?.contains(target)) return
+      if (target.closest('[data-inline-composer-overflow-trigger]')) return
+      setIsOverflowOpen(false)
+    }
+    document.addEventListener('pointerdown', handlePointerDown, true)
+    return () => document.removeEventListener('pointerdown', handlePointerDown, true)
+  }, [isOverflowOpen])
+
+  // Clamp actual DOM rect to viewport on mount, resize, or textarea growth.
+  useLayoutEffect(() => {
+    const el = surfaceRef.current
+    if (!el) return
+
+    let frame: number | null = null
+
+    const clampToViewport = () => {
+      frame = null
+      const measured = el.getBoundingClientRect()
+      const previous = nudgeRef.current
+      const measuredTop = measured.top - (previous?.y ?? 0)
+      const measuredBottom = measured.bottom - (previous?.y ?? 0)
+      const measuredLeft = measured.left - (previous?.x ?? 0)
+      const measuredRight = measured.right - (previous?.x ?? 0)
+
+      let dx = 0
+      let dy = 0
+      if (measuredRight > window.innerWidth - EDGE_MARGIN) {
+        dx = window.innerWidth - EDGE_MARGIN - measuredRight
+      }
+      if (measuredLeft < EDGE_MARGIN) dx = EDGE_MARGIN - measuredLeft
+      if (measuredBottom > window.innerHeight - EDGE_MARGIN) {
+        dy = window.innerHeight - EDGE_MARGIN - measuredBottom
+      }
+      if (measuredTop < EDGE_MARGIN) dy = EDGE_MARGIN - measuredTop
+
+      const next = dx !== 0 || dy !== 0 ? { x: dx, y: dy } : null
+      if (next?.x === previous?.x && next?.y === previous?.y) return
+      nudgeRef.current = next
+      setNudge(next)
+    }
+
+    const scheduleClamp = () => {
+      if (frame !== null) return
+      frame = requestAnimationFrame(clampToViewport)
+    }
+
+    clampToViewport()
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleClamp) : null
+    observer?.observe(el)
+    window.addEventListener('resize', scheduleClamp)
+
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', scheduleClamp)
+      if (frame !== null) cancelAnimationFrame(frame)
+    }
+  }, [top, left])
+
+  const selectedPreset = useMemo(
+    () => presets.find((preset) => preset.key === quickActionKey) ?? null,
+    [presets, quickActionKey]
+  )
+
+  const hasSelectedSecondary = useMemo(
+    () => secondaryPresets.some((preset) => preset.key === quickActionKey),
+    [secondaryPresets, quickActionKey]
+  )
+
+  const resolveInstruction = useCallback(
+    () => combineInlineInstruction(selectedPreset?.value, noteText),
+    [noteText, selectedPreset]
+  )
+
+  const handleAdd = useCallback(() => {
+    if (isBusy) return
+    onAddToDraft(resolveInstruction())
+  }, [isBusy, onAddToDraft, resolveInstruction])
+
+  const handleSend = useCallback(() => {
+    if (isBusy) return
+    onSendToAi(resolveInstruction())
+  }, [isBusy, onSendToAi, resolveInstruction])
+
+  const handleTogglePreset = useCallback((key: QuickPresetKey) => {
+    setQuickActionKey((prev) => (prev === key ? null : key))
+    setIsOverflowOpen(false)
+  }, [])
+
+  const handleSurfaceKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      // Prevent PDF viewer global shortcuts (Space pan, arrows, +/- zoom) from
+      // firing while the user is interacting with the inline composer.
+      event.stopPropagation()
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        if (isOverflowOpen) {
+          setIsOverflowOpen(false)
+          return
+        }
+        onClose()
+      }
+    },
+    [isOverflowOpen, onClose]
+  )
+
+  const handleTextareaKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault()
+        handleSend()
+        return
+      }
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault()
+        handleAdd()
+      }
+    },
+    [handleAdd, handleSend]
+  )
+
+  return (
+    <div
+      ref={surfaceRef}
+      role="dialog"
+      aria-label={t('pdf_selection_menu_label', { defaultValue: 'Seçim işlemleri' })}
+      aria-busy={isWorking}
+      inert={isScrolling || undefined}
+      data-testid="pdf-inline-draft-composer"
+      data-escape-owned=""
+      style={{
+        top,
+        left,
+        width: `min(${DEFAULT_INLINE_COMPOSER_SIZE.width}px, calc(100vw - ${EDGE_MARGIN * 2}px))`,
+        transform: nudge ? `translate(${nudge.x}px, ${nudge.y}px)` : undefined
+      }}
+      className={cn(
+        'z-tooltip motion-normal border-border bg-overlay text-foreground shadow-overlay fixed rounded-xl border transition-opacity',
+        isScrolling ? 'pointer-events-none opacity-0' : 'opacity-100'
+      )}
+      onKeyDown={handleSurfaceKeyDown}
+    >
+      <BlurFade duration={0.12}>
+        <div className="flex flex-col gap-1 p-1.5">
+          {/* Row 1: Sparkles + auto-growing instruction input + compact icon actions */}
+          <div className="flex items-start gap-1">
+            <span
+              className="text-muted flex h-7 w-6 shrink-0 items-center justify-center"
+              aria-hidden
+            >
+              <AppIcon icon={SparklesIcon} size={14} />
+            </span>
+
+            <label htmlFor="pdf-inline-draft-input" className="sr-only">
+              {t('ai_draft_note_label')}
+            </label>
+            <Textarea
+              id="pdf-inline-draft-input"
+              data-testid="pdf-inline-draft-input"
+              rows={1}
+              size="sm"
+              value={noteText}
+              disabled={isBusy}
+              onChange={(e) => setNoteText(e.target.value)}
+              onKeyDown={handleTextareaKeyDown}
+              placeholder={t('ai_draft_note_placeholder')}
+              className="custom-scrollbar text-sn-13 text-foreground placeholder:text-muted field-sizing-content max-h-[5.5rem] min-h-[1.75rem] flex-1 resize-none rounded-none border-0 bg-transparent px-1 py-1 leading-snug shadow-none focus-visible:border-transparent focus-visible:ring-0"
+            />
+
+            <div className="flex shrink-0 items-center gap-0.5 pt-0.5">
+              <WithTooltip
+                label={`${t('pdf_add_to_draft', { defaultValue: 'Taslağa Ekle' })} (Enter)`}
+              >
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  isIconOnly
+                  disabled={isBusy}
+                  onClick={handleAdd}
+                  aria-label={t('pdf_add_to_draft', { defaultValue: 'Taslağa Ekle' })}
+                  data-testid="pdf-selection-draft"
+                  className="text-muted hover:text-foreground size-7 rounded-lg"
+                >
+                  <AppIcon icon={Add01Icon} size={15} />
+                </Button>
+              </WithTooltip>
+
+              <WithTooltip label={`${t('send_to_ai')} (Ctrl+Enter)`}>
+                <Button
+                  type="button"
+                  size="xs"
+                  isIconOnly
+                  disabled={isBusy}
+                  onClick={handleSend}
+                  aria-label={t('send_to_ai')}
+                  data-testid="pdf-selection-send"
+                  style={{
+                    backgroundColor: 'var(--selection-color-source, var(--accent))',
+                    color: 'var(--selection-color-ink, var(--accent-foreground))'
+                  }}
+                  className="size-7 rounded-lg shadow-[var(--surface-shadow)] hover:brightness-105"
+                >
+                  {isWorking ? (
+                    <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
+                  ) : (
+                    <AppIcon icon={ArrowUp02Icon} size={15} strokeWidth={2} />
+                  )}
+                </Button>
+              </WithTooltip>
+
+              <WithTooltip label={`${t('ai_send_dismiss')} (Esc)`}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  isIconOnly
+                  disabled={isWorking}
+                  onClick={onClose}
+                  aria-label={t('ai_send_dismiss')}
+                  data-testid="pdf-inline-composer-close"
+                  className="text-muted hover:text-foreground size-7 rounded-lg"
+                >
+                  <AppIcon icon={Cancel01Icon} size={14} />
+                </Button>
+              </WithTooltip>
+            </div>
+          </div>
+
+          {/* Row 2: Compact quick presets + overflow menu for secondary presets */}
+          <div className="border-separator/70 relative flex items-center gap-1 border-t pt-1">
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+              {primaryPresets.map((preset) => {
+                const isSelected = quickActionKey === preset.key
+                return (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    disabled={isBusy}
+                    aria-pressed={isSelected}
+                    data-testid={`pdf-inline-preset-${preset.key}`}
+                    onClick={() => handleTogglePreset(preset.key)}
+                    style={isSelected ? ACTIVE_CHIP_STYLE : undefined}
+                    className={cn(
+                      'focus-visible:ring-focus motion-fast ease-standard text-sn-11 flex h-6 min-w-0 shrink items-center gap-1 truncate rounded-md border px-2 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
+                      isSelected
+                        ? 'text-foreground border-accent/40'
+                        : 'text-muted hover:bg-default hover:text-foreground border-transparent bg-transparent'
+                    )}
+                  >
+                    <span className="truncate">{preset.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {secondaryPresets.length > 0 && (
+              <div className="relative shrink-0">
+                <WithTooltip label={t('ai_send_more_actions')}>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    aria-expanded={isOverflowOpen}
+                    aria-haspopup="menu"
+                    aria-label={t('ai_send_more_actions')}
+                    data-testid="pdf-inline-presets-more"
+                    data-inline-composer-overflow-trigger=""
+                    onClick={() => setIsOverflowOpen((prev) => !prev)}
+                    style={hasSelectedSecondary ? ACTIVE_CHIP_STYLE : undefined}
+                    className={cn(
+                      'focus-visible:ring-focus motion-fast ease-standard flex size-6 items-center justify-center rounded-md border transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
+                      hasSelectedSecondary
+                        ? 'text-foreground border-accent/40'
+                        : 'text-muted hover:bg-default hover:text-foreground border-transparent bg-transparent'
+                    )}
+                  >
+                    <AppIcon icon={MoreHorizontalIcon} size={14} />
+                  </button>
+                </WithTooltip>
+
+                {isOverflowOpen && (
+                  <div
+                    ref={overflowRef}
+                    role="menu"
+                    aria-label={t('ai_draft_quick_action_label')}
+                    data-testid="pdf-inline-presets-menu"
+                    data-inline-composer-portal=""
+                    data-escape-owned=""
+                    className="border-border bg-overlay shadow-overlay absolute right-0 bottom-full z-10 mb-1.5 min-w-[10.5rem] rounded-xl border p-1"
+                  >
+                    {secondaryPresets.map((preset) => {
+                      const isSelected = quickActionKey === preset.key
+                      return (
+                        <button
+                          key={preset.key}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={isSelected}
+                          data-testid={`pdf-inline-preset-${preset.key}`}
+                          onClick={() => handleTogglePreset(preset.key)}
+                          className={cn(
+                            'focus-visible:ring-focus text-sn-12 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                            isSelected
+                              ? 'bg-default text-foreground font-medium'
+                              : 'text-foreground hover:bg-default'
+                          )}
+                        >
+                          <AppIcon icon={preset.icon} size={14} className="text-muted shrink-0" />
+                          <span className="min-w-0 flex-1 truncate">{preset.label}</span>
+                          {isSelected && (
+                            <AppIcon icon={Tick02Icon} size={13} className="text-accent shrink-0" />
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {feedback === 'error' && (
+            <div
+              data-testid="pdf-selection-menu-feedback"
+              role="status"
+              className="bg-danger/12 text-danger text-sn-11 flex items-center gap-1.5 rounded-lg px-2 py-1 font-medium"
+            >
+              <AppIcon icon={AlertCircleIcon} size={13} className="shrink-0" />
+              <span className="truncate">{t('ai_send_error')}</span>
+            </div>
+          )}
+        </div>
+      </BlurFade>
+    </div>
+  )
+}
+
+export default memo(PdfInlineDraftComposer)

@@ -90,7 +90,7 @@ function AiDraftLayer({
   useLayoutEffect(() => {
     const resolve = () => {
       const drive = hasContent && isSlotVisible(driveSlot) ? driveSlot : null
-      const pdf = isSlotVisible(pdfSlot) ? pdfSlot : null
+      const pdf = hasContent && isSlotVisible(pdfSlot) ? pdfSlot : null
       const next: DraftTarget = drive
         ? { slot: drive, placement: 'docked' }
         : pdf
@@ -113,22 +113,16 @@ function AiDraftLayer({
     return () => observer.disconnect()
   }, [driveSlot, hasContent, pdfSlot])
 
-  // A Drive footer exists to reserve layout only for real draft content. In the
-  // commit that clears the last item, the previous target is still `docked`;
-  // do not portal into it for that frame and briefly shrink the Drive page.
-  const isDockedWithoutContent = !hasContent && target.placement === 'docked'
-
   useLayoutEffect(() => {
     container.style.display = 'contents'
-    if (target.slot && !isDockedWithoutContent) target.slot.appendChild(container)
+    if (hasContent && target.slot) target.slot.appendChild(container)
     else if (hasContent) document.body.appendChild(container)
     else container.remove()
 
     return () => container.remove()
-  }, [container, isDockedWithoutContent, hasContent, target])
+  }, [container, hasContent, target])
 
-  if (isDockedWithoutContent) return null
-  if (!target.slot && !hasContent) return null
+  if (!hasContent) return null
 
   return createPortal(children(target.placement), container)
 }

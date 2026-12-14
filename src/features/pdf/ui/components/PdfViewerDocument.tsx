@@ -12,7 +12,7 @@ import { useDismissLayer } from '../hooks/useDismissLayer'
 import ContextMenu from './ContextMenu'
 import NativePdfViewer from './NativePdfViewer'
 import PdfDraftSlot from './PdfDraftSlot'
-import PdfSelectionMenu from './PdfSelectionMenu'
+import PdfInlineDraftComposer from './PdfInlineDraftComposer'
 import PdfThumbnailRail from './PdfThumbnailRail'
 import PdfToolbar from './PdfToolbar'
 
@@ -247,13 +247,15 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
         typeof document !== 'undefined' &&
         createPortal(
           <div ref={selectionMenuRef}>
-            <PdfSelectionMenu
+            <PdfInlineDraftComposer
               top={selectionMenu.menu.position.top}
               left={selectionMenu.menu.position.left}
+              requestId={selectionMenu.menu.requestId}
               feedback={selectionMenu.feedback}
               isScrolling={selectionMenu.isScrolling}
               onSendToAi={selectionMenu.handleSendDirect}
               onAddToDraft={selectionMenu.handleAddToDraft}
+              onClose={dismissSelection}
             />
           </div>,
           document.body

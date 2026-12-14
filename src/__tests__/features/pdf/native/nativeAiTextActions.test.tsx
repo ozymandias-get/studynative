@@ -177,7 +177,7 @@ async function selectPageRun(): Promise<void> {
   flushFrames()
 
   await waitFor(() => {
-    expect(screen.getByTestId('pdf-selection-menu')).toBeInTheDocument()
+    expect(screen.getByTestId('pdf-inline-draft-composer')).toBeInTheDocument()
   })
 }
 

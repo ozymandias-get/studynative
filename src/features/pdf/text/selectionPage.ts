@@ -132,6 +132,12 @@ const MARGIN = SELECTION_MENU_GAP
  */
 export const DEFAULT_SELECTION_MENU_SIZE = { width: 296, height: 44 } as const
 
+/**
+ * Kompakt satır içi AI taslak bestecisinin başlangıç ölçüleri.
+ * Boş durumda 2 satır (tek satır talimat alanı + hazır komut şeridi): ~336×78 px.
+ */
+export const DEFAULT_INLINE_COMPOSER_SIZE = { width: 336, height: 78 } as const
+
 interface MenuBounds {
   top: number
   bottom: number

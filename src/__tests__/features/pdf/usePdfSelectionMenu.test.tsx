@@ -2,7 +2,10 @@ import { reactI18nextMockFactory } from '../../reactI18nextMock'
 
 import type { SelectionPosition } from '@shared-core/types'
 import { usePdfSelectionMenu } from '@features/pdf/ui/components/usePdfSelectionMenu'
-import { computeSelectionMenuAnchor } from '@features/pdf/text/selectionPage'
+import {
+  computeSelectionMenuAnchor,
+  DEFAULT_INLINE_COMPOSER_SIZE
+} from '@features/pdf/text/selectionPage'
 
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -102,12 +105,16 @@ describe('usePdfSelectionMenu', () => {
         result.current.handleSelection('selected words', flippedPillPosition)
       })
 
-      const expected = computeSelectionMenuAnchor(END_RECT, {
-        top: 100,
-        bottom: 700,
-        left: 50,
-        right: 600
-      })
+      const expected = computeSelectionMenuAnchor(
+        END_RECT,
+        {
+          top: 100,
+          bottom: 700,
+          left: 50,
+          right: 600
+        },
+        DEFAULT_INLINE_COMPOSER_SIZE
+      )
       // Tek karar: menü konumu gerçek bitiş rect'inden birebir türetilir.
       expect(result.current.menu?.position).toEqual({ top: expected.top, left: expected.left })
       // Yapay dikdörtgen (pill noktası etrafında ±120px) kaynaklı sapma YOK:
@@ -143,7 +150,11 @@ describe('usePdfSelectionMenu', () => {
 
       // Eski anchor ile **çakışan** bir pill: hatayı tetikleyen koşul tam olarak
       // bu. Guard "değişmemiş" deyip menüyü yerinde bırakır.
-      const openingAnchor = computeSelectionMenuAnchor(END_RECT, bounds)
+      const openingAnchor = computeSelectionMenuAnchor(
+        END_RECT,
+        bounds,
+        DEFAULT_INLINE_COMPOSER_SIZE
+      )
       const coincidingPill: SelectionPosition = {
         top: openingAnchor.top,
         left: openingAnchor.left,
@@ -161,7 +172,7 @@ describe('usePdfSelectionMenu', () => {
         result.current.handleSelection('selected words', coincidingPill)
       })
 
-      const expected = computeSelectionMenuAnchor(END_RECT, bounds)
+      const expected = computeSelectionMenuAnchor(END_RECT, bounds, DEFAULT_INLINE_COMPOSER_SIZE)
       expect(result.current.menu?.position.top).toBe(expected.top)
       expect(result.current.menu?.position.top).not.toBe(openingAnchor.top)
     })
@@ -264,12 +275,16 @@ describe('usePdfSelectionMenu', () => {
           vi.advanceTimersByTime(150)
         })
 
-        const expected = computeSelectionMenuAnchor(scrolledRect, {
-          top: 100,
-          bottom: 700,
-          left: 50,
-          right: 600
-        })
+        const expected = computeSelectionMenuAnchor(
+          scrolledRect,
+          {
+            top: 100,
+            bottom: 700,
+            left: 50,
+            right: 600
+          },
+          DEFAULT_INLINE_COMPOSER_SIZE
+        )
         expect(result.current.menu?.position).toEqual({ top: expected.top, left: expected.left })
       } finally {
         vi.useRealTimers()

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getRangeClientRects } from '../../native/nativePdfDom'
 import {
   computeSelectionMenuAnchor,
+  DEFAULT_INLINE_COMPOSER_SIZE,
   type MenuAnchor,
   resolveSelectionPageRange
 } from '../../text/selectionPage'
@@ -145,7 +146,8 @@ export function usePdfSelectionMenu({
               left: containerRect.left,
               right: containerRect.right
             }
-          : null
+          : null,
+        DEFAULT_INLINE_COMPOSER_SIZE
       )
     },
     [containerRef]
@@ -158,6 +160,16 @@ export function usePdfSelectionMenu({
       // the selected item's hierarchy, so only the tail is removed.
       const normalized = text.replace(/\s+$/u, '')
       if (normalized.trim().length === 0 || !position) {
+        // Kullanıcı satır içi bestecinin metin kutusuna odaklandığında tarayıcı
+        // seçimi daralabilir; odak bestecideyken menüyü kapatma.
+        const active = typeof document !== 'undefined' ? document.activeElement : null
+        if (
+          active instanceof Element &&
+          (active.closest('[data-testid="pdf-inline-draft-composer"]') ||
+            active.closest('[data-inline-composer-portal]'))
+        ) {
+          return
+        }
         // Seçim yapılmayan sıradan tıklamada menü görünmesin; mevcut taslak silinmez.
         if (menuRef.current) closeMenu()
         return
@@ -286,64 +298,76 @@ export function usePdfSelectionMenu({
    * bir artar, yani sonuç zaten kendini gösterir. Menüde ayrıca "eklendi"
    * yazması aynı olayı ikinci kez anlatırdı.
    */
-  const handleAddToDraft = useCallback(() => {
-    const snapshot = menuRef.current
-    if (!snapshot || feedback === 'working') return
-    // Taslağa Ekle hiçbir koşulda gönderim tetiklemez; global autoSend'e dokunmaz.
-    const isAccepted = queueTextForAi(snapshot.text, {
-      source: snapshot.source
-    })
-    clearFeedbackTimer()
-    if (!isAccepted) {
-      // Kısa bildirim, sonra menü eylemleriyle kalıcı olarak açık kalır.
-      setFeedback('error')
-      feedbackTimerRef.current = setTimeout(() => {
-        feedbackTimerRef.current = null
-        if (menuRef.current) setFeedback('idle')
-      }, 1800)
-      return
-    }
-    closeMenu()
-    // Seçim yalnızca **ekleme gerçekten gerçekleştiğinde** temizlenir; reddedilen
-    // eklemede seçili içerik kullanıcının elinde kalır.
-    try {
-      window.getSelection()?.removeAllRanges()
-    } catch {
-      // best-effort
-    }
-  }, [clearFeedbackTimer, closeMenu, feedback, queueTextForAi])
-
-  const handleSendDirect = useCallback(async () => {
-    const snapshot = menuRef.current
-    if (!snapshot || feedback === 'working') return
-    setFeedback('working')
-    try {
-      // Doğrudan gönderim taslak kuyruğuna eklemez, mevcut taslağı tüketmez/silmez.
-      const decorated = decorateTextWithSource(snapshot.text, snapshot.source, 'text')
-      const result = await sendTextDirectToAi(decorated, {
-        ...(snapshot.source?.docName ? { sourceDocument: { name: snapshot.source.docName } } : {})
+  const handleAddToDraft = useCallback(
+    (instruction?: string) => {
+      const snapshot = menuRef.current
+      if (!snapshot || feedback === 'working') return
+      const trimmedInstruction = instruction?.trim()
+      const payload = trimmedInstruction
+        ? `${trimmedInstruction}\n\n${snapshot.text}`
+        : snapshot.text
+      // Taslağa Ekle hiçbir koşulda gönderim tetiklemez; global autoSend'e dokunmaz.
+      const isAccepted = queueTextForAi(payload, {
+        source: snapshot.source
       })
-      if (result?.success) {
-        // Hem teslim hem hazırlama sessizdir: mesaj site kutusunda belirir,
-        // menü kapanır. Hızlı arka arkaya seçimde yeni bir menü açıldıysa
-        // yeni menünün durumu elle sıfırlanmaz.
-        if (menuRef.current?.requestId === snapshot.requestId) {
-          closeMenu()
+      clearFeedbackTimer()
+      if (!isAccepted) {
+        // Kısa bildirim, sonra menü eylemleriyle kalıcı olarak açık kalır.
+        setFeedback('error')
+        feedbackTimerRef.current = setTimeout(() => {
+          feedbackTimerRef.current = null
+          if (menuRef.current) setFeedback('idle')
+        }, 1800)
+        return
+      }
+      closeMenu()
+      // Seçim yalnızca **ekleme gerçekten gerçekleştiğinde** temizlenir; reddedilen
+      // eklemede seçili içerik kullanıcının elinde kalır.
+      try {
+        window.getSelection()?.removeAllRanges()
+      } catch {
+        // best-effort
+      }
+    },
+    [clearFeedbackTimer, closeMenu, feedback, queueTextForAi]
+  )
+
+  const handleSendDirect = useCallback(
+    async (instruction?: string) => {
+      const snapshot = menuRef.current
+      if (!snapshot || feedback === 'working') return
+      setFeedback('working')
+      try {
+        // Doğrudan gönderim taslak kuyruğuna eklemez, mevcut taslağı tüketmez/silmez.
+        const decorated = decorateTextWithSource(snapshot.text, snapshot.source, 'text')
+        const trimmedInstruction = instruction?.trim()
+        const payload = trimmedInstruction ? `${trimmedInstruction}\n\n${decorated}` : decorated
+        const result = await sendTextDirectToAi(payload, {
+          ...(snapshot.source?.docName ? { sourceDocument: { name: snapshot.source.docName } } : {})
+        })
+        if (result?.success) {
+          // Hem teslim hem hazırlama sessizdir: mesaj site kutusunda belirir,
+          // menü kapanır. Hızlı arka arkaya seçimde yeni bir menü açıldıysa
+          // yeni menünün durumu elle sıfırlanmaz.
+          if (menuRef.current?.requestId === snapshot.requestId) {
+            closeMenu()
+            setFeedback('idle')
+          }
+          try {
+            window.getSelection()?.removeAllRanges()
+          } catch {
+            // best-effort
+          }
+        } else {
+          // Hata: menü aniden yok olmaz, eylemler ve kullanıcı girdisi korunur.
           setFeedback('idle')
         }
-        try {
-          window.getSelection()?.removeAllRanges()
-        } catch {
-          // best-effort
-        }
-      } else {
-        // Hata: menü aniden yok olmaz, eylemler geri gelir.
+      } catch {
         setFeedback('idle')
       }
-    } catch {
-      setFeedback('idle')
-    }
-  }, [closeMenu, feedback, sendTextDirectToAi])
+    },
+    [closeMenu, feedback, sendTextDirectToAi]
+  )
 
   // Yeni PDF sayfasına geçerken eski menü yanlış yerde kalmasın.
   useEffect(() => {
