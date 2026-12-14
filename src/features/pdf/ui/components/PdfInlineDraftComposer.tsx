@@ -81,9 +81,9 @@ function combineInlineInstruction(
  *   secondary presets from `useQuickAiPresets()`.
  *
  * Keyboard contract inside the composer:
- * - Enter: Add to Draft
- * - Ctrl/Cmd + Enter: Send Direct to AI
+ * - Enter / Ctrl+Enter: Send Direct to AI
  * - Shift + Enter: Insert newline
+ * - Add to Draft (+) button: Explicitly adds to the draft queue
  * - Escape: Close overflow menu first, then close composer
  */
 function PdfInlineDraftComposer({
@@ -252,17 +252,12 @@ function PdfInlineDraftComposer({
     (event: KeyboardEvent<HTMLTextAreaElement>) => {
       if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
 
-      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault()
-        handleSend()
-        return
-      }
       if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault()
-        handleAdd()
+        handleSend()
       }
     },
-    [handleAdd, handleSend]
+    [handleSend]
   )
 
   return (
@@ -328,9 +323,7 @@ function PdfInlineDraftComposer({
             />
 
             <div className="flex shrink-0 items-center gap-0.5 pt-0.5">
-              <WithTooltip
-                label={`${t('pdf_add_to_draft', { defaultValue: 'Taslağa Ekle' })} (Enter)`}
-              >
+              <WithTooltip label={t('pdf_add_to_draft', { defaultValue: 'Taslağa Ekle' })}>
                 <Button
                   type="button"
                   variant="ghost"
@@ -346,7 +339,7 @@ function PdfInlineDraftComposer({
                 </Button>
               </WithTooltip>
 
-              <WithTooltip label={`${t('send_to_ai')} (Ctrl+Enter)`}>
+              <WithTooltip label={`${t('send_to_ai')} (Enter)`}>
                 <Button
                   type="button"
                   size="xs"

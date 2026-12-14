@@ -30,41 +30,40 @@ afterEach(() => {
 })
 
 describe('PdfInlineDraftComposer', () => {
-  it('adds to draft without instruction when clicking Add or pressing Enter', () => {
+  it('adds to draft only when clicking the Add button', () => {
     const { props } = renderComposer()
 
     fireEvent.click(screen.getByTestId('pdf-selection-draft'))
     expect(props.onAddToDraft).toHaveBeenCalledWith(undefined)
-
-    const input = screen.getByTestId('pdf-inline-draft-input')
-    fireEvent.keyDown(input, { key: 'Enter' })
-    expect(props.onAddToDraft).toHaveBeenCalledTimes(2)
-    expect(props.onAddToDraft).toHaveBeenLastCalledWith(undefined)
+    expect(props.onSendToAi).not.toHaveBeenCalled()
   })
 
-  it('adds to draft with typed instruction and selected quick preset', () => {
+  it('adds to draft with typed instruction and selected quick preset when clicking Add', () => {
     const { props } = renderComposer()
 
     fireEvent.click(screen.getByTestId('pdf-inline-preset-explain'))
     const input = screen.getByTestId('pdf-inline-draft-input')
     fireEvent.change(input, { target: { value: '  3 maddede anlat  ' } })
-    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.click(screen.getByTestId('pdf-selection-draft'))
 
     expect(props.onAddToDraft).toHaveBeenCalledWith('ai_preset_explain_value\n\n3 maddede anlat')
+    expect(props.onSendToAi).not.toHaveBeenCalled()
   })
 
-  it('sends directly to AI on Send button click or Ctrl/Cmd+Enter', () => {
+  it('sends directly to AI on Enter, Ctrl/Cmd+Enter, or Send button click without adding to draft', () => {
     const { props } = renderComposer()
 
     const input = screen.getByTestId('pdf-inline-draft-input')
     fireEvent.change(input, { target: { value: 'Kısa özet çıkar' } })
-    fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true })
+    fireEvent.keyDown(input, { key: 'Enter' })
 
     expect(props.onSendToAi).toHaveBeenCalledWith('Kısa özet çıkar')
     expect(props.onAddToDraft).not.toHaveBeenCalled()
 
+    fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true })
     fireEvent.click(screen.getByTestId('pdf-selection-send'))
-    expect(props.onSendToAi).toHaveBeenCalledTimes(2)
+    expect(props.onSendToAi).toHaveBeenCalledTimes(3)
+    expect(props.onAddToDraft).not.toHaveBeenCalled()
   })
 
   it('allows Shift+Enter for newline and ignores Enter during IME composition', () => {
