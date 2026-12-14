@@ -3,7 +3,7 @@ import { useMenuKeyboardNavigation } from '@app/components/ui/useMenuKeyboardNav
 import { fitMenuElementToViewport } from '@shared/lib/menuPosition'
 import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useDismissLayer } from '../hooks/useDismissLayer'
@@ -23,9 +23,11 @@ interface ContextMenuProps {
   y: number
   items: MenuItem[]
   onClose: () => void
+  /** Optional bounding container (e.g. PDF panel) so the menu never slips under a sibling native WebContentsView. */
+  boundsRef?: RefObject<HTMLElement | null>
 }
 
-function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
+function ContextMenu({ x, y, items, onClose, boundsRef }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const [adjustedPosition, setAdjustedPosition] = useState({ x, y })
   const [isReady, setIsReady] = useState(false)
@@ -62,11 +64,28 @@ function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
       // clamp: a menu never touches the window frame. The layout box is used
       // rather than getBoundingClientRect(), whose scale transform is still
       // 0.95 while the menu enters.
-      const { left, top } = fitMenuElementToViewport(menu, x, y)
-      setAdjustedPosition({ x: left, y: top })
+      let { left, top } = fitMenuElementToViewport(menu, x, y)
+
+      // Clamp to the PDF panel bounds when provided so the menu never extends
+      // past the split divider underneath the native AI WebContentsView.
+      const boundsEl = boundsRef?.current
+      if (boundsEl) {
+        const bounds = boundsEl.getBoundingClientRect()
+        if (bounds.width > 0 && bounds.height > 0) {
+          const margin = 8
+          const menuWidth = menu.offsetWidth
+          const menuHeight = menu.offsetHeight
+          const maxLeft = Math.max(bounds.left + margin, bounds.right - menuWidth - margin)
+          const maxTop = Math.max(bounds.top + margin, bounds.bottom - menuHeight - margin)
+          left = Math.min(Math.max(left, bounds.left + margin), maxLeft)
+          top = Math.min(Math.max(top, bounds.top + margin), maxTop)
+        }
+      }
+
+      setAdjustedPosition({ x: Math.round(left), y: Math.round(top) })
       setIsReady(true)
     }
-  }, [x, y])
+  }, [x, y, boundsRef])
 
   return createPortal(
     <div

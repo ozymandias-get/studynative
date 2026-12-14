@@ -152,16 +152,30 @@ function PdfInlineDraftComposer({
       const measuredLeft = measured.left - (previous?.x ?? 0)
       const measuredRight = measured.right - (previous?.x ?? 0)
 
+      // Clamp to the intersection of the viewport and the visible PDF panel so
+      // the composer never slips underneath the sibling native AI WebContentsView.
+      const pdfPanel = document.querySelector('.pdf-viewer-container')
+      const pdfRect = pdfPanel?.getBoundingClientRect()
+      const hasPdfRect = Boolean(pdfRect && pdfRect.width > 0 && pdfRect.height > 0)
+      const minLeft = hasPdfRect ? Math.max(EDGE_MARGIN, pdfRect!.left + EDGE_MARGIN) : EDGE_MARGIN
+      const maxRight = hasPdfRect
+        ? Math.min(window.innerWidth - EDGE_MARGIN, pdfRect!.right - EDGE_MARGIN)
+        : window.innerWidth - EDGE_MARGIN
+      const minTop = hasPdfRect ? Math.max(EDGE_MARGIN, pdfRect!.top + EDGE_MARGIN) : EDGE_MARGIN
+      const maxBottom = hasPdfRect
+        ? Math.min(window.innerHeight - EDGE_MARGIN, pdfRect!.bottom - EDGE_MARGIN)
+        : window.innerHeight - EDGE_MARGIN
+
       let dx = 0
       let dy = 0
-      if (measuredRight > window.innerWidth - EDGE_MARGIN) {
-        dx = window.innerWidth - EDGE_MARGIN - measuredRight
+      if (measuredRight > maxRight) {
+        dx = maxRight - measuredRight
       }
-      if (measuredLeft < EDGE_MARGIN) dx = EDGE_MARGIN - measuredLeft
-      if (measuredBottom > window.innerHeight - EDGE_MARGIN) {
-        dy = window.innerHeight - EDGE_MARGIN - measuredBottom
+      if (measuredLeft + dx < minLeft) dx = minLeft - measuredLeft
+      if (measuredBottom > maxBottom) {
+        dy = maxBottom - measuredBottom
       }
-      if (measuredTop < EDGE_MARGIN) dy = EDGE_MARGIN - measuredTop
+      if (measuredTop + dy < minTop) dy = minTop - measuredTop
 
       const next = dx !== 0 || dy !== 0 ? { x: dx, y: dy } : null
       if (next?.x === previous?.x && next?.y === previous?.y) return

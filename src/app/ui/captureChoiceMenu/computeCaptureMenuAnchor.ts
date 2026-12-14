@@ -34,6 +34,14 @@ interface CaptureMenuAnchorInput {
  * (son metin satırı, sayfa öğesi) açıklama dışı davranış değişikliği olmadan
  * burada da aynı sırayla yapılır.
  */
+function readVisiblePdfContainerBounds() {
+  if (typeof document === 'undefined') return null
+  const el = document.querySelector('.pdf-viewer-container')
+  if (!el) return null
+  const rect = el.getBoundingClientRect()
+  return hasUsableRect(rect) ? toMenuBounds(rect) : null
+}
+
 export function computeCaptureMenuAnchor({
   pendingAreaCapture,
   pendingFullPageCapture,
@@ -42,6 +50,7 @@ export function computeCaptureMenuAnchor({
   if (!pendingAreaCapture && !pendingFullPageCapture && !pendingFullPageTextCapture) {
     return null
   }
+  const containerBounds = readVisiblePdfContainerBounds()
   // Alan yakalaması: kırpma rect'i (gerçek ekran koordinatı).
   const cropRect = pendingAreaCapture?.rect
   if (hasUsableRect(cropRect) && cropRect) {
@@ -52,7 +61,7 @@ export function computeCaptureMenuAnchor({
         left: cropRect.left,
         right: cropRect.left + cropRect.width
       }),
-      null,
+      containerBounds,
       DEFAULT_SELECTION_MENU_SIZE
     )
   }
@@ -69,7 +78,7 @@ export function computeCaptureMenuAnchor({
     if (point) {
       return computeSelectionMenuAnchor(
         toMenuBounds({ top: point.y, bottom: point.y, left: point.x, right: point.x }),
-        null,
+        containerBounds,
         DEFAULT_SELECTION_MENU_SIZE
       )
     }
@@ -78,12 +87,20 @@ export function computeCaptureMenuAnchor({
     const page = fullPageMeta?.source?.page ?? fullPageMeta?.page ?? textMeta?.source?.page
     const lineRect = page ? findLastTextLineRect(page) : null
     if (hasUsableRect(lineRect) && lineRect) {
-      return computeSelectionMenuAnchor(toMenuBounds(lineRect), null, DEFAULT_SELECTION_MENU_SIZE)
+      return computeSelectionMenuAnchor(
+        toMenuBounds(lineRect),
+        containerBounds,
+        DEFAULT_SELECTION_MENU_SIZE
+      )
     }
     const pageEl = page != null ? document.querySelector(`[data-native-pdf-page="${page}"]`) : null
     const pageRect = pageEl?.getBoundingClientRect() ?? null
     if (hasUsableRect(pageRect) && pageRect) {
-      return computeSelectionMenuAnchor(toMenuBounds(pageRect), null, DEFAULT_SELECTION_MENU_SIZE)
+      return computeSelectionMenuAnchor(
+        toMenuBounds(pageRect),
+        containerBounds,
+        DEFAULT_SELECTION_MENU_SIZE
+      )
     }
   }
   // Gerçek bir hedef yok: menüyü ekranın sol üst köşesine yapıştıran sabit

@@ -233,6 +233,7 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
                 y={contextMenu.y}
                 items={menuItems}
                 onClose={handleCloseContextMenu}
+                boundsRef={containerRef}
               />
             )}
           </div>
