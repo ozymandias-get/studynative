@@ -31,7 +31,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { DEFAULT_INLINE_COMPOSER_SIZE } from '../../text/selectionPage'
-import type { SelectionMenuFeedback } from './PdfSelectionMenu'
+export type SelectionMenuFeedback = 'idle' | 'working' | 'error'
 
 interface PdfInlineDraftComposerProps {
   top: number

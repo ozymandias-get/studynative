@@ -82,7 +82,6 @@ import { useNativePdfAnnotationLayer } from './useNativePdfAnnotationLayer'
 import { useNativePdfCaptureDocument } from './useNativePdfCaptureDocument'
 import { type NativePdfDocumentStatus, useNativePdfDocument } from './useNativePdfDocument'
 import { type NativePdfEngineHandle, useNativePdfEngine } from './useNativePdfEngine'
-import { useNativePdfFlowWheel } from './useNativePdfFlowWheel'
 import { useNativePdfPageState } from './useNativePdfPageState'
 import { useNativePdfPageTransition } from './useNativePdfPageTransition'
 import { useNativePdfRender } from './useNativePdfRender'
@@ -295,19 +294,6 @@ export function useNativePdfController({
 
   const isContinuousFlow = !isWheelPageTurnEnabled
   const isSinglePageRenderEnabled = isEnabled && !isContinuousFlow
-
-  // Continuous-flow mode now renders stacked pages natively; disable edge-flip wheel.
-  useNativePdfFlowWheel({
-    enabled: false,
-    isReady,
-    isPanMode,
-    isWheelPageTurnEnabled,
-    containerRef,
-    currentPage,
-    totalPages,
-    goToNextPage,
-    goToPreviousPage
-  })
 
   // `usePdfResizeRefit` is shared with the rest of the feature and is typed
   // numeric, so its debounce / cooldown / navigation-lock rules are what this

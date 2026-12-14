@@ -13,7 +13,7 @@ import {
   type MenuAnchor,
   resolveSelectionPageRange
 } from '../../text/selectionPage'
-import type { SelectionMenuFeedback } from './PdfSelectionMenu'
+import type { SelectionMenuFeedback } from './PdfInlineDraftComposer'
 
 interface TextSelectionSnapshot {
   text: string
