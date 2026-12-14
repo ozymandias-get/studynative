@@ -144,6 +144,12 @@ export interface NativePdfController {
    * would place its text in unless the same number is published alongside the scale.
    */
   pageUserUnit: number
+  /** True when continuous vertical page-stack scrolling is active (`!isWheelPageTurnEnabled`). */
+  isContinuousFlow?: boolean
+  /** Engine handle used by continuous-flow multi-page rendering. */
+  engine?: NativePdfEngineHandle
+  /** Measured first-page dimensions (in PDF points at scale 1) for continuous-flow slot sizing. */
+  pageDimensions?: { width: number; height: number } | null
   loadError: string | null
   renderError: string | null
   /** A genuine text-layer failure. `null` while rendering and on teardown. */
@@ -287,10 +293,12 @@ export function useNativePdfController({
     isReady && !isPanMode && isWheelPageTurnEnabled
   )
 
-  // Continuous-flow mode: the wheel scrolls inside the current page and the
-  // edge continues on the neighbouring page. See the hook for the gesture rules.
+  const isContinuousFlow = !isWheelPageTurnEnabled
+  const isSinglePageRenderEnabled = isEnabled && !isContinuousFlow
+
+  // Continuous-flow mode now renders stacked pages natively; disable edge-flip wheel.
   useNativePdfFlowWheel({
-    enabled: isEnabled,
+    enabled: false,
     isReady,
     isPanMode,
     isWheelPageTurnEnabled,
@@ -325,7 +333,7 @@ export function useNativePdfController({
   )
 
   const { renderError } = useNativePdfRender({
-    enabled: isEnabled,
+    enabled: isSinglePageRenderEnabled,
     engine,
     status,
     canvasRef,
@@ -335,7 +343,7 @@ export function useNativePdfController({
   })
 
   const { textLayerError, textLayerReady: isTextLayerReady } = useNativePdfTextLayer({
-    enabled: isEnabled,
+    enabled: isSinglePageRenderEnabled,
     engine,
     status,
     textLayerRef,
@@ -349,7 +357,7 @@ export function useNativePdfController({
   // is painted: canvas, text layer, annotation layer. An internal destination resolves
   // through `jumpToPage`, so a link is the same navigation the toolbar performs.
   const { annotationLayerError } = useNativePdfAnnotationLayer({
-    enabled: isEnabled,
+    enabled: isSinglePageRenderEnabled,
     engine,
     status,
     annotationLayerRef,
@@ -411,6 +419,11 @@ export function useNativePdfController({
       currentPage: clampPdfPage(currentPage, totalPages),
       scale,
       pageUserUnit: pageDimensions?.userUnit ?? 1,
+      isContinuousFlow,
+      engine,
+      pageDimensions: pageDimensions
+        ? { width: pageDimensions.width, height: pageDimensions.height }
+        : null,
       documentKey,
       renderPageThumbnail,
       loadError,
@@ -436,6 +449,8 @@ export function useNativePdfController({
       currentPage,
       scale,
       pageDimensions,
+      isContinuousFlow,
+      engine,
       documentKey,
       renderPageThumbnail,
       loadError,

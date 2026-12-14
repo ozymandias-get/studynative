@@ -129,6 +129,8 @@ import { InlineSpinner } from '@shared/ui/components/primitives'
 
 import type { CSSProperties, RefObject } from 'react'
 
+import NativePdfContinuousFlow from './NativePdfContinuousFlow'
+
 interface NativePdfViewerProps {
   controller: NativePdfController
   canvasRef: RefObject<HTMLCanvasElement | null>
@@ -166,7 +168,20 @@ function NativePdfViewer({
   t,
   tt
 }: NativePdfViewerProps) {
-  const { status, currentPage, scale, pageUserUnit, loadError, renderError } = controller
+  const {
+    status,
+    totalPages,
+    currentPage,
+    scale,
+    pageUserUnit,
+    isContinuousFlow,
+    engine,
+    pageDimensions,
+    documentKey,
+    jumpToPage,
+    loadError,
+    renderError
+  } = controller
 
   // Null-checked rather than truthiness-checked: a failure with an empty message
   // must still render the error shell, with the unknown-error copy standing in
@@ -177,6 +192,22 @@ function NativePdfViewer({
     // Deterministic and non-crashing: the same translations the legacy viewer's
     // `renderError` uses, plus the reduced reason. The PDF.js stack trace stays
     // in the console, never in the UI.
+    if (isContinuousFlow && engine && totalPages > 0) {
+      return (
+        <NativePdfContinuousFlow
+          engine={engine}
+          totalPages={totalPages}
+          currentPage={currentPage}
+          scale={scale}
+          pageWidth={pageDimensions?.width ?? 612}
+          pageHeight={pageDimensions?.height ?? 792}
+          pageUserUnit={pageUserUnit}
+          documentKey={documentKey}
+          jumpToPage={jumpToPage}
+        />
+      )
+    }
+
     return (
       <div
         data-native-pdf-error
@@ -190,6 +221,22 @@ function NativePdfViewer({
   }
 
   if (status !== 'ready') {
+    if (isContinuousFlow && engine && totalPages > 0) {
+      return (
+        <NativePdfContinuousFlow
+          engine={engine}
+          totalPages={totalPages}
+          currentPage={currentPage}
+          scale={scale}
+          pageWidth={pageDimensions?.width ?? 612}
+          pageHeight={pageDimensions?.height ?? 792}
+          pageUserUnit={pageUserUnit}
+          documentKey={documentKey}
+          jumpToPage={jumpToPage}
+        />
+      )
+    }
+
     return (
       <div
         data-native-pdf-loading
@@ -201,6 +248,22 @@ function NativePdfViewer({
           aria-label={tt('loading')}
         />
       </div>
+    )
+  }
+
+  if (isContinuousFlow && engine && totalPages > 0) {
+    return (
+      <NativePdfContinuousFlow
+        engine={engine}
+        totalPages={totalPages}
+        currentPage={currentPage}
+        scale={scale}
+        pageWidth={pageDimensions?.width ?? 612}
+        pageHeight={pageDimensions?.height ?? 792}
+        pageUserUnit={pageUserUnit}
+        documentKey={documentKey}
+        jumpToPage={jumpToPage}
+      />
     )
   }
 
