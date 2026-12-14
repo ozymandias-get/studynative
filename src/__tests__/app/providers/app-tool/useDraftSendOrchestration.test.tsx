@@ -25,7 +25,7 @@ function imageItem(id: string, dataUrl: string): AiDraftItem {
   return { id, type: 'image', dataUrl }
 }
 
-/** Sayfa kaynağı taşıyan görsel — gövdedeki "Sayfa N/59" başlıkları bunu üretir. */
+/** Sayfa kaynağı taşıyan görsel — gövdedeki "Sayfa N" başlıkları bunu üretir. */
 function imageItemAt(id: string, page: number): AiDraftItem {
   return {
     id,
@@ -123,9 +123,9 @@ describe('useDraftSendOrchestration', () => {
     expect(opts.promptText).toContain('Özetle')
     expect(opts.promptText.match(/Özetle/g)).toHaveLength(1)
     // Sayfa bilgileri gövdede.
-    expect(opts.promptText).toContain('Sayfa 11/59')
-    expect(opts.promptText).toContain('Sayfa 12/59')
-    expect(opts.promptText).toContain('Sayfa 13/59')
+    expect(opts.promptText).toContain('🖼️ Sayfa 11')
+    expect(opts.promptText).toContain('🖼️ Sayfa 12')
+    expect(opts.promptText).toContain('🖼️ Sayfa 13')
   })
 
   it('sends mixed text+image as one message (no per-image submit)', async () => {

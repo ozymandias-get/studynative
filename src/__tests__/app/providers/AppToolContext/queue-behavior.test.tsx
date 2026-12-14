@@ -212,9 +212,9 @@ describe('AppToolContext - queue behavior', () => {
     const [urls, opts] = mockState.sendBulkToAI.mock.calls[0]
     expect(urls).toHaveLength(1)
     expect(opts.autoSend).toBe(false)
-    // Sıra korunur: metin, görsel başlığı (Sayfa 12/59), metin aynı gövdede.
+    // Sıra korunur: metin, görsel başlığı (Sayfa 12), metin aynı gövdede.
     expect(opts.promptText).toContain('Before shot')
-    expect(opts.promptText).toContain('Sayfa 12/59')
+    expect(opts.promptText).toContain('🖼️ Sayfa 12')
     expect(opts.promptText).toContain('After shot')
     expect(opts.promptText.indexOf('Before shot')).toBeLessThan(
       opts.promptText.indexOf('After shot')

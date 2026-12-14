@@ -192,7 +192,7 @@ describe('capture identity — an in-flight send never touches a newer capture',
 
     // A'nin tamamlanmasi B'yi **silmez**.
     expect(pipeline().pendingAreaCapture?.dataUrl).toBe(BLOB_B)
-    expect(screen.queryByTestId('pdf-selection-menu')).not.toBeNull()
+    expect(screen.queryByTestId('pdf-inline-draft-composer')).not.toBeNull()
     // A'nin kaynagi, gonderim bitince ve **yalnizca o zaman** geri alinir.
     expect(REVOKED(BLOB_A)).toBe(1)
     expect(REVOKED(BLOB_B)).toBe(0)
@@ -205,7 +205,7 @@ describe('capture identity — an in-flight send never touches a newer capture',
     await settle({ success: false })
 
     expect(pipeline().pendingAreaCapture?.dataUrl).toBe(BLOB_B)
-    expect(screen.queryByTestId('pdf-selection-menu')).not.toBeNull()
+    expect(screen.queryByTestId('pdf-inline-draft-composer')).not.toBeNull()
     // A'nin hatasi B'nin menusune yansimaz: B kendi hatasini yasamamisti.
     expect(screen.queryByTestId('pdf-selection-menu-feedback')).toBeNull()
     expect(REVOKED(BLOB_A)).toBe(1)
@@ -219,7 +219,7 @@ describe('capture identity — an in-flight send never touches a newer capture',
 
     expect(pipeline().pendingAreaCapture?.dataUrl).toBe(BLOB_B)
     expect(screen.queryByTestId('pdf-selection-menu-feedback')).toBeNull()
-    expect(screen.queryByTestId('pdf-selection-menu')).not.toBeNull()
+    expect(screen.queryByTestId('pdf-inline-draft-composer')).not.toBeNull()
     expect(REVOKED(BLOB_A)).toBe(1)
   })
 
@@ -260,11 +260,11 @@ describe('capture identity — an in-flight send never touches a newer capture',
     // A gonderiliyor, kullanici Escape ile menuyu gizliyor (kaynak yasar).
     await startSendOfA()
     await pressEscape()
-    expect(screen.queryByTestId('pdf-selection-menu')).toBeNull()
+    expect(screen.queryByTestId('pdf-inline-draft-composer')).toBeNull()
 
     // B gelir: menu **B icin** gorunur olur (gizleme A'ya bagliydi).
     await captureArea(BLOB_B)
-    expect(screen.queryByTestId('pdf-selection-menu')).not.toBeNull()
+    expect(screen.queryByTestId('pdf-inline-draft-composer')).not.toBeNull()
 
     await settle({ success: true })
 
@@ -305,7 +305,7 @@ describe('capture identity — same image data, different captures', () => {
     // A'nin basarisi B'yi temizlemez: kullaniciinin ikinci yakalamasi durur.
     expect(pipeline().pendingAreaCapture?.dataUrl).toBe(PNG)
     expect(pipeline().pendingAreaCapture?.id).toBe(secondId)
-    expect(screen.queryByTestId('pdf-selection-menu')).not.toBeNull()
+    expect(screen.queryByTestId('pdf-inline-draft-composer')).not.toBeNull()
   })
 
   it('keeps the newer capture when the older identical one fails', async () => {
@@ -339,12 +339,12 @@ describe('capture identity — the menu comes back after a failed hidden send', 
 
     // Gonderim surerken Escape: yalnizca gorunum kapanir, kaynak yasar.
     await pressEscape()
-    expect(screen.queryByTestId('pdf-selection-menu')).toBeNull()
+    expect(screen.queryByTestId('pdf-inline-draft-composer')).toBeNull()
 
     await settle({ success: false })
 
     // Hata durumunda menu geri gelir ve yakalama kullaniciya aciktir.
-    expect(screen.queryByTestId('pdf-selection-menu')).not.toBeNull()
+    expect(screen.queryByTestId('pdf-inline-draft-composer')).not.toBeNull()
     expect(screen.queryByTestId('pdf-selection-menu-feedback')).not.toBeNull()
     expect(pipeline().pendingAreaCapture?.dataUrl).toBe(BLOB_A)
     // Otomatik ikinci gonderim yok.
