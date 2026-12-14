@@ -31,9 +31,6 @@ const SYNC_KEY_SET = new Set<string>(SETTINGS_SYNC_KEYS)
  * outbox makes that value survive the failure: hydration must not replace it
  * with the older main-process snapshot, and the next start retries the mirror
  * after restoring the value.
- *
- * The storage key keeps its original name: it may hold an outbox written by an
- * earlier build, and renaming it would silently drop that pending write.
  */
 export const PENDING_SETTINGS_SYNC_KEY = 'studynative_settings_pending_sync_v1'
 
@@ -44,9 +41,6 @@ export const PENDING_SETTINGS_SYNC_KEY = 'studynative_settings_pending_sync_v1'
  * explicit sentinel tells hydration to remove the key instead of restoring the
  * old value. The NUL prefix makes a collision with a real setting value
  * impractical.
- *
- * The sentinel keeps its original value because it is compared against data
- * already stored by older builds; changing it would revive deleted settings.
  */
 export const SETTINGS_REMOVED_VALUE = '\u0000__studynative_setting_removed__'
 
