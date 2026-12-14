@@ -78,28 +78,23 @@ export function formatSourcePages(source: PdfSourceMeta | null | undefined): str
   return range
 }
 
-/** "Sayfa 13/59" — UI satırları için. Toplam yoksa "Sayfa 13". */
-function formatSourcePageLabel(source: PdfSourceMeta | null | undefined): string | null {
-  const pages = formatSourcePages(source)
-  if (!pages) return null
-  return `Sayfa ${pages}`
-}
-
 function buildSourceHeader(
   source: PdfSourceMeta | null | undefined,
   kind: 'text' | 'image'
 ): string | null {
-  const label = formatSourcePageLabel(source)
-  if (!label) return null
-  return kind === 'text' ? `📄 ${label} · Metin` : `🖼️ ${label} · Görsel`
+  if (!source || !Number.isFinite(source.page)) return null
+  const start = Math.floor(source.page)
+  const end = source.pageEnd && source.pageEnd > start ? Math.floor(source.pageEnd) : null
+  const pageLabel = end ? `Sayfa ${start}–${end}` : `Sayfa ${start}`
+  return kind === 'text' ? `📄 ${pageLabel}` : `🖼️ ${pageLabel}`
 }
 
-/** "📄 Sayfa 13/59 · Metin" — AI'ye giden kaynak başlığı. */
+/** "📄 Sayfa 13" — AI'ye giden kaynak başlığı. */
 export function buildTextSourceHeader(source: PdfSourceMeta | null | undefined): string | null {
   return buildSourceHeader(source, 'text')
 }
 
-/** "🖼️ Sayfa 13/59 · Görsel" */
+/** "🖼️ Sayfa 13" */
 export function buildImageSourceHeader(source: PdfSourceMeta | null | undefined): string | null {
   return buildSourceHeader(source, 'image')
 }
