@@ -55,10 +55,11 @@ ve güncelleme bildirimi için GitHub Releases sorgusu.
   tekerleği ile yakınlaştırma ve pan aracı (geçici pan için `Space`).
 - **Geçerli sayfada arama** — büyük/küçük harf duyarlılığı ve tam kelime
   seçenekleri; eşleşmeler görüntülenen sayfada vurgulanır.
-- **Seçim eylemleri** — metin seçince **AI'ye Gönder** ve **Taslağa Ekle** içeren
-  yüzen menü açılır; sayfaya sağ tıklayınca **Bu Sayfanın Metnini AI'ye Ekle**,
-  **Sayfayı Görsel Olarak AI'ye Ekle** ve **Alan Seçerek Görseli AI'ye Ekle**
-  seçenekleri görünür.
+- **Seçim eylemleri** — metin seçince hızlı hazır ayarlar (Açıkla, Özetle, Sınav
+  sorusu ve `…` altında daha fazlası), ek talimat alanı, **AI'ye Gönder**
+  (`Enter`) ve **Taslağa Ekle** (`+`) içeren satır içi oluşturucu açılır; sayfaya
+  sağ tıklayınca **Bu Sayfanın Metnini AI'ye Ekle**, **Sayfayı Görsel Olarak
+  AI'ye Ekle** ve **Alan Seçerek Görseli AI'ye Ekle** seçenekleri görünür.
 - **Okuma geçmişi** — boş panel son belgeleri Bugün, Bu hafta ve Daha eski
   gruplarında ilerleme yüzdesiyle listeler; arama, taşınmış dosya için yeniden
   bağlama ve tek tek/tümünü silme vardır.
@@ -66,7 +67,7 @@ ve güncelleme bildirimi için GitHub Releases sorgusu.
   bölünmüş görünüme dönün.
 - **Sürükle-bırak** — PDF'yi sol panele bırakarak dosya penceresi açmadan yükleyin.
 
-![Sayfa küçük resimleri ve sayfa içi arama sonuçlarıyla PDF araç çubuğu](docs/screenshots/pdf-tools.png)
+![Sayfa küçük resimleri, yakınlaştırma denetimleri ve sayfa içi arama içeren PDF araç çubuğu](docs/screenshots/pdf-tools.png)
 
 ### AI Taslağı ve gönderme
 
@@ -89,9 +90,9 @@ ve güncelleme bildirimi için GitHub Releases sorgusu.
 
 ### Seçim ve sayfa eylemleri
 
-| Metin seçimi                                                                                            | Sayfa sağ tık menüsü                                                                                             |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| ![AI'ye Gönder ve Taslağa Ekle eylemleriyle seçilmiş PDF metni](docs/screenshots/selection-actions.png) | ![Sayfa metni, sayfa görseli ve alan görseli eylemleriyle PDF sağ tık menüsü](docs/screenshots/page-actions.png) |
+| Metin seçimi                                                                                                                                       | Sayfa sağ tık menüsü                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| ![Satır içi oluşturucuyla seçilmiş PDF metni: hızlı hazır ayarlar, ek talimat, gönderme ve taslağa ekleme](docs/screenshots/selection-actions.png) | ![Sayfa metni, sayfa görseli ve alan görseli eylemleriyle PDF sağ tık menüsü](docs/screenshots/page-actions.png) |
 
 ### Yapay zeka çalışma alanı
 
@@ -280,9 +281,10 @@ bir klasöre işaret eden eski paketlenmemiş kaydı kaldırın.
    belge kendi sekmesinde açılır.
 3. AI ana sayfasından bir platform açın veya **Ayarlar → AI Platformları**
    altından kendi platformunuzu ekleyin. Bir kez giriş yapın; oturum hatırlanır.
-4. PDF içinde metin seçip **AI'ye Gönder** (hemen gönder) veya **Taslağa Ekle**
-   (kuyruğa al) seçin. Sayfaya sağ tıklayarak sayfa metni, sayfa görseli veya alan
-   görseli ekleyin.
+4. PDF içinde metin seçip satır içi oluşturucuyu açın: bir hızlı hazır ayar
+   seçin, isterseniz ek talimat yazın, sonra gönderin (`Enter`) veya **Taslağa
+   Ekle** (`+`) ile kuyruğa alın. Sayfaya sağ tıklayarak sayfa metni, sayfa
+   görseli veya alan görseli ekleyin.
 5. **AI Taslağı**nı açın, kuyruğu gözden geçirin, isterseniz bir hızlı komut veya
    kayıtlı prompt seçip not ekleyin ve **AI kutusuna hazırla** düğmesine basın.
    Uygulamanın mesajı da göndermesini istiyorsanız **Otomatik gönder** anahtarını

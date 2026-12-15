@@ -54,16 +54,18 @@ lookup used by the update notifier.
   tool (hold `Space` for temporary pan).
 - **Search in the current page** — case-sensitive toggle and whole-word matching,
   with every match highlighted on the rendered page.
-- **Selection actions** — select text to open a floating menu with **Send to AI**
-  and **Add to Draft**, or right-click the page for **Add This Page's Text to
-  AI**, **Send Page as Image to AI** and **Add Area Selection as Image to AI**.
+- **Selection actions** — select text to open an inline composer with quick
+  presets (Explain, Summarize, Quiz question, and more under `…`), an
+  extra-instruction field, **Send to AI** (`Enter`) and **Add to Draft** (`+`).
+  Right-click the page for **Add This Page's Text to AI**, **Send Page as Image
+  to AI** and **Add Area Selection as Image to AI**.
 - **Reading history** — the placeholder lists recent documents under Today, This
   week and Older, with progress, search, relink for moved files and removal.
 - **Focus mode** — expand the PDF or the AI panel to the full window with `Esc`
   to return to the split view.
 - **Drag and drop** — drop a PDF on the left panel to open it without a dialog.
 
-![PDF toolbar with thumbnails and in-page search results](docs/screenshots/pdf-tools.png)
+![PDF toolbar with page thumbnails, zoom controls and in-page search](docs/screenshots/pdf-tools.png)
 
 ### AI Draft and sending
 
@@ -86,9 +88,9 @@ lookup used by the update notifier.
 
 ### Selection and page actions
 
-| Text selection                                                                                        | Page context menu                                                                                            |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| ![Selected PDF text with Send to AI and Add to Draft actions](docs/screenshots/selection-actions.png) | ![PDF right-click menu with page text, page image and area image actions](docs/screenshots/page-actions.png) |
+| Text selection                                                                                                                                 | Page context menu                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| ![Selected PDF text with the inline composer: quick presets, extra instruction, send and add-to-draft](docs/screenshots/selection-actions.png) | ![PDF right-click menu with page text, page image and area image actions](docs/screenshots/page-actions.png) |
 
 ### AI workspace
 
@@ -274,9 +276,10 @@ StudyNative updates keep that secret. Remove any old unpacked entry in
    its own tab.
 3. Open a platform from AI Home, or add one under **Settings → AI Platforms**.
    Sign in once; the session is remembered.
-4. Select text in the PDF and choose **Send to AI** (send immediately) or **Add to
-   Draft** (queue it). Right-click the page for page text, a page image or an area
-   image.
+4. Select text in the PDF to open the inline composer: pick a quick preset, add
+   an extra instruction if you want, then send it (`Enter`) or queue it with
+   **Add to Draft** (`+`). Right-click the page for page text, a page image or
+   an area image.
 5. Open **AI Draft**, review the queue, optionally pick a quick preset or saved
    prompt, add a note, then press **Prepare for AI**. Turn on **Auto-send** if you
    want the app to submit the message too.
