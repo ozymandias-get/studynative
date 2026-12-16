@@ -12,3 +12,5 @@ patches
 *.log
 # Generated: extensions/studynative-session-extension/content/selector-engine.js
 extensions/studynative-session-extension/content/selector-engine.js
+# Generated: compact machine manifest (use agent:query or pretty-print it)
+agent-context/manifest.json

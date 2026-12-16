@@ -21,6 +21,8 @@
     "ci:check-hygiene": "node scripts/check-repo-hygiene.mjs",
     "agent:generate": "node agent-context/scripts/generate.mjs",
     "agent:check": "node agent-context/scripts/validate.mjs",
+    "agent:query": "node agent-context/scripts/query.mjs",
+    "agent:test": "node --test agent-context/scripts/tests/",
     "ci:check-version": "node scripts/check-version-consistency.mjs",
     "ci:check-extension-engine": "node scripts/generate-extension-selector-engine.mjs --check",
     "generate:extension-engine": "node scripts/generate-extension-selector-engine.mjs",

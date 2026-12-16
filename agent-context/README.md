@@ -4,79 +4,101 @@ Bu dizin, agentlarin StudyNative kaynak kodunu minimum gereksiz okumayla anlamas
 navigasyon ve bilgi altyapisidir. Kaynak kodun yerine gecmez; kritik davranisi her zaman ilgili
 kaynak dosyadan dogrulayin.
 
+## Once sorgula, sonra oku
+
+Buyuk `manifest.json` dosyasini tamamen okumak yerine hedeflenmis sorguyu kullanin:
+
+```bash
+npm run agent:query -- stats
+npm run agent:query -- file src/features/pdf/index.ts
+npm run agent:query -- symbol usePdfTabStore
+npm run agent:query -- feature pdf
+npm run agent:query -- module feature-pdf
+npm run agent:query -- imports src/app/main.tsx
+npm run agent:query -- dependents src/features/pdf/index.ts --transitive
+npm run agent:query -- tests src/features/pdf/index.ts
+npm run agent:query -- impact src/shared/constants/ipcChannels.ts
+npm run agent:query -- search render
+npm run agent:query -- ipc AI_VIEW_ATTACH
+```
+
+Her sorgu `--json` ve `--limit N` destekler. `imports`/`dependents` icin `--transitive`
+dogrudan ve dolayli iliskileri ayri gosterir; dongusel grafiklerde guvenlidir.
+
 ## Baslangic sirasi
 
-1. Repo kokundeki `AGENTS.md` dosyasini okuyun.
-2. Bu README uzerinden goreve uygun indeksi secin.
-3. Yalnizca ilgili modul ve dosyalari inceleyin.
-4. Kaynak koddan kritik bilgileri dogrulayin.
+1. `AGENTS.md` dosyasini okuyun.
+2. Goreve uygun `agent:query` sorgusunu calistirin.
+3. `FILE_INDEX.md` -> `files/*.md` yonlendirmesiyle ilgili dosyalari bulun.
+4. Yalnizca gerekli kaynak dosyalari ve dogrudan bagimliliklari inceleyin.
 5. `docs/ARCHITECTURE.md`, `docs/CODING_STANDARD.md` ve UI islerinde `DESIGN.md` kurallarina uyun.
-6. Ilgili testleri calistirin.
-7. Kod degisikligi indeksleri etkiliyorsa `npm run agent:generate` calistirin.
+6. Ilgili testleri `TEST_MAP.md` / `agent:query -- tests` ile bulup dar kapsamda calistirin.
+7. Kod degisikligi indeksleri etkiliyorsa `npm run agent:generate` ve `npm run agent:check` calistirin.
 
 ## Dosya rehberi
 
-| Dosya                  | Ne zaman okunur                                                                          |
-| ---------------------- | ---------------------------------------------------------------------------------------- |
-| `FILE_INDEX.md`        | Bir dosyanin katmani, modulu, sorumlulugu, exportlari ve iliskili testlerini bulmak icin |
-| `SYMBOL_INDEX.md`      | Sembol turleri, modul bazli yogunluk ve public barrel/entry sembollerini gormek icin     |
-| `MODULE_MAP.md`        | Mimari moduller, sorumluluklar, public API ve modul iliskileri icin                      |
-| `DEPENDENCY_MAP.md`    | Katman sinirlari, import turleri, IPC iliskileri ve etki alani analizi icin              |
-| `ENTRY_POINTS.md`      | Uygulama giris noktalari ve dogrulanmis calisma akislari icin                            |
-| `FEATURE_MAP.md`       | Gorev tanimindan baslanacak dosyalara gitmek icin (agent odakli)                         |
-| `TEST_MAP.md`          | Degisiklik sonrasi hangi testlerin calistirilacagini bulmak icin                         |
-| `CHANGE_GUIDE.md`      | Guvenli degisiklik kurallari ve mevcut standartlara referanslar icin                     |
-| `manifest.json`        | Tum dosya, sembol, bagimlilik, modul, test ve IPC kayitlarinin makine okunur hali        |
-| `manifest.schema.json` | manifest.json icin JSON Schema tanimi                                                    |
+| Dosya                  | Ne zaman okunur                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `FILE_INDEX.md`        | Kategori/modul ozeti; tam dosya envanteri `files/*.md` altinda bolunmus halde    |
+| `SYMBOL_INDEX.md`      | Sembol turleri, modul yogunlugu, public barrel sembolleri, unsupported kayitlari |
+| `MODULE_MAP.md`        | Mimari moduller, sorumluluklar, public API ve modul iliskileri                   |
+| `DEPENDENCY_MAP.md`    | Katman sinirlari, bagimlilik turleri, IPC ozeti ve etki alani                    |
+| `ENTRY_POINTS.md`      | Giris noktalari ve dogrulanmis dosya yollarindan olusan akislar                  |
+| `FEATURE_MAP.md`       | Gorev tanimindan baslanacak dosyalara hizli yonlendirme                          |
+| `TEST_MAP.md`          | Test komutlari, kanit turleri ve modul bazli test kapsami                        |
+| `CHANGE_GUIDE.md`      | Guvenli degisiklik kurallari ve baglayici standartlara referanslar               |
+| `manifest.json`        | Tam makine indeksi (dosya, sembol, bagimlilik, test kaniti, IPC)                 |
+| `manifest.schema.json` | manifest.json icin JSON Schema                                                   |
 
 ## Sayilar
 
-| Kayit                          | Adet |
-| ------------------------------ | ---- |
-| Indekslenen dosya              | 1319 |
-| Sembol (TS/TSX, testler haric) | 2181 |
-| Modul                          | 28   |
-| Statik bagimlilik kenari       | 2279 |
-| Test dosyasi                   | 408  |
-| IPC kanali                     | 67   |
+| Kayit                                     | Adet        |
+| ----------------------------------------- | ----------- |
+| Indekslenen dosya                         | 1319        |
+| Sembol (public / internal)                | 2232 / 867  |
+| Modul                                     | 28          |
+| Bagimlilik kenari (iliski)                | 2247 (2294) |
+| Test dosyasi                              | 408         |
+| IPC kanali                                | 67          |
+| Cozulemeyen internal import               | 0           |
+| Calisma zamaninda uretilen dinamik import | 1           |
+| Desteklenmeyen sembol/bicim               | 0           |
 
-## Komutlar
+## Komutlar ve modlar
 
 ```bash
-node agent-context/scripts/generate.mjs
-node agent-context/scripts/validate.mjs
+node agent-context/scripts/generate.mjs   # npm run agent:generate
+node agent-context/scripts/validate.mjs   # npm run agent:check
+node agent-context/scripts/query.mjs      # npm run agent:query -- <sorgu>
+node --test agent-context/scripts/tests/  # npm run agent:test
 ```
 
-`npm run agent:generate` ve `npm run agent:check` ayni komutlari calistirir.
+- Varsayilan dosya kesif modu **tracked**: yalnizca Git tarafindan izlenen ve diskte bulunan dosyalar.
+  Repo disi/yerel artefaktlari (ornegin untracked gecici klasorleri) yanlislikla indekslememek icin
+  varsayilan ve CI modu budur.
+- **working-tree** modu (`--mode=working-tree`): izlenen dosyalar + ignore edilmemis yeni dosyalar;
+  silinmis calisma agaci dosyalari haric. Henuz `git add` edilmemis yeni kaynak dosyalari yerelde
+  kontrol etmek icin kullanin.
+- Git komutu basarisiz olursa bos indeks uretilmez; arac hata ile cikar.
+- Generator degismeyen dosyaya dokunmaz, ayni kaynak icin ayni baytlari uretir; validator salt-okunurdur.
 
-- `generate`: izlenen (git tracked) dosyalari tarar, AST ile sembol ve import grafigi cikarir, ciktilari
-  yazar. Degismeyen dosyaya dokunmaz; ayni kaynak agaci ayni baytlari uretir.
-- `validate`: hicbir dosyayi degistirmez; indeksin guncelligini, manifest semasini, duplicate kayitlari,
-  eksik dosyalari, silinmis dosya referanslarini ve URL/path traversal riskini denetler. Hata varsa
-  sifir disi exit code dondurur.
+## Kanit ve kesinlik
 
-## Kapsam ve dislama
+- Dosya aciklamalari `verified`, `source-documentation`, `structural`, `unverified` olarak etiketlenir.
+- Test iliskileri kanit turlerine ayrilir: `direct-import`, `dynamic-import`, `mock-reference`,
+  `explicit-file-reference`; dosya adi adaylari `candidateTargets` altindadir ve dogrulanmis sayilmaz.
+- Import/mock/string referansi o davranisin gercekten test edildigi anlamina gelmez. Gercek coverage
+  dosyasi yoksa measured-coverage kaniti uretilmez.
+- `MODULE_DEFINITIONS`, `FEATURE_GUIDES`, `ENTRY_POINTS`, `WORKFLOWS` elle tutulan rehberlerdir;
+  validator yalnizca yollarini ve sembollerini dogrular, akisin semantik olarak guncel oldugunu kanitlamaz.
 
-- Kaynak: `git ls-files` ile listelenen izlenen dosyalar (repo-relative, forward slash).
-- Dislanan: bu `agent-context/` dizini (kendini indeksleme dongusunu onlemek icin), `AGENTS.md`,
-  ve zaten git tarafindan izlenmeyen `node_modules/`, `dist/`, `release/`, `coverage/`, `.cache/`.
-- Symlink, mutlak yol ve repo disina cikan yollar reddedilir.
-- Binary dosyalar yalnizca metadata (boyut, tur, kategori) olarak indekslenir; icerik okunmaz.
-- `.env` degerleri, API anahtarlari, kullanici profili, oturum cookie'leri veya cache icerigi indekslenmez.
-- `.env.example` yalnizca dosya metadata'si ile listelenir, icerigi manifest'e kopyalanmaz.
+## Kapsam, guvenlik ve determinizm
 
-## Guncellik ve determinizm
-
-- `manifest.sourceHash`, indekslenen tum dosyalarin icerik hash'inden hesaplanir; `sourceCommit` commit hash'i
-  her commit'te degismemesi icin `null` birakilir.
-- `generatedAt` bilinçli olarak `null`dur; her calistirmada anlamsiz git diff olusmaz.
-- Butun diziler deterministik siralamaya sahiptir; UTF-8 ve LF satir sonu kullanilir.
-- Indeksler yalnizca gelistirme ortami araclaridir; production bundle'a dahil edilmez.
-
-## Bilinen dogrulanamayanlar
-
-- Modül aciklamasi olmayan kaynak dosyalarda `responsibility` alani `unverified` olarak isaretlenir.
-- Test dosyalarinin dosya adindan turetilen aday eslesmeleri `candidateTargets` altinda tutulur ve
-  dogrulanmis import iliskisi (`verifiedTargets`) sayilmaz.
-- IPC kanal kullanimi statik `IPC_CHANNELS.<KEY>` tokeni veya kanal degerinin metin gecisiyle
-  bulunur; dinamik olarak olusturulan kanal adlari statik olarak dogrulanamaz.
+- Kaynak: `git ls-files` cikitisi (NUL ayrikli); `agent-context/` ve `AGENTS.md` self-index dongusunu
+  onlemek icin haric tutulur.
+- Dislanan: `node_modules/`, `dist/`, `release/`, `coverage/`, `.cache/` ve benzeri uretim/cache yollari.
+- Hassas dosyalar (`.env`, `.npmrc`, kimlik bilgileri, cookie/oturum dosyalari, anahtarlar) icerigi hic
+  okunmadan yalnizca metadata olarak isaretlenir; yorumlardan gelen metinlerde token/secret redaksiyonu uygulanir.
+- Symlink/junction iceren yollar, mutlak yollar ve `..` traversal reddedilir; `lstatSync` + `realpathSync` kullanilir.
+- `sourceHash` normalize satir sonlari (LF) ve ikili icerik hash'lerinden hesaplanir; `generatedAt` ve
+  `sourceCommit` bilincli olarak `null`dur. Siralama locale bagimsizdir (UTF-16 code unit).

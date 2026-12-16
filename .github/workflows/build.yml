@@ -42,8 +42,11 @@ jobs:
       - name: Repository hygiene guard
         run: npm run ci:check-hygiene
 
+      - name: Agent context tests
+        run: npm run agent:test
+
       - name: Agent context index
-        run: npm run agent:check
+        run: npm run agent:check -- --mode=tracked
 
       - name: Version consistency
         run: npm run ci:check-version

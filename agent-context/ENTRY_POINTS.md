@@ -1,8 +1,6 @@
 # ENTRY POINTS
 
-Kaynak koddan dogrulanmis giris noktalari ve calisma akislari. Dosya yollari repo-relative'dir.
-
-## Giris noktalari
+Giris noktasi ve akis listesi definitions/entry-points.mjs + definitions/workflows.mjs icinden gelir. Validator dosya yolu ve sembol varligini dogrular; akisin semantik olarak hala guncel oldugunu yalnizca yol kontrolu kanitlamaz, kritik davranisi kaynaktan dogrulayin.
 
 | Ad                                      | Tur         | Dosya / sembol                                                                          | Not                                                                                                                                                                                 |
 | --------------------------------------- | ----------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -25,26 +23,22 @@ Kaynak koddan dogrulanmis giris noktalari ve calisma akislari. Dosya yollari rep
 
 ## Komutlar (package.json)
 
-| Komut                             | Gorev                                              |
-| --------------------------------- | -------------------------------------------------- |
-| `npm run dev`                     | Vite dev server + Electron gelistirme akisi        |
-| `npm run build`                   | TypeScript projeleri + Electron renderer + backend |
-| `npm run build:renderer:electron` | Electron icin Vite renderer build                  |
-| `npm run build:backend`           | Electron main/preload TypeScript + preload bundle  |
-| `npm run build:web`               | Web renderer build                                 |
-| `npm test`                        | Vitest tum projeler                                |
-| `npm run test:coverage`           | Vitest + coverage esikleri                         |
-| `npm run typecheck`               | tsc -b (app/node/node.test)                        |
-| `npm run lint`                    | ESLint --max-warnings=0                            |
-| `npm run format:check`            | Prettier kontrolu                                  |
-| `npm run analyze:architecture`    | dependency-cruiser mimari sinir denetimi           |
-| `npm run ci:check-hygiene`        | Repo hijyen denetimi                               |
-| `npm run agent:generate`          | Agent context indekslerini uretir                  |
-| `npm run agent:check`             | Agent context indekslerini dogrular                |
+| Komut                            | Gorev                                              |
+| -------------------------------- | -------------------------------------------------- |
+| `npm run dev`                    | Vite dev server + Electron gelistirme akisi        |
+| `npm run build`                  | TypeScript projeleri + Electron renderer + backend |
+| `npm test`                       | Vitest tum projeler                                |
+| `npm run typecheck`              | tsc -b (app/node/node.test)                        |
+| `npm run lint`                   | ESLint --max-warnings=0                            |
+| `npm run format:check`           | Prettier kontrolu                                  |
+| `npm run analyze:architecture`   | dependency-cruiser mimari sinir denetimi           |
+| `npm run ci:check-hygiene`       | Repo hijyen denetimi                               |
+| `npm run agent:generate`         | Agent context indekslerini uretir                  |
+| `npm run agent:check`            | Agent context indekslerini dogrular                |
+| `npm run agent:query -- <sorgu>` | Hedeflenmis manifest sorgusu                       |
+| `npm run agent:test`             | Agent context regresyon testleri                   |
 
 ## Calisma akislari
-
-Asagidaki akislar gercek kaynak koddaki cagri zincirlerinden ozetlenmistir; her adim ilgili dosya/sembolle eslesir.
 
 ### Ayarları başlangıçta yükleme / değiştirme
 

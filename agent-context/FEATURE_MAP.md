@@ -1,6 +1,6 @@
 # FEATURE MAP
 
-Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisikligin sinirini "Runtime boundaries" ve "Important constraints" ile kontrol edin, sonra "Relevant tests" icindeki testleri daraltin. Belirtilmeyen ozellik kapsam disi kabul edilmelidir.
+Gorevden koda yonlendirme. Bu rehber elle tutulur; validator yollarini dogrular, ancak aciklamalarin semantik guncelligini kaynak koddan teyit edin. Ilgili dosya ve testleri sorgulamak icin `npm run agent:query -- feature <ad>` kullanin.
 
 ## PDF görüntüleme davranışını değiştir
 
@@ -15,7 +15,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `src/features/pdf/ui/components/PdfViewer.tsx`
 - `src/features/pdf/viewer.ts`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `src/features/pdf/engine/documentManager.ts`
 - `src/features/pdf/engine/pageRenderer.ts`
@@ -59,7 +59,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx`
 - `src/features/pdf/ui/components/PdfDraftSlot.tsx`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `src/features/pdf/text/extractPageTextFromDom.ts`
 - `src/features/pdf/text/selectionPage.ts`
@@ -98,7 +98,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `src/app/ui/aiSendComposer/useComposerSendAction.ts`
 - `src/features/ai/hooks/useAiSender.ts`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `src/features/ai/lib/send/textSendPipeline.ts`
 - `src/features/ai/lib/send/imageSendPipeline.ts`
@@ -141,7 +141,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `src/features/ai/viewState.ts`
 - `src/shared/hooks/aiContent/createAiContentController.ts`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `src/features/ai/aiViewSurface.ts`
 - `src/features/ai/hooks/useAiLifecycleSettings.ts`
@@ -184,7 +184,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `electron/features/ai-view/aiViewEventBridge.ts`
 - `electron/features/ai-view/aiViewTargets.ts`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `electron/features/ai-view/aiViewPendingClose.ts`
 - `electron/features/ai-view/aiViewState.ts`
@@ -227,7 +227,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `src/features/settings/hooks/useSettings.ts`
 - `src/features/settings/ui/SettingsModal.tsx`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `src/shared/stores/hydratePreferenceStores.ts`
 - `src/shared/hooks/useLocalStorage.ts`
@@ -267,7 +267,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `electron/preload/index.ts`
 - `electron/app/ipcHandlers.ts`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `electron/core/typedIpcMain.ts`
 - `electron/core/ipcSecurity.ts`
@@ -306,7 +306,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `src/shared/i18n/i18next.ts`
 - `docs/TERMINOLOGY.md`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `src/__tests__/i18n.test.ts`
 - `src/shared/stores/languageStore.ts`
@@ -337,7 +337,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `electron/core/smartCachePolicy.ts`
 - `electron/core/cacheCleanup/index.ts`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `electron/core/cacheCleanup/operations.ts`
 - `electron/core/cacheCleanup/idle.ts`
@@ -378,7 +378,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `src/features/pdf/native/useNativePdfPageTransition.ts`
 - `src/features/pdf/native/useNativePdfPageState.ts`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `src/features/pdf/native/useNativePdfEngine.ts`
 - `src/features/pdf/native/useNativePdfScaleState.ts`
@@ -414,7 +414,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `src/shared/ui/components/primitives/index.ts`
 - `src/app/components/ui/`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `src/shared/ui/components/Icons.tsx`
 - `src/shared/ui/components/primitives/button.tsx`
@@ -454,7 +454,7 @@ Gorevden koda hizli yonlendirme. Once "Primary entry files" ile baslayin, degisi
 - `electron/features/native-messaging/nativeMessagingBridgeHandler.ts`
 - `electron/features/native-messaging/nativeMessagingManager.ts`
 
-**2. Related modules**
+**2. Related modules / files**
 
 - `electron/features/native-messaging/nativeMessagingBridgeCookieHandler.ts`
 - `electron/features/native-messaging/nativeMessagingCredentials.ts`

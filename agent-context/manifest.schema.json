@@ -10,16 +10,21 @@
     "generatedAt",
     "sourceCommit",
     "sourceHash",
+    "stats",
     "files",
     "symbols",
     "modules",
     "dependencies",
     "tests",
-    "ipcChannels"
+    "ipcChannels",
+    "externalImports",
+    "unresolvedImports",
+    "dynamicRuntimeImports",
+    "unsupportedSymbols"
   ],
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "const": 2
     },
     "generatorVersion": {
       "type": "string",
@@ -35,6 +40,9 @@
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
     },
+    "stats": {
+      "type": "object"
+    },
     "files": {
       "type": "array",
       "items": {
@@ -42,26 +50,24 @@
         "additionalProperties": false,
         "required": [
           "path",
-          "kind",
           "category",
           "layer",
           "module",
           "feature",
+          "kind",
           "responsibility",
-          "entryExports",
+          "descriptionEvidence",
           "relatedTests",
           "lines",
           "bytes",
           "binary",
-          "unverified"
+          "sensitive",
+          "contentIndexed"
         ],
         "properties": {
           "path": {
             "type": "string",
             "minLength": 1
-          },
-          "kind": {
-            "type": "string"
           },
           "category": {
             "type": "string"
@@ -75,16 +81,16 @@
           "feature": {
             "type": "string"
           },
+          "kind": {
+            "type": "string"
+          },
           "responsibility": {
             "type": "string",
             "minLength": 1
           },
-          "entryExports": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "uniqueItems": true
+          "descriptionEvidence": {
+            "type": "string",
+            "enum": ["verified", "source-documentation", "structural", "unverified"]
           },
           "relatedTests": {
             "type": "array",
@@ -104,7 +110,10 @@
           "binary": {
             "type": "boolean"
           },
-          "unverified": {
+          "sensitive": {
+            "type": "boolean"
+          },
+          "contentIndexed": {
             "type": "boolean"
           }
         }
@@ -115,7 +124,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "kind", "file", "exported", "line", "feature", "module", "tags"],
+        "required": ["id", "name", "kind", "file", "line", "exported", "feature", "tags"],
         "properties": {
           "id": {
             "type": "string",
@@ -133,17 +142,14 @@
             "type": "string",
             "minLength": 1
           },
-          "exported": {
-            "type": "boolean"
-          },
           "line": {
             "type": "integer",
             "minimum": 1
           },
-          "feature": {
-            "type": "string"
+          "exported": {
+            "type": "boolean"
           },
-          "module": {
+          "feature": {
             "type": "string"
           },
           "tags": {
@@ -152,6 +158,28 @@
               "type": "string"
             },
             "uniqueItems": true
+          },
+          "definitionFile": {
+            "type": ["string", "null"]
+          },
+          "definitionLine": {
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "definitionName": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "localName": {
+            "type": "string"
+          },
+          "importedName": {
+            "type": "string"
+          },
+          "typeOnly": {
+            "type": "boolean"
           }
         }
       }
@@ -167,14 +195,11 @@
           "layer",
           "feature",
           "description",
-          "ownerPaths",
-          "files",
           "entryPoints",
           "publicApi",
           "symbolCount",
           "dependsOn",
-          "usedBy",
-          "constraints"
+          "usedBy"
         ],
         "properties": {
           "id": {
@@ -192,20 +217,6 @@
           },
           "description": {
             "type": "string"
-          },
-          "ownerPaths": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "uniqueItems": true
-          },
-          "files": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "uniqueItems": true
           },
           "entryPoints": {
             "type": "array",
@@ -282,13 +293,6 @@
                 }
               }
             }
-          },
-          "constraints": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "uniqueItems": true
           }
         }
       }
@@ -298,7 +302,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["from", "to", "kind", "specifier", "names"],
+        "required": ["from", "to", "targetKind", "kinds", "relations"],
         "properties": {
           "from": {
             "type": "string",
@@ -308,19 +312,55 @@
             "type": "string",
             "minLength": 1
           },
-          "kind": {
+          "targetKind": {
             "type": "string",
-            "enum": ["import", "type-only", "re-export", "type-only-reexport", "dynamic"]
+            "enum": ["code", "asset"]
           },
-          "specifier": {
-            "type": "string"
-          },
-          "names": {
+          "kinds": {
             "type": "array",
             "items": {
               "type": "string"
             },
             "uniqueItems": true
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "specifier", "line"],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "specifier": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "names": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["local"],
+                    "properties": {
+                      "imported": {
+                        "type": "string"
+                      },
+                      "local": {
+                        "type": "string"
+                      },
+                      "typeOnly": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -330,7 +370,16 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "path", "kind", "environment", "verifiedTargets", "candidateTargets"],
+        "required": [
+          "id",
+          "path",
+          "kind",
+          "project",
+          "environment",
+          "title",
+          "evidence",
+          "candidateTargets"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -352,16 +401,44 @@
               "extension"
             ]
           },
-          "environment": {
-            "type": "string",
-            "enum": ["renderer", "main"]
+          "project": {
+            "type": "string"
           },
-          "verifiedTargets": {
+          "environment": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "evidence": {
             "type": "array",
             "items": {
-              "type": "string"
-            },
-            "uniqueItems": true
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "kind", "line"],
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "direct-import",
+                    "dynamic-import",
+                    "mock-reference",
+                    "explicit-file-reference"
+                  ]
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "relationKind": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "candidateTargets": {
             "type": "array",
@@ -378,7 +455,19 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["key", "value", "referencedBy"],
+        "required": [
+          "key",
+          "value",
+          "line",
+          "definitionFile",
+          "channelType",
+          "contract",
+          "contracts",
+          "preloadMethods",
+          "mainHandlers",
+          "rendererAdapters",
+          "tests"
+        ],
         "properties": {
           "key": {
             "type": "string",
@@ -388,12 +477,149 @@
             "type": "string",
             "minLength": 1
           },
-          "referencedBy": {
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "definitionFile": {
+            "type": "string"
+          },
+          "channelType": {
+            "type": "string",
+            "enum": ["invoke", "event", "send", "unknown"]
+          },
+          "contract": {
+            "type": ["object", "null"]
+          },
+          "contracts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "preloadMethods": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mainHandlers": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "rendererAdapters": {
             "type": "array",
             "items": {
               "type": "string"
             },
             "uniqueItems": true
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "externalImports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "package", "kinds", "specifiers"],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "specifiers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "unresolvedImports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "specifier", "kind", "line", "reason"],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "specifier": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "dynamicRuntimeImports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "kind", "line", "reason"],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "unsupportedSymbols": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "line", "reason"],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": ["integer", "null"]
+          },
+          "reason": {
+            "type": "string"
           }
         }
       }

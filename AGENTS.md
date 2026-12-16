@@ -1,31 +1,31 @@
 # StudyNative — Agent Rehberi
 
 Bu dosya, StudyNative deposunda çalışan tüm kodlama agentleri için giriş kapısıdır.
-Projeyi sıfırdan keşfetmek yerine `agent-context/` indekslerini kullanın; ancak
-indeksler bir navigasyon haritasıdır, kaynak kodun yerine geçmez.
+Projeyi sıfırdan keşfetmek veya büyük `manifest.json` dosyasını tamamen okumak yerine
+`agent:query` sorgularını ve `agent-context/` rehberlerini kullanın. Agent Context bir
+navigasyon haritasıdır; kaynak kodun yerine geçmez.
 
 ## Başlangıç sırası
 
 1. Bu dosyayı okuyun.
-2. `agent-context/README.md` üzerinden göreve uygun indeksi seçin:
-   - Görevden dosyaya: `agent-context/FEATURE_MAP.md`
-   - Dosya envanteri: `agent-context/FILE_INDEX.md`
-   - Semboller: `agent-context/SYMBOL_INDEX.md` ve `agent-context/manifest.json`
-   - Modüller: `agent-context/MODULE_MAP.md`
-   - Bağımlılıklar / etki alanı: `agent-context/DEPENDENCY_MAP.md`
-   - Giriş noktaları / akışlar: `agent-context/ENTRY_POINTS.md`
-   - Testler: `agent-context/TEST_MAP.md`
-   - Güvenli değişiklik kuralları: `agent-context/CHANGE_GUIDE.md`
-3. Yalnızca gerekli modül ve dosyaları okuyun; büyük indeksleri tamamen prompt'a
-   yüklemeyin, ihtiyaç duyduğunuz bölümü hedefleyin.
-4. Kritik davranışı ilgili kaynak koddan doğrulayın; indekslerde `unverified`
-   işaretli veya `candidateTargets` altındaki bilgilere körü körüne güvenmeyin.
+2. Göreve uygun `agent:query` sorgusunu çalıştırın:
+   - Genel istatistik: `npm run agent:query -- stats`
+   - Dosya/modül/feature: `npm run agent:query -- file <path>`, `module <id>`, `feature <ad>`
+   - Sembol: `npm run agent:query -- symbol <ad>`
+   - Bağımlılıklar: `npm run agent:query -- imports <path> --transitive`, `dependents <path> --transitive`
+   - Testler/etki: `npm run agent:query -- tests <path>`, `impact <path>`
+   - Arama ve IPC: `npm run agent:query -- search <kelime>`, `ipc <CHANNEL_KEY>`
+   - Makine çıktısı için `--json`; sonuç sınırı için `--limit N`.
+3. İlgili kaynak dosyaları ve doğrudan bağımlılıkları inceleyin. Yol haritası için
+   `agent-context/README.md` ve `agent-context/FEATURE_MAP.md` kullanılabilir.
+4. Kritik davranışı gerçek kaynaktan doğrulayın. `unverified` açıklamalar, `candidateTargets`
+   ve yalnızca `mock-reference` / `explicit-file-reference` kanıtları kesin davranış kanıtı değildir.
 5. Bağlayıcı kurallar:
    - `docs/ARCHITECTURE.md` — mimari ve import sınırları
    - `docs/CODING_STANDARD.md` — kodlama standardı ve kalite kapıları
    - `DESIGN.md` — UI değişikliklerinde tasarım sistemi (HeroUI v3, Tailwind v4, Hugeicons)
-6. Değişiklikle ilgili testleri `TEST_MAP.md` / `manifest.json` üzerinden bulup
-   dar kapsamlı çalıştırın (varsayılan olarak tüm test paketini değil).
+6. İlgili testleri `npm run agent:query -- tests <path>` ile bulup dar kapsamda çalıştırın
+   (varsayılan olarak tüm test paketini değil).
 7. Kod değişikliği indeksleri etkiliyorsa `npm run agent:generate` çalıştırın ve
    `npm run agent:check` ile doğrulayın.
 
@@ -37,13 +37,18 @@ indeksler bir navigasyon haritasıdır, kaynak kodun yerine geçmez.
 - Renderer doğrudan `electron` import etmez; tek seam `src/platform/electron`.
 - `shared/` platformdan bağımsızdır; Electron ve DOM globali kullanmaz.
 - Yeni IPC kanalı `shared/constants/ipcChannels.ts`, `shared/types/ipcContract.ts`,
-  `shared/types/electronApi.ts`, preload ve main handler birlikte güncellenir.
+  `shared/types/electronApi.ts`, preload, main handler ve renderer adapter birlikte güncellenir.
 - Production kodunu, UI'yi, Electron davranışını veya kullanıcı değişikliklerini
   görev dışı ise değiştirmeyin. Minimal, geri alınabilir değişiklik yapın.
 
 ## Agent context kullanımı
 
-- İndeksleri üretmek: `npm run agent:generate` (`node agent-context/scripts/generate.mjs`)
-- Güncellik/şema doğrulaması: `npm run agent:check` (`node agent-context/scripts/validate.mjs`)
-- `agent-context/` çıktıları elle düzenlenmez; kaynak değişince yeniden üretilir.
+- Sorgu: `npm run agent:query -- <sorgu> [--json] [--limit N] [--transitive]`
+- Üretim: `npm run agent:generate` (`node agent-context/scripts/generate.mjs`)
+  - Varsayılan mod `tracked` (Git tarafından izlenen dosyalar); yerelde `git add`
+    edilmemiş yeni dosyalar için `-- --mode=working-tree` kullanın.
+- Doğrulama (salt-okunur): `npm run agent:check` (`node agent-context/scripts/validate.mjs`)
+- Regresyon testleri: `npm run agent:test`
+- `agent-context/` indeksleri elle düzenlenmez; kaynak değişince yeniden üretilir.
+  Kuratorlu rehberler `agent-context/scripts/definitions/` altında güncellenir.
 - İndeksleme araçları yalnızca geliştirme/CI araçlarıdır; production bundle'a dahil edilmez.

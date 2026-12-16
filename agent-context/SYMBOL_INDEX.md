@@ -1,319 +1,274 @@
 # SYMBOL INDEX
 
-TypeScript Compiler API (AST) ile cikarilan export edilmis semboller. Tam liste tum alanlarla (`id`, `name`, `kind`, `file`, `exported`, `line`, `feature`, `module`, `tags`) birlikte `manifest.json` (`symbols`) icindedir. Test dosyalari sembol indeksine dahil edilmez; onlar `TEST_MAP.md` ve `manifest.json` (`tests`) altindadir.
+TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **2181**
+Toplam sembol: **3099** (public: **2232**, internal: **867**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 851  |
-| Interface     | 232  |
-| Component     | 220  |
-| Constant      | 214  |
-| ReExport      | 207  |
-| Hook          | 160  |
-| Type          | 124  |
-| TypeReExport  | 61   |
-| LocalExport   | 57   |
-| Handler       | 15   |
+| Function      | 1637 |
+| Component     | 269  |
+| Interface     | 238  |
+| Constant      | 220  |
+| ReExport      | 194  |
+| Hook          | 162  |
+| Type          | 125  |
+| Method        | 70   |
+| TypeReExport  | 67   |
+| DefaultExport | 62   |
+| Class         | 15   |
 | Context       | 14   |
-| Class         | 13   |
-| DefaultExport | 9    |
+| Provider      | 9    |
+| StarReExport  | 8    |
+| Service       | 5    |
 | Store         | 4    |
 
 ## Modul dagilimi
 
-| Module                              | Sembol |
-| ----------------------------------- | ------ |
-| `app-shell`                         | 191    |
-| `electron-app`                      | 56     |
-| `electron-core`                     | 116    |
-| `electron-feature-ai`               | 100    |
-| `electron-feature-ai-view`          | 119    |
-| `electron-feature-automation`       | 123    |
-| `electron-feature-native-messaging` | 90     |
-| `electron-feature-pdf`              | 10     |
-| `electron-feature-screenshot`       | 12     |
-| `electron-feature-settings`         | 1      |
-| `electron-feature-shell-open`       | 19     |
-| `electron-feature-toast-overlay`    | 15     |
-| `electron-feature-web-session`      | 93     |
-| `electron-preload`                  | 4      |
-| `feature-ai`                        | 192    |
-| `feature-onboarding`                | 3      |
-| `feature-pdf`                       | 294    |
-| `feature-screenshot`                | 4      |
-| `feature-settings`                  | 108    |
-| `platform-bridge`                   | 49     |
-| `renderer-shared`                   | 289    |
-| `shared-contracts`                  | 293    |
+| Module      | Sembol |
+| ----------- | ------ |
+| `undefined` | 3099   |
 
 ## Public barrel ve giris noktasi sembolleri
 
 ### `src/features/ai/index.ts`
 
-- `MAX_ALIVE_TABS_MAX` — ReExport (line 10)
-- `MAX_ALIVE_TABS_MIN` — ReExport (line 11)
-- `SLEEP_TIMEOUT_OPTIONS` — ReExport (line 12)
-- `useAiLifecycleSettings` — ReExport (line 13)
-- `useAiSender` — ReExport (line 15)
-- `usePrompts` — ReExport (line 16)
-- `QuickPresetItem` — ReExport (line 18)
-- `QuickPresetKey` — ReExport (line 19)
-- `useQuickAiPresets` — ReExport (line 20)
-- `createRecentAiWorkEntry` — ReExport (line 22)
-- `recordRecentAiWork` — ReExport (line 22)
-- `replaceRecentAiWork` — ReExport (line 22)
-- `normalizeExecutionResult` — ReExport (line 23)
-- `canConsumeDraftForSendResult` — ReExport (line 25)
-- `isUnsafeSendStage` — ReExport (line 26)
-- `isVerifiedSubmitOutcome` — ReExport (line 27)
-- `readSendResultError` — ReExport (line 28)
-- `SendResultLike` — ReExport (line 29)
-- `nowMs` — ReExport (line 36)
-- `roundMs` — ReExport (line 36)
-- `resolveAutoSend` — ReExport (line 37)
-- `AiSendOptions` — TypeReExport (line 38, type-only)
-- `AiSendResult` — TypeReExport (line 38, type-only)
-- `SendStage` — TypeReExport (line 38, type-only)
-- `enqueueSelectorRepair` — ReExport (line 46)
+- `MAX_ALIVE_TABS_MAX` — ReExport (line 10) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:29`
+- `MAX_ALIVE_TABS_MIN` — ReExport (line 11) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:28`
+- `SLEEP_TIMEOUT_OPTIONS` — ReExport (line 12) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:18`
+- `useAiLifecycleSettings` — ReExport (line 13) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:72`
+- `useAiSender` — ReExport (line 15) -> `src/features/ai/hooks/useAiSender.ts:58`
+- `usePrompts` — ReExport (line 16) -> `src/features/ai/hooks/usePrompts.ts:25`
+- `QuickPresetItem` — TypeReExport (line 18, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:98`
+- `QuickPresetKey` — TypeReExport (line 19, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:18`
+- `useQuickAiPresets` — ReExport (line 20) -> `src/features/ai/hooks/useQuickAiPresets.ts:109`
+- `createRecentAiWorkEntry` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:52`
+- `recordRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:197`
+- `replaceRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:206`
+- `normalizeExecutionResult` — ReExport (line 23) -> `src/features/ai/lib/send/scriptExecution.ts:54`
+- `canConsumeDraftForSendResult` — ReExport (line 25) -> `src/features/ai/lib/send/sendResultSemantics.ts:55`
+- `isUnsafeSendStage` — ReExport (line 26) -> `src/features/ai/lib/send/sendResultSemantics.ts:32`
+- `isVerifiedSubmitOutcome` — ReExport (line 27) -> `src/features/ai/lib/send/sendResultSemantics.ts:37`
+- `readSendResultError` — ReExport (line 28) -> `src/features/ai/lib/send/sendResultSemantics.ts:21`
+- `SendResultLike` — TypeReExport (line 29, type-only) -> `src/features/ai/lib/send/sendResultSemantics.ts:13`
+- `nowMs` — ReExport (line 36) -> `src/features/ai/lib/send/sendDiagnostics.ts:12`
+- `roundMs` — ReExport (line 36) -> `src/features/ai/lib/send/sendDiagnostics.ts:18`
+- `resolveAutoSend` — ReExport (line 37) -> `src/features/ai/lib/sendUtils.ts:17`
+- `AiSendOptions` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:213`
+- `AiSendResult` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:236`
+- `SendStage` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:179`
+- `enqueueSelectorRepair` — ReExport (line 46) -> `src/features/ai/lib/selectorRepair/repairQueue.ts:25`
 
 ### `src/features/ai/aiViewSurface.ts`
 
-- `AiViewSurface` — ReExport (line 8)
+- `AiViewSurface` — ReExport (line 8) -> `src/features/ai/ui/AiViewSurface.tsx:231`
 
 ### `src/features/ai/viewState.ts`
 
-- `AiViewSurfaceState` — TypeReExport (line 9, type-only)
-- `useAiViewSurfaceState` — ReExport (line 10)
+- `AiViewSurfaceState` — TypeReExport (line 9, type-only) -> `src/features/ai/hooks/useAiViewSurfaceState.ts:22`
+- `useAiViewSurfaceState` — ReExport (line 10) -> `src/features/ai/hooks/useAiViewSurfaceState.ts:58`
 
 ### `src/features/pdf/index.ts`
 
-- `installPdfRenderErrorGuard` — ReExport (line 50)
-- `useDriveViewRetirement` — ReExport (line 51)
-- `usePdfOpenActions` — ReExport (line 52)
-- `usePdfSelection` — ReExport (line 53)
-- `resetReadingProgressStore` — ReExport (line 55)
-- `useReadingProgressPersistence` — ReExport (line 56)
-- `useShellOpenPdf` — ReExport (line 58)
-- `jumpToActivePdfPage` — ReExport (line 59)
-- `registerPdfPageJump` — ReExport (line 59)
-- `isSamePdfPath` — ReExport (line 60)
-- `usePdfTabStore` — ReExport (line 61)
-- `computeSelectionMenuAnchor` — ReExport (line 63)
-- `DEFAULT_SELECTION_MENU_SIZE` — ReExport (line 64)
-- `findLastTextLineRect` — ReExport (line 65)
-- `hasUsableRect` — ReExport (line 66)
-- `toMenuBounds` — ReExport (line 67)
-- `viewportFallbackAnchor` — ReExport (line 68)
-- `ReadingProgressUpdate` — TypeReExport (line 70, type-only)
-- `ResumePdfResult` — TypeReExport (line 70, type-only)
-- `AI_DRAFT_DRIVE_SLOT_ID` — ReExport (line 72)
-- `AI_DRAFT_SLOT_ID` — ReExport (line 73)
-- `PdfDraftSlot` — ReExport (line 74)
-- `SelectionMenuFeedback` — TypeReExport (line 76, type-only)
-- `PdfInlineDraftComposer` — ReExport (line 77)
+- `installPdfRenderErrorGuard` — ReExport (line 50) -> `src/features/pdf/errors/pdfRenderErrors.ts:58`
+- `useDriveViewRetirement` — ReExport (line 51) -> `src/features/pdf/hooks/useDriveViewRetirement.ts:19`
+- `usePdfOpenActions` — ReExport (line 52) -> `src/features/pdf/hooks/usePdfOpenActions.ts:29`
+- `usePdfSelection` — ReExport (line 53) -> `src/features/pdf/hooks/usePdfSelection.ts:10`
+- `resetReadingProgressStore` — ReExport (line 55) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:274`
+- `useReadingProgressPersistence` — ReExport (line 56) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:308`
+- `useShellOpenPdf` — ReExport (line 58) -> `src/features/pdf/hooks/useShellOpenPdf.ts:19`
+- `jumpToActivePdfPage` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:24`
+- `registerPdfPageJump` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:15`
+- `isSamePdfPath` — ReExport (line 60) -> `src/features/pdf/lib/pdfPathIdentity.ts:15`
+- `usePdfTabStore` — ReExport (line 61) -> `src/features/pdf/store/usePdfTabStore.ts:36`
+- `computeSelectionMenuAnchor` — ReExport (line 63) -> `src/features/pdf/text/selectionPage.ts:155`
+- `DEFAULT_SELECTION_MENU_SIZE` — ReExport (line 64) -> `src/features/pdf/text/selectionPage.ts:133`
+- `findLastTextLineRect` — ReExport (line 65) -> `src/features/pdf/text/selectionPage.ts:67`
+- `hasUsableRect` — ReExport (line 66) -> `src/features/pdf/text/selectionPage.ts:232`
+- `toMenuBounds` — ReExport (line 67) -> `src/features/pdf/text/selectionPage.ts:222`
+- `viewportFallbackAnchor` — ReExport (line 68) -> `src/features/pdf/text/selectionPage.ts:212`
+- `ReadingProgressUpdate` — TypeReExport (line 70, type-only) -> `src/features/pdf/hooks/types.ts:13`
+- `ResumePdfResult` — TypeReExport (line 70, type-only) -> `src/features/pdf/hooks/types.ts:11`
+- `AI_DRAFT_DRIVE_SLOT_ID` — ReExport (line 72) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:16`
+- `AI_DRAFT_SLOT_ID` — ReExport (line 73) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:6`
+- `PdfDraftSlot` — ReExport (line 74) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:56`
+- `SelectionMenuFeedback` — TypeReExport (line 76, type-only) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:34`
+- `PdfInlineDraftComposer` — ReExport (line 77) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:491`
 
 ### `src/features/pdf/viewer.ts`
 
-- `PdfTabStrip` — ReExport (line 8)
-- `PdfViewer` — ReExport (line 9)
+- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:303`
+- `PdfViewer` — ReExport (line 9) -> `src/features/pdf/ui/components/PdfViewer.tsx:131`
 
 ### `src/features/pdf/types.ts`
 
-- `PdfReadingProgressProps` — TypeReExport (line 7, type-only)
-- `PdfTab` — TypeReExport (line 8, type-only)
-- `ReadingProgressUpdate` — TypeReExport (line 9, type-only)
-- `ResumePdfResult` — TypeReExport (line 10, type-only)
+- `PdfReadingProgressProps` — TypeReExport (line 7, type-only) -> `src/features/pdf/hooks/types.ts:25`
+- `PdfTab` — TypeReExport (line 8, type-only) -> `src/features/pdf/hooks/types.ts:33`
+- `ReadingProgressUpdate` — TypeReExport (line 9, type-only) -> `src/features/pdf/hooks/types.ts:13`
+- `ResumePdfResult` — TypeReExport (line 10, type-only) -> `src/features/pdf/hooks/types.ts:11`
 
 ### `src/features/settings/index.ts`
 
-- `SettingsModal` — ReExport (line 1)
+- `SettingsModal` — ReExport (line 1) -> `src/features/settings/ui/SettingsModal.tsx:142`
 
 ### `src/features/screenshot/index.ts`
 
-- `useScreenshot` — ReExport (line 18)
+- `useScreenshot` — ReExport (line 18) -> `src/features/screenshot/hooks/useScreenshot.ts:?`
 
 ### `src/features/screenshot/tool.ts`
 
-- `ScreenshotTool` — ReExport (line 15)
+- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:323`
 
 ### `src/features/onboarding/index.ts`
 
-- `LanguageSelectionDialog` — ReExport (line 1)
+- `LanguageSelectionDialog` — ReExport (line 1) -> `src/features/onboarding/ui/LanguageSelectionDialog.tsx:114`
 
 ### `src/app/providers/ai-context/index.ts`
 
-- `Tab` — TypeReExport (line 1, type-only)
-- `AiProvider` — ReExport (line 2)
-- `* from './contexts'` — ReExport (line 3)
-- `* from './hooks'` — ReExport (line 4)
+- `Tab` — TypeReExport (line 1, type-only) -> `src/app/providers/ai/types.ts:46`
+- `AiProvider` — ReExport (line 2) -> `src/app/providers/ai-context/AiProvider.tsx:254`
+- `* from './contexts'` — StarReExport (line 3) -> `src/app/providers/ai-context/contexts.ts:?`
+- `* from './hooks'` — StarReExport (line 4) -> `src/app/providers/ai-context/hooks.ts:?`
 
 ### `src/shared/hooks/index.ts`
 
-- `useAiSurfaceMount` — ReExport (line 11)
-- `useConfirmDialog` — ReExport (line 12)
-- `useContextMenuPosition` — ReExport (line 13)
-- `useDebouncedValue` — ReExport (line 14)
-- `trapTabFocusInContainer` — ReExport (line 16)
-- `useDialogBehavior` — ReExport (line 17)
-- `useIsAnyAiViewOccluded` — ReExport (line 18)
-- `useIsAnyDialogOpen` — ReExport (line 19)
-- `useIsAnyPdfViewOccluded` — ReExport (line 20)
-- `useNativeViewOcclusion` — ReExport (line 21)
-- `useLocalStorage` — ReExport (line 23)
-- `useLocalStorageBoolean` — ReExport (line 23)
-- `useLocalStorageString` — ReExport (line 23)
-- `usePanelResize` — ReExport (line 24)
-- `useTabOverflowMenu` — ReExport (line 25)
-- `TAB_DRAG_ID_ATTR` — ReExport (line 26)
-- `useTabStripReorder` — ReExport (line 26)
-- `useTabStripRoving` — ReExport (line 27)
+- `useAiSurfaceMount` — ReExport (line 11) -> `src/shared/hooks/useAiViewMount.ts:3`
+- `useConfirmDialog` — ReExport (line 12) -> `src/shared/hooks/useConfirmDialog.ts:28`
+- `useContextMenuPosition` — ReExport (line 13) -> `src/shared/hooks/useContextMenuPosition.ts:11`
+- `useDebouncedValue` — ReExport (line 14) -> `src/shared/hooks/useDebouncedValue.ts:16`
+- `trapTabFocusInContainer` — ReExport (line 16) -> `src/shared/hooks/useDialogBehavior.ts:88`
+- `useDialogBehavior` — ReExport (line 17) -> `src/shared/hooks/useDialogBehavior.ts:224`
+- `useIsAnyAiViewOccluded` — ReExport (line 18) -> `src/shared/hooks/useDialogBehavior.ts:180`
+- `useIsAnyDialogOpen` — ReExport (line 19) -> `src/shared/hooks/useDialogBehavior.ts:175`
+- `useIsAnyPdfViewOccluded` — ReExport (line 20) -> `src/shared/hooks/useDialogBehavior.ts:185`
+- `useNativeViewOcclusion` — ReExport (line 21) -> `src/shared/hooks/useDialogBehavior.ts:201`
+- `useLocalStorage` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:181`
+- `useLocalStorageBoolean` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:227`
+- `useLocalStorageString` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:191`
+- `usePanelResize` — ReExport (line 24) -> `src/shared/hooks/usePanelResize.ts:135`
+- `useTabOverflowMenu` — ReExport (line 25) -> `src/shared/hooks/useTabOverflowMenu.ts:12`
+- `TAB_DRAG_ID_ATTR` — ReExport (line 26) -> `src/shared/hooks/useTabStripReorder.ts:15`
+- `useTabStripReorder` — ReExport (line 26) -> `src/shared/hooks/useTabStripReorder.ts:35`
+- `useTabStripRoving` — ReExport (line 27) -> `src/shared/hooks/useTabStripRoving.ts:21`
 
 ### `src/shared/ui/components/primitives/index.ts`
 
-- `Button` — ReExport (line 1)
-- `EmptyState` — ReExport (line 2)
-- `IconButton` — ReExport (line 3)
-- `IconBadge` — ReExport (line 4)
-- `InlineSpinner` — ReExport (line 5)
-- `ListItemCard` — ReExport (line 6)
-- `SettingsRowIcon` — ReExport (line 7)
-- `SettingsSection` — ReExport (line 8)
-- `SettingsTabIcon` — ReExport (line 9)
-- `SettingsTabIntro` — ReExport (line 10)
-- `TabContextMenuShell` — ReExport (line 11)
-- `TabOverflowMenuShell` — ReExport (line 12)
-- `TabPill` — ReExport (line 13)
-- `TabPillContainer` — ReExport (line 13)
-- `TabPillIcon` — ReExport (line 13)
-- `TabPillLabel` — ReExport (line 13)
-- `TabStripHomeButton` — ReExport (line 14)
-- `ToolbarButton` — ReExport (line 15)
-- `ToolbarGroup` — ReExport (line 16)
-- `Tooltip` — ReExport (line 17)
-- `TooltipContent` — ReExport (line 17)
-- `TooltipProvider` — ReExport (line 17)
-- `TooltipTrigger` — ReExport (line 17)
-- `WithTooltip` — ReExport (line 17)
+- `Button` — ReExport (line 1) -> `src/shared/ui/components/primitives/button.tsx:90`
+- `EmptyState` — ReExport (line 2) -> `src/shared/ui/components/primitives/EmptyState.tsx:15`
+- `IconButton` — ReExport (line 3) -> `src/shared/ui/components/primitives/icon-button.tsx:13`
+- `IconBadge` — ReExport (line 4) -> `src/shared/ui/components/primitives/IconBadge.tsx:12`
+- `InlineSpinner` — ReExport (line 5) -> `src/shared/ui/components/primitives/InlineSpinner.tsx:20`
+- `ListItemCard` — ReExport (line 6) -> `src/shared/ui/components/primitives/ListItemCard.tsx:74`
+- `SettingsRowIcon` — ReExport (line 7) -> `src/shared/ui/components/primitives/SettingsRow.tsx:9`
+- `SettingsSection` — ReExport (line 8) -> `src/shared/ui/components/primitives/SettingsSection.tsx:61`
+- `SettingsTabIcon` — ReExport (line 9) -> `src/shared/ui/components/primitives/SettingsTabIcon.tsx:31`
+- `SettingsTabIntro` — ReExport (line 10) -> `src/shared/ui/components/primitives/SettingsTabIntro.tsx:40`
+- `TabContextMenuShell` — ReExport (line 11) -> `src/shared/ui/components/primitives/TabContextMenuShell.tsx:32`
+- `TabOverflowMenuShell` — ReExport (line 12) -> `src/shared/ui/components/primitives/TabOverflowMenuShell.tsx:35`
+- `TabPill` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:29`
+- `TabPillContainer` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:90`
+- `TabPillIcon` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:53`
+- `TabPillLabel` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:72`
+- `TabStripHomeButton` — ReExport (line 14) -> `src/shared/ui/components/primitives/TabStripHomeButton.tsx:17`
+- `ToolbarButton` — ReExport (line 15) -> `src/shared/ui/components/primitives/ToolbarButton.tsx:31`
+- `ToolbarGroup` — ReExport (line 16) -> `src/shared/ui/components/primitives/ToolbarGroup.tsx:9`
+- `Tooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:230`
+- `TooltipContent` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:195`
+- `TooltipProvider` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:107`
+- `TooltipTrigger` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:128`
+- `WithTooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:312`
 
 ### `shared/types/index.ts`
 
-- `AiPlatform` — TypeReExport (line 18, type-only)
-- `AiRegistry` — TypeReExport (line 19, type-only)
-- `AiRegistryResponse` — TypeReExport (line 20, type-only)
-- `ClearAiModelDataInput` — TypeReExport (line 21, type-only)
-- `CustomAiInput` — TypeReExport (line 22, type-only)
-- `CustomAiResult` — TypeReExport (line 23, type-only)
-- `InactivePlatforms` — TypeReExport (line 24, type-only)
-- `AiSelectorConfig` — TypeReExport (line 27, type-only)
-- `AutomationConfig` — TypeReExport (line 28, type-only)
-- `AutomationElementFingerprint` — TypeReExport (line 29, type-only)
-- `AutomationExecutionDiagnostics` — TypeReExport (line 30, type-only)
-- `AutomationExecutionResult` — TypeReExport (line 31, type-only)
-- `AutomationHostDescriptor` — TypeReExport (line 32, type-only)
-- `AutomationLookupStrategy` — TypeReExport (line 33, type-only)
-- `AutomationSelectorDiagnostics` — TypeReExport (line 34, type-only)
-- `ConfidenceLevel` — TypeReExport (line 35, type-only)
-- `SelectorHealth` — TypeReExport (line 36, type-only)
-- `SelectorLastRepair` — TypeReExport (line 37, type-only)
-- `SelectorRepairCandidate` — TypeReExport (line 38, type-only)
-- `SelectorRepairIntent` — TypeReExport (line 39, type-only)
-- `SelectorRepairKind` — TypeReExport (line 40, type-only)
-- `SelectorRepairReason` — TypeReExport (line 41, type-only)
-- `SelectorRepairState` — TypeReExport (line 42, type-only)
-- `SubmitMode` — TypeReExport (line 43, type-only)
-- `CacheCleanupResult` — TypeReExport (line 45, type-only)
-- `ChromeExtensionCookie` — TypeReExport (line 47, type-only)
-- `NativeMessagingConnectionStatus` — TypeReExport (line 48, type-only)
-- `NativeMessagingExtensionInfo` — TypeReExport (line 49, type-only)
-- `NativeMessagingExtensionInstallResult` — TypeReExport (line 50, type-only)
-- `NativeMessagingExtensionProfile` — TypeReExport (line 51, type-only)
-- `NativeMessagingProfileRemovalResult` — TypeReExport (line 52, type-only)
-- `NativeMessagingProfileRenameResult` — TypeReExport (line 53, type-only)
-- `PdfActionPoint` — TypeReExport (line 56, type-only)
-- `PdfFile` — TypeReExport (line 57, type-only)
-- `PdfSelection` — TypeReExport (line 58, type-only)
-- `PdfSelectOptions` — TypeReExport (line 59, type-only)
-- `SelectionPosition` — TypeReExport (line 60, type-only)
-- `ShellIntegrationStatus` — TypeReExport (line 62, type-only)
-- `UpdateCheckResult` — TypeReExport (line 63, type-only)
+- `AiPlatform` — TypeReExport (line 18, type-only) -> `shared/types/ai.ts:20`
+- `AiRegistry` — TypeReExport (line 19, type-only) -> `shared/types/ai.ts:41`
+- `AiRegistryResponse` — TypeReExport (line 20, type-only) -> `shared/types/ai.ts:44`
+- `ClearAiModelDataInput` — TypeReExport (line 21, type-only) -> `shared/types/ai.ts:59`
+- `CustomAiInput` — TypeReExport (line 22, type-only) -> `shared/types/ai.ts:51`
+- `CustomAiResult` — TypeReExport (line 23, type-only) -> `shared/types/ai.ts:57`
+- `InactivePlatforms` — TypeReExport (line 24, type-only) -> `shared/types/ai.ts:42`
+- `AiSelectorConfig` — TypeReExport (line 27, type-only) -> `shared/types/automation.ts:44`
+- `AutomationConfig` — TypeReExport (line 28, type-only) -> `shared/types/automation.ts:75`
+- `AutomationElementFingerprint` — TypeReExport (line 29, type-only) -> `shared/types/automation.ts:28`
+- `AutomationExecutionDiagnostics` — TypeReExport (line 30, type-only) -> `shared/types/automation.ts:204`
+- `AutomationExecutionResult` — TypeReExport (line 31, type-only) -> `shared/types/automation.ts:250`
+- `AutomationHostDescriptor` — TypeReExport (line 32, type-only) -> `shared/types/automation.ts:19`
+- `AutomationLookupStrategy` — TypeReExport (line 33, type-only) -> `shared/types/automation.ts:77`
+- `AutomationSelectorDiagnostics` — TypeReExport (line 34, type-only) -> `shared/types/automation.ts:154`
+- `ConfidenceLevel` — TypeReExport (line 35, type-only) -> `shared/types/automation.ts:89`
+- `SelectorHealth` — TypeReExport (line 36, type-only) -> `shared/types/automation.ts:17`
+- `SelectorLastRepair` — TypeReExport (line 37, type-only) -> `shared/types/automation.ts:144`
+- `SelectorRepairCandidate` — TypeReExport (line 38, type-only) -> `shared/types/automation.ts:99`
+- `SelectorRepairIntent` — TypeReExport (line 39, type-only) -> `shared/types/automation.ts:137`
+- `SelectorRepairKind` — TypeReExport (line 40, type-only) -> `shared/types/automation.ts:92`
+- `SelectorRepairReason` — TypeReExport (line 41, type-only) -> `shared/types/automation.ts:191`
+- `SelectorRepairState` — TypeReExport (line 42, type-only) -> `shared/types/automation.ts:131`
+- `SubmitMode` — TypeReExport (line 43, type-only) -> `shared/types/automation.ts:5`
+- `CacheCleanupResult` — TypeReExport (line 45, type-only) -> `shared/types/electronApi.ts:66`
+- `ChromeExtensionCookie` — TypeReExport (line 47, type-only) -> `shared/types/nativeMessaging.ts:123`
+- `NativeMessagingConnectionStatus` — TypeReExport (line 48, type-only) -> `shared/types/nativeMessaging.ts:4`
+- `NativeMessagingExtensionInfo` — TypeReExport (line 49, type-only) -> `shared/types/nativeMessaging.ts:26`
+- `NativeMessagingExtensionInstallResult` — TypeReExport (line 50, type-only) -> `shared/types/nativeMessaging.ts:141`
+- `NativeMessagingExtensionProfile` — TypeReExport (line 51, type-only) -> `shared/types/nativeMessaging.ts:14`
+- `NativeMessagingProfileRemovalResult` — TypeReExport (line 52, type-only) -> `shared/types/nativeMessaging.ts:108`
+- `NativeMessagingProfileRenameResult` — TypeReExport (line 53, type-only) -> `shared/types/nativeMessaging.ts:118`
+- `PdfActionPoint` — TypeReExport (line 56, type-only) -> `shared/types/pdf.ts:61`
+- `PdfFile` — TypeReExport (line 57, type-only) -> `shared/types/pdf.ts:9`
+- `PdfSelection` — TypeReExport (line 58, type-only) -> `shared/types/pdf.ts:6`
+- `PdfSelectOptions` — TypeReExport (line 59, type-only) -> `shared/types/pdf.ts:5`
+- `SelectionPosition` — TypeReExport (line 60, type-only) -> `shared/types/pdf.ts:24`
+- `ShellIntegrationStatus` — TypeReExport (line 62, type-only) -> `shared/types/shellIntegration.ts:10`
+- `UpdateCheckResult` — TypeReExport (line 63, type-only) -> `shared/types/system.ts:5`
 
 ### `shared/selectorRepair/index.ts`
 
-- `SelectorRepairEvidence` — TypeReExport (line 32, type-only)
-- `MAX_REPAIR_CANDIDATE_COUNT` — ReExport (line 34)
-- `MIN_AUTO_REPAIR_SCORE_GAP` — ReExport (line 35)
-- `REPAIR_FLAP_WINDOW_MS` — ReExport (line 36)
-- `REPAIR_SCORE_BONUS_INTERACTIVE` — ReExport (line 37)
-- `REPAIR_SCORE_BONUS_MAX` — ReExport (line 38)
-- `REPAIR_SCORE_BONUS_STABLE_SELECTOR` — ReExport (line 39)
-- `SELF_HEAL_PROMOTION_SUCCESS_THRESHOLD` — ReExport (line 40)
-- `advanceRepairCandidate` — ReExport (line 43)
-- `buildRepairCandidateId` — ReExport (line 44)
-- `getRepairCandidate` — ReExport (line 45)
-- `isSameRepairCandidate` — ReExport (line 46)
-- `classifyRepairEligibility` — ReExport (line 49)
-- `compareRepairEvidence` — ReExport (line 50)
-- `isUsableRepairEvidence` — ReExport (line 51)
-- `buildPromotedSelectors` — ReExport (line 54)
-- `isPromotionEligible` — ReExport (line 55)
-- `isRepairFlapping` — ReExport (line 56)
-- `getLocatorSelectorKeys` — ReExport (line 59)
-- `isInternalMarkerSelector` — ReExport (line 60)
-- `isPersistableSelector` — ReExport (line 61)
-- `AUTOMATION_LOOKUP_STRATEGIES` — ReExport (line 64)
-- `CONFIDENCE_LEVELS` — ReExport (line 65)
-- `isConfidenceLevel` — ReExport (line 66)
-- `isLookupStrategy` — ReExport (line 67)
-- `isProviderDerivedStrategy` — ReExport (line 68)
-- `isRecoveryStrategy` — ReExport (line 69)
-- `normalizeConfidenceLevel` — ReExport (line 70)
-- `normalizeLookupStrategy` — ReExport (line 71)
-- `RECOVERY_LOOKUP_STRATEGIES` — ReExport (line 72)
+- `SelectorRepairEvidence` — TypeReExport (line 32, type-only) -> `shared/selectorRepair/evidenceTypes.ts:23`
+- `MAX_REPAIR_CANDIDATE_COUNT` — ReExport (line 34) -> `shared/selectorRepair/policyThresholds.ts:40`
+- `MIN_AUTO_REPAIR_SCORE_GAP` — ReExport (line 35) -> `shared/selectorRepair/policyThresholds.ts:29`
+- `REPAIR_FLAP_WINDOW_MS` — ReExport (line 36) -> `shared/selectorRepair/policyThresholds.ts:37`
+- `REPAIR_SCORE_BONUS_INTERACTIVE` — ReExport (line 37) -> `shared/selectorRepair/policyThresholds.ts:62`
+- `REPAIR_SCORE_BONUS_MAX` — ReExport (line 38) -> `shared/selectorRepair/policyThresholds.ts:63`
+- `REPAIR_SCORE_BONUS_STABLE_SELECTOR` — ReExport (line 39) -> `shared/selectorRepair/policyThresholds.ts:61`
+- `SELF_HEAL_PROMOTION_SUCCESS_THRESHOLD` — ReExport (line 40) -> `shared/selectorRepair/policyThresholds.ts:17`
+- `advanceRepairCandidate` — ReExport (line 43) -> `shared/selectorRepair/repairCandidate.ts:100`
+- `buildRepairCandidateId` — ReExport (line 44) -> `shared/selectorRepair/repairCandidate.ts:24`
+- `getRepairCandidate` — ReExport (line 45) -> `shared/selectorRepair/repairCandidate.ts:141`
+- `isSameRepairCandidate` — ReExport (line 46) -> `shared/selectorRepair/repairCandidate.ts:52`
+- `classifyRepairEligibility` — ReExport (line 49) -> `shared/selectorRepair/repairEvidence.ts:22`
+- `compareRepairEvidence` — ReExport (line 50) -> `shared/selectorRepair/repairEvidence.ts:85`
+- `isUsableRepairEvidence` — ReExport (line 51) -> `shared/selectorRepair/repairEvidence.ts:64`
+- `buildPromotedSelectors` — ReExport (line 54) -> `shared/selectorRepair/selectorPromotion.ts:73`
+- `isPromotionEligible` — ReExport (line 55) -> `shared/selectorRepair/selectorPromotion.ts:22`
+- `isRepairFlapping` — ReExport (line 56) -> `shared/selectorRepair/selectorPromotion.ts:39`
+- `getLocatorSelectorKeys` — ReExport (line 59) -> `shared/selectorRepair/selectorValidation.ts:51`
+- `isInternalMarkerSelector` — ReExport (line 60) -> `shared/selectorRepair/selectorValidation.ts:29`
+- `isPersistableSelector` — ReExport (line 61) -> `shared/selectorRepair/selectorValidation.ts:42`
+- `AUTOMATION_LOOKUP_STRATEGIES` — ReExport (line 64) -> `shared/selectorRepair/strategyVocabulary.ts:11`
+- `CONFIDENCE_LEVELS` — ReExport (line 65) -> `shared/selectorRepair/strategyVocabulary.ts:24`
+- `isConfidenceLevel` — ReExport (line 66) -> `shared/selectorRepair/strategyVocabulary.ts:63`
+- `isLookupStrategy` — ReExport (line 67) -> `shared/selectorRepair/strategyVocabulary.ts:53`
+- `isProviderDerivedStrategy` — ReExport (line 68) -> `shared/selectorRepair/strategyVocabulary.ts:85`
+- `isRecoveryStrategy` — ReExport (line 69) -> `shared/selectorRepair/strategyVocabulary.ts:72`
+- `normalizeConfidenceLevel` — ReExport (line 70) -> `shared/selectorRepair/strategyVocabulary.ts:67`
+- `normalizeLookupStrategy` — ReExport (line 71) -> `shared/selectorRepair/strategyVocabulary.ts:59`
+- `RECOVERY_LOOKUP_STRATEGIES` — ReExport (line 72) -> `shared/selectorRepair/strategyVocabulary.ts:44`
 
 ### `shared/selectorDiscovery/index.ts`
 
-- `DISCOVERY_BUTTON_MIN_SCORE` — ReExport (line 8)
-- `DISCOVERY_INPUT_MIN_SCORE` — ReExport (line 9)
-- `DISCOVERY_MIN_SCORE_GAP` — ReExport (line 10)
-- `DISCOVERY_PAIR_MIN_SCORE` — ReExport (line 11)
-- `discoveryRepairConfidence` — ReExport (line 12)
-- `evaluateDiscoveryResult` — ReExport (line 13)
-- `isBehavioralEvidenceStrong` — ReExport (line 14)
-- `isDifferentialEvidenceUsable` — ReExport (line 15)
-- `DiscoveryVerdict` — TypeReExport (line 18, type-only)
-- `SelectorDiscoveryRequestOptions` — TypeReExport (line 19, type-only)
-- `SelectorDiscoveryResult` — TypeReExport (line 20, type-only)
+- `DISCOVERY_BUTTON_MIN_SCORE` — ReExport (line 8) -> `shared/selectorDiscovery/policy.ts:28`
+- `DISCOVERY_INPUT_MIN_SCORE` — ReExport (line 9) -> `shared/selectorDiscovery/policy.ts:25`
+- `DISCOVERY_MIN_SCORE_GAP` — ReExport (line 10) -> `shared/selectorDiscovery/policy.ts:31`
+- `DISCOVERY_PAIR_MIN_SCORE` — ReExport (line 11) -> `shared/selectorDiscovery/policy.ts:34`
+- `discoveryRepairConfidence` — ReExport (line 12) -> `shared/selectorDiscovery/policy.ts:203`
+- `evaluateDiscoveryResult` — ReExport (line 13) -> `shared/selectorDiscovery/policy.ts:119`
+- `isBehavioralEvidenceStrong` — ReExport (line 14) -> `shared/selectorDiscovery/policy.ts:99`
+- `isDifferentialEvidenceUsable` — ReExport (line 15) -> `shared/selectorDiscovery/policy.ts:78`
+- `DiscoveryVerdict` — TypeReExport (line 18, type-only) -> `shared/selectorDiscovery/types.ts:179`
+- `SelectorDiscoveryRequestOptions` — TypeReExport (line 19, type-only) -> `shared/selectorDiscovery/types.ts:28`
+- `SelectorDiscoveryResult` — TypeReExport (line 20, type-only) -> `shared/selectorDiscovery/types.ts:163`
 
-## IPC contract ve handler sembolleri
+## Unsupported / cozulemeyen semboller
 
-| Symbol                            | Kind         | File                                                            | Line | Tags                            |
-| --------------------------------- | ------------ | --------------------------------------------------------------- | ---- | ------------------------------- |
-| `registerGeneralHandlers`         | Handler      | `electron/app/ipcHandlers.ts`                                   | 20   | ipc-handler                     |
-| `registerCacheHandlers`           | Handler      | `electron/core/systemHandlers/cacheHandlers.ts`                 | 70   | ipc-handler                     |
-| `registerClipboardHandlers`       | Handler      | `electron/core/systemHandlers/clipboardHandlers.ts`             | 22   | ipc-handler                     |
-| `registerSystemHandlers`          | Handler      | `electron/core/systemHandlers/systemHandlers.ts`                | 25   | ipc-handler                     |
-| `registerAiViewHandlers`          | Handler      | `electron/features/ai-view/aiViewHandlers.ts`                   | 61   | ipc-handler                     |
-| `registerAiConfigHandlers`        | Handler      | `electron/features/ai/aiConfigHandlers.ts`                      | 412  | ipc-handler                     |
-| `registerAiRegistryHandlers`      | Handler      | `electron/features/ai/aiRegistryHandlers.ts`                    | 146  | ipc-handler                     |
-| `registerAutomationHandlers`      | Handler      | `electron/features/automation/automationHandlers.ts`            | 83   | ipc-handler                     |
-| `registerNativeMessagingHandlers` | Handler      | `electron/features/native-messaging/nativeMessagingHandlers.ts` | 10   | ipc-handler                     |
-| `registerPdfProtocolHandlers`     | Handler      | `electron/features/pdf/pdfProtocol.ts`                          | 385  | ipc-handler                     |
-| `registerScreenshotHandlers`      | Handler      | `electron/features/screenshot/screenshotHandlers.ts`            | 36   | ipc-handler                     |
-| `registerAppSettingsHandlers`     | Handler      | `electron/features/settings/appSettingsHandlers.ts`             | 35   | ipc-handler                     |
-| `registerShellOpenHandlers`       | Handler      | `electron/features/shell-open/shellOpenHandlers.ts`             | 14   | ipc-handler                     |
-| `registerToastOverlayHandlers`    | Handler      | `electron/features/toast-overlay/toastOverlayHandlers.ts`       | 48   | ipc-handler                     |
-| `registerSiteSessionHandlers`     | Handler      | `electron/features/web-session/siteSessionHandlers.ts`          | 27   | ipc-handler                     |
-| `IPC_CHANNELS`                    | Constant     | `shared/constants/ipcChannels.ts`                               | 1    | ipc-contract                    |
-| `IpcInvokeRequestMap`             | Interface    | `shared/types/ipcContract.ts`                                   | 65   | ipc-contract                    |
-| `IpcEventMap`                     | Interface    | `shared/types/ipcContract.ts`                                   | 336  | ipc-contract                    |
-| `IpcInvokeChannel`                | Type         | `shared/types/ipcContract.ts`                                   | 395  | ipc-contract                    |
-| `IpcEventChannel`                 | Type         | `shared/types/ipcContract.ts`                                   | 396  | ipc-contract                    |
-| `AutomationScriptAction`          | Type         | `shared/types/ipcContract.ts`                                   | 397  | ipc-contract                    |
-| `AutomationScriptArgsByAction`    | Type         | `shared/types/ipcContract.ts`                                   | 404  | ipc-contract                    |
-| `AutomationScriptInvokeArgs`      | Type         | `shared/types/ipcContract.ts`                                   | 417  | ipc-contract                    |
-| `CacheCleanupResult`              | TypeReExport | `shared/types/ipcContract.ts`                                   | 421  | barrel, ipc-contract, type-only |
-| `ElectronApi`                     | TypeReExport | `shared/types/ipcContract.ts`                                   | 421  | barrel, ipc-contract, type-only |
+Statik olarak cozulemeyen sembol veya re-export bildirimi yok.

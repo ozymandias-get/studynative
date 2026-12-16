@@ -1,29 +1,33 @@
 /**
- * StudyNative agent-context validator.
- *
- * Read-only: never writes or modifies files. Fails with a non-zero exit code
- * when the indexes are stale, the manifest violates its schema, records are
- * duplicated or missing, or curated references point to deleted files.
+ * StudyNative agent-context validator CLI (read-only).
  *
  * Usage:
- *   node agent-context/scripts/validate.mjs
+ *   node agent-context/scripts/validate.mjs [--mode=working-tree|tracked]
+ *
+ * Never writes or modifies files. Exits non-zero on stale indexes, schema
+ * violations, missing/duplicate records, stale references or path safety
+ * problems.
  */
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { parseModeArgs } from './generate.mjs'
 import {
-  buildModel,
   CONTEXT_DIR,
-  EXCLUDED_FILES,
+  DEFAULT_MODE,
   EXCLUDED_PREFIXES,
   GENERATOR_VERSION,
+  normalizeMode,
   ROOT,
-  SCHEMA_VERSION,
-  validateCuratedReferences
-} from './generate.mjs'
+  SCHEMA_VERSION
+} from './lib/config.mjs'
+import { buildAgentContext, validateCuratedReferences } from './lib/manifest.mjs'
+import { normalizeRepoRelative, resolveSafeRepoPath } from './lib/path-safety.mjs'
+import { renderOutputs } from './lib/renderers.mjs'
+import { compareStrings } from './lib/util.mjs'
 
-const REQUIRED_FILES = [
+export const REQUIRED_FILES = [
   'README.md',
   'FILE_INDEX.md',
   'SYMBOL_INDEX.md',
@@ -52,13 +56,7 @@ function typeMatches(value, expectedType) {
   return typeof value === expectedType
 }
 
-/**
- * Minimal JSON Schema subset validator for manifest.schema.json.
- * Supports the keywords used by the shipped schema: type, required,
- * properties, additionalProperties, items, enum, const, minLength, minimum,
- * pattern and uniqueItems.
- */
-function validateSchema(value, schema, location, errors) {
+export function validateSchema(value, schema, location, errors) {
   if (!schema || typeof schema !== 'object') return
   if (schema.const !== undefined && !deepEqual(value, schema.const)) {
     errors.push(`${location}: expected const ${JSON.stringify(schema.const)}`)
@@ -144,228 +142,321 @@ function checkDuplicates(items, keyFn, label, errors) {
   }
 }
 
-function isSafeRepoPath(file) {
-  if (!file || path.isAbsolute(file)) return false
-  const normalized = file.replaceAll('\\', '/')
-  if (normalized.split('/').includes('..')) return false
-  const absolute = path.resolve(ROOT, normalized)
-  const relativePath = path.relative(ROOT, absolute)
-  if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) return false
-  return existsSync(absolute) && !statSync(absolute).isSymbolicLink()
+function readManifest(contextDir, errors) {
+  const target = path.join(contextDir, 'manifest.json')
+  if (!existsSync(target)) {
+    errors.push('missing required file: agent-context/manifest.json')
+    return null
+  }
+  try {
+    return JSON.parse(readFileSync(target, 'utf8'))
+  } catch (error) {
+    errors.push(`cannot parse manifest.json: ${error.message}`)
+    return null
+  }
 }
 
-async function main() {
+function listExtraGeneratedFiles(contextDir, expectedNames) {
+  const filesDirectory = path.join(contextDir, 'files')
+  if (!existsSync(filesDirectory)) return []
+  const stats = lstatSync(filesDirectory, { throwIfNoEntry: false })
+  if (!stats || stats.isSymbolicLink() || !stats.isDirectory()) return []
+  const extras = []
+  for (const entry of readdirSync(filesDirectory)) {
+    const relative = `files/${entry}`
+    if (!expectedNames.has(relative)) extras.push(relative)
+  }
+  return extras.sort(compareStrings)
+}
+
+export async function validateProject({
+  root = ROOT,
+  contextDir = CONTEXT_DIR,
+  mode = DEFAULT_MODE,
+  definitions
+} = {}) {
   const errors = []
   const warnings = []
+  const normalizedMode = normalizeMode(mode)
 
   for (const file of REQUIRED_FILES) {
-    if (!existsSync(path.join(CONTEXT_DIR, file))) {
+    if (!existsSync(path.join(contextDir, file))) {
       errors.push(`missing required file: agent-context/${file}`)
     }
   }
 
   let schema = null
+  const schemaTarget = path.join(contextDir, 'manifest.schema.json')
+  if (existsSync(schemaTarget)) {
+    try {
+      schema = JSON.parse(readFileSync(schemaTarget, 'utf8'))
+    } catch (error) {
+      errors.push(`cannot parse manifest.schema.json: ${error.message}`)
+    }
+  }
+  const manifest = readManifest(contextDir, errors)
+  if (manifest && schema) validateSchema(manifest, schema, 'manifest', errors)
+
+  let expected
   try {
-    schema = JSON.parse(readFileSync(path.join(CONTEXT_DIR, 'manifest.schema.json'), 'utf8'))
+    const model = await buildAgentContext({
+      root,
+      mode: normalizedMode,
+      definitions
+    })
+    const expectedOutputs = await renderOutputs({ manifest: model.manifest, model, root })
+    expected = { model, expectedOutputs }
   } catch (error) {
-    errors.push(`cannot parse manifest.schema.json: ${error.message}`)
+    errors.push(`could not rebuild expected model: ${error.message}`)
   }
 
-  let manifest = null
-  try {
-    manifest = JSON.parse(readFileSync(path.join(CONTEXT_DIR, 'manifest.json'), 'utf8'))
-  } catch (error) {
-    errors.push(`cannot parse manifest.json: ${error.message}`)
-  }
+  if (expected) {
+    const { model, expectedOutputs } = expected
+    for (const [name, content] of expectedOutputs) {
+      const target = path.join(contextDir, name)
+      if (!existsSync(target)) {
+        errors.push(`stale index: agent-context/${name} is missing (run npm run agent:generate)`)
+        continue
+      }
+      const stats = lstatSync(target)
+      if (stats.isSymbolicLink()) {
+        errors.push(`unsafe generated file is a symlink/junction: agent-context/${name}`)
+        continue
+      }
+      const current = readFileSync(target, 'utf8')
+      if (current !== content) {
+        errors.push(
+          `stale index: agent-context/${name} differs from generator output (run npm run agent:generate)`
+        )
+      }
+    }
+    const extraFiles = listExtraGeneratedFiles(contextDir, new Set(expectedOutputs.keys()))
+    for (const extra of extraFiles) {
+      warnings.push(`unexpected generated file in agent-context/files: ${extra}`)
+    }
+    errors.push(...validateCuratedReferences(model))
 
-  if (manifest && schema) {
-    validateSchema(manifest, schema, 'manifest', errors)
-  }
+    if (manifest) {
+      if (manifest.schemaVersion !== SCHEMA_VERSION) {
+        errors.push(`schemaVersion mismatch: expected ${SCHEMA_VERSION}`)
+      }
+      if (manifest.generatorVersion !== GENERATOR_VERSION) {
+        errors.push(`generatorVersion mismatch: expected ${GENERATOR_VERSION}`)
+      }
+      if (manifest.sourceHash !== model.manifest.sourceHash) {
+        errors.push('sourceHash mismatch: source tree changed since indexes were generated')
+      }
+      if (manifest.generatedAt !== null) {
+        errors.push('generatedAt must stay null for deterministic output')
+      }
 
-  const { manifest: expectedManifest, model, outputs } = await buildModel()
+      const files = Array.isArray(manifest.files) ? manifest.files : []
+      const symbols = Array.isArray(manifest.symbols) ? manifest.symbols : []
+      const modules = Array.isArray(manifest.modules) ? manifest.modules : []
+      const dependencies = Array.isArray(manifest.dependencies) ? manifest.dependencies : []
+      const tests = Array.isArray(manifest.tests) ? manifest.tests : []
+      const ipcChannels = Array.isArray(manifest.ipcChannels) ? manifest.ipcChannels : []
+      const externalImports = Array.isArray(manifest.externalImports)
+        ? manifest.externalImports
+        : []
+      const unresolvedImports = Array.isArray(manifest.unresolvedImports)
+        ? manifest.unresolvedImports
+        : []
+      const dynamicRuntimeImports = Array.isArray(manifest.dynamicRuntimeImports)
+        ? manifest.dynamicRuntimeImports
+        : []
+      const unsupportedSymbols = Array.isArray(manifest.unsupportedSymbols)
+        ? manifest.unsupportedSymbols
+        : []
 
-  // Stale file detection (index freshness and determinism).
-  for (const [name, content] of outputs) {
-    const target = path.join(CONTEXT_DIR, name)
-    if (!existsSync(target)) {
-      errors.push(`stale index: agent-context/${name} is missing (run npm run agent:generate)`)
-      continue
-    }
-    const current = readFileSync(target, 'utf8')
-    if (current !== content) {
-      errors.push(
-        `stale index: agent-context/${name} differs from generator output (run npm run agent:generate)`
-      )
-    }
-  }
+      if (!isSorted(files, (left, right) => compareStrings(left.path, right.path))) {
+        errors.push('files array is not sorted by path')
+      }
+      if (
+        !isSorted(
+          symbols,
+          (left, right) =>
+            compareStrings(left.file, right.file) ||
+            left.line - right.line ||
+            compareStrings(left.name, right.name) ||
+            compareStrings(left.kind, right.kind) ||
+            compareStrings(left.parent || '', right.parent || '')
+        )
+      ) {
+        errors.push('symbols array is not deterministically sorted')
+      }
+      if (!isSorted(modules, (left, right) => compareStrings(left.id, right.id))) {
+        errors.push('modules array is not sorted by id')
+      }
+      if (
+        !isSorted(
+          dependencies,
+          (left, right) =>
+            compareStrings(left.from, right.from) ||
+            compareStrings(left.to, right.to) ||
+            compareStrings(left.targetKind, right.targetKind)
+        )
+      ) {
+        errors.push('dependencies array is not deterministically sorted')
+      }
+      if (!isSorted(tests, (left, right) => compareStrings(left.path, right.path))) {
+        errors.push('tests array is not sorted by path')
+      }
+      if (!isSorted(ipcChannels, (left, right) => compareStrings(left.key, right.key))) {
+        errors.push('ipcChannels array is not sorted by key')
+      }
 
-  // Curated metadata path/symbol validation.
-  errors.push(...validateCuratedReferences(model))
-
-  if (manifest) {
-    if (manifest.schemaVersion !== SCHEMA_VERSION) {
-      errors.push(`schemaVersion mismatch: expected ${SCHEMA_VERSION}`)
-    }
-    if (manifest.generatorVersion !== GENERATOR_VERSION) {
-      errors.push(`generatorVersion mismatch: expected ${GENERATOR_VERSION}`)
-    }
-    if (manifest.sourceHash !== expectedManifest.sourceHash) {
-      errors.push('sourceHash mismatch: source tree changed since indexes were generated')
-    }
-    if (manifest.generatedAt !== null) {
-      errors.push('generatedAt must stay null for deterministic output')
-    }
-
-    const files = Array.isArray(manifest.files) ? manifest.files : []
-    const symbols = Array.isArray(manifest.symbols) ? manifest.symbols : []
-    const modules = Array.isArray(manifest.modules) ? manifest.modules : []
-    const dependencies = Array.isArray(manifest.dependencies) ? manifest.dependencies : []
-    const tests = Array.isArray(manifest.tests) ? manifest.tests : []
-    const ipcChannels = Array.isArray(manifest.ipcChannels) ? manifest.ipcChannels : []
-
-    // Deterministic ordering.
-    if (!isSorted(files, (left, right) => left.path.localeCompare(right.path))) {
-      errors.push('files array is not sorted by path')
-    }
-    if (
-      !isSorted(
-        symbols,
-        (left, right) =>
-          left.file.localeCompare(right.file) ||
-          left.line - right.line ||
-          left.name.localeCompare(right.name) ||
-          left.kind.localeCompare(right.kind)
-      )
-    ) {
-      errors.push('symbols array is not deterministically sorted')
-    }
-    if (!isSorted(modules, (left, right) => left.id.localeCompare(right.id))) {
-      errors.push('modules array is not sorted by id')
-    }
-    if (
-      !isSorted(
+      checkDuplicates(files, (entry) => entry.path, 'file record', errors)
+      checkDuplicates(symbols, (entry) => entry.id, 'symbol id', errors)
+      checkDuplicates(modules, (entry) => entry.id, 'module id', errors)
+      checkDuplicates(
         dependencies,
-        (left, right) =>
-          left.from.localeCompare(right.from) ||
-          left.to.localeCompare(right.to) ||
-          left.kind.localeCompare(right.kind)
+        (entry) => `${entry.from}->${entry.to}:${entry.targetKind}`,
+        'dependency edge',
+        errors
       )
-    ) {
-      errors.push('dependencies array is not deterministically sorted')
-    }
-    if (!isSorted(tests, (left, right) => left.path.localeCompare(right.path))) {
-      errors.push('tests array is not sorted by path')
-    }
-    if (!isSorted(ipcChannels, (left, right) => left.key.localeCompare(right.key))) {
-      errors.push('ipcChannels array is not sorted by key')
-    }
-
-    // Duplicate checks.
-    checkDuplicates(files, (entry) => entry.path, 'file record', errors)
-    checkDuplicates(symbols, (entry) => entry.id, 'symbol id', errors)
-    checkDuplicates(modules, (entry) => entry.id, 'module id', errors)
-    checkDuplicates(
-      dependencies,
-      (entry) => `${entry.from}->${entry.to}:${entry.kind}`,
-      'dependency edge',
-      errors
-    )
-    checkDuplicates(tests, (entry) => entry.path, 'test record', errors)
-    checkDuplicates(ipcChannels, (entry) => entry.key, 'ipc channel key', errors)
-
-    // Completeness: every tracked eligible file indexed, no extras, no stale paths.
-    const manifestPaths = new Set(files.map((entry) => entry.path))
-    const trackedPaths = new Set(model.tracked)
-    for (const file of model.tracked) {
-      if (!manifestPaths.has(file)) errors.push(`missing file record: ${file}`)
-    }
-    for (const file of manifestPaths) {
-      if (!trackedPaths.has(file))
-        errors.push(`manifest references untracked/deleted file: ${file}`)
-      if (!isSafeRepoPath(file)) errors.push(`manifest contains unsafe/missing path: ${file}`)
-      if (file.startsWith('agent-context/') || EXCLUDED_FILES.has(file)) {
-        errors.push(`excluded path leaked into manifest: ${file}`)
-      }
-      if (EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix))) {
-        errors.push(`excluded prefix leaked into manifest: ${file}`)
-      }
-    }
-
-    // Cross-references must point to indexed files.
-    const requireFile = (file, context) => {
-      if (!manifestPaths.has(file)) errors.push(`${context}: references unknown file ${file}`)
-    }
-    for (const symbol of symbols) requireFile(symbol.file, `symbol ${symbol.id}`)
-    for (const edge of dependencies) {
-      requireFile(edge.from, 'dependency from')
-      requireFile(edge.to, 'dependency to')
-    }
-    for (const test of tests) {
-      requireFile(test.path, 'test')
-      for (const target of test.verifiedTargets) {
-        requireFile(target, `test ${test.path} verifiedTarget`)
-      }
-      for (const target of test.candidateTargets) {
-        requireFile(target, `test ${test.path} candidateTarget`)
-      }
-      if (test.verifiedTargets.some((target) => test.candidateTargets.includes(target))) {
-        errors.push(`test ${test.path}: target listed as both verified and candidate`)
-      }
-    }
-    for (const module of modules) {
-      for (const file of module.files) requireFile(file, `module ${module.id} files`)
-      for (const file of module.entryPoints) requireFile(file, `module ${module.id} entryPoints`)
-      for (const file of module.publicApi) requireFile(file, `module ${module.id} publicApi`)
-    }
-    for (const channel of ipcChannels) {
-      for (const file of channel.referencedBy) requireFile(file, `ipc channel ${channel.key}`)
-    }
-
-    // Test relationship reporting without inventing links.
-    const testsWithoutTargets = tests.filter(
-      (test) => test.verifiedTargets.length === 0 && test.candidateTargets.length === 0
-    )
-    if (testsWithoutTargets.length > 0) {
-      warnings.push(
-        `${testsWithoutTargets.length} test file(s) have no statically verified or candidate target: ` +
-          testsWithoutTargets
-            .slice(0, 8)
-            .map((test) => test.path)
-            .join(', ')
+      checkDuplicates(tests, (entry) => entry.path, 'test record', errors)
+      checkDuplicates(ipcChannels, (entry) => entry.key, 'ipc channel key', errors)
+      checkDuplicates(
+        externalImports,
+        (entry) => `${entry.from}->${entry.package}`,
+        'external import record',
+        errors
       )
+
+      const manifestPaths = new Set(files.map((entry) => entry.path))
+      const trackedPaths = new Set(model.files)
+      for (const file of model.files) {
+        if (!manifestPaths.has(file)) errors.push(`missing file record: ${file}`)
+      }
+      for (const file of manifestPaths) {
+        if (typeof file !== 'string') {
+          errors.push(`manifest contains non-string file path: ${JSON.stringify(file)}`)
+          continue
+        }
+        if (!trackedPaths.has(file))
+          errors.push(`manifest references untracked/deleted file: ${file}`)
+        try {
+          normalizeRepoRelative(file)
+          resolveSafeRepoPath(root, file, { expect: 'file' })
+        } catch (error) {
+          errors.push(`manifest contains unsafe path ${file}: ${error.message}`)
+        }
+        if (
+          file.startsWith('agent-context/') ||
+          EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix))
+        ) {
+          errors.push(`excluded path leaked into manifest: ${file}`)
+        }
+      }
+
+      const requireFile = (file, context, allowNull = false) => {
+        if (allowNull && file === null) return
+        if (!manifestPaths.has(file)) errors.push(`${context}: references unknown file ${file}`)
+      }
+      for (const symbol of symbols) {
+        requireFile(symbol.file, `symbol ${symbol.id}`)
+        if (symbol.definitionFile !== null && symbol.definitionFile !== undefined) {
+          requireFile(symbol.definitionFile, `symbol ${symbol.id} definition`)
+        }
+      }
+      for (const edge of dependencies) {
+        requireFile(edge.from, 'dependency from')
+        requireFile(edge.to, 'dependency to')
+      }
+      for (const test of tests) {
+        requireFile(test.path, 'test')
+        for (const entry of test.evidence) requireFile(entry.target, `test ${test.path} evidence`)
+        for (const target of test.candidateTargets) {
+          requireFile(target, `test ${test.path} candidateTarget`)
+        }
+        const evidenceTargets = new Set(test.evidence.map((entry) => entry.target))
+        if (test.candidateTargets.some((target) => evidenceTargets.has(target))) {
+          errors.push(`test ${test.path}: target listed as both evidence and candidate`)
+        }
+      }
+      for (const module of modules) {
+        for (const file of module.entryPoints) requireFile(file, `module ${module.id} entryPoints`)
+        for (const file of module.publicApi) requireFile(file, `module ${module.id} publicApi`)
+      }
+      for (const channel of ipcChannels) {
+        for (const file of channel.rendererAdapters)
+          requireFile(file, `ipc ${channel.key} rendererAdapters`)
+        for (const file of channel.tests) requireFile(file, `ipc ${channel.key} tests`)
+        for (const method of channel.preloadMethods)
+          requireFile(method.file, `ipc ${channel.key} preload`)
+        for (const handler of channel.mainHandlers)
+          requireFile(handler.file, `ipc ${channel.key} handler`)
+      }
+      for (const entry of unresolvedImports) requireFile(entry.from, 'unresolved import from')
+      for (const entry of dynamicRuntimeImports) {
+        requireFile(entry.from, 'dynamic runtime import from')
+      }
+      for (const entry of externalImports) requireFile(entry.from, 'external import from')
+      for (const entry of unsupportedSymbols) requireFile(entry.file, 'unsupported symbol file')
+
+      if (unresolvedImports.length > 0) {
+        warnings.push(
+          `${unresolvedImports.length} unresolved internal import(s) recorded in manifest`
+        )
+      }
+      if (unsupportedSymbols.length > 0) {
+        warnings.push(
+          `${unsupportedSymbols.length} unsupported symbol/export construct(s) recorded`
+        )
+      }
+      const testsWithoutTargets = tests.filter(
+        (test) => test.evidence.length === 0 && test.candidateTargets.length === 0
+      )
+      if (testsWithoutTargets.length > 0) {
+        warnings.push(
+          `${testsWithoutTargets.length} test file(s) have no statically resolved evidence or candidate target: ` +
+            testsWithoutTargets
+              .slice(0, 8)
+              .map((test) => test.path)
+              .join(', ')
+        )
+      }
     }
-    const productionFilesWithoutTests = model.fileEntries.filter(
-      (entry) =>
-        /\.(ts|tsx)$/.test(entry.path) &&
-        !entry.path.includes('__tests__') &&
-        !entry.path.endsWith('.d.ts') &&
-        entry.relatedTests.length === 0
-    )
-    warnings.push(
-      `${productionFilesWithoutTests.length} production TS/TSX file(s) have no direct verified test import ` +
-        '(documented as expected gaps; see manifest.json files[].relatedTests)'
-    )
   }
 
-  for (const warning of warnings) {
-    process.stdout.write(`[agent-context:validate] warning: ${warning}\n`)
-  }
-  if (errors.length > 0) {
-    process.stderr.write(`[agent-context:validate] ${errors.length} hata bulundu:\n`)
-    for (const error of errors.slice(0, 200)) {
-      process.stderr.write(` - ${error}\n`)
+  return { errors, warnings, manifest }
+}
+
+async function main() {
+  try {
+    const parsed = parseModeArgs(process.argv.slice(2))
+    if (parsed.help) {
+      process.stdout.write(
+        'Usage: node agent-context/scripts/validate.mjs [--mode=working-tree|tracked]\n'
+      )
+      return
     }
-    if (errors.length > 200) {
-      process.stderr.write(` ... ve ${errors.length - 200} daha\n`)
+    const result = await validateProject({ mode: parsed.mode })
+    for (const warning of result.warnings) {
+      process.stdout.write(`[agent-context:validate] warning: ${warning}\n`)
     }
+    if (result.errors.length > 0) {
+      process.stderr.write(`[agent-context:validate] ${result.errors.length} hata bulundu:\n`)
+      for (const error of result.errors.slice(0, 200)) {
+        process.stderr.write(` - ${error}\n`)
+      }
+      if (result.errors.length > 200) {
+        process.stderr.write(` ... ve ${result.errors.length - 200} daha\n`)
+      }
+      process.exitCode = 1
+      return
+    }
+    const stats = result.manifest ? result.manifest.stats : {}
+    process.stdout.write(
+      `[agent-context:validate] OK — mode=${parsed.mode} — ${stats.files ?? 0} dosya, ` +
+        `${stats.symbols ?? 0} sembol, ${stats.modules ?? 0} modul, ${stats.dependencies ?? 0} bagimlilik, ` +
+        `${stats.tests ?? 0} test, ${stats.ipcChannels ?? 0} IPC kanali dogrulandi.\n`
+    )
+  } catch (error) {
+    process.stderr.write(`[agent-context:validate] failed: ${error.message}\n`)
     process.exitCode = 1
-    return
   }
-  process.stdout.write(
-    `[agent-context:validate] OK — ${expectedManifest.files.length} dosya, ${expectedManifest.symbols.length} sembol, ` +
-      `${expectedManifest.modules.length} modul, ${expectedManifest.dependencies.length} bagimlilik, ` +
-      `${expectedManifest.tests.length} test, ${expectedManifest.ipcChannels.length} IPC kanali dogrulandi.\n`
-  )
 }
 
 const entry = process.argv[1] ? path.resolve(process.argv[1]) : ''
