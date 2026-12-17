@@ -39,7 +39,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Giris noktalari:** `src/app/main.tsx`, `src/app/App.tsx`, `src/app/providers/AppProviders.tsx`, `src/app/ui/MainWorkspace.tsx`, `src/app/ui/FocusOverlay.tsx`
 - **Public API:** `src/app/App.tsx`, `src/app/providers/index.ts`, `src/app/providers/ai-context/index.ts`, `src/app/lib/settingsSync.ts`, `src/app/providers/app-tool/useAiDraftQueue.ts`
 - **Bagimli oldugu moduller:** `feature-ai` (6 runtime, 11 type-only, 2 dynamic), `feature-onboarding` (1 dynamic), `feature-pdf` (11 runtime, 3 type-only, 2 dynamic), `feature-screenshot` (1 runtime, 1 dynamic), `feature-settings` (1 dynamic), `platform-bridge` (5 runtime), `renderer-shared` (102 runtime, 3 type-only), `shared-contracts` (2 runtime, 15 type-only)
-- **Kullanan moduller:** `feature-ai` (15 runtime, 6 type-only), `feature-onboarding` (3 runtime), `feature-pdf` (26 runtime, 3 type-only), `feature-screenshot` (1 runtime), `feature-settings` (27 runtime, 2 type-only)
+- **Kullanan moduller:** `feature-ai` (15 runtime, 6 type-only), `feature-onboarding` (3 runtime), `feature-pdf` (28 runtime, 3 type-only), `feature-screenshot` (1 runtime), `feature-settings` (27 runtime, 2 type-only)
 
 ## Chrome extension (`chrome-extension`)
 
@@ -190,7 +190,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** PDF workspace: React-free PDF.js engine, native viewer controller/layers, selection and text extraction, capture, tabs, navigation and zoom
 - **Giris noktalari:** `src/features/pdf/index.ts`, `src/features/pdf/viewer.ts`, `src/features/pdf/types.ts`, `src/features/pdf/engine/index.ts`, `src/features/pdf/native/useNativePdfController.ts`
 - **Public API:** `src/features/pdf/index.ts`, `src/features/pdf/viewer.ts`, `src/features/pdf/types.ts`
-- **Bagimli oldugu moduller:** `app-shell` (26 runtime, 3 type-only), `feature-ai` (1 runtime, 1 type-only), `platform-bridge` (2 runtime), `renderer-shared` (79 runtime), `shared-contracts` (2 runtime, 13 type-only)
+- **Bagimli oldugu moduller:** `app-shell` (28 runtime, 3 type-only), `feature-ai` (1 runtime, 1 type-only), `platform-bridge` (2 runtime), `renderer-shared` (79 runtime), `shared-contracts` (2 runtime, 13 type-only)
 - **Kullanan moduller:** `app-shell` (11 runtime, 3 type-only, 2 dynamic), `renderer-shared` (1 runtime, 1 type-only, 2 dynamic)
 
 ## Screenshot feature (`feature-screenshot`)

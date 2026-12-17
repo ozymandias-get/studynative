@@ -2,13 +2,13 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3136** (public: **2244**, internal: **892**)
+Toplam sembol: **3139** (public: **2245**, internal: **894**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1668 |
+| Function      | 1671 |
 | Component     | 269  |
 | Interface     | 239  |
 | Constant      | 222  |
@@ -29,7 +29,7 @@ Toplam sembol: **3136** (public: **2244**, internal: **892**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3136   |
+| `undefined` | 3139   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -53,12 +53,12 @@ Toplam sembol: **3136** (public: **2244**, internal: **892**)
 - `isVerifiedSubmitOutcome` — ReExport (line 27) -> `src/features/ai/lib/send/sendResultSemantics.ts:37`
 - `readSendResultError` — ReExport (line 28) -> `src/features/ai/lib/send/sendResultSemantics.ts:21`
 - `SendResultLike` — TypeReExport (line 29, type-only) -> `src/features/ai/lib/send/sendResultSemantics.ts:13`
-- `nowMs` — ReExport (line 36) -> `src/features/ai/lib/send/sendDiagnostics.ts:12`
-- `roundMs` — ReExport (line 36) -> `src/features/ai/lib/send/sendDiagnostics.ts:18`
+- `nowMs` — ReExport (line 36) -> `src/features/ai/lib/send/sendDiagnostics.ts:15`
+- `roundMs` — ReExport (line 36) -> `src/features/ai/lib/send/sendDiagnostics.ts:21`
 - `resolveAutoSend` — ReExport (line 37) -> `src/features/ai/lib/sendUtils.ts:17`
-- `AiSendOptions` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:213`
-- `AiSendResult` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:236`
-- `SendStage` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:179`
+- `AiSendOptions` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:219`
+- `AiSendResult` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:242`
+- `SendStage` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:185`
 - `enqueueSelectorRepair` — ReExport (line 46) -> `src/features/ai/lib/selectorRepair/repairQueue.ts:25`
 
 ### `src/features/ai/aiViewSurface.ts`
