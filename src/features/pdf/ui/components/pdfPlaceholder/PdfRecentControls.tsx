@@ -2,12 +2,7 @@ import { IconButton, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { ListBox, SearchField, Select } from '@heroui/react'
-import {
-  ArrowUpDownIcon,
-  Clock01Icon,
-  Delete02Icon,
-  Search01Icon
-} from '@hugeicons/core-free-icons'
+import { ArrowUpDownIcon, Clock01Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import type { TFunction } from 'i18next'
 import { memo, useCallback } from 'react'
 
@@ -65,18 +60,14 @@ function PdfRecentControls({
           )}
         </div>
         {recentCount > 0 && canClear && (
-          <WithTooltip label={t('clear_recent')}>
-            <IconButton
-              type="button"
-              variant="ghost"
-              size="compact"
-              onClick={onClearAll}
-              className="text-muted hover:bg-danger/10 hover:text-danger focus-visible:ring-focus"
-              aria-label={t('clear_recent')}
-            >
-              <AppIcon icon={Delete02Icon} size={14} />
-            </IconButton>
-          </WithTooltip>
+          <button
+            type="button"
+            onClick={onClearAll}
+            className="text-sn-11 text-muted hover:text-danger hover:bg-danger/10 focus-visible:ring-focus rounded-md px-2 py-1 font-medium transition-colors"
+            aria-label={t('clear_recent')}
+          >
+            {t('clear_recent')}
+          </button>
         )}
       </div>
 

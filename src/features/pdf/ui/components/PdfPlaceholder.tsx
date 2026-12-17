@@ -57,15 +57,23 @@ function PdfPlaceholder({
     (key: string, params?: Record<string, string>) => (params ? t(key, params) : t(key)),
     [t]
   )
+  const useSplitLayout = recentItems.length >= 3
 
   return (
     /* Top-aligned (not `justify-center`): with centring, the hero drifted
-       upward every time the reading history grew. On wide panels the hero and
-       the history sit side by side so a long list cannot squeeze the primary
-       "open a PDF" action; on narrow panels they stack and the list scrolls. */
+       upward every time the reading history grew. With three or more recent
+       items on a wide panel the hero and the history sit side by side so a
+       long list cannot squeeze the primary "open a PDF" action; with only
+       one or two items they stack in a compact centred column. */
     <div className="animate-surface-in motion-slow flex h-full flex-col items-center overflow-hidden px-4 py-6 select-none motion-reduce:animate-none sm:px-6 sm:py-7">
       <div className="@container h-full w-full max-w-5xl">
-        <div className="grid h-full min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-5 @min-[680px]:grid-cols-[minmax(0,300px)_minmax(0,1fr)] @min-[680px]:grid-rows-1 @min-[680px]:gap-4 @min-[860px]:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+        <div
+          className={
+            useSplitLayout
+              ? 'grid h-full min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-5 @min-[680px]:grid-cols-[minmax(0,300px)_minmax(0,1fr)] @min-[680px]:grid-rows-1 @min-[680px]:gap-4 @min-[860px]:grid-cols-[minmax(0,340px)_minmax(0,1fr)]'
+              : 'mx-auto flex h-full min-h-0 w-full max-w-lg flex-col justify-center gap-6'
+          }
+        >
           {/* Hero — a compact drop surface, vertically centred against the
               reading history so the column does not read as a small card
               stranded above a dead half-panel. */}
@@ -98,7 +106,7 @@ function PdfPlaceholder({
                   <h2 className="text-sn-16 text-foreground tracking-sn-tight font-semibold">
                     {t('no_pdf_loaded')}
                   </h2>
-                  <p className="text-sn-12 text-muted mx-auto max-w-[260px] leading-relaxed">
+                  <p className="text-sn-12 text-muted mx-auto max-w-[320px] leading-relaxed text-balance">
                     {t('drop_pdf_here')}
                   </p>
                 </div>
@@ -120,7 +128,13 @@ function PdfPlaceholder({
           </BlurFade>
 
           {/* Recent Reading Section */}
-          <div className="border-border flex min-h-0 w-full flex-col gap-4 border-t pt-5 text-left @min-[680px]:border-s @min-[680px]:border-t-0 @min-[680px]:ps-4 @min-[680px]:pt-0">
+          <div
+            className={`border-border flex min-h-0 w-full flex-col gap-4 border-t pt-5 text-left ${
+              useSplitLayout
+                ? '@min-[680px]:border-s @min-[680px]:border-t-0 @min-[680px]:ps-4 @min-[680px]:pt-0'
+                : ''
+            }`}
+          >
             <PdfRecentControls
               t={t}
               recentCount={recentItems.length}

@@ -298,9 +298,12 @@ function PdfRecentListItem({
           </div>
 
           {shouldShowProgress && (
-            <div aria-hidden className="bg-default/60 h-[2px] w-full">
+            <div
+              aria-hidden
+              className="bg-default/60 absolute inset-x-0 bottom-0 h-[2px] overflow-hidden"
+            >
               <div
-                className="h-full rounded-r-full transition-[width] duration-300"
+                className="h-full transition-[width] duration-300"
                 style={{
                   width: `${Math.min(100, progressPercent)}%`,
                   backgroundColor:
