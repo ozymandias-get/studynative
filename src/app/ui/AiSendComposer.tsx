@@ -7,7 +7,6 @@ import { cn } from '@shared/lib/uiUtils'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import AutoSendTogglePill from './aiSendComposer/AutoSendTogglePill'
 import { composeDraftInstruction } from './aiSendComposer/composeDraftInstruction'
 import DraftComposerArea from './aiSendComposer/DraftComposerArea'
 import DraftDockBar from './aiSendComposer/DraftDockBar'
@@ -78,7 +77,6 @@ function AiSendComposer({
   onRemoveItem,
   onSend,
   autoSend: isAutoSend = false,
-  onToggleAutoSend,
   placement = 'inline',
   unsafeSendIdsRef
 }: ExtendedComposerProps) {
@@ -422,111 +420,94 @@ function AiSendComposer({
         data-testid="ai-draft-dock"
       >
         {!isOpen && (
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <DraftDockBar
-              badgeRef={badgeRef}
-              itemCount={totalItems}
-              autoSend={isAutoSend}
-              isSending={isSending}
-              feedback={sendFeedback}
-              isOpen={isOpen}
-              onToggle={handleToggleOpen}
-              onSend={handleSubmit}
-              instructionLabels={instructionLabels}
-              firstPage={firstDraftPage}
-              onJumpToFirstPage={handleJumpToFirstPage}
-              statusLabel={barStatus?.label}
-              statusTone={barStatus?.tone}
-            />
-            <AutoSendTogglePill
-              autoSend={isAutoSend}
-              onToggleAutoSend={onToggleAutoSend}
-              disabled={isSubmitting}
-            />
-          </div>
+          <DraftDockBar
+            badgeRef={badgeRef}
+            itemCount={totalItems}
+            autoSend={isAutoSend}
+            isSending={isSending}
+            feedback={sendFeedback}
+            isOpen={isOpen}
+            onToggle={handleToggleOpen}
+            onSend={handleSubmit}
+            instructionLabels={instructionLabels}
+            firstPage={firstDraftPage}
+            onJumpToFirstPage={handleJumpToFirstPage}
+            statusLabel={barStatus?.label}
+            statusTone={barStatus?.tone}
+          />
         )}
 
         {isOpen && (
-          <>
-            <section
-              id="ai-draft-dock-body"
-              aria-label={t('ai_send_panel_title')}
-              data-testid="ai-draft-panel"
-              // Dört katman: A başlık (sabit), B içerikler + talimat alanı
-              // (kaydırılabilir), C durum/eylem satırı (sabit). Başlık ve alt
-              // satır `shrink-0`; aradaki tek kaydırma yüzeyi büyür.
-              //
-              // Yükseklik: içerikle birlikte artar, ama `min(26rem, 100dvh - 8rem)`
-              // tavanı ile kullanılabilir viewport'u aşmaz. Eski sabit
-              // `min(44vh, 19rem)` kısa pencerelerde (ör. 700 px) ~304 px'de
-              // tıkanıyor, dikey kaydırma gerektiriyordu; yeni tavan hem daha
-              // geniş bir PDF alanında içeriği gösterir hem de kısa pencerede
-              // küçülür.
-              className={cn(
-                'border-border bg-surface animate-surface-in shadow-overlay flex max-h-[min(26rem,calc(100dvh-8rem))] min-h-0 flex-col rounded-2xl border motion-reduce:animate-none'
-              )}
-            >
-              {/* A — Başlık (bkz. DraftPanelHeader). */}
-              <DraftPanelHeader
-                feedback={sendFeedback}
+          <section
+            id="ai-draft-dock-body"
+            aria-label={t('ai_send_panel_title')}
+            data-testid="ai-draft-panel"
+            // Dört katman: A başlık (sabit), B içerikler + talimat alanı
+            // (kaydırılabilir), C durum/eylem satırı (sabit). Başlık ve alt
+            // satır `shrink-0`; aradaki tek kaydırma yüzeyi büyür.
+            //
+            // Yükseklik: içerikle birlikte artar, ama `min(26rem, 100dvh - 8rem)`
+            // tavanı ile kullanılabilir viewport'u aşmaz. Eski sabit
+            // `min(44vh, 19rem)` kısa pencerelerde (ör. 700 px) ~304 px'de
+            // tıkanıyor, dikey kaydırma gerektiriyordu; yeni tavan hem daha
+            // geniş bir PDF alanında içeriği gösterir hem de kısa pencerede
+            // küçülür.
+            className={cn(
+              'border-border bg-surface animate-surface-in shadow-overlay flex max-h-[min(26rem,calc(100dvh-8rem))] min-h-0 flex-col rounded-2xl border motion-reduce:animate-none'
+            )}
+          >
+            {/* A — Başlık (bkz. DraftPanelHeader). */}
+            <DraftPanelHeader
+              feedback={sendFeedback}
+              isSending={isSending}
+              totalItems={totalItems}
+              itemIds={draftItemIds}
+              onClearAll={handleClearAll}
+              onClose={() => handleClose(true)}
+              firstPage={firstDraftPage}
+              onJumpToFirstPage={handleJumpToFirstPage}
+            />
+
+            {/* B — İçerikler + talimat alanı. Tek kaydırma yüzeyi. */}
+            <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
+              <DraftItemChips items={items} onRemoveItem={onRemoveItem} disabled={isSending} />
+
+              {isOutcomeVisible &&
+                (sendFeedback === 'error' || sendFeedback === 'incomplete') &&
+                lastError && (
+                  <DraftOutcomeAlert
+                    feedback={sendFeedback}
+                    message={lastError}
+                    alertRef={alertRef}
+                  />
+                )}
+
+              {/* Talimat alanı — not + araç satırı (bkz. DraftComposerArea). */}
+              <DraftComposerArea
+                noteText={noteText}
+                onNoteChange={setNoteText}
+                onSubmit={handleSubmit}
                 isSending={isSending}
-                totalItems={totalItems}
-                itemIds={draftItemIds}
-                onClearAll={handleClearAll}
-                onClose={() => handleClose(true)}
-                firstPage={firstDraftPage}
-                onJumpToFirstPage={handleJumpToFirstPage}
-              />
-
-              {/* B — İçerikler + talimat alanı. Tek kaydırma yüzeyi. */}
-              <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
-                <DraftItemChips items={items} onRemoveItem={onRemoveItem} disabled={isSending} />
-
-                {isOutcomeVisible &&
-                  (sendFeedback === 'error' || sendFeedback === 'incomplete') &&
-                  lastError && (
-                    <DraftOutcomeAlert
-                      feedback={sendFeedback}
-                      message={lastError}
-                      alertRef={alertRef}
-                    />
-                  )}
-
-                {/* Talimat alanı — not + araç satırı (bkz. DraftComposerArea). */}
-                <DraftComposerArea
-                  noteText={noteText}
-                  onNoteChange={setNoteText}
-                  onSubmit={handleSubmit}
-                  isSending={isSending}
-                  quickActionKey={quickActionKey}
-                  onQuickActionChange={selectQuickAction}
-                  autoSend={isAutoSend}
-                  feedback={sendFeedback}
-                  totalItems={totalItems}
-                  isSubmitting={isSubmitting}
-                  noteFieldRef={noteFieldRef}
-                />
-              </div>
-
-              {/* C — Durum ve ikincil ayarlar (yalnızca aktif durum varken görünür). */}
-              <DraftSendControls
-                onRetry={handleRetryCurrentDraft}
-                onDismiss={dismissOutcome}
-                feedback={sendFeedback}
-                isSubmitting={isSubmitting}
-                isResendSafe={isResendSafe}
-                showOutcome={isOutcomeVisible}
-              />
-            </section>
-
-            <div className="mt-2 flex justify-center">
-              <AutoSendTogglePill
+                quickActionKey={quickActionKey}
+                onQuickActionChange={selectQuickAction}
                 autoSend={isAutoSend}
-                onToggleAutoSend={onToggleAutoSend}
-                disabled={isSubmitting}
+                feedback={sendFeedback}
+                totalItems={totalItems}
+                isSubmitting={isSubmitting}
+                noteFieldRef={noteFieldRef}
               />
             </div>
-          </>
+
+            {/* C — Durum ve ikincil ayarlar (yalnızca aktif durum varken görünür). */}
+            <DraftSendControls
+              onRetry={handleRetryCurrentDraft}
+              onDismiss={dismissOutcome}
+              feedback={sendFeedback}
+              isSubmitting={isSubmitting}
+              isResendSafe={isResendSafe}
+              showOutcome={isOutcomeVisible}
+            />
+          </section>
         )}
       </div>
     </div>

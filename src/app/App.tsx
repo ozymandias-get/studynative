@@ -222,13 +222,8 @@ function App() {
 
 const PendingAiSendLayer = memo(function PendingAiSendLayer() {
   const { pendingAiItems, autoSend: isAutoSend, unsafeSendIdsRef } = useAppToolQueueState()
-  const {
-    clearPendingAiItems,
-    removePendingAiItem,
-    sendPendingAiItems,
-    toggleAutoSend,
-    markUnsafeSendIds
-  } = useAppToolActions()
+  const { clearPendingAiItems, removePendingAiItem, sendPendingAiItems, markUnsafeSendIds } =
+    useAppToolActions()
 
   const handleSend = useCallback(
     async ({ noteText, autoSend: isAutoSend }: { noteText?: string; autoSend?: boolean }) => {
@@ -263,7 +258,6 @@ const PendingAiSendLayer = memo(function PendingAiSendLayer() {
           onRemoveItem={removePendingAiItem}
           onSend={handleSend}
           autoSend={isAutoSend}
-          onToggleAutoSend={toggleAutoSend}
           placement={placement}
           unsafeSendIdsRef={unsafeSendIdsRef}
         />

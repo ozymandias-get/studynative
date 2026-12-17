@@ -22,7 +22,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   toolbarProps: { current: null as Record<string, unknown> | null },
-  nativeViewerProps: { current: null as Record<string, unknown> | null }
+  nativeViewerProps: { current: null as Record<string, unknown> | null },
+  toggleAutoSend: vi.fn()
 }))
 
 vi.mock('react-i18next', () => reactI18nextMockFactory())
@@ -33,7 +34,8 @@ vi.mock('@app/providers/AppToolContext', () => ({
     onFullPageCapture: vi.fn(),
     queueTextForAi: vi.fn(),
     sendTextDirectToAi: vi.fn().mockResolvedValue({ success: true }),
-    sendImageDirectToAi: vi.fn().mockResolvedValue({ success: true })
+    sendImageDirectToAi: vi.fn().mockResolvedValue({ success: true }),
+    toggleAutoSend: mocks.toggleAutoSend
   }),
   useAppToolQueueState: () => ({ pendingAiItems: [], autoSend: false }),
   useAppToolScreenshotState: () => ({ isScreenshotMode: false, pendingAreaCapture: null })
@@ -145,6 +147,8 @@ describe('PdfViewerDocument renderer wiring', () => {
     expect(toolbar.onNextPage).toBe(controller.goToNextPage)
     expect(toolbar.currentPage).toBe(controller.currentPage)
     expect(toolbar.totalPages).toBe(controller.totalPages)
+    expect(toolbar.autoSend).toBe(false)
+    expect(toolbar.onToggleAutoSend).toBe(mocks.toggleAutoSend)
 
     // The canvas, the text layer, the annotation layer and the search overlay are four
     // separate mount points owned by the shell, because they only exist while the native

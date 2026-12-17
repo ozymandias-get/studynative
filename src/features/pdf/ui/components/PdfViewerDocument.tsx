@@ -1,3 +1,4 @@
+import { useAppToolActions, useAppToolQueueState } from '@app/providers/AppToolContext'
 import { cn } from '@shared/lib/uiUtils'
 import { AppIcon } from '@ui/components/Icons'
 
@@ -52,6 +53,8 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
   } = usePdfViewerState(props)
 
   const { pdfFile } = props
+  const { autoSend } = useAppToolQueueState()
+  const { toggleAutoSend } = useAppToolActions()
   const selectionMenuRef = useRef<HTMLDivElement | null>(null)
   const isThumbnailRailOpen = usePdfViewerPreferencesStore((state) => state.isThumbnailRailOpen)
   // Stable so memo(PdfToolbar) bails out when only the viewer state changes.
@@ -169,6 +172,8 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
         onToggleThumbnailRail={toggleThumbnailRail}
         wheelPageTurnEnabled={isWheelPageTurnEnabled}
         onToggleWheelPageTurn={handleToggleWheelPageTurn}
+        autoSend={autoSend}
+        onToggleAutoSend={toggleAutoSend}
       />
 
       {/* Sahne: PDF yüzeyi + yüzen AI draft dock'u aynı `relative` kutuyu paylaşır.

@@ -1,5 +1,6 @@
 import type { PdfFile } from '@shared-core/types'
 
+import AutoSendTogglePill from '@app/ui/AutoSendTogglePill'
 import { pdfDocumentId } from '@shared/lib/pdfDocumentIdentity'
 import { cn } from '@shared/lib/uiUtils'
 import { IconButton, WithTooltip } from '@shared/ui/components/primitives'
@@ -57,6 +58,9 @@ interface PdfToolbarProps extends PdfPageNavigationProps {
   /** True = wheel turns pages; false = wheel scrolls the current page. */
   wheelPageTurnEnabled?: boolean
   onToggleWheelPageTurn?: () => void
+  /** Whether AI sends go directly to the site instead of staging in the prompt. */
+  autoSend: boolean
+  onToggleAutoSend: () => void
 }
 
 /**
@@ -87,7 +91,9 @@ function PdfToolbar({
   thumbnailRailOpen: isThumbnailRailOpen = false,
   onToggleThumbnailRail,
   wheelPageTurnEnabled: isWheelPageTurnEnabled = true,
-  onToggleWheelPageTurn
+  onToggleWheelPageTurn,
+  autoSend: isAutoSend,
+  onToggleAutoSend
 }: PdfToolbarProps) {
   const { t } = useTranslation()
   const documentId = pdfDocumentId(pdfFile)
@@ -304,6 +310,8 @@ function PdfToolbar({
             </WithTooltip>
           )}
         </Toolbar>
+
+        <AutoSendTogglePill autoSend={isAutoSend} onToggleAutoSend={onToggleAutoSend} />
 
         {/* Narrow viewers keep the secondary tools in a menu instead of
             dropping them: page navigation, zoom and search remain inline. */}

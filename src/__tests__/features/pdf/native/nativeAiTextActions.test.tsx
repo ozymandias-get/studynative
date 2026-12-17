@@ -45,7 +45,8 @@ vi.mock('@app/providers/AppToolContext', () => ({
     onFullPageCapture: vi.fn(),
     queueTextForAi: mocks.queueTextForAi,
     sendTextDirectToAi: mocks.sendTextDirectToAi,
-    sendImageDirectToAi: vi.fn().mockResolvedValue({ success: true })
+    sendImageDirectToAi: vi.fn().mockResolvedValue({ success: true }),
+    toggleAutoSend: vi.fn()
   }),
   useAppToolQueueState: () => ({ pendingAiItems: [], autoSend: false }),
   useAppToolScreenshotState: () => ({ isScreenshotMode: false, pendingAreaCapture: null })

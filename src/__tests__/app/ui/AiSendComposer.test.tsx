@@ -1060,27 +1060,22 @@ describe('AiSendComposer (compact draft)', () => {
       expect(sendButton()).not.toBeDisabled()
     })
 
-    it('disables the auto-send switch while a send is in flight', async () => {
-      const { onSend, release } = pendingSend()
+    it('leaves the auto-send switch to the PDF toolbar', () => {
       renderComposer(
         <AiSendComposer
           items={[textItem('t1', 'hello')]}
           onClearAll={vi.fn()}
-          onSend={onSend}
+          onSend={vi.fn()}
           autoSend
         />
       )
 
-      act(() => {
-        fireEvent.click(screen.getByTestId('ai-draft-pill-send'))
-      })
+      expect(screen.queryByTestId('ai-auto-send-pill')).not.toBeInTheDocument()
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+
       fireEvent.click(screen.getByTestId('ai-draft-badge'))
-
-      expect(screen.getByRole('switch')).toBeDisabled()
-
-      await act(async () => {
-        release({ success: true, stage: 'applied' })
-      })
+      expect(screen.queryByTestId('ai-auto-send-pill')).not.toBeInTheDocument()
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     })
 
     it('disables draft removal and clear-all while a send is in flight', async () => {

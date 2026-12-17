@@ -29,7 +29,6 @@ export interface AiSendComposerProps {
   onClearAll: () => void
   onSend: (payload: ComposerPayload) => Promise<unknown>
   autoSend?: boolean
-  onToggleAutoSend?: () => void
   /**
    * Kısmen gönderilmiş öğe kimlikleri. Verildiğinde composer bu kümeyi
    * **okur ve günceller**; sahiplik uygulama katmanındadır, böylece composer

@@ -104,6 +104,8 @@ function SearchShell() {
         ZoomIn={ZoomIn as never}
         ZoomOut={ZoomOut as never}
         CurrentScale={CurrentScale as never}
+        autoSend={false}
+        onToggleAutoSend={noop}
       />
     </TooltipProvider>
   )

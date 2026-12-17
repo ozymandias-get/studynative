@@ -33,6 +33,8 @@ interface Overrides {
   onReload?: () => void
   highlight?: Mock<(keyword: string) => void>
   clearHighlights?: Mock<() => void>
+  autoSend?: boolean
+  onToggleAutoSend?: () => void
 }
 
 /**
@@ -55,7 +57,9 @@ function renderToolbar(overrides: Overrides = {}) {
     ZoomOut,
     CurrentScale,
     onJumpToPage: vi.fn(),
-    onReload: overrides.onReload ?? vi.fn()
+    onReload: overrides.onReload ?? vi.fn(),
+    autoSend: overrides.autoSend ?? false,
+    onToggleAutoSend: overrides.onToggleAutoSend ?? vi.fn()
   }
 
   const draw = () => (
@@ -109,6 +113,18 @@ describe('PdfToolbar', () => {
     // the viewer decided, it does not own it.
     update({ panMode: true })
     expect(getByTestId('pan-mode-button')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('renders the auto-send toggle and reports changes', () => {
+    const onToggleAutoSend = vi.fn()
+    const { getByTestId, update } = renderToolbar({ autoSend: false, onToggleAutoSend })
+
+    expect(getByTestId('ai-auto-send-pill')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch', { name: 'auto_send_off' }))
+    expect(onToggleAutoSend).toHaveBeenCalledTimes(1)
+
+    update({ autoSend: true })
+    expect(screen.getByRole('switch', { name: 'auto_send_on' })).toBeInTheDocument()
   })
 
   it('keeps reload as an independent viewer control', () => {
@@ -408,7 +424,9 @@ describe('PdfToolbar', () => {
           clearHighlights: vi.fn(),
           ZoomIn,
           ZoomOut,
-          CurrentScale
+          CurrentScale,
+          autoSend: false,
+          onToggleAutoSend: vi.fn()
         }) as React.ComponentProps<typeof PdfToolbar>
       const drawTwo = (first: string, second: string) => (
         <TooltipProvider>

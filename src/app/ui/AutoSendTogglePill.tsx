@@ -11,9 +11,9 @@ interface AutoSendTogglePillProps {
 }
 
 /**
- * Standalone auto-send toggle pill rendered outside the AI Draft panel/bar so
- * users can switch between direct AI send and prompt-paste staging without
- * opening the draft composer.
+ * Standalone auto-send toggle pill rendered in the PDF toolbar so users can
+ * switch between direct AI send and prompt-paste staging without opening the
+ * draft composer.
  */
 function AutoSendTogglePill({
   autoSend: isAutoSend,
@@ -25,7 +25,7 @@ function AutoSendTogglePill({
   return (
     <div
       data-testid="ai-auto-send-pill"
-      className="motion-normal border-border bg-surface shadow-overlay flex h-10 shrink-0 items-center rounded-full border px-3 transition-colors"
+      className="motion-normal border-border bg-surface shadow-overlay flex h-8 shrink-0 items-center rounded-full border px-2.5 transition-colors"
     >
       <label
         className={cn(
@@ -40,7 +40,9 @@ function AutoSendTogglePill({
           disabled={isDisabled}
           aria-label={isAutoSend ? t('auto_send_on') : t('auto_send_off')}
         />
-        <span className="text-sn-11 text-muted font-medium">{t('ai_send_mode_auto')}</span>
+        <span className="text-sn-11 text-muted font-medium @max-[48rem]:hidden">
+          {t('ai_send_mode_auto')}
+        </span>
         <span
           style={
             isAutoSend

@@ -1,6 +1,6 @@
 import { reactI18nextMockFactory } from '../../reactI18nextMock'
 
-import AutoSendTogglePill from '@app/ui/aiSendComposer/AutoSendTogglePill'
+import AutoSendTogglePill from '@app/ui/AutoSendTogglePill'
 import DraftSendControls from '@app/ui/aiSendComposer/DraftSendControls'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -36,6 +36,14 @@ describe('DraftSendControls', () => {
     expect(screen.queryByRole('button', { name: 'ai_send_retry' })).not.toBeInTheDocument()
   })
 
+  it('offers dismiss but not retry for a non-repeatable error', () => {
+    render(<DraftSendControls {...baseProps} feedback="error" isResendSafe={false} />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('ai_send_error')
+    expect(screen.getByRole('button', { name: 'ai_send_dismiss' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'ai_send_retry' })).not.toBeInTheDocument()
+  })
+
   it('shows sending feedback without a retry action', () => {
     render(<DraftSendControls {...baseProps} feedback="sending" isSubmitting isResendSafe />)
 
@@ -43,7 +51,7 @@ describe('DraftSendControls', () => {
     expect(screen.queryByRole('button', { name: 'ai_send_retry' })).not.toBeInTheDocument()
   })
 
-  it('hides itself while idle and moves auto-send outside into AutoSendTogglePill', () => {
+  it('hides itself while idle and keeps AutoSendTogglePill independent', () => {
     const { container } = render(<DraftSendControls {...baseProps} feedback="idle" />)
     expect(container.firstChild).toBeNull()
 
