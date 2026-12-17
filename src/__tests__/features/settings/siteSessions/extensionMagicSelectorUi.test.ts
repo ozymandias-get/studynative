@@ -28,6 +28,7 @@ interface PanelSetupOptions {
   selectorState?: Record<string, unknown> | ((tabId: number) => Record<string, unknown>)
   onMessage?: (message: Record<string, unknown>) => Record<string, unknown> | undefined
   permissionGranted?: boolean
+  permissionRequestError?: Error
 }
 
 async function setupSidePanel(options: PanelSetupOptions = {}) {
@@ -70,7 +71,10 @@ async function setupSidePanel(options: PanelSetupOptions = {}) {
     }
   )
 
-  const permissionsRequest = vi.fn(async () => options.permissionGranted ?? true)
+  const permissionsRequest = vi.fn(async () => {
+    if (options.permissionRequestError) throw options.permissionRequestError
+    return options.permissionGranted ?? true
+  })
   const tabListeners: Array<() => void> = []
   const runtimeListeners: Array<(msg: unknown) => void> = []
 
@@ -209,6 +213,37 @@ describe('Side Panel Magic Selector UI & state consistency', () => {
     )
     expect(
       sendMessage.mock.calls.some(([m]) => (m as { type: string }).type === 'selector_start')
+    ).toBe(false)
+  })
+
+  it('stops the pick start when the permission request throws', async () => {
+    const { sendMessage } = await setupSidePanel({
+      permissionRequestError: new Error('permission API failed'),
+      selectorState: {
+        connection: 'ok',
+        supported: 'selectors',
+        host: 'chatgpt.com',
+        permission: false,
+        ambiguous: false,
+        site: {
+          siteId: 'chatgpt',
+          displayName: 'ChatGPT',
+          hostname: 'chatgpt.com',
+          fields: ['input', 'button'],
+          status: { input: 'missing', button: 'missing' }
+        }
+      }
+    })
+
+    document.getElementById('pick-input-btn')!.click()
+
+    await vi.waitFor(() =>
+      expect(document.getElementById('selector-feedback')?.textContent).toContain('İzin verilmedi')
+    )
+    expect(
+      sendMessage.mock.calls.some(
+        ([message]) => (message as { type: string }).type === 'selector_start'
+      )
     ).toBe(false)
   })
 

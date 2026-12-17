@@ -68,6 +68,7 @@ function createManager() {
     getProfileCustomName: (): string | null => null,
     isProfileRevoked: (): boolean => false,
     issueRepairChallenge: (): string | null => null,
+    recordExtensionProtocolVersion: vi.fn(),
     renameProfile: vi.fn(async () => 'ok' as const),
     repairProfile: vi.fn(async () => ({ success: true as const, profileNumber: 2 })),
     isSelectionChanging: () => false,
@@ -80,6 +81,11 @@ function createManager() {
 /** The signature the app expects for a body. */
 function sign(body: string): string {
   return createHmac('sha256', SECRET).update(`${PROFILE_ID}\n${body}`).digest('hex')
+}
+
+/** The signature the app expects for an oversized packet's target id. */
+function signTarget(targetId: string): string {
+  return createHmac('sha256', SECRET).update(`${PROFILE_ID}\n${targetId}`).digest('hex')
 }
 
 /** The headers every request of the extension carries for its profile. */
@@ -108,16 +114,26 @@ const OK_BODY = JSON.stringify({
 })
 
 /** A request as the HTTP server hands it to the handler. */
-function createRequestDouble(signature: string) {
+function createRequestDouble(
+  signature: string,
+  options: { targetId?: string | null; targetSignature?: string | null } = {}
+) {
+  const headers: Record<string, string> = {
+    origin: EXTENSION_ORIGIN,
+    'x-studynative-profile-id': PROFILE_ID,
+    'x-studynative-profile-name': PROFILE_NAME,
+    'x-hmac-signature': signature
+  }
+  const targetId = options.targetId === undefined ? 'chatgpt' : options.targetId
+  if (targetId !== null) {
+    headers['x-studynative-target-id'] = targetId
+    headers['x-studynative-target-signature'] =
+      options.targetSignature === undefined ? signTarget(targetId) : (options.targetSignature ?? '')
+  }
   return Object.assign(new EventEmitter(), {
     method: 'POST',
     url: COOKIE_PATH,
-    headers: {
-      origin: EXTENSION_ORIGIN,
-      'x-studynative-profile-id': PROFILE_ID,
-      'x-studynative-profile-name': PROFILE_NAME,
-      'x-hmac-signature': signature
-    } as Record<string, string>,
+    headers,
     socket: { end: vi.fn() }
   })
 }
@@ -236,7 +252,9 @@ describe('the bridge of the site session', () => {
           'Content-Type': 'application/json',
           ...profileHeaders(),
           'Content-Length': payload.byteLength,
-          'x-hmac-signature': sign(body)
+          'x-hmac-signature': sign(body),
+          'x-studynative-target-id': 'chatgpt',
+          'x-studynative-target-signature': signTarget('chatgpt')
         }
       })
       request.setTimeout(5000, () => request.destroy(new Error('upload timeout')))
@@ -298,6 +316,28 @@ describe('the bridge of the site session', () => {
     await post(oversizedBody())
 
     expect(recordOversizedSiteSessionPacket).toHaveBeenCalledWith('chatgpt')
+  })
+
+  it('reads the top-level targetId of an oversized packet even after cookie values with a decoy', async () => {
+    const body = JSON.stringify({
+      status: 'ok',
+      cookies: [
+        {
+          name: 'session',
+          value: `${'x'.repeat(MAX_COOKIE_BODY_SIZE - 32)}"targetId":"decoy"`,
+          domain: '.chatgpt.com'
+        }
+      ],
+      targetId: 'chatgpt'
+    })
+    expect(Buffer.byteLength(body)).toBeGreaterThan(MAX_COOKIE_BODY_SIZE)
+    expect(Buffer.byteLength(body)).toBeLessThan(MAX_COOKIE_READ_SIZE)
+
+    const response = await post(body)
+
+    expect(response.status).toBe(413)
+    expect(recordOversizedSiteSessionPacket).toHaveBeenCalledWith('chatgpt')
+    expect(recordOversizedSiteSessionPacket).not.toHaveBeenCalledWith('decoy')
   })
 
   it('retains the packet prefix when a single chunk exceeds the size limit', async () => {
@@ -362,11 +402,88 @@ describe('the bridge of the site session', () => {
       const hashedBytes = hashed.reduce((total, value) => total + value, 0)
       expect(hashedBytes).toBeGreaterThan(0)
       expect(hashedBytes).toBeLessThanOrEqual(MAX_COOKIE_READ_SIZE + 64)
-      // The signature of an unread body cannot be checked, so no site is
-      // recorded as a failed import for it.
-      expect(recordOversizedSiteSessionPacket).not.toHaveBeenCalled()
+      // The retained prefix still names the packet's top-level site, so the
+      // row records packet_too_large instead of keeping an older result.
+      expect(recordOversizedSiteSessionPacket).toHaveBeenCalledWith('chatgpt')
     } finally {
       hmacSpy.mockRestore()
+    }
+  })
+
+  it('records the site of a single huge chunk when its retained prefix names it', async () => {
+    const body = packetBody(2 * 1024 * 1024)
+    const request = createRequestDouble(sign(body))
+    const response = createResponseDouble()
+    createBridgeRequestHandler(createManager())(request as never, response as never)
+
+    request.emit('data', Buffer.from(body))
+
+    expect(response.writeHead).toHaveBeenCalledWith(413, expect.anything())
+    expect(recordOversizedSiteSessionPacket).toHaveBeenCalledWith('chatgpt')
+  })
+
+  it('does not record an oversized packet without a valid signed target header', async () => {
+    const body = packetBody(2 * 1024 * 1024)
+
+    const forged = createRequestDouble('a'.repeat(64), { targetId: null })
+    const forgedResponse = createResponseDouble()
+    createBridgeRequestHandler(createManager())(forged as never, forgedResponse as never)
+    forged.emit('data', Buffer.from(body))
+    expect(forgedResponse.writeHead).toHaveBeenCalledWith(413, expect.anything())
+
+    const badTargetSignature = createRequestDouble(sign(body), {
+      targetSignature: 'b'.repeat(64)
+    })
+    const badResponse = createResponseDouble()
+    createBridgeRequestHandler(createManager())(badTargetSignature as never, badResponse as never)
+    badTargetSignature.emit('data', Buffer.from(body))
+    expect(badResponse.writeHead).toHaveBeenCalledWith(413, expect.anything())
+
+    expect(recordOversizedSiteSessionPacket).not.toHaveBeenCalled()
+  })
+
+  it('does not record an oversized packet for a profile that may not write', async () => {
+    const body = packetBody(2 * 1024 * 1024)
+    for (const mutate of [
+      (m: ReturnType<typeof createManager>) => {
+        m.isProfileRevoked = () => true
+      },
+      (m: ReturnType<typeof createManager>) => {
+        m.getSelectedProfileId = () => 'other-profile-1234'
+      },
+      (m: ReturnType<typeof createManager>) => {
+        m.isSelectionChanging = () => true
+      }
+    ]) {
+      const manager = createManager()
+      mutate(manager)
+      const request = createRequestDouble(sign(body))
+      const response = createResponseDouble()
+      createBridgeRequestHandler(manager)(request as never, response as never)
+      request.emit('data', Buffer.from(body))
+      expect(response.writeHead).toHaveBeenCalledWith(413, expect.anything())
+    }
+    expect(recordOversizedSiteSessionPacket).not.toHaveBeenCalled()
+  })
+
+  it('times out and cleans up a cookie body that never finishes', () => {
+    vi.useFakeTimers()
+    try {
+      const request = createRequestDouble('a'.repeat(64))
+      const response = createResponseDouble()
+      createBridgeRequestHandler(createManager())(request as never, response as never)
+      expect(request.listenerCount('data')).toBe(1)
+
+      vi.advanceTimersByTime(10_001)
+
+      expect(response.writeHead).toHaveBeenCalledWith(408, expect.anything())
+      expect(response.end).toHaveBeenCalled()
+      expect(request.listenerCount('data')).toBe(0)
+      expect(request.listenerCount('aborted')).toBe(0)
+      expect(request.listenerCount('error')).toBe(0)
+      expect(request.listenerCount('end')).toBe(0)
+    } finally {
+      vi.useRealTimers()
     }
   })
 
@@ -464,9 +581,10 @@ describe('the bridge of the site session', () => {
     const response = await post(body, 'a'.repeat(64))
 
     expect(response.status).toBe(401)
-    // The Origin header is forgeable; liveness may be updated, but only a
-    // signed request may add a profile the settings page offers as a source.
-    expect(manager.markExtensionReachable).toHaveBeenCalled()
+    // The Origin header is forgeable; an unsigned request must not touch
+    // presence at all. Only a signed request may register or mark seen a
+    // profile the settings page offers as a source.
+    expect(manager.markExtensionReachable).not.toHaveBeenCalled()
     expect(manager.markExtensionSeen).not.toHaveBeenCalled()
     expect(manager.markExtensionPaired).not.toHaveBeenCalled()
     expect(acceptPacket).not.toHaveBeenCalled()
@@ -482,18 +600,49 @@ describe('the bridge of the site session', () => {
     expect(manager.markExtensionPaired).toHaveBeenCalled()
   })
 
-  it('does not register a profile from an unsigned health request', async () => {
+  it('does not register a profile or version from an unsigned health request', async () => {
     const response = await fetch(`http://127.0.0.1:${port}/api/health`, {
       headers: {
         Origin: EXTENSION_ORIGIN,
-        'x-studynative-profile-id': 'forged-profile-1234',
-        'x-studynative-profile-name': 'Forged'
+        'x-studynative-profile-id': PROFILE_ID,
+        'x-studynative-profile-name': 'Forged',
+        'x-protocol-version': '1'
       }
     })
 
     expect(response.status).toBe(200)
-    expect(manager.markExtensionReachable).toHaveBeenCalled()
+    expect(manager.markExtensionReachable).not.toHaveBeenCalled()
     expect(manager.markExtensionSeen).not.toHaveBeenCalled()
+    expect(manager.recordExtensionProtocolVersion).not.toHaveBeenCalled()
+  })
+
+  it('records the protocol version only from signed requests', async () => {
+    const unsigned = await fetch(`http://127.0.0.1:${port}/api/health`, {
+      headers: { ...profileHeaders(), 'x-protocol-version': '1' }
+    })
+    expect(unsigned.status).toBe(200)
+    expect(manager.recordExtensionProtocolVersion).not.toHaveBeenCalled()
+
+    const signed = await fetch(`http://127.0.0.1:${port}${SITE_LIST_PATH}`, {
+      headers: {
+        ...profileHeaders(),
+        'x-hmac-signature': sign(SITE_LIST_PATH),
+        'x-protocol-version': '4'
+      }
+    })
+    expect(signed.status).toBe(200)
+    expect(manager.recordExtensionProtocolVersion).toHaveBeenCalledWith(PROFILE_ID, 4)
+
+    manager.recordExtensionProtocolVersion.mockClear()
+    const invalid = await fetch(`http://127.0.0.1:${port}${SITE_LIST_PATH}`, {
+      headers: {
+        ...profileHeaders(),
+        'x-hmac-signature': sign(SITE_LIST_PATH),
+        'x-protocol-version': 'two'
+      }
+    })
+    expect(invalid.status).toBe(200)
+    expect(manager.recordExtensionProtocolVersion).not.toHaveBeenCalled()
   })
 
   it('refuses a valid packet from a Chrome profile the user did not select', async () => {
@@ -693,6 +842,18 @@ describe('the bridge of the site session', () => {
     })
   })
 
+  it('matches bridge routes regardless of a query string', async () => {
+    const health = await fetch(`http://127.0.0.1:${port}/api/health?probe=1`, {
+      headers: { Origin: EXTENSION_ORIGIN }
+    })
+    expect(health.status).toBe(200)
+
+    const sites = await fetch(`http://127.0.0.1:${port}${SITE_LIST_PATH}?probe=1`, {
+      headers: { ...profileHeaders(), 'x-hmac-signature': sign(SITE_LIST_PATH) }
+    })
+    expect(sites.status).toBe(200)
+  })
+
   it('opens one round for overlapping site list requests of one profile', async () => {
     let release!: (round: unknown) => void
     vi.mocked(openSiteSessionRound).mockImplementationOnce(
@@ -879,7 +1040,7 @@ describe('the bridge of the site session', () => {
     expect(manager.renameProfile).not.toHaveBeenCalled()
   })
 
-  it('repairs a revoked profile with the signed one-time challenge', async () => {
+  it('repairs a revoked profile with the signed one-time challenge and marks it seen', async () => {
     manager.isProfileRevoked = () => true
     const body = JSON.stringify({ challenge: 'challenge-abc' })
     const signature = createHmac('sha256', SECRET)
@@ -891,13 +1052,17 @@ describe('the bridge of the site session', () => {
       headers: {
         'Content-Type': 'application/json',
         ...profileHeaders(),
-        'x-hmac-signature': signature
+        'x-hmac-signature': signature,
+        'x-protocol-version': '4'
       },
       body
     })
 
     expect(response.status).toBe(200)
     expect(manager.repairProfile).toHaveBeenCalledWith(PROFILE_ID, 'challenge-abc')
+    expect(manager.markExtensionSeen).toHaveBeenCalledWith(PROFILE_ID, 'Test Chrome')
+    expect(manager.recordExtensionProtocolVersion).toHaveBeenCalledWith(PROFILE_ID, 4)
+    expect(manager.markExtensionPaired).toHaveBeenCalledWith(PROFILE_ID)
     await expect(response.json()).resolves.toMatchObject({
       success: true,
       profileNumber: 2

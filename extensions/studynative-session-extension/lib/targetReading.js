@@ -264,16 +264,26 @@ async function readTargetLocalStorage(target, allowTemporaryTab = false) {
     const rawEntries = Array.isArray(result?.result) ? result.result : []
     const entries = []
     let totalBytes = 0
+    let hasIncomplete = false
     for (const entry of rawEntries) {
       if (!entry || typeof entry !== 'object') continue
       if (!keys.includes(entry.key) || typeof entry.value !== 'string') continue
       const valueBytes = storageByteLength(entry.value)
-      if (valueBytes > MAX_STORAGE_VALUE_LENGTH) return { entries: [], tabOpen: true }
-      totalBytes += storageByteLength(entry.key) + valueBytes
-      if (totalBytes > MAX_STORAGE_TOTAL_LENGTH) return { entries: [], tabOpen: true }
+      if (valueBytes > MAX_STORAGE_VALUE_LENGTH) {
+        // Keep the entries that fit and report that the payload is partial;
+        // dropping everything would hide the valid allowlisted keys too.
+        hasIncomplete = true
+        continue
+      }
+      const entryBytes = storageByteLength(entry.key) + valueBytes
+      if (totalBytes + entryBytes > MAX_STORAGE_TOTAL_LENGTH) {
+        hasIncomplete = true
+        continue
+      }
+      totalBytes += entryBytes
       entries.push({ key: entry.key, value: entry.value })
     }
-    return { entries, tabOpen: true }
+    return { entries, tabOpen: true, ...(hasIncomplete ? { incomplete: true } : {}) }
   } catch {
     // The raw error can carry a page URL. The site id and the outcome are
     // enough for the log; no storage key or value is ever logged.

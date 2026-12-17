@@ -479,6 +479,50 @@ describe('behavioral learning content script', () => {
     expect(discovery?.buttonGap ?? 0).toBeGreaterThan(0)
   })
 
+  it('does not overwrite a failed transfer with a generic learning_failed stop', async () => {
+    const chromeDouble = (
+      globalThis as unknown as {
+        chrome: {
+          runtime: {
+            sendMessage: (message: SentMessage, callback: (response: unknown) => void) => void
+          }
+        }
+      }
+    ).chrome
+    chromeDouble.runtime.sendMessage = (message, callback) => {
+      sent.push(message)
+      callback(
+        message.type === 'selector_learned_pair'
+          ? { ok: false, state: 'timeout', retryable: true }
+          : { ok: true }
+      )
+    }
+    const { editor, send, conversation } = buildPage()
+    for (const listener of listeners) {
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-failed' })
+    }
+
+    editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
+    editor.textContent = 'mesaj'
+    editor.dispatchEvent(trusted(new InputEvent('input', { bubbles: true, composed: true })))
+    send.dispatchEvent(trusted(new MouseEvent('click', { bubbles: true })))
+    editor.textContent = ''
+    const userTurn = document.createElement('article')
+    userTurn.setAttribute('data-message-author-role', 'user')
+    userTurn.textContent = 'mesaj'
+    conversation.appendChild(userTurn)
+
+    await new Promise((resolve) => window.setTimeout(resolve, 1200))
+
+    expect(sent.some((entry) => entry.type === 'selector_learned_pair')).toBe(true)
+    expect(
+      sent.some(
+        (entry) => entry.type === 'selector_learning_stopped' && entry.reason === 'learning_failed'
+      )
+    ).toBe(false)
+    expect(document.querySelector('[data-studynative-learning-ui]')).toBeNull()
+  })
+
   it('ignores side-panel mutations and streaming inside an existing answer', async () => {
     const { editor, send, conversation } = buildPage()
     const existingTurn = document.createElement('article')

@@ -168,19 +168,6 @@ function markExtensionSeen(manager: unknown, profile: RequestProfile): void {
   mgr.markExtensionSeen(profile.id, profile.name)
 }
 
-/**
- * Remembers liveness without proving the caller holds the pairing code.
- *
- * The Origin header alone is not authentication: a local process can forge it.
- * This helper may only update liveness, never create or persist a profile.
- */
-export function markExtensionReachable(manager: unknown, profile: RequestProfile): void {
-  const mgr = manager as unknown as {
-    markExtensionReachable?(profileId?: string): void
-  }
-  mgr.markExtensionReachable?.(profile.id)
-}
-
 /** Remembers that the extension knows the pairing code. */
 async function markExtensionPaired(manager: unknown, profile: RequestProfile): Promise<void> {
   const mgr = manager as unknown as {
@@ -195,7 +182,7 @@ async function markExtensionPaired(manager: unknown, profile: RequestProfile): P
  * version, then paired. The order is the contract — paired is the proof the
  * caller holds the pairing code, so it is recorded last, after the profile
  * may register itself. Routes with their own manager interface (the selector
- * bridge) keep their direct calls.
+ * bridge) keep direct calls in the same order.
  */
 export async function markSignedProfileSeen(
   manager: unknown,

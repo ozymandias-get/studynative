@@ -54,6 +54,12 @@ interface SiteSessionStorageEntry {
 /** The localStorage entries the extension read for one site. */
 export interface SiteSessionStoragePacket {
   local: SiteSessionStorageEntry[]
+  /**
+   * Whether the extension could not read all allowlisted entries (for example
+   * a value or the total payload exceeded the protocol bound). The entries
+   * that are present are still valid; the storage part is incomplete.
+   */
+  incomplete?: boolean
 }
 
 /** The packet the extension sends for one site. */

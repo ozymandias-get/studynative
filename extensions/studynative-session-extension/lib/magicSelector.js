@@ -33,6 +33,8 @@ const SELECTOR_SAVED = 'saved'
 const SELECTOR_TIMEOUT = 'timeout'
 /** The app does not accept this build's pairing code. */
 const SELECTOR_UNPAIRED = 'unpaired'
+/** The user removed this Chrome profile in StudyNative; only pairing revives it. */
+const SELECTOR_REVOKED = 'revoked'
 /** The app refused the request for good (payload, site or request id). */
 const SELECTOR_REJECTED = 'rejected'
 /** The config store refused the write; nothing was committed. */
@@ -302,6 +304,18 @@ async function fetchSelectorSites(port, secret) {
       signal: AbortSignal.timeout(2500)
     })
     if (response.status === 401) return { outcome: SELECTOR_UNPAIRED }
+    if (response.status === 403) {
+      let refusal = null
+      try {
+        refusal = await response.json()
+      } catch {
+        refusal = null
+      }
+      if (refusal && refusal.error === PROFILE_REVOKED_ERROR) {
+        await setProfileRevoked(true)
+        return { outcome: SELECTOR_REVOKED }
+      }
+    }
     if (response.status === 404) {
       // The app is there but predates the feature. The popup says so instead of
       // pretending the extension is broken.
@@ -310,11 +324,16 @@ async function fetchSelectorSites(port, secret) {
     if (!response.ok) return { outcome: 'error', status: response.status }
     const data = await response.json()
     if (!data || typeof data !== 'object') return { outcome: 'error' }
+    const instanceId =
+      typeof data.instanceId === 'string' && data.instanceId ? data.instanceId : null
     const version = typeof data.version === 'number' ? data.version : 0
-    if (version < SELECTOR_TRANSFER_VERSION) return { outcome: SELECTOR_UNSUPPORTED }
+    if (version < SELECTOR_TRANSFER_VERSION) {
+      return { outcome: SELECTOR_UNSUPPORTED, instanceId }
+    }
     return {
       outcome: 'ok',
-      sites: normalizeSelectorSites(data.sites)
+      sites: normalizeSelectorSites(data.sites),
+      instanceId
     }
   } catch {
     return { outcome: 'unreachable' }
@@ -330,6 +349,7 @@ async function fetchSelectorSites(port, secret) {
  */
 async function resolveSelectorBridge() {
   await stateReady
+  if (isProfileRevoked) return { state: SELECTOR_REVOKED }
   const secret = bridgeSecret
   if (!secret) return { state: SELECTOR_UNPAIRED }
   pruneSelectorSessions()
@@ -345,11 +365,15 @@ async function resolveSelectorBridge() {
 
   for (const port of ports) {
     const result = await fetchSelectorSites(port, secret)
+    if (result.outcome === SELECTOR_REVOKED) return { state: SELECTOR_REVOKED }
     if (result.outcome === SELECTOR_UNPAIRED) return { state: SELECTOR_UNPAIRED }
     if (result.outcome === 'ok' || result.outcome === SELECTOR_UNSUPPORTED) {
-      if (bridgePort !== port) {
+      const nextInstanceId =
+        typeof result.instanceId === 'string' && result.instanceId ? result.instanceId : null
+      if (bridgePort !== port || (nextInstanceId && bridgeInstanceId !== nextInstanceId)) {
         bridgePort = port
-        await persistState({ bridgePort })
+        if (nextInstanceId) bridgeInstanceId = nextInstanceId
+        await persistState({ bridgePort, bridgeInstanceId })
       }
       if (result.outcome === 'ok') {
         selectorSupported = true
@@ -387,7 +411,10 @@ function hostOfUrl(url) {
   if (typeof url !== 'string' || !url) return null
   try {
     const parsed = new URL(url)
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+    // Selector transfers and their stored source URLs are HTTPS-only on the
+    // app side; treating an HTTP tab as a target would offer a pick the app
+    // can never accept.
+    if (parsed.protocol !== 'https:') return null
     return parsed.hostname.toLowerCase()
   } catch {
     return null
@@ -516,25 +543,13 @@ async function startSelectorPick(tabId, field, auto = false) {
   const target = await resolveSelectorTarget(tabId, field)
   if (target.error) return { success: false, error: target.error }
 
+  const sessionId = crypto.randomUUID()
+  const requestId = crypto.randomUUID()
+
   // `activeTab` may grant access even when `permissions.contains` says the host
   // is not granted (the user opened the panel from the toolbar button), so the
   // injection is attempted and its error is classified. A pre-check would
   // refuse a pick that Chrome would have allowed.
-  const previous = selectorSessions.filter((session) => session.tabId === tabId)
-  let hasCancelledPrevious = false
-  for (const session of previous) {
-    if (session.state !== 'saved' && session.state !== 'cancelled') {
-      session.state = 'cancelled'
-      hasCancelledPrevious = true
-    }
-  }
-  if (hasCancelledPrevious) {
-    await persistSelectorSessions()
-  }
-
-  const sessionId = crypto.randomUUID()
-  const requestId = crypto.randomUUID()
-
   let injection = null
   try {
     injection = await chrome.scripting.executeScript({
@@ -548,6 +563,19 @@ async function startSelectorPick(tabId, field, auto = false) {
 
   const result = Array.isArray(injection) ? injection[0] : null
   if (!result) return { success: false, error: 'cannot_inject', detail: 'no_injection_result' }
+
+  // Only a successful injection may replace the previous session of this tab.
+  const previous = selectorSessions.filter((session) => session.tabId === tabId)
+  let hasCancelledPrevious = false
+  for (const session of previous) {
+    if (session.state !== 'saved' && session.state !== 'cancelled') {
+      session.state = 'cancelled'
+      hasCancelledPrevious = true
+    }
+  }
+  if (hasCancelledPrevious) {
+    await persistSelectorSessions()
+  }
 
   const session = createSelectorSession({
     sessionId,
@@ -654,6 +682,7 @@ async function startSelectorLearning(tabId) {
 
 /** Sends one pick to the app and tells the panel what the app did with it. */
 async function postSelectorPick(session, payload) {
+  if (isProfileRevoked) return { state: SELECTOR_REVOKED }
   const secret = bridgeSecret
   if (!secret) return { state: SELECTOR_UNPAIRED }
 
@@ -734,6 +763,10 @@ async function postSelectorPick(session, payload) {
       return { state: SELECTOR_REJECTED, message: 'Aktarım kaydedilmedi.' }
     }
     if (response.status === 401) return { state: SELECTOR_UNPAIRED }
+    if (response.status === 403 && error === PROFILE_REVOKED_ERROR) {
+      await setProfileRevoked(true)
+      return { state: SELECTOR_REVOKED }
+    }
     if (response.status === 409 && error === 'duplicate_request') {
       // An older bridge answers a retry with this and no outcome. Claiming the
       // pick was saved would be a false success, and reusing the id would hit
@@ -741,6 +774,18 @@ async function postSelectorPick(session, payload) {
       return {
         state: SELECTOR_REJECTED,
         message: 'Bu seçim oturumu tamamlandı. Seçimi kapatıp yeniden başlatın.'
+      }
+    }
+    if (response.status === 409 && error === 'request_id_reuse') {
+      return {
+        state: SELECTOR_REJECTED,
+        message: 'Bu seçim isteği farklı bir seçimle çakıştı. Seçimi kapatıp yeniden başlatın.'
+      }
+    }
+    if (response.status === 499 && error === 'cancelled') {
+      return {
+        state: SELECTOR_REJECTED,
+        message: 'Aktarım yarıda kesildi. Lütfen seçimi yeniden deneyin.'
       }
     }
     if (response.status === 504 && error === 'request_timeout') {
@@ -1015,7 +1060,9 @@ async function handleSelectorPickResult(message, sender) {
     }
 
     const finalState =
-      outcome.state === SELECTOR_REJECTED || outcome.state === SELECTOR_UNPAIRED
+      outcome.state === SELECTOR_REJECTED ||
+      outcome.state === SELECTOR_UNPAIRED ||
+      outcome.state === SELECTOR_REVOKED
         ? 'failed'
         : 'retryable'
 

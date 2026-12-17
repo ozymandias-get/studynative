@@ -407,6 +407,7 @@ async function handleSiteSessionPacket(
   let isStorageUncertain = false
   let storageWritten = 0
   const storageEntries = packet.storage?.local ?? []
+  const isStorageReportedIncomplete = packet.storage?.incomplete === true
   const isStorageEligible =
     !hasRollbackFailed && !hasFlushFailed && failed === 0 && storageEntries.length > 0
   if (isStorageEligible) {
@@ -434,6 +435,12 @@ async function handleSiteSessionPacket(
       isStorageUncertain = storageResult.uncertain === true
     }
   }
+  if (isStorageReportedIncomplete) {
+    // The extension could not read every allowlisted entry (value/total size
+    // bound). Whatever valid entries it sent may still be imported, but the
+    // storage part as a whole is not complete.
+    hasStorageFailed = true
+  }
 
   // Cookies written into a partition do not change the page that is already
   // loaded there. Only the Google group is reloaded: it is the one site whose
@@ -449,7 +456,8 @@ async function handleSiteSessionPacket(
   ) {
     refreshSiteSessionViews(target.partition)
   }
-  const hasImportSucceeded = hasWrittenSomething || storageWritten > 0
+  const hasStorageProblem = hasStorageFailed || isStorageUncertain || hasStorageRollbackFailed
+  const hasImportSucceeded = (hasWrittenSomething || storageWritten > 0) && !hasStorageProblem
   let error = 'import_failed'
   if (hasRollbackFailed) error = 'session_restore_failed'
   else if (hasFlushFailed) error = 'flush_failed'
@@ -465,9 +473,7 @@ async function handleSiteSessionPacket(
       config,
       target.siteId,
       hasImportSucceeded ? 'imported' : 'failed',
-      hasImportSucceeded && !hasStorageFailed && !isStorageUncertain && !hasStorageRollbackFailed
-        ? undefined
-        : error
+      hasImportSucceeded ? undefined : error
     )
   }
 
@@ -478,9 +484,9 @@ async function handleSiteSessionPacket(
     importSucceeded: hasImportSucceeded,
     rolledBack: isRolledBack === true,
     rollbackFailed: hasRollbackFailed === true,
-    retryable: !hasRollbackFailed && !hasWrittenSomething,
+    retryable: !hasRollbackFailed && !hasWrittenSomething && !isStorageReportedIncomplete,
     ...(staleCookiesKept !== undefined ? { staleCookiesKept } : {}),
-    ...(storageEntries.length > 0
+    ...(packet.storage
       ? {
           storageWritten,
           storageFailed: hasStorageFailed,

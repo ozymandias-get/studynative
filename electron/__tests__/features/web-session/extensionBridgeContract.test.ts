@@ -925,6 +925,38 @@ describe('extension bridge behaviour', () => {
     expect(harness.logs.some((entry) => entry.message.includes('test-token'))).toBe(false)
   })
 
+  it('keeps readable localStorage entries and flags the storage part when one value is too large', async () => {
+    const harness = createHarness({
+      siteList: {
+        protocolVersion: SITE_SESSION_PROTOCOL_VERSION,
+        configVersion: 11,
+        targets: [
+          {
+            siteId: 'deepseek',
+            label: 'DeepSeek',
+            cookieDomains: ['.deepseek.com'],
+            origins: ['https://chat.deepseek.com'],
+            storageKeys: ['userToken', 'settingsJwt']
+          }
+        ]
+      },
+      cookies: {
+        '.deepseek.com': [
+          { name: 'waf', value: 'v', domain: '.deepseek.com', path: '/', secure: true }
+        ]
+      },
+      tabUrl: 'https://chat.deepseek.com/',
+      siteLocalStorage: { userToken: 'small-token', settingsJwt: 'x'.repeat(40 * 1024) }
+    })
+    await harness.settle()
+
+    expect(harness.packets).toHaveLength(1)
+    expect(harness.packets[0].storage).toEqual({
+      local: [{ key: 'userToken', value: 'small-token' }],
+      incomplete: true
+    })
+  })
+
   it('sends storage even when the browser holds no cookies for the site', async () => {
     const harness = createHarness({
       siteList: {
@@ -2016,6 +2048,31 @@ describe('extension magic selector', () => {
     // must not block a pick made in this Chrome profile.
     expect(outcome).toMatchObject({ ok: true, state: 'saved' })
     expect(harness.packets).toHaveLength(0)
+  })
+
+  it('gives a clear message for request_id_reuse and cancelled instead of the raw code', async () => {
+    for (const entry of [
+      {
+        response: { status: 409, body: { error: 'request_id_reuse', retryable: false } },
+        expectedText: 'çakıştı',
+        rawCode: 'request_id_reuse'
+      },
+      {
+        response: { status: 499, body: { error: 'cancelled', retryable: false } },
+        expectedText: 'yarıda kesildi',
+        rawCode: 'cancelled'
+      }
+    ]) {
+      const harness = createHarness()
+      await harness.settle()
+      harness.setSelectorResponse(entry.response)
+      const started = await harness.message({ type: 'selector_start', tabId: 7, field: 'input' })
+      const outcome = await sendPick(harness, started, '#composer')
+      expect(outcome).toMatchObject({ ok: false, state: 'rejected' })
+      expect(String(outcome.message)).toContain(entry.expectedText)
+      expect(String(outcome.message)).not.toContain(entry.rawCode)
+      expect(outcome.reason).toBeUndefined()
+    }
   })
 
   it('does not report a legacy duplicate answer as a saved pick', async () => {

@@ -27,6 +27,7 @@ const SELECTOR_TEXTS = {
   checking: 'Kontrol ediliyor',
   connected: 'Bağlı',
   unpaired: 'Eşleştirilmedi',
+  revoked: 'StudyNative’den kaldırıldı. Yeniden kullanmak için eşleştirin.',
   unreachable: 'StudyNative kapalı',
   unsupported: 'Desteklenmiyor',
   emptyUnsupportedSite: 'Bu sekme Sihirli Seçici ile uyumlu değil. Desteklenen bir AI sitesini aç.',
@@ -354,6 +355,8 @@ async function initSelectorControls() {
       showFeedback(SELECTOR_TEXTS.timeout, 'error')
     } else if (lastOutcome.state === 'unpaired') {
       showFeedback(SELECTOR_TEXTS.unpaired, 'error')
+    } else if (lastOutcome.state === 'revoked') {
+      showFeedback(SELECTOR_TEXTS.revoked, 'error')
     } else if (lastOutcome.state === 'rejected') {
       showFeedback(SELECTOR_TEXTS.rejected, 'error')
     } else {
@@ -401,6 +404,7 @@ async function initSelectorControls() {
 
     if (currentConnection === 'ok') setConnection(SELECTOR_TEXTS.connected, 'ok')
     else if (currentConnection === 'unpaired') setConnection(SELECTOR_TEXTS.unpaired, 'warn')
+    else if (currentConnection === 'revoked') setConnection(SELECTOR_TEXTS.revoked, 'error')
     else if (currentConnection === 'unsupported') setConnection(SELECTOR_TEXTS.unsupported, 'error')
     else setConnection(SELECTOR_TEXTS.unreachable, 'error')
 
@@ -421,6 +425,15 @@ async function initSelectorControls() {
     if (currentConnection === 'unpaired') {
       if (targetsWrap) targetsWrap.hidden = true
       showEmptyState('Eşleştirme gerekli', SELECTOR_TEXTS.emptyUnpaired, 'Eşleştirmeyi Aç', () => {
+        setSettingsDrawerOpen(true)
+        document.getElementById('pairing-code-input')?.focus()
+      })
+      return
+    }
+
+    if (currentConnection === 'revoked') {
+      if (targetsWrap) targetsWrap.hidden = true
+      showEmptyState('Profil kaldırıldı', SELECTOR_TEXTS.revoked, 'Eşleştirmeyi Aç', () => {
         setSettingsDrawerOpen(true)
         document.getElementById('pairing-code-input')?.focus()
       })
@@ -535,6 +548,8 @@ async function initSelectorControls() {
             '[StudyNative Panel] The picker permission could not be requested:',
             errorMessage(error)
           )
+          showFeedback(SELECTOR_TEXTS.permissionDeclined, 'error')
+          return
         }
       }
 
@@ -568,6 +583,8 @@ async function initSelectorControls() {
       else if (error === 'unsupported_tab') showFeedback(SELECTOR_TEXTS.unknownTab, 'error')
       else if (error === 'unsupported_field') showFeedback(SELECTOR_TEXTS.unknownField, 'error')
       else if (error === 'unpaired') showFeedback(SELECTOR_TEXTS.emptyUnpaired, 'error')
+      else if (error === 'revoked' || error === 'profile_revoked')
+        showFeedback(SELECTOR_TEXTS.revoked, 'error')
       else if (error === 'unsupported')
         showFeedback(SELECTOR_TEXTS.emptyUnsupportedVersion, 'error')
       else if (error === 'permission_missing') showFeedback(SELECTOR_TEXTS.emptyPermission, 'error')

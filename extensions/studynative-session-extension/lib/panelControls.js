@@ -117,6 +117,8 @@ async function initProfileControls() {
     if (revokedBanner) revokedBanner.hidden = !revoked
     if (syncButton) syncButton.disabled = revoked
     if (autoCheckbox) autoCheckbox.disabled = revoked
+    if (input) input.disabled = revoked
+    if (button) button.disabled = revoked
     if (revoked && state) {
       state.textContent = "StudyNative'den kaldırıldı"
       state.dataset.saved = 'false'
@@ -210,7 +212,9 @@ async function initProfileControls() {
         state.textContent = storedName !== DEFAULT_PROFILE_NAME ? 'Kaydedildi' : 'Kaydedilmedi'
         state.dataset.saved = storedName !== DEFAULT_PROFILE_NAME ? 'true' : 'false'
       }
-      showFeedback('Eşleştirildi.', true)
+      // Pairing feedback belongs to the pairing form; overwriting the profile
+      // feedback here hid real warnings such as settingsSaved:false or
+      // notSelected with a misleading success message.
     })()
   })
 }
@@ -350,14 +354,27 @@ async function initImportControls() {
   const stored = area ? await area.get(['autoSync']) : {}
   let isSavedAutoSyncEnabled = stored?.autoSync !== false
   if (auto) auto.checked = isSavedAutoSyncEnabled
-  if (siteSelect) {
+  const populateSiteSelect = async () => {
+    if (!siteSelect) return
     const targets = await readTargets()
+    const previousValue = siteSelect.value
+    const options = []
     for (const target of targets || []) {
       const option = document.createElement('option')
       option.value = target.siteId
       option.textContent = titleOf({ ...target, hosts: hostsOf(target) })
-      siteSelect.appendChild(option)
+      options.push(option)
     }
+    siteSelect.replaceChildren(...options)
+    if (previousValue && options.some((option) => option.value === previousValue)) {
+      siteSelect.value = previousValue
+    }
+  }
+  await populateSiteSelect()
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('studynative:paired', () => {
+      void populateSiteSelect()
+    })
   }
   const showFeedback = (text, isSuccess) => {
     if (!feedback) return

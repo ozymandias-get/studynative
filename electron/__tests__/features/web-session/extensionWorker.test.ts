@@ -854,6 +854,63 @@ describe('the extension worker', () => {
     expect(worker.bridge.packets).toHaveLength(1)
   })
 
+  it('keeps the repaired state aligned with the app when the confirming scan fails', async () => {
+    const worker = createHarness()
+    await worker.settle()
+
+    worker.bridge.revoked = true
+    worker.bridge.repairChallenge = 'challenge-rollback'
+    worker.fireAlarm(HEARTBEAT_ALARM)
+    await worker.settle()
+    expect(worker.storage.local.profileRevoked).toBe(true)
+
+    // The repair endpoint succeeds, but the signed site list that confirms the
+    // pairing is unreachable.
+    worker.bridge.siteListStatus = 500
+    const response = await worker.send({ type: 'pair', secret: SECRET })
+    await worker.settle()
+
+    expect(response).toMatchObject({ success: false, error: 'bridge_unreachable' })
+    expect(worker.bridge.repairCalls).toBe(1)
+    // The app already re-registered the profile as a new active record; the
+    // extension must keep the matching local state instead of rolling back to
+    // revoked and diverging from Electron.
+    expect(worker.bridge.revoked).toBe(false)
+    expect(worker.read<boolean>('isProfileRevoked')).toBe(false)
+    expect(worker.storage.local.profileRevoked).toBe(false)
+    expect(worker.storage.session.profileRevoked).toBe(false)
+    expect(worker.storage.local.bridgeSecret).toBe(SECRET)
+    expect(worker.storage.session.bridgeSecret).toBe(SECRET)
+    expect(worker.storage.local.profileName).toBe('Profil 2')
+  })
+
+  it('clears an old invalid-pairing state when a repair succeeds even if confirmation fails', async () => {
+    const worker = createHarness({
+      storage: {
+        local: {
+          profileId: PROFILE_ID,
+          profileName: PROFILE_NAME,
+          bridgeSecret: SECRET,
+          profileRevoked: true
+        },
+        session: { pairingInvalid: true }
+      },
+      bridge: { revoked: true, repairChallenge: 'challenge-invalid' }
+    })
+    await worker.settle()
+    expect(worker.read<boolean>('isPairingInvalid')).toBe(true)
+
+    worker.bridge.siteListStatus = 500
+    const response = await worker.send({ type: 'pair', secret: SECRET })
+    await worker.settle()
+
+    expect(response).toMatchObject({ success: false, error: 'bridge_unreachable' })
+    expect(worker.read<boolean>('isPairingInvalid')).toBe(false)
+    expect(worker.storage.session.pairingInvalid).toBe(false)
+    expect(worker.storage.local.bridgeSecret).toBe(SECRET)
+    expect(worker.storage.local.profileRevoked).toBe(false)
+  })
+
   it('does not change the automatic preference when its write fails', async () => {
     const worker = createHarness({
       failLocalSet: (values) => Object.hasOwn(values, 'autoSync')
@@ -935,8 +992,8 @@ describe('the extension worker', () => {
     await worker.settle()
     expect(worker.bridge.packets).toHaveLength(1)
 
-    // Otomatik aktarım kapalıyken çerez değişir: değişiklik kalıcı kuyruğa
-    // girer, fakat kapalı olduğu için gönderilmez ve kuyruk boşaltılır.
+    // Otomatik aktarım kapalıyken çerez değişir: değişiklik kalıcı kuyrukta
+    // kalır, kapalı olduğu için gönderilmez ve heartbeat onu silmez.
     await worker.send({ type: 'set_auto_sync', enabled: false })
     worker.cookies[0].value = 'v2'
     worker.fireCookieChange({ domain: '.chatgpt.com', name: 'session', value: 'v2' })
@@ -944,7 +1001,7 @@ describe('the extension worker', () => {
     worker.fireAlarm(HEARTBEAT_ALARM)
     await worker.settle()
     expect(worker.bridge.packets).toHaveLength(1)
-    expect(worker.read<string[]>('[...changedDomains]')).toEqual([])
+    expect(worker.read<string[]>('[...changedDomains]')).toEqual(['.chatgpt.com'])
 
     // Yeniden açmak bir resync ister: kaçırılan değişiklik dahil bütün siteler
     // yeniden gönderilir, yani kapalıyken biriken değişiklik kaybolmaz.
@@ -953,6 +1010,7 @@ describe('the extension worker', () => {
 
     expect(enabled).toMatchObject({ success: true, settingsSaved: true })
     expect(worker.bridge.packets.map((packet) => packet.targetId)).toEqual(['chatgpt', 'chatgpt'])
+    expect(worker.read<string[]>('[...changedDomains]')).toEqual([])
   })
 
   it('reports a manual transfer that found no browser session as such', async () => {

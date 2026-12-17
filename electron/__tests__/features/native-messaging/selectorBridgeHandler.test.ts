@@ -199,8 +199,10 @@ function payloadBody(overrides: Record<string, unknown> = {}): string {
 
 const MANAGER = {
   _sharedSecret: SECRET,
+  instanceId: 'selector-test-instance',
   markExtensionSeen: vi.fn(),
   markExtensionPaired: vi.fn(),
+  recordExtensionProtocolVersion: vi.fn(),
   isProfileRevoked: vi.fn(() => false)
 }
 
@@ -243,6 +245,7 @@ describe('selector bridge routes', () => {
     attachAiView.mockClear()
     MANAGER.markExtensionSeen.mockClear()
     MANAGER.markExtensionPaired.mockClear()
+    MANAGER.recordExtensionProtocolVersion.mockClear()
     MANAGER.isProfileRevoked.mockReset()
     MANAGER.isProfileRevoked.mockReturnValue(false)
   })
@@ -259,13 +262,14 @@ describe('selector bridge routes', () => {
     const request = createRequest({
       method: 'GET',
       url: '/api/selectors/sites',
-      headers: { 'x-hmac-signature': signGet() }
+      headers: { 'x-hmac-signature': signGet(), 'x-protocol-version': '4' }
     })
     const response = await send(request)
 
     expect(response.status).toBe(200)
     expect(response.body).toMatchObject({
       version: 1,
+      instanceId: 'selector-test-instance',
       sites: [
         {
           siteId: 'chatgpt',
@@ -276,6 +280,7 @@ describe('selector bridge routes', () => {
       ]
     })
     expect(MANAGER.markExtensionPaired).toHaveBeenCalledWith(PROFILE_ID)
+    expect(MANAGER.recordExtensionProtocolVersion).toHaveBeenCalledWith(PROFILE_ID, 4)
   })
 
   it('refuses the site catalogue without a valid signature', async () => {
@@ -296,7 +301,8 @@ describe('selector bridge routes', () => {
       url: SELECTOR_TRANSFER_PATH,
       headers: {
         'x-hmac-signature': signPost(body),
-        [SELECTOR_REQUEST_ID_HEADER]: REQUEST_ID
+        [SELECTOR_REQUEST_ID_HEADER]: REQUEST_ID,
+        'x-protocol-version': '4'
       }
     })
     const response = await send(request, body)
@@ -308,6 +314,7 @@ describe('selector bridge routes', () => {
       field: 'input',
       staged: ['input']
     })
+    expect(MANAGER.recordExtensionProtocolVersion).toHaveBeenCalledWith(PROFILE_ID, 4)
     expect(saveAiConfigPatch).toHaveBeenCalledTimes(1)
     const [hostname, patch, options] = saveAiConfigPatch.mock.calls[0]!
     expect(hostname).toBe('chatgpt.com')
@@ -611,5 +618,50 @@ describe('selector bridge routes', () => {
     const response = await send(request, body)
     expect(response.status).toBe(413)
     expect(saveAiConfigPatch).not.toHaveBeenCalled()
+  })
+
+  it('removes its body listeners after a request finishes', async () => {
+    const body = payloadBody()
+    const request = createRequest({
+      method: 'POST',
+      url: SELECTOR_TRANSFER_PATH,
+      headers: {
+        'x-hmac-signature': signPost(body),
+        [SELECTOR_REQUEST_ID_HEADER]: REQUEST_ID
+      }
+    })
+    const response = await send(request, body)
+    expect(response.status).toBe(200)
+    expect(request.listenerCount('data')).toBe(0)
+    expect(request.listenerCount('aborted')).toBe(0)
+    expect(request.listenerCount('error')).toBe(0)
+    expect(request.listenerCount('end')).toBe(0)
+  })
+
+  it('times out and cleans up a selector body that never finishes', async () => {
+    vi.useFakeTimers()
+    try {
+      const request = createRequest({
+        method: 'POST',
+        url: SELECTOR_TRANSFER_PATH,
+        headers: { [SELECTOR_REQUEST_ID_HEADER]: REQUEST_ID }
+      })
+      const response = createResponse()
+      expect(
+        handleSelectorBridgeRequest(request as never, response as never, MANAGER, PROFILE)
+      ).toBe(true)
+      expect(request.listenerCount('data')).toBe(1)
+
+      vi.advanceTimersByTime(10_001)
+
+      expect(response.status).toBe(408)
+      expect(response.body).toMatchObject({ error: 'request_timeout' })
+      expect(request.listenerCount('data')).toBe(0)
+      expect(request.listenerCount('aborted')).toBe(0)
+      expect(request.listenerCount('error')).toBe(0)
+      expect(request.listenerCount('end')).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

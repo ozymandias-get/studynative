@@ -266,6 +266,12 @@ describe('NativeMessagingManager', () => {
       )
 
       await manager.initialize()
+      // The bridge must not start with an empty in-memory profile list when
+      // the persisted list could not be read: revoked profiles would look
+      // active and a later write could overwrite the real file.
+      expect(mockCreateServer).not.toHaveBeenCalled()
+      expect(manager.connectionStatus).toBe('error')
+      expect(manager.environmentReady).toBe(false)
       manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
 
       await vi.waitFor(() =>
@@ -1235,12 +1241,12 @@ describe('NativeMessagingManager', () => {
       return invokeRequest(url, origin === undefined ? {} : { origin })
     }
 
-    it('marks the extension as connected when a request comes from its origin', () => {
+    it('does not mark the extension as connected from an unsigned origin-only request', () => {
       expect(manager.connectionStatus).toBe('connecting')
 
       request('/api/health', STUDYNATIVE_EXTENSION_ORIGIN)
 
-      expect(manager.connectionStatus).toBe('connected')
+      expect(manager.connectionStatus).toBe('connecting')
     })
 
     it('does not mark the extension as connected for a foreign origin', () => {
@@ -1272,18 +1278,18 @@ describe('NativeMessagingManager', () => {
       expect(manager.getExtensionProtocolVersion()).toBeNull()
     })
 
-    it('remembers the version the extension reported', () => {
+    it('ignores a version reported by an unsigned health request', () => {
       requestHealth('2')
-      expect(manager.getExtensionProtocolVersion()).toBe(2)
-    })
-
-    it('ignores a version that is not a number', () => {
-      requestHealth('two')
       expect(manager.getExtensionProtocolVersion()).toBeNull()
     })
 
+    it('remembers the version a signed request recorded', () => {
+      manager.recordExtensionProtocolVersion(undefined, 2)
+      expect(manager.getExtensionProtocolVersion()).toBe(2)
+    })
+
     it('forgets the version when the bridge stops', () => {
-      requestHealth('2')
+      manager.recordExtensionProtocolVersion(undefined, 2)
       expect(manager.getExtensionProtocolVersion()).toBe(2)
 
       manager.stopServer()

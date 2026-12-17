@@ -275,6 +275,9 @@ async function repairRevokedProfile(secret) {
       await persistState({ bridgePort, bridgeInstanceId })
       const settingsSaved = await rememberSecret(secret)
       await setProfileRevoked(false)
+      // The repair request was signed with the new code and accepted, so the
+      // old "pairing code rejected" warning is no longer true.
+      await setPairingInvalid(false)
       if (typeof data.profileNumber === 'number') profileNumber = data.profileNumber
       await persistProfileName(defaultProfileName(data.profileNumber))
       return { outcome: 'ok', settingsSaved }

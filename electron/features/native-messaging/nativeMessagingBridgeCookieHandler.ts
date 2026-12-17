@@ -26,15 +26,77 @@ import { MAX_COOKIE_BODY_SIZE, MAX_COOKIE_READ_SIZE } from './nativeMessagingTyp
  */
 const PACKET_TOO_LARGE_STATUS = 413
 
+/** How long a cookie body may take to arrive before the request is closed. */
+const COOKIE_BODY_TIMEOUT_MS = 10_000
+
+/** The target id and its HMAC the extension sends alongside every packet. */
+const COOKIE_TARGET_ID_HEADER = 'x-studynative-target-id'
+const COOKIE_TARGET_SIGNATURE_HEADER = 'x-studynative-target-signature'
+
 /**
- * The site a packet belongs to, read out of a body that is too large to parse.
+ * The site an early-rejected oversized request claims to belong to.
  *
- * The site id is the first field of a packet, so it can be read out of the
- * beginning of the body even when the rest of it does not fit into the bridge.
+ * The body signature cannot be checked once the upload is cut off, so only a
+ * target id signed with the shared secret is trusted. The signed claim must
+ * also match the top-level targetId in the retained body prefix.
+ */
+function readAuthenticatedOversizedTarget(
+  req: IncomingMessage,
+  manager: { _sharedSecret: string },
+  profileId: string,
+  prefix: string
+): string | null {
+  const rawTargetId = req.headers[COOKIE_TARGET_ID_HEADER as never]
+  const rawSignature = req.headers[COOKIE_TARGET_SIGNATURE_HEADER as never]
+  const targetId = Array.isArray(rawTargetId) ? rawTargetId[0] : rawTargetId
+  const signature = Array.isArray(rawSignature) ? rawSignature[0] : rawSignature
+  if (typeof targetId !== 'string' || !targetId.trim()) return null
+  if (typeof signature !== 'string' || !signature) return null
+  const normalized = targetId.trim()
+  const expected = crypto
+    .createHmac('sha256', manager._sharedSecret)
+    .update(`${profileId}\n${normalized}`)
+    .digest('hex')
+  if (!doesSignatureMatch(expected, signature)) return null
+  const prefixTarget = readTargetIdFromPrefix(prefix)
+  return prefixTarget && prefixTarget === normalized ? normalized : null
+}
+
+/**
+ * The site a packet belongs to, read out of a body that is too large to import.
+ *
+ * The body is parsed as JSON instead of scanned with a regex: the field may
+ * come after large cookie/storage values, and those values can themselves
+ * contain text that looks like a targetId field.
  */
 function readTargetId(body: string): string | null {
-  const match = /"targetId"\s*:\s*"([^"]*)"/.exec(body)
-  return match ? match[1] : null
+  try {
+    const parsed: unknown = JSON.parse(body)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    const targetId = (parsed as { targetId?: unknown }).targetId
+    return typeof targetId === 'string' && targetId ? targetId : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The top-level targetId when only the start of a huge body was retained.
+ *
+ * The extension writes targetId as the first field of the packet. Anchoring
+ * the match to the opening `{` keeps a decoy inside a cookie value from
+ * matching; a body whose targetId is not in the retained prefix simply does
+ * not record a site.
+ */
+function readTargetIdFromPrefix(prefix: string): string | null {
+  const match = /^\s*\{\s*"targetId"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(prefix)
+  if (!match) return null
+  try {
+    const decoded: unknown = JSON.parse(`"${match[1]}"`)
+    return typeof decoded === 'string' && decoded ? decoded : null
+  } catch {
+    return null
+  }
 }
 
 export function handleCookiePost(
@@ -67,6 +129,7 @@ export function handleCookiePost(
   // A request is answered at most once: the early 413 and the `end` path can
   // both be reached when the body ends right at the read limit.
   let hasAnswered = false
+  let timer: ReturnType<typeof setTimeout> | null = null
   const chunks: Buffer[] = []
   // The signature covers the profile id and the whole body, so it is hashed
   // while the body comes in: a body that does not fit is never kept in memory
@@ -75,20 +138,64 @@ export function handleCookiePost(
   const digest = crypto.createHmac('sha256', mgr._sharedSecret)
   digest.update(`${profileId}\n`)
 
+  const cleanup = () => {
+    if (timer) {
+      clearTimeout(timer)
+      timer = null
+    }
+    try {
+      const removeListener =
+        typeof req.off === 'function'
+          ? req.off.bind(req)
+          : typeof (
+                req as unknown as {
+                  removeListener?: (event: string, fn: (...args: unknown[]) => void) => void
+                }
+              ).removeListener === 'function'
+            ? (
+                req as unknown as {
+                  removeListener: (event: string, fn: (...args: unknown[]) => void) => void
+                }
+              ).removeListener.bind(req)
+            : null
+      if (removeListener) {
+        removeListener('data', onData as (...args: unknown[]) => void)
+        removeListener('aborted', onAborted)
+        removeListener('error', onError as (...args: unknown[]) => void)
+        removeListener('end', onEnd)
+      }
+    } catch {
+      // A minimal request double may not implement listener removal.
+    }
+  }
+
   /**
    * Answers a body the bridge will never read to its end.
    *
    * The rest of the upload is not read, hashed or kept: a body that is already
    * past every byte the bridge accepts can only be answered with 413, so
    * digesting the remaining bytes would cost CPU without changing the answer.
-   * The signature of such a body cannot be verified any more, which is why
-   * nothing is recorded for its site: an unverified body must not change app
-   * state.
+   * The retained prefix is only used to read the extension's first top-level
+   * targetId, and the site is recorded only when that id is covered by the
+   * signed target header and the profile may still write.
    */
   const stopReading = (): void => {
     if (hasAnswered) return
     hasAnswered = true
+    const prefix = Buffer.concat(chunks).toString('utf8')
+    const targetId = readAuthenticatedOversizedTarget(req, mgr, profileId, prefix)
     chunks.length = 0
+    cleanup()
+    if (
+      targetId &&
+      mgr.isProfileRevoked?.(profileId) !== true &&
+      mgr.getSelectedProfileId?.() === profileId &&
+      mgr.isSelectionChanging?.() !== true
+    ) {
+      void recordOversizedSiteSessionPacket(targetId).catch((error: unknown) => {
+        Logger.warn('[NativeMessaging] The oversized cookie packet could not be recorded:', error)
+      })
+    }
     Logger.warn('[NativeMessaging] Dropped a cookie payload that is too large to read')
     res.writeHead(PACKET_TOO_LARGE_STATUS, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ error: PACKET_TOO_LARGE }), () => {
@@ -100,7 +207,7 @@ export function handleCookiePost(
     })
   }
 
-  req.on('data', (chunk: Buffer) => {
+  const onData = (chunk: Buffer) => {
     // Once the answer is out nothing else is read from this body.
     if (hasAnswered) return
     // The chunk does not fit into what is left of the read budget: the body is
@@ -108,10 +215,17 @@ export function handleCookiePost(
     // now. A single huge chunk is not hashed either, only the chunks before it
     // were.
     if (chunk.length > MAX_COOKIE_READ_SIZE - bodySize) {
+      const remaining = Math.max(0, MAX_COOKIE_READ_SIZE - bodySize)
+      if (remaining > 0) {
+        chunks.push(remaining >= chunk.length ? chunk : Buffer.from(chunk.subarray(0, remaining)))
+      }
       stopReading()
       return
     }
-    const remaining = Math.max(0, MAX_COOKIE_BODY_SIZE - bodySize)
+    // Keep bytes up to the read budget, not only the import budget: a body
+    // that is slightly too large is still signed to its end and needs its full
+    // JSON to read the top-level targetId safely.
+    const remaining = Math.max(0, MAX_COOKIE_READ_SIZE - bodySize)
     if (remaining > 0) {
       // Copy instead of keeping a view: a view of a large chunk pins the whole
       // chunk even when only its first bytes are kept.
@@ -120,21 +234,29 @@ export function handleCookiePost(
     bodySize += chunk.length
     if (bodySize > MAX_COOKIE_BODY_SIZE) isOversized = true
     digest.update(chunk)
-  })
+  }
+
+  const onAborted = () => {
+    hasAnswered = true
+    chunks.length = 0
+    cleanup()
+  }
 
   // A client that hangs up mid-upload is not a failure of the bridge, and an
   // unhandled `error` on the request would be thrown as an uncaught exception.
-  req.on('error', (error: Error) => {
+  const onError = (error: Error) => {
     hasAnswered = true
     chunks.length = 0
+    cleanup()
     Logger.warn(`[NativeMessaging] A cookie upload was cut off: ${error.message}`)
-  })
+  }
 
   // The response can fail when the client is already gone. The answer is lost
   // either way, and the request cleans itself up in its own handlers.
   res.on('error', () => undefined)
 
-  req.on('end', async () => {
+  const onEnd = async () => {
+    cleanup()
     try {
       if (hasAnswered) return
       if (!doesSignatureMatch(digest.digest('hex'), signature)) {
@@ -250,5 +372,30 @@ export function handleCookiePost(
       Logger.error('[NativeMessaging] Failed to handle the cookie packet:', error)
       sendJson(res, 500, { error: 'Internal error' })
     }
-  })
+  }
+
+  req.on('data', onData)
+  req.on('aborted', onAborted)
+  req.on('error', onError)
+  req.on('end', onEnd)
+
+  timer = setTimeout(() => {
+    if (hasAnswered) return
+    hasAnswered = true
+    chunks.length = 0
+    cleanup()
+    try {
+      sendJson(res, 408, { error: 'request_timeout' })
+    } catch {
+      // Response may already be closed.
+    }
+    try {
+      req.destroy?.()
+    } catch {
+      // The peer may already have closed the socket.
+    }
+  }, COOKIE_BODY_TIMEOUT_MS)
+  if (timer && typeof (timer as { unref?: () => void }).unref === 'function') {
+    ;(timer as { unref: () => void }).unref()
+  }
 }

@@ -48,36 +48,13 @@ export function forgetExtensionProtocolVersion(host: ExtensionPresenceHost): voi
 /**
  * Records that an origin-allowed request reached the bridge.
  *
- * This runs before the HMAC check, so it must not create a profile or write
- * the profile list: a local process can forge the Origin header, and the
- * settings page must not offer a Chrome profile that never proved it holds
- * the pairing code. A known profile can still be marked reachable.
+ * The Origin header is forgeable by a local process, so reaching the bridge is
+ * not proof that the extension is alive or paired. This helper therefore never
+ * changes the connected status or any profile's presence: only a signed
+ * request may do that through `markExtensionSeen`.
  */
-export function markExtensionReachable(host: ExtensionPresenceHost, profileId?: string): void {
-  const now = Date.now()
-  host._extensionLastSeenAt = now
-
-  if (!isProfileId(profileId)) {
-    host._legacyConnectedAt = now
-    if (host._connectionStatus === 'connected') return
-    host._connectionStatus = 'connected'
-    host._waitingSince = null
-    host.broadcastExtensionConnected()
-    return
-  }
-
-  const id = profileId.trim()
-  // A revoked profile is not in the list. It may still reach the origin check
-  // (the Origin header is forgeable), but it must not come back that way.
-  if (host._revokedProfiles.has(id)) return
-  const profile = host._profiles.get(id)
-  if (!profile) return
-  profile.lastSeenAt = now
-  const isDisconnected = !profile.connected
-  profile.connected = true
-  host._connectionStatus = 'connected'
-  host._waitingSince = null
-  if (isDisconnected) host.broadcastExtensionConnected()
+export function markExtensionReachable(host: ExtensionPresenceHost, _profileId?: string): void {
+  host._extensionLastSeenAt = Date.now()
 }
 
 /**

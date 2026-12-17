@@ -195,6 +195,8 @@ export interface SelectorSiteEntry {
 /** The answer of the sites endpoint. */
 export interface SelectorSitesResponse {
   version: typeof SELECTOR_TRANSFER_VERSION
+  /** Identifies the running bridge so the extension can update cookie sync. */
+  instanceId?: string
   sites: SelectorSiteEntry[]
 }
 

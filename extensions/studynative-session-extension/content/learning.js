@@ -556,7 +556,7 @@
 
     attempt.finished = true
     const sourceUrl = minimalUrl()
-    const response = await sendToWorker({
+    await sendToWorker({
       type: 'selector_learned_pair',
       sessionId: current.sessionId,
       payload: {
@@ -574,7 +574,10 @@
         }
       }
     })
-    stopActive(response && response.ok === true ? 'saved' : 'learning_failed')
+    // The worker already recorded and broadcast the real transfer result
+    // (saved, timeout, save_failed, unpaired, ...). Sending another stop reason
+    // here would overwrite it with a generic learning failure.
+    stopActive()
   }
 
   function start(config) {

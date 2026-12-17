@@ -137,8 +137,9 @@ function isBrowserCookie(value: unknown): value is ChromeExtensionCookie {
 function parseStoragePayload(value: unknown): SiteSessionStoragePacket | null | undefined {
   if (value === undefined) return undefined
   if (typeof value !== 'object' || value === null) return null
-  const candidate = value as { local?: unknown }
+  const candidate = value as { local?: unknown; incomplete?: unknown }
   if (!Array.isArray(candidate.local)) return null
+  if (candidate.incomplete !== undefined && typeof candidate.incomplete !== 'boolean') return null
   if (candidate.local.length > MAX_SITE_SESSION_STORAGE_ENTRIES) return null
 
   const prohibited = new Set(['__proto__', 'constructor', 'prototype'])
@@ -161,7 +162,7 @@ function parseStoragePayload(value: unknown): SiteSessionStoragePacket | null | 
     local.push({ key, value: entryValue })
   }
 
-  return { local }
+  return { local, ...(candidate.incomplete === true ? { incomplete: true } : {}) }
 }
 
 /**

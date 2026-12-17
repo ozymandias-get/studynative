@@ -571,7 +571,15 @@ class NativeMessagingManager {
       return
     }
     this._expectedExtensionOrigin = extensionOriginForEnvironment(this._environment)
-    await this.loadProfiles()
+    if (!(await this.loadProfiles())) {
+      this._environmentReady = false
+      this._connectionStatus = 'error'
+      this._waitingSince = null
+      Logger.error(
+        '[NativeMessaging] The saved Chrome profile list could not be read; the bridge will not start.'
+      )
+      return
+    }
     Logger.info(
       `[NativeMessaging] ${this._environment} bridge; expected extension origin: ` +
         `${this._expectedExtensionOrigin}; ports ${this._portRange.start}-${this._portRange.end}`
@@ -586,14 +594,14 @@ class NativeMessagingManager {
    * is kept even while its profile is away, so a restart does not silently
    * switch the cookie source to another Chrome profile.
    */
-  private async loadProfiles(): Promise<void> {
+  private async loadProfiles(): Promise<boolean> {
     let stored: PersistedExtensionProfiles
     try {
       stored = await this._profileStore.load()
     } catch (error) {
       this._profilePersistence.markLoadFailed()
       Logger.error('[NativeMessaging] The Chrome profile list could not be read:', error)
-      return
+      return false
     }
 
     this._profilePersistence.markLoadSucceeded()
@@ -621,6 +629,7 @@ class NativeMessagingManager {
         lastSeenAt: 0
       })
     }
+    return true
   }
 
   /** Writes the names and the selection, one write at a time. */

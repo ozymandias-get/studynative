@@ -320,6 +320,22 @@ describe('chrome magic selector content script', () => {
     expect(harness.sent.some((message) => message.type === 'selector_pick_cancelled')).toBe(true)
   })
 
+  it('does not cancel an in-flight send when the page unloads', () => {
+    const harness = createHarness()
+    const input = document.createElement('textarea')
+    input.setAttribute('data-testid', 'prompt')
+    document.body.appendChild(input)
+    harness.init({ field: 'input' })
+
+    pointerDown(input)
+    clickButton(shadowButton(pickerHost() as HTMLElement, 0))
+    window.dispatchEvent(new Event('beforeunload'))
+
+    expect(harness.sent.some((message) => message.type === 'selector_pick_cancelled')).toBe(false)
+    expect(harness.sent.some((message) => message.type === 'selector_pick_result')).toBe(true)
+    harness.respond({ ok: true, state: 'saved' })
+  })
+
   it('replaces the previous session instead of leaving two overlays behind', () => {
     const harness = createHarness()
     harness.init({ sessionId: 'first' })

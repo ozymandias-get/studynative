@@ -816,6 +816,16 @@ if (chrome.runtime?.onMessage?.addListener) {
                   resync: true,
                   secret: code
                 })
+                if (result === SYNC_UNAUTHORIZED) {
+                  // The repair is already committed on the app side; keep the
+                  // extension's repaired local state so the two never diverge.
+                  // The failed scan only tells the user to pair with the
+                  // current code again.
+                  return { success: false, error: 'invalid_code' }
+                }
+                if (result === SYNC_UNREACHABLE) {
+                  return { success: false, error: 'bridge_unreachable' }
+                }
               }
               if (result === SYNC_UNAUTHORIZED) {
                 return { success: false, error: 'invalid_code' }
@@ -888,7 +898,10 @@ if (chrome.runtime?.onMessage?.addListener) {
         void (async () => {
           await stateReady
           const session = selectorSessions.find((entry) => entry.sessionId === sessionId)
-          if (!session || session.state === 'saved') return
+          // Only a still-running session can be stopped here. A session that
+          // already has an outcome (saved, retryable or failed transfer) must
+          // keep its real result instead of being overwritten as learning_failed.
+          if (!session || session.state !== 'active') return
           // Same tab binding as `selector_pick_cancelled`: a learner running in
           // another tab must not be able to fail this tab's session.
           if (Number.isInteger(sender?.tab?.id) && sender.tab.id !== session.tabId) return

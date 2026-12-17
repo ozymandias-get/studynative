@@ -27,7 +27,11 @@ import { APP_CONFIG } from '../../app/constants.js'
 import { Logger } from '../../core/logger.js'
 import type { SelectorIngestOptions, SelectorIngestResult } from '../ai/selectorIngest.js'
 import { requireManagerSignature, sendJson } from './nativeMessagingBridgeIo.js'
-import { rejectRevokedProfile, type RequestProfile } from './nativeMessagingBridgeRequestContext.js'
+import {
+  recordProtocolVersion,
+  rejectRevokedProfile,
+  type RequestProfile
+} from './nativeMessagingBridgeRequestContext.js'
 import { broadcastNativeMessaging } from './nativeMessagingBroadcast.js'
 import {
   beginRequest,
@@ -39,6 +43,9 @@ import {
 
 /** The success answer of a stored pick. */
 const STATUS_PICK_TOO_LARGE = 413
+
+/** How long a selector body may take to arrive before the request is closed. */
+const SELECTOR_BODY_TIMEOUT_MS = 10_000
 
 /**
  * Direct selector ingestion: validate the signed payload and write the staged
@@ -54,6 +61,7 @@ let ingestFactory: SelectorIngest | null = null
 
 /** What the routes need from the bridge manager. */
 interface SelectorBridgeManager {
+  instanceId?: string
   markExtensionSeen?: (profileId?: string, profileName?: string) => void
   markExtensionPaired?: (profileId?: string) => void | Promise<void>
   isProfileRevoked?: (profileId?: string) => boolean
@@ -97,19 +105,54 @@ function watchClientDisconnect(
 function readBoundedBody(
   req: IncomingMessage,
   res: ServerResponse
-): Promise<{ body: string } | { tooLarge: true } | { aborted: true }> {
+): Promise<{ body: string } | { tooLarge: true } | { aborted: true } | { timedOut: true }> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = []
     let size = 0
     let isSettled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
 
-    const finish = (value: { body: string } | { tooLarge: true } | { aborted: true }) => {
+    const cleanup = () => {
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+      try {
+        const removeListener =
+          typeof req.off === 'function'
+            ? req.off.bind(req)
+            : typeof (
+                  req as unknown as {
+                    removeListener?: (event: string, fn: (...args: unknown[]) => void) => void
+                  }
+                ).removeListener === 'function'
+              ? (
+                  req as unknown as {
+                    removeListener: (event: string, fn: (...args: unknown[]) => void) => void
+                  }
+                ).removeListener.bind(req)
+              : null
+        if (removeListener) {
+          removeListener('data', onData as (...args: unknown[]) => void)
+          removeListener('aborted', onAborted)
+          removeListener('error', onError)
+          removeListener('end', onEnd)
+        }
+      } catch {
+        // A minimal request double may not implement listener removal.
+      }
+    }
+
+    const finish = (
+      value: { body: string } | { tooLarge: true } | { aborted: true } | { timedOut: true }
+    ) => {
       if (isSettled) return
       isSettled = true
+      cleanup()
       resolve(value)
     }
 
-    req.on('data', (chunk: Buffer) => {
+    const onData = (chunk: Buffer) => {
       if (isSettled) return
       if (chunk.length > MAX_SELECTOR_READ_SIZE - size) {
         // Nothing past the read budget is kept or hashed; the answer is final.
@@ -124,10 +167,10 @@ function readBoundedBody(
         chunks.push(remaining >= chunk.length ? chunk : Buffer.from(chunk.subarray(0, remaining)))
       }
       size += chunk.length
-    })
-    req.on('aborted', () => finish({ aborted: true }))
-    req.on('error', () => finish({ aborted: true }))
-    req.on('end', () => {
+    }
+    const onAborted = () => finish({ aborted: true })
+    const onError = () => finish({ aborted: true })
+    const onEnd = () => {
       if (isSettled) return
       if (size > MAX_SELECTOR_BODY_SIZE) {
         sendJson(res, STATUS_PICK_TOO_LARGE, { error: 'packet_too_large' })
@@ -135,7 +178,30 @@ function readBoundedBody(
         return
       }
       finish({ body: Buffer.concat(chunks).toString('utf8') })
-    })
+    }
+
+    req.on('data', onData)
+    req.on('aborted', onAborted)
+    req.on('error', onError)
+    req.on('end', onEnd)
+
+    timer = setTimeout(() => {
+      if (isSettled) return
+      try {
+        sendJson(res, 408, { error: 'request_timeout' })
+      } catch {
+        // Response may already be closed.
+      }
+      try {
+        req.destroy?.()
+      } catch {
+        // The peer may already have closed the socket.
+      }
+      finish({ timedOut: true })
+    }, SELECTOR_BODY_TIMEOUT_MS)
+    if (timer && typeof (timer as { unref?: () => void }).unref === 'function') {
+      ;(timer as { unref: () => void }).unref()
+    }
   })
 }
 
@@ -209,6 +275,7 @@ async function handleSelectorSites(
 
   try {
     manager.markExtensionSeen?.(profile.id, profile.name)
+    recordProtocolVersion(manager, req, profile.id)
     await manager.markExtensionPaired?.(profile.id)
 
     const [targets, aiConfig, aiView] = await Promise.all([
@@ -233,6 +300,9 @@ async function handleSelectorSites(
     }
     const payload: SelectorSitesResponse = {
       version: SELECTOR_TRANSFER_VERSION,
+      ...(typeof manager.instanceId === 'string' && manager.instanceId
+        ? { instanceId: manager.instanceId }
+        : {}),
       sites: sites.map((site) => {
         const status = targets.statusOfSite(site, configs)
         const canonicalStatus =
@@ -282,7 +352,7 @@ async function handleSelectorTransfer(
   }
 
   const read = await readBoundedBody(req, res)
-  if ('tooLarge' in read || 'aborted' in read) return
+  if (!('body' in read)) return
   const body = read.body
 
   if (
@@ -301,6 +371,7 @@ async function handleSelectorTransfer(
   try {
     // Proven to come from a paired extension; only now may the profile change.
     manager.markExtensionSeen?.(profile.id, profile.name)
+    recordProtocolVersion(manager, req, profile.id)
     await manager.markExtensionPaired?.(profile.id)
 
     const key = requestKey(profileId, requestId)

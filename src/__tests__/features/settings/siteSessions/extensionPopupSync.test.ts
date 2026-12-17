@@ -254,13 +254,46 @@ describe('the automatic sync switch', () => {
 })
 
 describe('the profile name form', () => {
-  it('shows a removed profile and disables the manual transfer', async () => {
+  it('shows a removed profile and disables the manual transfer and rename controls', async () => {
     await popup({ stored: { profileRevoked: true } })
 
     const banner = document.getElementById('profile-revoked') as HTMLElement
     expect(banner.hidden).toBe(false)
     expect(banner.textContent).toContain('StudyNative')
     expect((document.getElementById('sync-btn') as HTMLButtonElement).disabled).toBe(true)
+    expect((document.getElementById('profile-name-input') as HTMLInputElement).disabled).toBe(true)
+    expect((document.getElementById('profile-name-btn') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('does not overwrite the profile feedback with a pairing success message', async () => {
+    await popup()
+    const feedback = document.getElementById('profile-feedback') as HTMLElement
+    feedback.textContent = 'Profil adı kaydedilemedi.'
+    feedback.dataset.state = 'error'
+
+    document.dispatchEvent(new CustomEvent('studynative:paired'))
+    await vi.waitFor(() =>
+      expect(document.getElementById('profile-label')?.textContent).toContain('Old Chrome')
+    )
+
+    expect(feedback.textContent).toBe('Profil adı kaydedilemedi.')
+    expect(feedback.dataset.state).toBe('error')
+  })
+
+  it('refreshes the single-site transfer list after pairing', async () => {
+    const { stored } = await popup()
+    const select = document.getElementById('site-select') as HTMLSelectElement
+    expect([...select.options].map((option) => option.value)).toEqual(['claude'])
+
+    stored.knownTargets = [
+      { siteId: 'claude', cookieDomains: ['.claude.ai'] },
+      { siteId: 'chatgpt', cookieDomains: ['.chatgpt.com'] }
+    ]
+    document.dispatchEvent(new CustomEvent('studynative:paired'))
+
+    await vi.waitFor(() =>
+      expect([...select.options].map((option) => option.value)).toEqual(['claude', 'chatgpt'])
+    )
   })
 
   it('keeps the persisted name when the rename cannot be saved', async () => {

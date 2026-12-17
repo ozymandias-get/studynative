@@ -15,7 +15,6 @@ import { handleCookiePost } from './nativeMessagingBridgeCookieHandler.js'
 import {
   ENVIRONMENT_HEADER,
   getOriginPolicy,
-  markExtensionReachable,
   markSignedProfileSeen,
   PROFILE_ID_HEADER,
   PROFILE_NAME_HEADER,
@@ -29,7 +28,6 @@ import {
   readProfileIdentity,
   readRequestProfile,
   readSmallBody,
-  recordProtocolVersion,
   rejectDisallowedOrigin,
   rejectRevokedProfile,
   type RequestProfile,
@@ -88,7 +86,7 @@ export function createBridgeRequestHandler(manager: unknown) {
     res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
     res.setHeader(
       'Access-Control-Allow-Headers',
-      `Content-Type, x-hmac-signature, x-protocol-version, ${PROFILE_ID_HEADER}, ${PROFILE_NAME_HEADER}, ${ENVIRONMENT_HEADER}, ${SELECTOR_REQUEST_ID_HEADER}`
+      `Content-Type, x-hmac-signature, x-protocol-version, ${PROFILE_ID_HEADER}, ${PROFILE_NAME_HEADER}, ${ENVIRONMENT_HEADER}, ${SELECTOR_REQUEST_ID_HEADER}, x-studynative-target-id, x-studynative-target-signature`
     )
     res.setHeader('Vary', 'Origin')
     if (isOriginAllowed && requestOrigin) {
@@ -124,20 +122,16 @@ export function createBridgeRequestHandler(manager: unknown) {
       return
     }
 
-    // The request passed the origin check, so something that can claim the
-    // extension origin is alive. The Origin header is forgeable by a local
-    // process, though, so this only touches liveness. A profile is registered
-    // and persisted after the request proves it holds the pairing code.
-    markExtensionReachable(manager, profile)
+    const pathname = (req.url || '').split('?')[0]
 
     // The profile-name and re-pair endpoints are small signed bodies of their
     // own. They run before the selector and cookie routes so those cannot read
     // their body first.
-    if (req.url === PROFILE_NAME_PATH) {
+    if (pathname === PROFILE_NAME_PATH) {
       void handleProfileName(req, res, manager, profile)
       return
     }
-    if (req.url === PROFILE_REPAIR_PATH) {
+    if (pathname === PROFILE_REPAIR_PATH) {
       void handleProfileRepair(req, res, manager, profile)
       return
     }
@@ -147,9 +141,8 @@ export function createBridgeRequestHandler(manager: unknown) {
     // can never be read as a cookie packet.
     if (handleSelectorBridgeRequest(req, res, manager, profile)) return
 
-    if (req.method === 'GET' && req.url === '/api/health') {
+    if (req.method === 'GET' && pathname === '/api/health') {
       const mgr = manager as unknown as {
-        _extensionLastSeenAt: number
         instanceId: string
         isProfileRevoked?: (profileId?: string) => boolean
         issueRepairChallenge?: (profileId: string) => string | null
@@ -183,17 +176,15 @@ export function createBridgeRequestHandler(manager: unknown) {
         answerHealth({ [PROFILE_REVOKED_ERROR]: true, repairChallenge: challenge })
         return
       }
-      // The version is display-only (it tells an outdated extension from one
-      // that is not installed), so the unsigned health probe may report it.
-      // It cannot register a profile or change the selected source.
-      recordProtocolVersion(manager, req, profile.id)
-      mgr._extensionLastSeenAt = Date.now()
+      // The health probe is unsigned, so it must not record a protocol
+      // version for any profile (or the legacy slot): a forged local request
+      // could otherwise overwrite the real extension version.
       Logger.info(`[NativeMessaging] Served bridge health check to origin: ${requestOrigin}`)
       answerHealth()
       return
     }
 
-    if (req.method === 'GET' && req.url === '/api/sites') {
+    if (req.method === 'GET' && pathname === '/api/sites') {
       if (!profile.id) {
         // An extension that predates profile identities still reaches this
         // endpoint. Refusing it with 400 would make the app show "not paired"
@@ -211,7 +202,7 @@ export function createBridgeRequestHandler(manager: unknown) {
       return
     }
 
-    if (req.method === 'POST' && req.url === '/api/cookies') {
+    if (req.method === 'POST' && pathname === '/api/cookies') {
       if (!profile.id) {
         sendJson(res, 400, { error: 'Missing profile id' })
         return
@@ -481,6 +472,11 @@ async function handleProfileRepair(
     sendJson(res, 500, { error: outcome.error, retryable: true })
     return
   }
+
+  // The repair request itself is signed and accepted. Record the refreshed
+  // liveness, protocol version and paired state now, so a failed follow-up
+  // scan cannot leave the re-registered profile looking unpaired.
+  await markSignedProfileSeen(manager, req, profile)
 
   sendJson(res, 200, {
     success: true,

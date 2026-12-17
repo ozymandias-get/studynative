@@ -2058,7 +2058,11 @@
     listenPassive(window, 'scroll', repaintOverlays)
     listenPassive(window, 'resize', repaintOverlays)
     const onUnload = () => {
-      sendToWorker({ type: 'selector_pick_cancelled', sessionId: current.sessionId })
+      // Once the user confirmed, the transfer belongs to the worker. A page
+      // unload must not turn an in-flight/settled pick into a user cancel.
+      if (!current.sending && current.sessionId) {
+        sendToWorker({ type: 'selector_pick_cancelled', sessionId: current.sessionId })
+      }
       teardown()
     }
     window.addEventListener('beforeunload', onUnload)

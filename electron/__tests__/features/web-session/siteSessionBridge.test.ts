@@ -217,6 +217,31 @@ describe('site session packet parsing', () => {
     expect(packet?.storage?.local).toEqual([{ key: 'userToken', value: 'token-value' }])
   })
 
+  it('reads the incomplete flag of a storage payload', () => {
+    const packet = parseSiteSessionPacket(
+      JSON.stringify({
+        targetId: 'deepseek',
+        status: 'ok',
+        cookies: [],
+        storage: { local: [{ key: 'userToken', value: 'token-value' }], incomplete: true }
+      })
+    )
+    expect(packet?.storage).toMatchObject({
+      local: [{ key: 'userToken', value: 'token-value' }],
+      incomplete: true
+    })
+    expect(
+      parseSiteSessionPacket(
+        JSON.stringify({
+          targetId: 'deepseek',
+          status: 'ok',
+          cookies: [],
+          storage: { local: [], incomplete: 'yes' }
+        })
+      )
+    ).toBeNull()
+  })
+
   it('refuses a malformed storage payload', () => {
     for (const storage of [
       { local: 'not-an-array' },
@@ -563,13 +588,13 @@ describe('site session bridge', () => {
     })
 
     expect(outcome.accepted).toBe(true)
-    expect(outcome.importSucceeded).toBe(true)
+    expect(outcome.importSucceeded).toBe(false)
     expect(outcome).toMatchObject({
       storageWritten: 0,
       storageFailed: true,
       storageUncertain: true
     })
-    expect(recordResult).toHaveBeenCalledWith('deepseek', 'imported', 'storage_result_unknown')
+    expect(recordResult).toHaveBeenCalledWith('deepseek', 'failed', 'storage_result_unknown')
   })
 
   it('reports a failed storage rollback with its own reason code', async () => {
@@ -590,13 +615,13 @@ describe('site session bridge', () => {
     })
 
     expect(outcome.accepted).toBe(true)
-    expect(outcome.importSucceeded).toBe(true)
+    expect(outcome.importSucceeded).toBe(false)
     expect(outcome).toMatchObject({
       storageWritten: 0,
       storageFailed: true,
       storageRollbackFailed: true
     })
-    expect(recordResult).toHaveBeenCalledWith('deepseek', 'imported', 'storage_restore_failed')
+    expect(recordResult).toHaveBeenCalledWith('deepseek', 'failed', 'storage_restore_failed')
   })
 
   it('reports a storage write failure without hiding the cookie import', async () => {
@@ -616,13 +641,33 @@ describe('site session bridge', () => {
     })
 
     expect(outcome.accepted).toBe(true)
-    expect(outcome.importSucceeded).toBe(true)
+    expect(outcome.importSucceeded).toBe(false)
     expect(outcome).toMatchObject({
       storageWritten: 0,
       storageFailed: true,
       storageUncertain: false
     })
-    expect(recordResult).toHaveBeenCalledWith('deepseek', 'imported', 'storage_import_failed')
+    expect(recordResult).toHaveBeenCalledWith('deepseek', 'failed', 'storage_import_failed')
+  })
+
+  it('records a partial storage read as failed even when some entries were written', async () => {
+    activeTargets.list = [DEEPSEEK_TARGET]
+    read.mockResolvedValue(stateWith(true, 'deepseek'))
+
+    const outcome = await acceptSiteSessionPacket({
+      targetId: 'deepseek',
+      status: 'ok',
+      cookies: [{ name: 'waf', value: 'v', domain: '.deepseek.com', secure: true }],
+      storage: {
+        local: [{ key: 'userToken', value: 'token-value' }],
+        incomplete: true
+      }
+    })
+
+    expect(outcome.accepted).toBe(true)
+    expect(outcome.importSucceeded).toBe(false)
+    expect(outcome).toMatchObject({ storageWritten: 1, storageFailed: true })
+    expect(recordResult).toHaveBeenCalledWith('deepseek', 'failed', 'storage_import_failed')
   })
 
   it('records an empty browser session without touching the session', async () => {
@@ -807,6 +852,26 @@ describe('site session bridge', () => {
 
     expect(recordResult).toHaveBeenCalledWith('chatgpt', 'failed', 'packet_too_large')
     expect(set).not.toHaveBeenCalled()
+  })
+
+  it('does not mark an incomplete storage-only packet as retryable', async () => {
+    activeTargets.list = [DEEPSEEK_TARGET]
+    read.mockResolvedValue(stateWith(true, 'deepseek'))
+
+    const outcome = await acceptSiteSessionPacket({
+      targetId: 'deepseek',
+      status: 'ok',
+      cookies: [],
+      storage: { local: [], incomplete: true }
+    })
+
+    expect(outcome).toMatchObject({
+      accepted: true,
+      importSucceeded: false,
+      retryable: false,
+      storageFailed: true
+    })
+    expect(recordResult).toHaveBeenCalledWith('deepseek', 'failed', 'storage_import_failed')
   })
 
   it('records an import that could not be flushed as failed and retryable', async () => {

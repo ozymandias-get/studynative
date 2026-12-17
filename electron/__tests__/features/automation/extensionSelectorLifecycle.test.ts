@@ -37,6 +37,8 @@ function createWorkerSandbox(
           status: number
           body: Record<string, unknown>
         }
+    answerSelectorSites?: () => { status: number; body: Record<string, unknown> }
+    injectionError?: string | null | (() => string | null)
   } = {}
 ) {
   const storage: StorageState = options.storage ?? {
@@ -110,7 +112,14 @@ function createWorkerSandbox(
       sendMessage: async () => ({ ok: true })
     },
     scripting: {
-      executeScript: async () => [{ frameId: 0, documentId: 'doc-1' }]
+      executeScript: async () => {
+        const injectionError =
+          typeof options.injectionError === 'function'
+            ? options.injectionError()
+            : options.injectionError
+        if (injectionError) throw new Error(injectionError)
+        return [{ frameId: 0, documentId: 'doc-1' }]
+      }
     },
     webNavigation: {
       onCompleted: {
@@ -128,6 +137,14 @@ function createWorkerSandbox(
 
   const fetchMock = async (url: string, init?: RequestInit) => {
     if (url.endsWith('/api/selectors/sites')) {
+      const answer = options.answerSelectorSites?.()
+      if (answer) {
+        return {
+          ok: answer.status >= 200 && answer.status < 300,
+          status: answer.status,
+          json: async () => answer.body
+        }
+      }
       return {
         ok: true,
         status: 200,
@@ -456,6 +473,174 @@ describe('extension selector transfer lifecycle', () => {
     expect((state.site as Record<string, unknown>)?.status).toEqual({
       input: 'missing',
       button: 'missing'
+    })
+  })
+
+  it('does not offer an http tab as a selector target', async () => {
+    const context = createWorkerSandbox({ tabUrl: 'http://chatgpt.com/c/1' })
+    const state = await context.send({ type: 'selector_state', tabId: 7 })
+    expect(state.host).toBeNull()
+    expect(state.site).toBeNull()
+    expect(state.permission).toBe(false)
+
+    const started = await context.send({ type: 'selector_start', tabId: 7, field: 'input' })
+    expect(started).toMatchObject({ success: false, error: 'unsupported_tab' })
+  })
+
+  it('marks the profile revoked when the selector site list answers profile_revoked', async () => {
+    const context = createWorkerSandbox({
+      answerSelectorSites: () => ({ status: 403, body: { error: 'profile_revoked' } })
+    })
+    const state = await context.send({ type: 'selector_state', tabId: 7 })
+    expect(state).toMatchObject({ success: true, connection: 'revoked' })
+    expect(context.storage.local.profileRevoked).toBe(true)
+  })
+
+  it('does not scan selector ports for a locally revoked profile', async () => {
+    let sitesCalls = 0
+    const context = createWorkerSandbox({
+      storage: {
+        local: {
+          profileId: PROFILE_ID,
+          profileName: 'Test Chrome',
+          bridgeSecret: SECRET,
+          bridgePort: PORT,
+          profileRevoked: true
+        },
+        session: {}
+      },
+      answerSelectorSites: () => {
+        sitesCalls += 1
+        return { status: 200, body: { version: 1, sites: [] } }
+      }
+    })
+    const state = await context.send({ type: 'selector_state', tabId: 7 })
+    expect(state).toMatchObject({ success: true, connection: 'revoked' })
+    expect(sitesCalls).toBe(0)
+  })
+
+  it('updates the bridge instance id from the selector site list response', async () => {
+    const context = createWorkerSandbox({
+      storage: {
+        local: { profileId: PROFILE_ID, profileName: 'Test Chrome', bridgeSecret: SECRET },
+        session: { bridgePort: PORT, bridgeInstanceId: 'old-instance' }
+      },
+      answerSelectorSites: () => ({
+        status: 200,
+        body: {
+          version: 1,
+          instanceId: 'new-instance',
+          sites: [
+            {
+              siteId: 'chatgpt',
+              displayName: 'ChatGPT',
+              hostname: 'chatgpt.com',
+              hosts: ['chatgpt.com'],
+              fields: ['input', 'button']
+            }
+          ]
+        }
+      })
+    })
+    const state = await context.send({ type: 'selector_state', tabId: 7 })
+    expect(state.connection).toBe('ok')
+    expect(context.storage.session.bridgePort).toBe(PORT)
+    expect(context.storage.session.bridgeInstanceId).toBe('new-instance')
+  })
+
+  it('keeps the previous tab session when the picker injection fails', async () => {
+    let injections = 0
+    const context = createWorkerSandbox({
+      injectionError: () => {
+        injections += 1
+        return injections > 1
+          ? 'Cannot access contents of the page. Extension manifest must request permission.'
+          : null
+      }
+    })
+    const first = await context.send({ type: 'selector_start', tabId: 7, field: 'input' })
+    expect(first.success).toBe(true)
+
+    const second = await context.send({ type: 'selector_start', tabId: 7, field: 'button' })
+    expect(second).toMatchObject({ success: false, error: 'permission_missing' })
+
+    const sessions = context.storage.session.selectorSessions as Array<Record<string, unknown>>
+    expect(sessions.find((entry) => entry.sessionId === first.sessionId)).toMatchObject({
+      state: 'active'
+    })
+  })
+
+  it('marks the profile revoked when a selector pick answers profile_revoked', async () => {
+    const context = createWorkerSandbox({
+      answerSelector: () => ({ status: 403, body: { error: 'profile_revoked', retryable: false } })
+    })
+    const started = await context.send({ type: 'selector_start', tabId: 7, field: 'input' })
+    const result = await context.send(
+      {
+        type: 'selector_pick_result',
+        sessionId: started.sessionId,
+        field: 'input',
+        payload: pickPayload()
+      },
+      { tab: { id: 7 }, frameId: 0, documentId: 'doc-1' }
+    )
+    expect(result).toMatchObject({ ok: false, state: 'revoked', retryable: false })
+    expect(context.storage.local.profileRevoked).toBe(true)
+    const outcomes = context.broadcasts
+      .map((message) => message as { type?: string; outcome?: { state?: string } })
+      .filter((message) => message.type === 'selector_outcome')
+      .map((message) => message.outcome?.state)
+    expect(outcomes).toEqual(['revoked'])
+  })
+
+  it('keeps the real learning transfer failure when the learner stops afterwards', async () => {
+    vi.useRealTimers()
+    const context = createWorkerSandbox({
+      answerSelector: () => ({ status: 500, body: { error: 'save_failed', retryable: true } })
+    })
+    const started = await context.send({ type: 'selector_learn', tabId: 7 })
+    const sender = { tab: { id: 7 }, frameId: 0, documentId: 'doc-1' }
+    const result = await context.send(
+      {
+        type: 'selector_learned_pair',
+        sessionId: started.sessionId,
+        payload: {
+          input: {
+            selector: '#prompt',
+            candidates: ['#prompt'],
+            fingerprint: { tag: 'textarea' }
+          },
+          button: {
+            selector: '#send',
+            candidates: ['#send'],
+            fingerprint: { tag: 'button' }
+          },
+          sourceUrl: 'https://chatgpt.com/c/123'
+        }
+      },
+      sender
+    )
+    expect(result).toMatchObject({ ok: false, state: 'save_failed', retryable: true })
+
+    await context.send(
+      {
+        type: 'selector_learning_stopped',
+        sessionId: started.sessionId,
+        reason: 'learning_failed'
+      },
+      sender
+    )
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    const outcomes = context.broadcasts
+      .map((message) => message as { type?: string; outcome?: { state?: string } })
+      .filter((message) => message.type === 'selector_outcome')
+      .map((message) => message.outcome?.state)
+    expect(outcomes).toEqual(['save_failed'])
+    const sessions = context.storage.session.selectorSessions as Array<Record<string, unknown>>
+    expect(sessions.find((entry) => entry.sessionId === started.sessionId)).toMatchObject({
+      state: 'retryable',
+      outcome: 'save_failed'
     })
   })
 })

@@ -56,9 +56,18 @@ async function collectTargetPacket(target, options = {}) {
   }
 
   const storage = await readTargetLocalStorage(target, options.allowTemporaryTab === true)
-  const storageField = storage.entries.length > 0 ? { storage: { local: storage.entries } } : {}
+  const isStorageIncomplete = storage.incomplete === true
+  const storageField =
+    storage.entries.length > 0 || isStorageIncomplete
+      ? {
+          storage: {
+            local: storage.entries,
+            ...(isStorageIncomplete ? { incomplete: true } : {})
+          }
+        }
+      : {}
 
-  if (cookies.length > 0 || storage.entries.length > 0) {
+  if (cookies.length > 0 || storage.entries.length > 0 || isStorageIncomplete) {
     return {
       targetId: target.siteId,
       status: 'ok',
@@ -93,6 +102,13 @@ async function postPacket(packet, port, secret) {
     const headers = { ...baseHeaders(), 'Content-Type': 'application/json' }
     if (signingSecret) {
       headers['x-hmac-signature'] = await computeHmac(signingPayload(body), signingSecret)
+      // Lets the app record an early-rejected oversized packet before the
+      // whole body has been read: only a signed target id may change state.
+      headers['x-studynative-target-id'] = packet.targetId
+      headers['x-studynative-target-signature'] = await computeHmac(
+        `${profileId || ''}\n${packet.targetId}`,
+        signingSecret
+      )
     }
 
     const response = await fetch(`http://${BRIDGE_HOST}:${port}${COOKIE_PATH}`, {
@@ -135,19 +151,18 @@ async function postPacket(packet, port, secret) {
         // import, and sending the same report again would only repeat it.
         return PACKET_ACCEPTED
       }
-      if (result.importSucceeded === true) {
-        // The cookie part reached the app, but the site-specific storage part
-        // failed or could not be proven. This is not a full success; the app
-        // row already carries the detailed reason.
-        if (
-          result.storageFailed === true ||
-          result.storageUncertain === true ||
-          result.storageRollbackFailed === true
-        ) {
-          return PACKET_STORAGE_INCOMPLETE
-        }
-        return PACKET_SENT
+      // The cookie part may have reached the app while the site-specific
+      // storage part failed or could not be proven. The server now reports
+      // importSucceeded false for that case, so the storage flags are checked
+      // before treating the packet as sent or refused.
+      if (
+        result.storageFailed === true ||
+        result.storageUncertain === true ||
+        result.storageRollbackFailed === true
+      ) {
+        return PACKET_STORAGE_INCOMPLETE
       }
+      if (result.importSucceeded === true) return PACKET_SENT
       // The app took the packet but the session was not written. A retry is
       // worth it only when the app says so; a failed rollback is final.
       return isRetryable ? PACKET_RETRY : PACKET_REFUSED
@@ -435,29 +450,13 @@ async function sendCookiesToApp(options) {
 
   // The signed list proves that the app answered this worker. The cookie
   // changes that were queued for it belong to this round — including the ones
-  // that were queued before a service-worker restart.
+  // that were queued before a service-worker restart. They stay queued until
+  // the round actually pushes their sites; an early return (outdated app, other
+  // source profile, automatic sync off) or a worker killed before the push must
+  // not lose them.
   const changedDomainsForSend = new Set(changedDomains)
   if (typeof settings.changedDomain === 'string' && settings.changedDomain) {
     changedDomainsForSend.add(settings.changedDomain)
-  }
-  if (!settings.targetId) {
-    changedDomains.clear()
-    // A change that arrived while the list was being fetched stays queued and
-    // is written back with the rest of the queue.
-    await persistChangedDomains()
-  } else {
-    const scopedTarget = list.targets.find((target) => target.siteId === settings.targetId)
-    if (scopedTarget) {
-      let hasRemovedScopedDomain = false
-      for (const domain of changedDomainsForSend) {
-        if (targetCoversDomain(scopedTarget, domain) && changedDomains.delete(domain)) {
-          hasRemovedScopedDomain = true
-        }
-      }
-      if (hasRemovedScopedDomain) {
-        await persistChangedDomains()
-      }
-    }
   }
 
   if (list.outdated) {
@@ -618,6 +617,18 @@ async function sendCookiesToApp(options) {
     allowTemporaryTab:
       settings.forceAll === true || Boolean(settings.targetId) || hasChanged || hasSelectionChanged
   })
+  let hasClearedChangedDomains = false
+  for (const changedDomain of changedDomainsForSend) {
+    if (
+      targets.some((target) => targetCoversDomain(target, changedDomain)) &&
+      changedDomains.delete(changedDomain)
+    ) {
+      hasClearedChangedDomains = true
+    }
+  }
+  if (hasClearedChangedDomains) {
+    await persistChangedDomains()
+  }
   if (hasChanged) {
     lastConfigVersion = list.configVersion
     knownTargets = list.targets
