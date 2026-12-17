@@ -161,7 +161,7 @@
 - `src/__tests__/app/providers/useScreenshotPipeline.test.tsx` — `renderer-tests` — Test suite: useScreenshotPipeline (2 evidence target(s)) (structural) — exports: — — tests: — — 309 lines
 - `src/__tests__/app/toast-overlay/useToastOverlayPause.test.tsx` — `renderer-tests` — Test suite: useToastOverlayPause (1 evidence target(s)) (structural) — exports: — — tests: — — 75 lines
 - `src/__tests__/app/ui/AiDraftLayer.test.tsx` — `renderer-tests` — Test suite: AiDraftLayer (3 evidence target(s)) (structural) — exports: — — tests: — — 177 lines
-- `src/__tests__/app/ui/AiSendComposer.test.tsx` — `renderer-tests` — Test suite: AiSendComposer (compact draft) (7 evidence target(s)) (structural) — exports: — — tests: — — 1636 lines
+- `src/__tests__/app/ui/AiSendComposer.test.tsx` — `renderer-tests` — Test suite: AiSendComposer (compact draft) (7 evidence target(s)) (structural) — exports: — — tests: — — 1649 lines
 - `src/__tests__/app/ui/CaptureChoiceMenu.test.tsx` — `renderer-tests` — Test suite: CaptureChoiceMenu (4 evidence target(s)) (structural) — exports: — — tests: — — 497 lines
 - `src/__tests__/app/ui/DraftOverflowMenu.test.tsx` — `renderer-tests` — Test suite: DraftOverflowMenu (3 evidence target(s)) (structural) — exports: — — tests: — — 126 lines
 - `src/__tests__/app/ui/DraftSendControls.test.tsx` — `renderer-tests` — Test suite: DraftSendControls (2 evidence target(s)) (structural) — exports: — — tests: — — 79 lines
@@ -240,7 +240,7 @@
 - `src/__tests__/features/ai/selectorRepair/repairStore.test-helpers.ts` — `renderer-tests`/ai — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 221 lines
 - `src/__tests__/features/ai/ui/AiHomeChromeStatus.test.tsx` — `renderer-tests`/ai — Test suite: AiHomeChromeStatus (3 evidence target(s)) (structural) — exports: — — tests: — — 92 lines
 - `src/__tests__/features/ai/ui/AiTabStrip.test.tsx` — `renderer-tests`/ai — Test suite: AiTabStrip controls (4 evidence target(s)) (structural) — exports: — — tests: — — 103 lines
-- `src/__tests__/features/ai/ui/aiTabStrip/AiVisibleTabButton.test.tsx` — `renderer-tests`/ai — Test suite: AiVisibleTabButton (4 evidence target(s)) (structural) — exports: — — tests: — — 153 lines
+- `src/__tests__/features/ai/ui/aiTabStrip/AiVisibleTabButton.test.tsx` — `renderer-tests`/ai — Test suite: AiVisibleTabButton (4 evidence target(s)) (structural) — exports: — — tests: — — 154 lines
 - `src/__tests__/features/ai/ui/aiTabStrip/PinAiProjectDialog.test.tsx` — `renderer-tests`/ai — Test suite: PinAiProjectDialog (2 evidence target(s)) (structural) — exports: — — tests: — — 79 lines
 - `src/__tests__/features/ai/ui/aiTabStrip/useAiTabStripState.test.tsx` — `renderer-tests`/ai — Test suite: useAiTabStripState measured capacity (3 evidence target(s)) (structural) — exports: — — tests: — — 146 lines
 - `src/__tests__/features/ai/ui/aiTabStrip/utils.test.ts` — `renderer-tests`/ai — Test suite: selectVisibleTabIds (3 evidence target(s)) (structural) — exports: — — tests: — — 233 lines
@@ -248,20 +248,20 @@
 - `src/__tests__/features/pdf/ContextMenu.test.tsx` — `renderer-tests`/pdf — Test suite: ContextMenu (1 evidence target(s)) (structural) — exports: — — tests: — — 111 lines
 - `src/__tests__/features/pdf/GoogleDrivePanel.test.tsx` — `renderer-tests`/pdf — Test suite: GoogleDrivePanel (5 evidence target(s)) (structural) — exports: — — tests: — — 70 lines
 - `src/__tests__/features/pdf/OverflowMenu.test.tsx` — `renderer-tests`/pdf — Test suite: OverflowMenu (4 evidence target(s)) (structural) — exports: — — tests: — — 127 lines
-- `src/__tests__/features/pdf/PdfInlineDraftComposer.test.tsx` — `renderer-tests`/pdf — Test suite: PdfInlineDraftComposer (1 evidence target(s)) (structural) — exports: — — tests: — — 179 lines
-- `src/__tests__/features/pdf/PdfPageNav.test.tsx` — `renderer-tests`/pdf — Test suite: PdfPageNav (2 evidence target(s)) (structural) — exports: — — tests: — — 163 lines
+- `src/__tests__/features/pdf/PdfInlineDraftComposer.test.tsx` — `renderer-tests`/pdf — Test suite: PdfInlineDraftComposer (1 evidence target(s)) (structural) — exports: — — tests: — — 188 lines
+- `src/__tests__/features/pdf/PdfPageNav.test.tsx` — `renderer-tests`/pdf — Test suite: PdfPageNav (2 evidence target(s)) (structural) — exports: — — tests: — — 183 lines
 - `src/__tests__/features/pdf/PdfSearchBar.test.tsx` — `renderer-tests`/pdf — Test suite: PdfSearchBar (2 evidence target(s)) (structural) — exports: — — tests: — — 197 lines
 - `src/__tests__/features/pdf/PdfTabItem.test.tsx` — `renderer-tests`/pdf — Test suite: PdfTabItem (2 evidence target(s)) (structural) — exports: — — tests: — — 93 lines
 - `src/__tests__/features/pdf/PdfTabStrip.test.tsx` — `renderer-tests`/pdf — Test suite: PdfTabStrip focus control (4 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
 - `src/__tests__/features/pdf/PdfToolbar.test.tsx` — `renderer-tests`/pdf — Test suite: PdfToolbar (3 evidence target(s)) (structural) — exports: — — tests: — — 456 lines
 - `src/__tests__/features/pdf/PdfViewer.test.tsx` — `renderer-tests`/pdf — Test suite: PdfViewer (6 evidence target(s)) (structural) — exports: — — tests: — — 120 lines
-- `src/__tests__/features/pdf/PdfZoomControls.test.tsx` — `renderer-tests`/pdf — Test suite: PdfZoomControls (2 evidence target(s)) (structural) — exports: — — tests: — — 37 lines
+- `src/__tests__/features/pdf/PdfZoomControls.test.tsx` — `renderer-tests`/pdf — Test suite: PdfZoomControls (2 evidence target(s)) (structural) — exports: — — tests: — — 58 lines
 - `src/__tests__/features/pdf/canvasTestUtils.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 59 lines
 - `src/__tests__/features/pdf/capture/captureCanvasAsBlob.test.ts` — `renderer-tests`/pdf — Test suite: captureCanvasAsBlob (1 evidence target(s)) (structural) — exports: — — tests: — — 148 lines
 - `src/__tests__/features/pdf/capture/findPageCanvas.test.ts` — `renderer-tests`/pdf — Test suite: findPageCanvas (2 evidence target(s)) (structural) — exports: — — tests: — — 186 lines
 - `src/__tests__/features/pdf/capture/useCanvasGpuCleanup.test.tsx` — `renderer-tests`/pdf — Test suite: releaseCanvasGpuMemory (1 evidence target(s)) (structural) — exports: — — tests: — — 93 lines
 - `src/__tests__/features/pdf/capture/usePdfCaptureActions.test.ts` — `renderer-tests`/pdf — Test suite: usePdfCaptureActions (4 evidence target(s)) (structural) — exports: — — tests: — — 800 lines
-- `src/__tests__/features/pdf/components/pdfPlaceholder/PdfRecentListItem.test.tsx` — `renderer-tests`/pdf — Test suite: PdfRecentListItem (3 evidence target(s)) (structural) — exports: — — tests: — — 164 lines
+- `src/__tests__/features/pdf/components/pdfPlaceholder/PdfRecentListItem.test.tsx` — `renderer-tests`/pdf — Test suite: PdfRecentListItem (3 evidence target(s)) (structural) — exports: — — tests: — — 167 lines
 - `src/__tests__/features/pdf/components/pdfPlaceholder/usePdfPlaceholderState.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfPlaceholderState (2 evidence target(s)) (structural) — exports: — — tests: — — 28 lines
 - `src/__tests__/features/pdf/components/pdfPlaceholder/utils.test.ts` — `renderer-tests`/pdf — Test suite: getProgressRatio (2 evidence target(s)) (structural) — exports: — — tests: — — 162 lines
 - `src/__tests__/features/pdf/engine/captureDocument.test.ts` — `renderer-tests`/pdf — Test suite: loadTemporaryCaptureDocument (3 evidence target(s)) (structural) — exports: — — tests: — — 221 lines
@@ -370,7 +370,7 @@
 - `src/__tests__/features/settings/settingsTabRegistry.test.ts` — `renderer-tests`/settings — Test suite: settings tab registry (2 evidence target(s)) (structural) — exports: — — tests: — — 64 lines
 - `src/__tests__/features/settings/siteSessions/ExtensionPairingDialog.test.tsx` — `renderer-tests`/settings — Test suite: ExtensionPairingDialog (5 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
 - `src/__tests__/features/settings/siteSessions/ExtensionProfileSelector.test.tsx` — `renderer-tests`/settings — Test suite: ExtensionProfileSelector (7 evidence target(s)) (structural) — exports: — — tests: — — 419 lines
-- `src/__tests__/features/settings/siteSessions/SiteSessionCard.test.tsx` — `renderer-tests`/settings — Test suite: SiteSessionCard (3 evidence target(s)) (structural) — exports: — — tests: — — 140 lines
+- `src/__tests__/features/settings/siteSessions/SiteSessionCard.test.tsx` — `renderer-tests`/settings — Test suite: SiteSessionCard (3 evidence target(s)) (structural) — exports: — — tests: — — 146 lines
 - `src/__tests__/features/settings/siteSessions/extensionMagicSelectorUi.test.ts` — `renderer-tests`/settings — Test suite: Side Panel Magic Selector UI & state consistency (8 evidence target(s)) (structural) — exports: — — tests: — — 498 lines
 - `src/__tests__/features/settings/siteSessions/extensionPopupSync.test.ts` — `renderer-tests`/settings — Test suite: extension popup import feedback (2 evidence target(s)) (structural) — exports: — — tests: — — 313 lines
 - `src/__tests__/features/settings/siteSessions/sidePanelVmHarness.ts` — `renderer-tests`/settings — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 82 lines
@@ -440,6 +440,6 @@
 - `src/__tests__/shared/ui/components/primitives/SettingsSection.test.tsx` — `renderer-tests` — Test suite: SettingsSection (2 evidence target(s)) (structural) — exports: — — tests: — — 56 lines
 - `src/__tests__/shared/ui/components/primitives/TabStripHomeButton.test.tsx` — `renderer-tests` — Test suite: TabStripHomeButton (2 evidence target(s)) (structural) — exports: — — tests: — — 34 lines
 - `src/__tests__/shared/ui/components/primitives/button.test.tsx` — `renderer-tests` — Test suite: Button (1 evidence target(s)) (structural) — exports: — — tests: — — 244 lines
-- `src/__tests__/shared/ui/components/primitives/tooltip.test.tsx` — `renderer-tests` — Test suite: Tooltip (1 evidence target(s)) (structural) — exports: — — tests: — — 257 lines
+- `src/__tests__/shared/ui/components/primitives/tooltip.test.tsx` — `renderer-tests` — Test suite: Tooltip (1 evidence target(s)) (structural) — exports: — — tests: — — 408 lines
 - `src/__tests__/sharedConstants.test.ts` — `renderer-tests` — Test suite: STORAGE_KEYS - structural invariants (1 evidence target(s)) (structural) — exports: — — tests: — — 47 lines
 - `src/__tests__/toastStoreMock.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 42 lines

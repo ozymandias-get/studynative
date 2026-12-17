@@ -55,7 +55,7 @@ dogrudan ve dolayli iliskileri ayri gosterir; dongusel grafiklerde guvenlidir.
 | Kayit                                     | Adet        |
 | ----------------------------------------- | ----------- |
 | Indekslenen dosya                         | 1323        |
-| Sembol (public / internal)                | 2245 / 894  |
+| Sembol (public / internal)                | 2245 / 898  |
 | Modul                                     | 28          |
 | Bagimlilik kenari (iliski)                | 2284 (2332) |
 | Test dosyasi                              | 408         |

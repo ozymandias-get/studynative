@@ -2,13 +2,13 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3139** (public: **2245**, internal: **894**)
+Toplam sembol: **3143** (public: **2245**, internal: **898**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1671 |
+| Function      | 1675 |
 | Component     | 269  |
 | Interface     | 239  |
 | Constant      | 222  |
@@ -29,7 +29,7 @@ Toplam sembol: **3139** (public: **2245**, internal: **894**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3139   |
+| `undefined` | 3143   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -174,11 +174,11 @@ Toplam sembol: **3139** (public: **2245**, internal: **894**)
 - `TabStripHomeButton` — ReExport (line 14) -> `src/shared/ui/components/primitives/TabStripHomeButton.tsx:17`
 - `ToolbarButton` — ReExport (line 15) -> `src/shared/ui/components/primitives/ToolbarButton.tsx:31`
 - `ToolbarGroup` — ReExport (line 16) -> `src/shared/ui/components/primitives/ToolbarGroup.tsx:9`
-- `Tooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:230`
-- `TooltipContent` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:195`
-- `TooltipProvider` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:107`
-- `TooltipTrigger` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:128`
-- `WithTooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:312`
+- `Tooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:333`
+- `TooltipContent` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:268`
+- `TooltipProvider` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:127`
+- `TooltipTrigger` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:155`
+- `WithTooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:417`
 
 ### `shared/types/index.ts`
 
