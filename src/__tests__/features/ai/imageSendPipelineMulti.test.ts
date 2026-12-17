@@ -348,6 +348,38 @@ describe('executeImageSendPipeline', () => {
       })
     })
 
+    it('treats any failed click script that actually executed as uncertain', async () => {
+      const { content, mocks: contentMocks, scripts } = makeContent()
+      contentMocks.executeJavaScript.mockImplementation(async (script: string) =>
+        script === '/*click*/'
+          ? { success: false, error: 'submit_failed', submitOutcome: 'blocked' }
+          : { success: true, action: 'submit_ready' }
+      )
+      const result = await executeImageSendPipeline(baseParams(content, scripts))
+      expect(result).toMatchObject({
+        success: false,
+        error: 'submit_unverified',
+        stage: 'uncertain'
+      })
+    })
+
+    it('accumulates Paste_ready script generation time across multiple images', async () => {
+      const { content, scripts } = makeContent()
+      const params = baseParams(content, scripts)
+      ;(params.generateWaitForSubmitReadyScript as ReturnType<typeof vi.fn>).mockImplementation(
+        async () => {
+          await new Promise((resolve) => setTimeout(resolve, 15))
+          return '/*ready*/'
+        }
+      )
+      const result = await executeImageSendPipeline(params)
+      expect(result.success).toBe(true)
+      // Three calls (~15ms each); overwriting would report only the last one.
+      expect(result.diagnostics?.timings.submitReadyScriptGenerationMs ?? 0).toBeGreaterThanOrEqual(
+        30
+      )
+    }, 20000)
+
     it('reports applied for a delivered send so the composer can confirm it', async () => {
       const { content, scripts } = makeContent()
       const params = baseParams(content, scripts)

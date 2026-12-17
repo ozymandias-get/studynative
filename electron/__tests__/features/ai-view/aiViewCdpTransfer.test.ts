@@ -1287,6 +1287,42 @@ describe('debugger session ownership', () => {
     )
     await nextSession.dispose()
   }, 15000)
+
+  it('clears the unverified quarantine once the debugger is no longer attached', async () => {
+    const control: FakeDebuggerControl = { fieldText: '' }
+    const { entry, fakeDebugger } = installEntry({ control, viewId: 'tab-detached-external' })
+    fakeDebugger.attach()
+    const session = acquireCdpDebugger(entry.webContents, entry.viewId)
+    fakeDebugger.sendCommand.mockImplementation((method: string) =>
+      method === 'Test.hang' ? new Promise(() => {}) : Promise.resolve({})
+    )
+
+    await expect(session.sendCommand('Test.hang', {}, 20)).rejects.toThrow('cdp_command_timeout')
+    // The external debugger closes its session before dispose runs.
+    fakeDebugger.detach()
+    await session.dispose()
+
+    const nextSession = acquireCdpDebugger(entry.webContents, entry.viewId)
+    await expect(nextSession.sendCommand('Test.ping', {}, 100)).resolves.toEqual({})
+    await nextSession.dispose()
+  }, 15000)
+
+  it('does not call detach twice during timeout isolation', async () => {
+    const control: FakeDebuggerControl = { fieldText: '' }
+    const { entry, fakeDebugger } = installEntry({ control, viewId: 'tab-double-detach' })
+    const session = acquireCdpDebugger(entry.webContents, entry.viewId)
+    // Simulate a debugger whose detach reports still-attached until later; the
+    // local guard must still perform only one detach attempt.
+    fakeDebugger.detach.mockImplementation(() => undefined)
+    fakeDebugger.sendCommand.mockImplementation((method: string) =>
+      method === 'Test.hang' ? new Promise(() => {}) : Promise.resolve({})
+    )
+
+    await expect(session.sendCommand('Test.hang', {}, 20)).rejects.toThrow('cdp_command_timeout')
+    await session.dispose()
+
+    expect(fakeDebugger.detach).toHaveBeenCalledTimes(1)
+  }, 15000)
 })
 
 describe('stale upload directory sweep', () => {

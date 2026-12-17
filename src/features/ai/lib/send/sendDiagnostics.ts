@@ -7,6 +7,9 @@ interface SendDiagnosticsOptions {
   currentAI: string
   activeTabId?: string
   autoSend: boolean
+  sourceDocument?: {
+    name?: string
+  }
 }
 
 export function nowMs() {
@@ -62,13 +65,22 @@ export function createSendDiagnostics({
   pipeline,
   currentAI,
   activeTabId,
-  autoSend: shouldAutoSend
+  autoSend: shouldAutoSend,
+  sourceDocument
 }: SendDiagnosticsOptions): AiSendDiagnostics {
+  const sourceDocumentName =
+    typeof sourceDocument?.name === 'string' ? sourceDocument.name.trim() : ''
   return {
     pipeline,
     tabId: activeTabId,
     currentAI,
     autoSend: shouldAutoSend,
+    ...(sourceDocumentName
+      ? {
+          sourceDocument: { name: sourceDocumentName },
+          sourceDocumentName
+        }
+      : {}),
     timings: {
       queueWaitMs: 0,
       configResolveMs: 0,

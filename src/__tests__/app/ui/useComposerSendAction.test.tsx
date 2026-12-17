@@ -192,7 +192,7 @@ describe('useComposerSendAction', () => {
   // so the outcome is `incomplete`: the user is told, and the automatic retry
   // stays closed. Assuming otherwise is how a duplicate message reaches the
   // target.
-  it('treats a thrown send as undecidable and never re-runs it on retry', async () => {
+  it('treats a thrown send as non-repeatable and lets dismiss unlock the composer', async () => {
     const onSend = vi.fn(async () => {
       throw new Error('boom')
     }) as unknown as (payload: Payload) => Promise<unknown>
@@ -202,7 +202,7 @@ describe('useComposerSendAction', () => {
       await result.current.handleSend({ noteText: 'Explain this' })
     })
 
-    expect(result.current.sendFeedback).toBe('incomplete')
+    expect(result.current.sendFeedback).toBe('error')
     expect(result.current.isResendSafe).toBe(false)
     expect(result.current.lastError).not.toBeNull()
 
@@ -214,6 +214,17 @@ describe('useComposerSendAction', () => {
     // İstisna, iş kısmen uygulandıktan sonra da oluşabilir: hedefe ikinci bir
     // mesaj bırakmamak için "Tekrar dene" sessizce kapanır.
     expect(onSend).toHaveBeenCalledTimes(1)
+
+    // Bildirim kapatılınca kilit serbest kalır; taslağı temizlemeye gerek
+    // kalmadan yeni bir gönderim başlatılabilir.
+    act(() => {
+      result.current.dismissOutcome()
+    })
+    expect(result.current.sendFeedback).toBe('idle')
+    await act(async () => {
+      await result.current.handleSend({ noteText: 'Explain this' })
+    })
+    expect(onSend).toHaveBeenCalledTimes(2)
   })
 
   it('ignores a send while another one is submitting', async () => {
@@ -276,17 +287,29 @@ describe('useComposerSendAction', () => {
   })
 
   /**
-   * Geri bildirim zamanlayıcısı bir önceki gönderimin sonucunu ikinciyi
-   * etkilememeli. Aksi halde ikinci gönderim sürerken durum `idle`'a düşer ve
-   * kullanıcı "gönderim bitti" yanılgısına düşerdi.
+   * Hata bildirimi kendiliğinden silinmemeli; kullanıcı kapatana veya yeni bir
+   * gönderim başlayana kadar görünür kalır.
    */
-  describe('feedback timers', () => {
+  describe('persistent error feedback', () => {
     beforeEach(() => vi.useFakeTimers())
 
-    it('does not let a stale feedback timer reset a running send', async () => {
-      // Success no longer schedules anything — only an error does. The
-      // invariant is unchanged and still worth guarding: a timer left over from
-      // an earlier send must not pull a running send back to `idle`.
+    it('keeps an error visible past the old six-second timeout', async () => {
+      const onSend = vi.fn(async () => ({ success: false, error: 'paste_failed' }) as unknown)
+      const { result } = setupWith({ onSend })
+
+      await act(async () => {
+        await result.current.handleSend()
+      })
+      expect(result.current.sendFeedback).toBe('error')
+
+      await act(async () => {
+        vi.advanceTimersByTime(7000)
+      })
+      expect(result.current.sendFeedback).toBe('error')
+      expect(result.current.lastError).not.toBeNull()
+    })
+
+    it('moves an error to sending when the user starts a new attempt', async () => {
       let releaseSecond!: (v: unknown) => void
       let call = 0
       const onSend = vi.fn(() => {
@@ -303,16 +326,9 @@ describe('useComposerSendAction', () => {
       })
       expect(result.current.sendFeedback).toBe('error')
 
-      // İkinci gönderim başlar; ilk hatanın 6000 ms'lik sayacı sırada.
       let second!: Promise<void>
       act(() => {
         second = result.current.handleSend()
-      })
-      expect(result.current.sendFeedback).toBe('sending')
-
-      // Eski sayac dolar: gönderim hâlâ sürüyor, durum `idle` olmamalı.
-      await act(async () => {
-        vi.advanceTimersByTime(7000)
       })
       expect(result.current.sendFeedback).toBe('sending')
 
@@ -321,22 +337,6 @@ describe('useComposerSendAction', () => {
         await second
       })
       expect(result.current.sendFeedback).toBe('idle')
-    })
-
-    it('clears the pending timer on unmount', async () => {
-      const clearSpy = vi.spyOn(globalThis, 'clearTimeout')
-      const onSend = vi.fn(async () => ({ success: false, error: 'paste_failed' }) as unknown)
-      const { result, unmount } = setupWith({ onSend })
-
-      await act(async () => {
-        await result.current.handleSend()
-      })
-      expect(result.current.sendFeedback).toBe('error')
-
-      clearSpy.mockClear()
-      unmount()
-      expect(clearSpy).toHaveBeenCalled()
-      clearSpy.mockRestore()
     })
   })
 

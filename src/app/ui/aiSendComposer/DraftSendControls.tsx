@@ -34,7 +34,7 @@ interface DraftSendControlsProps {
 /**
  * Alt durum satırı — gönderim sonucu ve tekrar/kapat eylemleri.
  *
- * Otomatik gönderim anahtarı taslak panelinin dışına taşındığı için bu satır
+ * Otomatik gönderim anahtarı PDF araç çubuğuna taşındığı için bu satır
  * yalnızca aktif bir durum (gönderiliyor, kısmi uygulama, hata) varken görünür.
  */
 function DraftSendControls({
@@ -48,12 +48,13 @@ function DraftSendControls({
   const { t } = useTranslation()
 
   const isIncomplete = shouldShowOutcome && feedback === 'incomplete'
+  const isUnsafeError = shouldShowOutcome && feedback === 'error' && !isResendSafe
   const canRetry = shouldShowOutcome && feedback === 'error' && isResendSafe
   // Retry/dismiss are shrink-0 and cannot wrap their text. When one of them is
   // present the status is moved to its own line on narrow panels instead of
   // being squeezed to zero width: the failure reason is the part the reader
   // needs, and the old row let it disappear entirely.
-  const hasSecondaryAction = canRetry || isIncomplete
+  const hasSecondaryAction = canRetry || isIncomplete || isUnsafeError
 
   // Alt satır yalnızca **kısa durum** taşır; uzun hata metni içerik alanındaki
   // tek `role="alert"` yüzeyinde kalır (görsel tekrar ve satır büyümesi yok).
@@ -97,7 +98,7 @@ function DraftSendControls({
 
       {/* Kısmi uygulama: tekrar göndermek mükerrer mesaj üretir. Bunun yerine
           durumu kapatma eylemi sunulur; taslak hiçbir şekilde silinmez. */}
-      {isIncomplete && (
+      {(isIncomplete || isUnsafeError) && (
         <Button
           type="button"
           variant="ghost"

@@ -50,7 +50,7 @@ describe('useAiSender - error handling', () => {
     expect(res.diagnostics?.timings.clipboardMs).toBeDefined()
   })
 
-  it('restores the clipboard when image focus fails', async () => {
+  it('does not restore the clipboard when image focus fails before borrowing it', async () => {
     mockCopyImageToClipboard.mockResolvedValue(true)
     mockContent.executeJavaScript.mockResolvedValueOnce({
       success: false,
@@ -66,7 +66,7 @@ describe('useAiSender - error handling', () => {
       await result.current.sendImageToAI('data:image/png;base64,xxxx')
     })
 
-    expect(mockRestoreClipboard).toHaveBeenCalledTimes(1)
+    expect(mockRestoreClipboard).not.toHaveBeenCalled()
   })
 
   it('returns webview_destroyed when scheduled content changes before execution', async () => {

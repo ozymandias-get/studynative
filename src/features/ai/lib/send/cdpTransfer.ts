@@ -20,6 +20,8 @@ import type { AiViewCdpTransferResult } from '@shared-core/types/aiView'
 import { getElectronApi } from '@shared/lib/electronApi'
 import { reportSuppressedError } from '@shared/lib/logger'
 
+import { isSameDocumentUrl } from '../aiSenderSupport'
+
 export type CdpTransferOutcome = AiViewCdpTransferResult
 
 const KNOWN_STATUSES: ReadonlySet<string> = new Set([
@@ -129,7 +131,8 @@ export async function isComposerContinuityIntact(
   expectedUrl?: string
 ): Promise<boolean> {
   if (!composerNodeId) return false
-  if (expectedUrl && content.getURL?.() && content.getURL() !== expectedUrl) return false
+  const liveUrl = content.getURL?.()
+  if (expectedUrl && liveUrl && !isSameDocumentUrl(liveUrl, expectedUrl)) return false
   try {
     return (
       (await content.executeJavaScript(

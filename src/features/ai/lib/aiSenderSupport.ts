@@ -288,11 +288,38 @@ export function resetConfigCache(configCache: ConfigCache): void {
 }
 
 export function buildPromptText(text: string, prompt?: string | null) {
-  if (!prompt) {
+  const normalizedPrompt = typeof prompt === 'string' ? prompt.trim() : ''
+  if (!normalizedPrompt) {
     return text
   }
 
-  return `${prompt}\n\n${text}`
+  return `${normalizedPrompt}\n\n${text}`
+}
+
+/**
+ * Whether two URLs still address the same page for continuity checks.
+ *
+ * A trailing slash or a fragment change does not mean the page changed; origin,
+ * normalized pathname and query string are what identify the target document.
+ */
+export function isSameDocumentUrl(
+  currentUrl: string | null | undefined,
+  expectedUrl: string | null | undefined
+): boolean {
+  if (!currentUrl || !expectedUrl) return currentUrl === expectedUrl
+  try {
+    const current = new URL(currentUrl)
+    const expected = new URL(expectedUrl)
+    const normalizePath = (pathname: string) =>
+      pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/'
+    return (
+      current.origin === expected.origin &&
+      normalizePath(current.pathname) === normalizePath(expected.pathname) &&
+      current.search === expected.search
+    )
+  } catch {
+    return currentUrl === expectedUrl
+  }
 }
 
 export function mergePromptText(basePrompt?: string | null, extraPrompt?: string | null) {
@@ -424,9 +451,10 @@ export async function getCachedAiConfig(options: {
 
   const configSignature = getBaseConfigSignature(baseConfig)
   const cacheKey = `${currentUrl}::${currentAI}::${configSignature}::${configCacheEpochValue()}`
+  const retryAt = discoveryRetryAt.get(hostname) ?? 0
+  const isDiscoveryCoolingDown = retryAt > 0 && Date.now() < retryAt
 
   if (!isQueryInvalidated && configCache.key === cacheKey && configCache.cache) {
-    const retryAt = discoveryRetryAt.get(hostname) ?? 0
     // Only a previously attempted discovery schedules a retry. Without one, an
     // incomplete cached config is still a normal cache hit (the caller may be a
     // unit test or a host with no managed view).
@@ -436,6 +464,7 @@ export async function getCachedAiConfig(options: {
     }
   }
 
+  let shouldCacheConfig = true
   try {
     const api = getElectronApi()
     let customConfig = (await queryClient.fetchQuery({
@@ -473,7 +502,11 @@ export async function getCachedAiConfig(options: {
       typeof api?.aiView?.discoverSelectors === 'function' &&
       content.isDestroyed?.() !== true &&
       !isContentCancelled(content)
-    if (canDiscoverSelectors && api) {
+    if (isDiscoveryNeeded && isDiscoveryCoolingDown) {
+      // Inside the retry window: return the merged config so the send is never
+      // blocked, but do not pin an incomplete config in the cache.
+      shouldCacheConfig = false
+    } else if (canDiscoverSelectors && api) {
       try {
         const outcome = await api.aiView.discoverSelectors(hostname, {
           ...(typeof content.viewId === 'string' && content.viewId
@@ -518,11 +551,14 @@ export async function getCachedAiConfig(options: {
           customConfig = (await api.getAiConfig(hostname)) as AiConfig | null
         } else {
           // Cooldown, in-flight, cancellation and failures all back off. The
-          // cached config is still returned so the send is never blocked.
+          // merged config is still returned so the send is never blocked, but
+          // it is not cached as if discovery had completed.
           discoveryRetryAt.set(hostname, Date.now() + DISCOVERY_RETRY_MS)
+          shouldCacheConfig = false
         }
       } catch (err) {
         discoveryRetryAt.set(hostname, Date.now() + DISCOVERY_RETRY_MS)
+        shouldCacheConfig = false
         reportSuppressedError('discoverAiSelectors', { cause: err })
       }
     } else if (isDiscoveryNeeded) {
@@ -530,6 +566,7 @@ export async function getCachedAiConfig(options: {
       // composer exists). Schedule the same bounded retry instead of pinning an
       // incomplete config in the cache forever.
       discoveryRetryAt.set(hostname, Date.now() + DISCOVERY_RETRY_MS)
+      shouldCacheConfig = false
     }
 
     const selectorConfig = customConfig && typeof customConfig === 'object' ? customConfig : null
@@ -543,8 +580,13 @@ export async function getCachedAiConfig(options: {
       regex
     }
 
-    configCache.key = cacheKey
-    configCache.cache = data
+    if (shouldCacheConfig) {
+      configCache.key = cacheKey
+      configCache.cache = data
+    } else {
+      configCache.key = null
+      configCache.cache = null
+    }
     return data
   } catch (err) {
     reportSuppressedError('getCachedAiConfig', { cause: err })

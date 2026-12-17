@@ -1,11 +1,12 @@
 import type { AiContentController } from '@shared-core/types/aiContent'
 
-import type { AiSendDiagnostics, SendStage, SendTextResult } from '../../model/types'
+import type { AiSendDiagnostics, AiSendOptions, SendStage, SendTextResult } from '../../model/types'
 import { toAutomationConfig } from '../aiSenderSupport'
 import {
   buildPromptText,
   classifyAiSendError,
   isContentCancelled,
+  isSameDocumentUrl,
   mergePromptText
 } from '../aiSenderSupport'
 import { reportSelectorRepair } from '../selectorRepair/reportSelectorRepair'
@@ -68,6 +69,7 @@ function resolveTextFailureStage(sendStep: {
 interface TextSendPipelineParams extends SendContextParams {
   activePromptText: string | null
   promptText?: string
+  sourceDocument?: AiSendOptions['sourceDocument']
   text: string
   effectiveAutoSend: boolean
   requestStartedAt: number
@@ -101,6 +103,7 @@ export async function executeTextSendPipeline(
     configCache,
     activePromptText,
     promptText,
+    sourceDocument,
     text,
     effectiveAutoSend: shouldAutoSend,
     requestStartedAt,
@@ -110,6 +113,13 @@ export async function executeTextSendPipeline(
     generateFocusScript,
     generateClickSendScript
   } = params
+
+  const sourceDocumentName =
+    typeof sourceDocument?.name === 'string' ? sourceDocument.name.trim() : ''
+  if (sourceDocumentName) {
+    diagnostics.sourceDocument = { name: sourceDocumentName }
+    diagnostics.sourceDocumentName = sourceDocumentName
+  }
 
   const resolution = await resolveSendContextForPipeline(
     {
@@ -195,7 +205,8 @@ export async function executeTextSendPipeline(
             stage: 'not_started'
           }
         }
-        if (content.getURL?.() && content.getURL() !== resolved.currentUrl) {
+        const currentUrlAfterFocus = content.getURL?.()
+        if (currentUrlAfterFocus && !isSameDocumentUrl(currentUrlAfterFocus, resolved.currentUrl)) {
           diagnostics.classification = await classifyAiSendError('target_changed')
           return {
             ...attachDiagnostics(
@@ -399,7 +410,8 @@ export async function executeTextSendPipeline(
               stage: 'not_started'
             }
           }
-          if (content.getURL?.() && content.getURL() !== resolved.currentUrl) {
+          const fallbackUrl = content.getURL?.()
+          if (fallbackUrl && !isSameDocumentUrl(fallbackUrl, resolved.currentUrl)) {
             diagnostics.classification = await classifyAiSendError('target_changed')
             return {
               ...attachDiagnostics(

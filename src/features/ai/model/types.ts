@@ -97,6 +97,12 @@ export interface AiSendDiagnostics {
   currentAI: string
   currentUrl?: string
   autoSend: boolean
+  /** The PDF/document that originated this send; never sent to the provider. */
+  sourceDocument?: {
+    name?: string
+  }
+  /** Flattened document name for lightweight diagnostic consumers. */
+  sourceDocumentName?: string
   /**
    * İçeriğin taşındığı motor. `cdp` yalnızca hedefe dokunulan bir CDP sonucu
    * için işaretlenir; `not_started` fallback'i DOM motoruna döner.

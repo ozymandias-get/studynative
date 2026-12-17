@@ -323,6 +323,20 @@ describe('text pipeline CDP path', () => {
     expect(params.generateAutoSendScript).not.toHaveBeenCalled()
   })
 
+  it('does not treat a trailing slash or fragment change as a different page', async () => {
+    const content = makeContent()
+    electronApiMocks.aiView.applyTextViaCdp.mockImplementation(async () => {
+      content.getURL.mockReturnValue('https://chatgpt.com/#message-1')
+      return { status: 'not_started', reason: 'insert_not_applied' }
+    })
+    const params = textParams(content, true)
+
+    const result = await executeTextSendPipeline(params)
+
+    expect(result.success).toBe(true)
+    expect(params.generateAutoSendScript).toHaveBeenCalledTimes(1)
+  })
+
   it('stops before submit when the tagged composer node is gone', async () => {
     const content = makeContent({
       focusNodeIds: ['qznode-aaaa1111'],

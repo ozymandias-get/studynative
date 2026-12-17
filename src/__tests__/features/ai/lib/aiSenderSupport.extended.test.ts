@@ -87,7 +87,7 @@ describe('getCachedAiConfig', () => {
   })
 
   it('fetches and caches the merged config on first call', async () => {
-    const base: AiConfig = { input: 'base-input', submitMode: 'mixed' }
+    const base: AiConfig = { input: 'base-input', button: 'base-button', submitMode: 'mixed' }
     const remote = { input: 'remote-input', domainRegex: '^chatgpt\\.' }
 
     const result = await getCachedAiConfig({
@@ -107,7 +107,7 @@ describe('getCachedAiConfig', () => {
   })
 
   it('returns cached entry on second call with the same key', async () => {
-    const base: AiConfig = { input: 'i' }
+    const base: AiConfig = { input: 'i', button: 'b', submitMode: 'mixed' }
     const content = makeController('https://chatgpt.com/c/abc')
     const queryClient = makeQueryClient({ input: 'remote' })
 
@@ -403,10 +403,14 @@ describe('automatic discovery trigger', () => {
 
     await getCachedAiConfig(options)
     expect(discoverSelectors).toHaveBeenCalledTimes(1)
+    // A failed discovery must not pin the incomplete config in the cache.
+    expect(cache.key).toBeNull()
+    expect(cache.cache).toBeNull()
 
-    // A cached incomplete config does not probe again inside the window.
+    // Inside the cooldown no new probe starts and nothing is cached yet.
     await getCachedAiConfig(options)
     expect(discoverSelectors).toHaveBeenCalledTimes(1)
+    expect(cache.key).toBeNull()
 
     const now = Date.now()
     vi.useFakeTimers()
@@ -419,10 +423,21 @@ describe('automatic discovery trigger', () => {
     }
   })
 
-  it('keeps the cache hit after backoff when staged repairs cover the cached config', async () => {
+  it('caches a config once a later fetch supplies staged repairs', async () => {
     const discoverSelectors = vi.fn().mockResolvedValue({ status: 'needs_manual' })
     stubApi(discoverSelectors)
-    const queryClient = makeQueryClient({ submitMode: 'mixed' })
+    const queryClient = {
+      fetchQuery: vi
+        .fn()
+        .mockResolvedValueOnce({ submitMode: 'mixed' })
+        .mockResolvedValueOnce({
+          submitMode: 'mixed',
+          repair: {
+            input: { selector: '#staged-input', strategy: 'candidate' },
+            button: { selector: '#staged-button', strategy: 'candidate' }
+          }
+        })
+    } as any
     const options = {
       baseConfig: {} as AiConfig,
       configCache: cache,
@@ -431,32 +446,26 @@ describe('automatic discovery trigger', () => {
       content: makeController()
     }
 
-    // First call probes and schedules the retry; the cached config it leaves
-    // behind has neither primary locator.
     await getCachedAiConfig(options)
     expect(discoverSelectors).toHaveBeenCalledTimes(1)
-
-    // A staged repair lands in the cached effective config between calls.
-    cache.cache.config.repair = {
-      input: { selector: '#staged-input', strategy: 'candidate' },
-      button: { selector: '#staged-button', strategy: 'candidate' }
-    }
+    expect(cache.cache).toBeNull()
 
     const now = Date.now()
     vi.useFakeTimers()
     try {
       vi.setSystemTime(now + 31_000)
       await getCachedAiConfig(options)
-      // The backoff has expired, so only the gate's repair coverage can keep
-      // this a cache hit: no re-fetch and no new probe.
-      expect(queryClient.fetchQuery).toHaveBeenCalledTimes(1)
+      // The fetched config now covers both fields, so discovery is not retried
+      // and the complete config is cached.
       expect(discoverSelectors).toHaveBeenCalledTimes(1)
+      expect(queryClient.fetchQuery).toHaveBeenCalledTimes(2)
+      expect(cache.cache).not.toBeNull()
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it('keeps the cache hit after backoff for an enter-key config missing only its button', async () => {
+  it('does not cache an incomplete config while discovery is cooling down', async () => {
     const discoverSelectors = vi.fn().mockResolvedValue({ status: 'needs_manual' })
     stubApi(discoverSelectors)
     const queryClient = makeQueryClient({ submitMode: 'enter_key' })
@@ -470,21 +479,11 @@ describe('automatic discovery trigger', () => {
 
     await getCachedAiConfig(options)
     expect(discoverSelectors).toHaveBeenCalledTimes(1)
+    expect(cache.cache).toBeNull()
 
-    // The input is covered by the time of the second call; only the button
-    // is missing, and an enter-key site never needs one.
-    cache.cache.config.input = '#covered-input'
-
-    const now = Date.now()
-    vi.useFakeTimers()
-    try {
-      vi.setSystemTime(now + 31_000)
-      await getCachedAiConfig(options)
-      expect(queryClient.fetchQuery).toHaveBeenCalledTimes(1)
-      expect(discoverSelectors).toHaveBeenCalledTimes(1)
-    } finally {
-      vi.useRealTimers()
-    }
+    await getCachedAiConfig(options)
+    expect(discoverSelectors).toHaveBeenCalledTimes(1)
+    expect(cache.cache).toBeNull()
   })
 
   it('serves an incomplete cached config as a normal hit when no retry was ever scheduled', async () => {
@@ -610,5 +609,10 @@ describe('buildPromptText - PDF formatting survives the AI transfer boundary', (
     expect(finalText).toContain('Na⁺ 140 mmol/L')
     expect(finalText).toContain('HCO₃⁻ 24 mmol/L')
     expect(finalText.split('\n\n').length).toBeGreaterThan(3)
+  })
+
+  it('ignores a whitespace-only prompt instead of prefixing a blank line', () => {
+    expect(buildPromptText('Gövde metni', '   ')).toBe('Gövde metni')
+    expect(buildPromptText('Gövde metni', '\n\t')).toBe('Gövde metni')
   })
 })

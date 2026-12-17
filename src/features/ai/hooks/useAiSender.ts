@@ -158,7 +158,8 @@ export function useAiSender(
         pipeline: 'text',
         currentAI,
         activeTabId,
-        autoSend: shouldAutoSend
+        autoSend: shouldAutoSend,
+        sourceDocument: options.sourceDocument
       })
 
       if (!scheduledContent || !text.trim()) {
@@ -187,6 +188,7 @@ export function useAiSender(
             activePromptText,
             promptText: options.promptText,
             text,
+            sourceDocument: options.sourceDocument,
             effectiveAutoSend: shouldAutoSend,
             requestStartedAt,
             diagnostics,
@@ -232,7 +234,8 @@ export function useAiSender(
         pipeline: 'image',
         currentAI,
         activeTabId,
-        autoSend: shouldAutoSend
+        autoSend: shouldAutoSend,
+        sourceDocument: options.sourceDocument
       })
 
       if (!scheduledContent || isInvalidInput) {
@@ -257,6 +260,7 @@ export function useAiSender(
             activePromptText,
             promptText: options.promptText,
             appendPromptAfterPaste: options.appendPromptAfterPaste,
+            sourceDocument: options.sourceDocument,
             imageDataUrls,
             effectiveAutoSend: shouldAutoSend,
             requestStartedAt,

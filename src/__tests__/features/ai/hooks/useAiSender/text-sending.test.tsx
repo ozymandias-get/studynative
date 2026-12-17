@@ -126,6 +126,21 @@ describe('useAiSender - text sending', () => {
     expect(res.diagnostics?.currentUrl).toBe('https://other.com')
   })
 
+  it('carries the source document name into pipeline diagnostics', async () => {
+    const { result } = renderSender()
+
+    let res: any
+    await act(async () => {
+      res = await result.current.sendTextToAI('hello', {
+        sourceDocument: { name: '  Paratiroid Hastalıkları.pdf  ' }
+      })
+    })
+
+    expect(res.success).toBe(true)
+    expect(res.diagnostics?.sourceDocument).toEqual({ name: 'Paratiroid Hastalıkları.pdf' })
+    expect(res.diagnostics?.sourceDocumentName).toBe('Paratiroid Hastalıkları.pdf')
+  })
+
   it('fetches custom config from API', async () => {
     mockContent.getURL.mockReturnValue('https://openai.com')
     mockGetAiConfig.mockResolvedValue({ input: '.custom-input', button: '.custom-btn' })

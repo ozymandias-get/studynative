@@ -67,6 +67,7 @@ function queueSuccessfulImageResults() {
     {
       success: true,
       mode: 'click',
+      submitOutcome: 'observed',
       diagnostics: { ...mockScriptDiagnostics, kind: 'click_send', setInputMs: 0 }
     }
   )

@@ -3,7 +3,12 @@ import type { AiContentController } from '@shared-core/types/aiContent'
 import { safeContentPaste } from '@shared/lib/aiContentUtils'
 import { Logger, reportSuppressedError } from '@shared/lib/logger'
 
-import type { AiSendDiagnostics, SendImageResult, SendStage } from '../../model/types'
+import type {
+  AiSendDiagnostics,
+  AiSendOptions,
+  SendImageResult,
+  SendStage
+} from '../../model/types'
 import {
   IMAGE_SUBMIT_READY_TIMEOUT_BUFFER,
   IMAGE_UPLOAD_WAIT_DELAY,
@@ -11,7 +16,12 @@ import {
   sleep,
   toAutomationConfig
 } from '../aiSenderSupport'
-import { classifyAiSendError, isContentCancelled, mergePromptText } from '../aiSenderSupport'
+import {
+  classifyAiSendError,
+  isContentCancelled,
+  isSameDocumentUrl,
+  mergePromptText
+} from '../aiSenderSupport'
 import { reportSelectorRepair } from '../selectorRepair/reportSelectorRepair'
 import {
   applyImageViaCdp,
@@ -48,6 +58,7 @@ interface ImageSendPipelineParams extends SendContextParams {
   /** Birleştirilmiş gövde + not (kaynak başlıkları dahil, kayıtlı prompt hariç). */
   promptText?: string
   appendPromptAfterPaste?: boolean
+  sourceDocument?: AiSendOptions['sourceDocument']
   /** Tek mesajın tüm görsel ekleri (sıralı, data: URL). */
   imageDataUrls: string[]
   effectiveAutoSend: boolean
@@ -88,6 +99,7 @@ export async function executeImageSendPipeline(
     activePromptText,
     promptText,
     appendPromptAfterPaste: shouldAppendPromptAfterPasteOption,
+    sourceDocument,
     imageDataUrls,
     effectiveAutoSend: shouldAutoSend,
     requestStartedAt,
@@ -99,6 +111,13 @@ export async function executeImageSendPipeline(
     generateWaitForSubmitReadyScript,
     generateClickSendScript
   } = params
+
+  const sourceDocumentName =
+    typeof sourceDocument?.name === 'string' ? sourceDocument.name.trim() : ''
+  if (sourceDocumentName) {
+    diagnostics.sourceDocument = { name: sourceDocumentName }
+    diagnostics.sourceDocumentName = sourceDocumentName
+  }
 
   if (imageDataUrls.length === 0) {
     return attachDiagnostics(
@@ -338,9 +357,10 @@ export async function executeImageSendPipeline(
           (cdpResult.status === 'not_started' || cdpResult.status === 'unsupported')
         ) {
           // Terminal hedef değişiminde pano fallback'i yeni hedefe yazar; durulur.
+          const currentUrlAfterCdp = content.getURL?.()
           if (
             isTerminalCdpReason(cdpResult.reason) ||
-            (content.getURL?.() && content.getURL() !== resolved.currentUrl)
+            (currentUrlAfterCdp && !isSameDocumentUrl(currentUrlAfterCdp, resolved.currentUrl))
           ) {
             diagnostics.classification = await classifyAiSendError('target_changed')
             return fail('target_changed')
@@ -439,7 +459,9 @@ export async function executeImageSendPipeline(
               }
             }),
           onTiming: (ms) => {
-            diagnostics.timings.submitReadyScriptGenerationMs = ms
+            diagnostics.timings.submitReadyScriptGenerationMs = roundMs(
+              (diagnostics.timings.submitReadyScriptGenerationMs ?? 0) + ms
+            )
           },
           onExecuteTiming: (ms) => {
             diagnostics.timings.submitReadyExecuteJavaScriptMs =
@@ -457,7 +479,8 @@ export async function executeImageSendPipeline(
     }
     diagnostics.timings.pasteMs = roundMs(nowMs() - pasteStartedAt)
     // Restore arka planda başlar; `finally` aynı promise'i bekler (tek restore).
-    if (hasBorrowedClipboard || !hasCdpTransferAttempted) void clipboard.restore()
+    // Pano hiç ödünç alınmadıysa geri yükleme çağrılmaz.
+    if (hasBorrowedClipboard) void clipboard.restore()
 
     // Prompt yalnızca bir kez.
     if (effectivePromptText) {
@@ -649,8 +672,8 @@ export async function executeImageSendPipeline(
   } finally {
     // Restore'un kritik yolda beklettiği süre ayrıca ölçülür.
     const restoreWaitStartedAt = nowMs()
-    // CDP-only'de pano ödünç alınmadı; CDP denenmediyse eski garanti korunur.
-    if (hasBorrowedClipboard || !hasCdpTransferAttempted) {
+    // Yalnızca bu gönderim gerçekten pano ödünç aldıysa geri yükle.
+    if (hasBorrowedClipboard) {
       await clipboard.restore()
       diagnostics.timings.clipboardRestoreWaitMs = roundMs(nowMs() - restoreWaitStartedAt)
     } else {

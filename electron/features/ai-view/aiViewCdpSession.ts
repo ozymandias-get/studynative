@@ -253,29 +253,35 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
     dispose: async () => {
       // Dinleyici, sahiplik kararı verilene kadar açık kalır: dispose sırasında
       // ayrılıp yeniden bağlanan harici oturum eski işlemce kapatılmaz.
+      let hasDetachedOwnSession = false
+      const detachOwnedSession = (logMessage: string): boolean => {
+        if (hasDetachedOwnSession || !attachedByUs || wasDetached) return false
+        if (!webContentsDebugger.isAttached()) return false
+        hasDetachedOwnSession = true
+        try {
+          webContentsDebugger.detach()
+          return true
+        } catch (error) {
+          Logger.warn(logMessage, error)
+          return false
+        }
+      }
+
       if (hasTimedOutCommand && viewId) {
-        // Güvenli izolasyon yalnızca kendi oturumumuzu kapatmakla kanıtlanır;
-        // harici oturum kapatılamaz, görünüm doğrulanamaz kalır.
-        const canIsolate = attachedByUs && !wasDetached && webContentsDebugger.isAttached()
-        if (canIsolate) {
-          try {
-            webContentsDebugger.detach()
-            clearCdpViewUnverified(viewId)
-          } catch (error) {
-            Logger.warn('[AiViewCdp] isolation detach failed:', error)
-          }
+        // Güvenli izolasyon yalnızca kendi oturumumuzu kapatmakla kanıtlanır.
+        // Harici oturum hâlâ açıksa kapatılamaz; oturum zaten kapanmışsa
+        // karantina kalkar.
+        if (detachOwnedSession('[AiViewCdp] isolation detach failed:')) {
+          clearCdpViewUnverified(viewId)
+        } else if (!webContentsDebugger.isAttached()) {
+          clearCdpViewUnverified(viewId)
         }
       }
       webContentsDebugger.removeListener('detach', onDetach)
       // Karar anında sahiplik yeniden okunur; ara dönemde ayrılmış oturum
-      // artık bizimki olmayabilir (harici yeniden bağlanma).
-      if (attachedByUs && !wasDetached && webContentsDebugger.isAttached()) {
-        try {
-          webContentsDebugger.detach()
-        } catch (error) {
-          Logger.warn('[AiViewCdp] debugger detach failed:', error)
-        }
-      }
+      // artık bizimki olmayabilir (harici yeniden bağlanma). İzolasyon için
+      // yapılan detach aynı çağrıda ikinci kez denenmez.
+      detachOwnedSession('[AiViewCdp] debugger detach failed:')
     }
   }
   return session

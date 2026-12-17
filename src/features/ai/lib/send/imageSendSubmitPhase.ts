@@ -80,6 +80,7 @@ export async function executeImageSubmitPhase(
   const submitContinuityFailure = await failIfComposerUnsafe()
   if (submitContinuityFailure) return submitContinuityFailure
 
+  let lastSubmitReadyExecuteMs: number | null = null
   const submitReadyStep = await executePipelineStep<SendImageResult>({
     name: 'Submit_ready',
     content,
@@ -96,14 +97,21 @@ export async function executeImageSubmitPhase(
           minimumWaitMs: minimumReadyWaitMs
         }
       }),
-    onTiming: (ms) => (diagnostics.timings.submitReadyScriptGenerationMs = ms),
-    onExecuteTiming: (ms) => (diagnostics.timings.submitReadyExecuteJavaScriptMs = ms),
+    onTiming: (ms) => {
+      diagnostics.timings.submitReadyScriptGenerationMs = roundMs(
+        (diagnostics.timings.submitReadyScriptGenerationMs ?? 0) + ms
+      )
+    },
+    onExecuteTiming: (ms) => {
+      lastSubmitReadyExecuteMs = ms
+      diagnostics.timings.submitReadyExecuteJavaScriptMs = roundMs(
+        (diagnostics.timings.submitReadyExecuteJavaScriptMs ?? 0) + ms
+      )
+    },
     onResult: (res) => {
       diagnostics.submitReadyScript = cloneScriptDiagnostics(res?.diagnostics)
       diagnostics.timings.imageUploadWaitMs = roundMs(
-        res?.diagnostics?.totalMs ??
-          diagnostics.timings.submitReadyExecuteJavaScriptMs ??
-          minimumReadyWaitMs
+        res?.diagnostics?.totalMs ?? lastSubmitReadyExecuteMs ?? minimumReadyWaitMs
       )
       // Submit-ready beklemesi ayrı ölçülür: süre + ilk hazır-olma anı.
       if (res?.diagnostics) {
@@ -175,10 +183,9 @@ export async function executeImageSubmitPhase(
   })
 
   if (!clickStep.success) {
-    if (
-      clickStep.executed &&
-      (!clickStep.scriptResult || clickStep.scriptResult.submitOutcome === 'delivery_unconfirmed')
-    ) {
+    if (clickStep.executed) {
+      // The click script really ran; any failure after execution leaves the
+      // submit outcome uncertain rather than proving the draft stayed saved.
       onSubmitUncertain()
       return fail('submit_unverified')
     }

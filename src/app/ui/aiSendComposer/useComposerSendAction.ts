@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { resolveSendOutcome, toErrorI18nKey } from './sendOutcome'
@@ -19,9 +19,6 @@ interface UseComposerSendActionOptions {
    */
   onSendSucceeded?: () => void
 }
-
-/** Sonuç bildiriminin görünür kalma süreleri. Yalnızca hata kalıcıdır. */
-const FEEDBACK_TIMEOUT_MS = { error: 6000 } as const
 
 /**
  * Composer'ın gönderim yaşam döngüsü.
@@ -44,17 +41,13 @@ const FEEDBACK_TIMEOUT_MS = { error: 6000 } as const
  *
  * `onSend` attığında elimizde hiçbir bilgi yoktur: işlem hiç başlamamış
  * olabilir, ya da kısmen uygulanmış olabilir. Bu yüzden `catch` dalı
- * güvenli tekrar **açmaz**; `incomplete` işaretler. `resolveSendOutcome`'un
- * bilinmeyen sonuçlar için uyguladığı güvenli tarafla aynı karardır: bilgi
- * eksikliği "mutasyon yok" değildir.
+ * güvenli tekrar **açmaz**; güvenle tekrarlanmayan hata olarak işaretler.
+ * Kullanıcı bildirimi kapatınca kilit serbest kalır; taslak korunur.
  *
- * ## Zamanlayıcı
+ * ## Kalıcı geri bildirim
  *
- * **Her gönderim başlangıcında önceki geri bildirim zamanlayıcısı iptal
- * edilir.** Aksi halde bir önceki hatanın sayacı, ikinci gönderim sürerken
- * dolup durumu `idle`'a çeker ve kullanıcı gönderim sürerken "durdu" görürdü.
- * Zamanlayıcı yalnızca kendi çağrısına aitse de
- * sıfırlar (iptal edilmiş bir zamanlayıcının son işi yanlış duruma yol açmaz).
+ * Hata bildirimi kendiliğinden kaybolmaz; kullanıcı bildirimi kapatana veya
+ * yeni bir gönderim başlayana kadar görünür kalır.
  *
  * ## Eşzamanlılık
  *
@@ -88,39 +81,6 @@ export function useComposerSendAction({
    * "bildirimi gizle" ile "yeniden gönderebilirim" birbirine karışmaz.
    */
   const [isOutcomeDismissed, setIsOutcomeDismissed] = useState(false)
-
-  // Tek zamanlayıcı, ref ile: üst üste gelen gönderimlerde eski zamanlayıcı
-  // yeni bildirimi silemez; unmount'ta sızar.
-  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const feedbackResetIdRef = useRef(0)
-  useEffect(() => {
-    const timerRef = feedbackTimerRef
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
-    }
-  }, [])
-
-  const clearFeedbackTimer = useCallback(() => {
-    if (feedbackTimerRef.current) {
-      clearTimeout(feedbackTimerRef.current)
-      feedbackTimerRef.current = null
-    }
-    // Geçersiz kıl: sıradaki asılı zamanlayıcı artık yanlış duruma yazamaz.
-    feedbackResetIdRef.current += 1
-  }, [])
-
-  const scheduleFeedbackReset = useCallback(
-    (afterMs: number) => {
-      clearFeedbackTimer()
-      const token = feedbackResetIdRef.current
-      feedbackTimerRef.current = setTimeout(() => {
-        feedbackTimerRef.current = null
-        if (feedbackResetIdRef.current !== token) return
-        setSendFeedback('idle')
-      }, afterMs)
-    },
-    [clearFeedbackTimer]
-  )
 
   /**
    * The visible error text for one send-outcome code.
@@ -156,6 +116,8 @@ export function useComposerSendAction({
    */
   const sendFeedbackRef = useRef(sendFeedback)
   sendFeedbackRef.current = sendFeedback
+  const isResendSafeRef = useRef(isResendSafe)
+  isResendSafeRef.current = isResendSafe
 
   /**
    * Gönderim — `options` verilmezse güncel not ve auto-send kullanılır.
@@ -168,13 +130,13 @@ export function useComposerSendAction({
       // state'e güvenmek, aynı olay içindeki ikinci tıklamayı geçirirdi.
       if (sendingRef.current || isSubmitting) return
       // Kısmi teslimat: düğme disabled olsa da Enter/programatik çağrı
-      // gelebilir. Gönderim fonksiyonu kendisi reddeder.
+      // gelebilir. Gönderim fonksiyonu kendisi reddeder. Güvenle
+      // tekrarlanmayan bir hata da kullanıcı bildirimi kapatana kadar kilitli
+      // kalır.
       if (sendFeedbackRef.current === 'incomplete') return
+      if (sendFeedbackRef.current === 'error' && !isResendSafeRef.current) return
       sendingRef.current = true
       setIsSubmitting(true)
-      // Yeni gönderim başladı: önceki başarı/hazırlandı sayacı **önce** iptal
-      // edilir, yoksa süren gönderimi `idle` durumuna çekerdi.
-      clearFeedbackTimer()
       setSendFeedback('sending')
       setLastError(null)
       setIsResendSafe(true)
@@ -197,7 +159,6 @@ export function useComposerSendAction({
           // gönderim yok (varsa `sendingRef` yukarıda reddederdi); bu yüzden
           // 'sending' durumunda kalmak sonsuz bir yükleme göstergesi bırakırdı.
           // Hata da gösterme: istek hiç başlamadı.
-          clearFeedbackTimer()
           setSendFeedback('idle')
           setLastError(null)
           return
@@ -208,27 +169,23 @@ export function useComposerSendAction({
         if (outcome.feedback === 'incomplete') {
           // İş kısmen uygulandı. Otomatik tekrar YAPILMAZ: kullanıcı bilgilendirilir
           // ve güvenli manuel devam yolu (onayı kapatma) sunulur.
-          clearFeedbackTimer()
           setSendFeedback('incomplete')
           setIsOutcomeDismissed(false)
           setLocalizedError(outcome.errorCode)
           setIsExpanded(true)
           setStoredExpanded(true)
         } else if (outcome.feedback === 'error') {
-          clearFeedbackTimer()
           setSendFeedback('error')
           setIsOutcomeDismissed(false)
           setLocalizedError(outcome.errorCode)
           // Hata panelde görünür olmalı: dock kapalıyken yalnızca kısa bir rozet
-          // kalır ve kullanıcı nedenini göremez.
+          // kalır ve kullanıcı nedenini göremez. Bildirim kendiliğinden silinmez.
           setIsExpanded(true)
           setStoredExpanded(true)
-          scheduleFeedbackReset(FEEDBACK_TIMEOUT_MS.error)
         } else {
           // `idle` (teslim edildi / hazırlandı): sessiz. Durum **açıkça**
           // sıfırlanır — `sending`'de kalırsa "Gönderiliyor…" göstergesi sonsuza
           // dek ekranda kalır ve sonraki gönderimler kilitli görünür.
-          clearFeedbackTimer()
           setSendFeedback('idle')
           setLastError(null)
           setIsOutcomeDismissed(false)
@@ -238,16 +195,9 @@ export function useComposerSendAction({
         }
       } catch {
         // `onSend` bir istisna fırlattı: hedefe **hiç dokunulmadığının kanıtı
-        // yok**. İstisna, iş kısmen uygulandıktan sonra da oluşabilir (kaynak
-        // dönüşümü, kısmi yapıştırma, transcript yazımı…), dolayısıyla güvenli
-        // varsayılamak yanlıştır: en kötü ihtimalde hedefte ikinci bir kopya.
-        //
-        // Bu yüzden sonuç `incomplete` olarak işaretlenir — kullanıcı
-        // bilgilendirilir, otomatik tekrar kapalıdır ve veri elde etmek için
-        // elle ilerleyebilir. Aynı belirsizlik `NO_SEND_RESULT`'ın taşıdığı
-        // `stage: 'uncertain'` ile aynı yönde durur.
-        clearFeedbackTimer()
-        setSendFeedback('incomplete')
+        // yok**. Otomatik tekrar güvenli değildir; kullanıcı bildirimi
+        // kapattığında kilit serbest kalır ve taslağıyla ilerleyebilir.
+        setSendFeedback('error')
         setIsOutcomeDismissed(false)
         setIsResendSafe(false)
         setLocalizedError('unknown_error')
@@ -259,11 +209,9 @@ export function useComposerSendAction({
       }
     },
     [
-      clearFeedbackTimer,
       isSubmitting,
       onSend,
       onSendSucceeded,
-      scheduleFeedbackReset,
       setIsExpanded,
       setStoredExpanded,
       setIsSubmitting,
@@ -284,14 +232,14 @@ export function useComposerSendAction({
     (options?: ComposerPayload) => {
       if (sendingRef.current) return
       if (!isResendSafe || sendFeedback === 'incomplete') {
-        // Güvenli tekrar yok: bildirim gizlenebilir, ama gönderim kilidi kalır.
-        clearFeedbackTimer()
+        // Güvenli tekrar yok: bildirim gizlenir; kullanıcı açık kapatma
+        // eylemiyle kilidi bırakabilir.
         setIsOutcomeDismissed(true)
         return
       }
       void handleSend(options)
     },
-    [clearFeedbackTimer, handleSend, isResendSafe, sendFeedback]
+    [handleSend, isResendSafe, sendFeedback]
   )
 
   /**
@@ -303,25 +251,24 @@ export function useComposerSendAction({
    * bildirimi güvenle tekrarlanabilir olduğu için normal şekilde temizlenir.
    */
   const dismissOutcome = useCallback(() => {
-    clearFeedbackTimer()
     setIsOutcomeDismissed(true)
     if (sendFeedback !== 'incomplete') {
       setSendFeedback('idle')
       setLastError(null)
+      setIsResendSafe(true)
     }
-  }, [clearFeedbackTimer, sendFeedback])
+  }, [sendFeedback])
 
   /**
    * Taslak sıfırlandığında (tümünü temizle veya kuyruk boşaldı) güvenlik
    * kilidini de bırakır: yeniden gönderilecek bir içerik kalmamıştır.
    */
   const resetOutcome = useCallback(() => {
-    clearFeedbackTimer()
     setSendFeedback('idle')
     setLastError(null)
     setIsOutcomeDismissed(false)
     setIsResendSafe(true)
-  }, [clearFeedbackTimer])
+  }, [])
 
   /**
    * Daha önce kısmen gönderilmiş bir öğe "geri al" ile kuyruğa dönerse
@@ -329,14 +276,13 @@ export function useComposerSendAction({
    * içerik kazara ikinci kez gönderilemez.
    */
   const relockOutcome = useCallback(() => {
-    clearFeedbackTimer()
     setSendFeedback('incomplete')
     setIsResendSafe(false)
     setIsOutcomeDismissed(false)
     // Kullanıcı neden gönderemediğini görmeli: bu bir gönderim hatası değil,
     // daha önce kısmen gönderilmiş içeriğin ikinci kez gönderilmemesidir.
     setLastError(t('ai_send_relock_notice'))
-  }, [clearFeedbackTimer, t])
+  }, [t])
 
   // Every composer affordance — the panel's send button and the collapsed
   // pill's send button — goes through `handleSend`. With auto-send off that
