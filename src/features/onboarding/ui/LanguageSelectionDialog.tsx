@@ -2,9 +2,10 @@ import { BlurFade } from '@app/components/ui/blur-fade'
 import { DialogBackdrop } from '@app/components/ui/dialog'
 import { MagicCard } from '@app/components/ui/magic-card'
 import { useDialogBehavior } from '@shared/hooks'
+import { cn } from '@shared/lib/uiUtils'
 import { useLanguage } from '@shared/stores/languageStore'
 import { Button } from '@shared/ui/components/primitives'
-import { AppIcon } from '@ui/components/Icons'
+import { AppIcon, LanguageFlag } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
 import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
@@ -64,34 +65,39 @@ export function LanguageSelectionDialog() {
               aria-label={t('onboarding_language_title', { lng: 'en' })}
               className="mt-6 flex flex-col gap-2.5"
             >
-              {Object.values(languages).map((lang, index) => (
-                <BlurFade key={lang.code} delay={index * 0.06} className="w-full">
-                  <MagicCard className="border-border w-full rounded-xl">
-                    <Radio
-                      value={lang.code}
-                      className="data-[selected]:bg-default data-[selected]:ring-accent/50 mt-0 w-full rounded-xl bg-transparent data-[selected]:ring-1"
+              {Object.values(languages).map((lang, index) => {
+                const isSelected = selectedLang === lang.code
+                return (
+                  <BlurFade key={lang.code} delay={index * 0.06} className="w-full">
+                    <MagicCard
+                      className={cn(
+                        'w-full rounded-xl',
+                        isSelected && 'border-accent/60 bg-surface-secondary hover:border-accent/60'
+                      )}
                     >
-                      <Radio.Content className="flex w-full items-center gap-3.5 p-3 text-left">
-                        <span
-                          aria-hidden
-                          className="text-sn-20 border-border bg-default flex size-10 shrink-0 items-center justify-center rounded-lg border"
-                        >
-                          {lang.flag}
-                        </span>
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="text-sn-13 text-foreground font-semibold">
-                            {lang.nativeName}
+                      <Radio value={lang.code} className="mt-0 w-full rounded-xl bg-transparent">
+                        <Radio.Content className="flex w-full items-center gap-3.5 p-3 text-left">
+                          <span
+                            aria-hidden
+                            className="border-border bg-default flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border p-1.5"
+                          >
+                            <LanguageFlag code={lang.code} />
                           </span>
-                          <span className="text-sn-12 text-muted">{lang.name}</span>
-                        </div>
-                        <Radio.Control className="ms-auto size-5">
-                          <Radio.Indicator />
-                        </Radio.Control>
-                      </Radio.Content>
-                    </Radio>
-                  </MagicCard>
-                </BlurFade>
-              ))}
+                          <div className="flex min-w-0 flex-1 flex-col">
+                            <span className="text-sn-13 text-foreground font-semibold">
+                              {lang.nativeName}
+                            </span>
+                            <span className="text-sn-12 text-muted">{lang.name}</span>
+                          </div>
+                          <Radio.Control className="ms-auto size-5">
+                            <Radio.Indicator />
+                          </Radio.Control>
+                        </Radio.Content>
+                      </Radio>
+                    </MagicCard>
+                  </BlurFade>
+                )
+              })}
             </RadioGroup>
 
             <Button

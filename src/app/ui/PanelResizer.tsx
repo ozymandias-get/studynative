@@ -3,16 +3,25 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   memo,
   type PointerEvent as ReactPointerEvent,
-  useCallback
+  useCallback,
+  useEffect,
+  useState
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** Fixed pixel step for keyboard-driven resizing (ArrowLeft/ArrowRight). */
 const RESIZE_KEY_STEP_PX = 32
+/** Mirrors `usePanelResize` defaults so the separator advertises real bounds. */
+const DEFAULT_MIN_LEFT_PX = 300
+const DEFAULT_MIN_RIGHT_PX = 400
+const DEFAULT_RESIZER_WIDTH_PX = 10
 
 interface PanelResizerProps {
   panelWidthPercent: number
   isResizeReversed?: boolean
+  minLeftPx?: number
+  minRightPx?: number
+  resizerWidthPx?: number
   onPointerDown?: (event: ReactPointerEvent) => void
   onPointerMove?: (event: ReactPointerEvent) => void
   onPointerUp?: (event: ReactPointerEvent) => void
@@ -36,6 +45,9 @@ const PanelResizer = memo(
     {
       panelWidthPercent,
       isResizeReversed = false,
+      minLeftPx = DEFAULT_MIN_LEFT_PX,
+      minRightPx = DEFAULT_MIN_RIGHT_PX,
+      resizerWidthPx = DEFAULT_RESIZER_WIDTH_PX,
       onPointerDown,
       onPointerMove,
       onPointerUp,
@@ -46,6 +58,25 @@ const PanelResizer = memo(
     ref
   ) {
     const { t } = useTranslation()
+    const [viewportWidth, setViewportWidth] = useState(() =>
+      typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1200
+    )
+
+    useEffect(() => {
+      if (typeof window === 'undefined') return
+      const handleResize = () => {
+        if (window.innerWidth > 0) setViewportWidth(window.innerWidth)
+      }
+      handleResize()
+      window.addEventListener('resize', handleResize)
+      return () => window.removeEventListener('resize', handleResize)
+    }, [])
+
+    const effectiveResizerWidth = Math.max(0, resizerWidthPx)
+    const safeMinLeft = Math.min(minLeftPx, Math.max(0, viewportWidth - effectiveResizerWidth))
+    const safeMaxLeft = Math.max(safeMinLeft, viewportWidth - minRightPx - effectiveResizerWidth)
+    const minPercent = Math.round((safeMinLeft / viewportWidth) * 100)
+    const maxPercent = Math.round((safeMaxLeft / viewportWidth) * 100)
 
     const handleKeyDown = useCallback(
       (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -71,8 +102,8 @@ const PanelResizer = memo(
         role="separator"
         aria-label={t('resize')}
         aria-orientation="vertical"
-        aria-valuemin={0}
-        aria-valuemax={100}
+        aria-valuemin={minPercent}
+        aria-valuemax={maxPercent}
         aria-valuenow={Math.round(panelWidthPercent)}
         aria-keyshortcuts="ArrowLeft ArrowRight Home"
         tabIndex={0}

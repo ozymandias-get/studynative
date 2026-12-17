@@ -2,20 +2,20 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3124** (public: **2241**, internal: **883**)
+Toplam sembol: **3128** (public: **2243**, internal: **885**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1660 |
+| Function      | 1661 |
 | Component     | 269  |
 | Interface     | 239  |
-| Constant      | 220  |
-| ReExport      | 194  |
+| Constant      | 221  |
+| ReExport      | 195  |
 | Hook          | 162  |
 | Type          | 125  |
-| Method        | 70   |
+| Method        | 71   |
 | TypeReExport  | 67   |
 | DefaultExport | 62   |
 | Class         | 15   |
@@ -29,7 +29,7 @@ Toplam sembol: **3124** (public: **2241**, internal: **883**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3124   |
+| `undefined` | 3128   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -63,7 +63,7 @@ Toplam sembol: **3124** (public: **2241**, internal: **883**)
 
 ### `src/features/ai/aiViewSurface.ts`
 
-- `AiViewSurface` — ReExport (line 8) -> `src/features/ai/ui/AiViewSurface.tsx:231`
+- `AiViewSurface` — ReExport (line 8) -> `src/features/ai/ui/AiViewSurface.tsx:251`
 
 ### `src/features/ai/viewState.ts`
 
@@ -95,11 +95,11 @@ Toplam sembol: **3124** (public: **2241**, internal: **883**)
 - `AI_DRAFT_SLOT_ID` — ReExport (line 73) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:6`
 - `PdfDraftSlot` — ReExport (line 74) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:56`
 - `SelectionMenuFeedback` — TypeReExport (line 76, type-only) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:34`
-- `PdfInlineDraftComposer` — ReExport (line 77) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:491`
+- `PdfInlineDraftComposer` — ReExport (line 77) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:546`
 
 ### `src/features/pdf/viewer.ts`
 
-- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:303`
+- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:297`
 - `PdfViewer` — ReExport (line 9) -> `src/features/pdf/ui/components/PdfViewer.tsx:132`
 
 ### `src/features/pdf/types.ts`
@@ -119,11 +119,11 @@ Toplam sembol: **3124** (public: **2241**, internal: **883**)
 
 ### `src/features/screenshot/tool.ts`
 
-- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:323`
+- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:364`
 
 ### `src/features/onboarding/index.ts`
 
-- `LanguageSelectionDialog` — ReExport (line 1) -> `src/features/onboarding/ui/LanguageSelectionDialog.tsx:114`
+- `LanguageSelectionDialog` — ReExport (line 1) -> `src/features/onboarding/ui/LanguageSelectionDialog.tsx:120`
 
 ### `src/app/providers/ai-context/index.ts`
 

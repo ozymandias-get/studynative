@@ -67,7 +67,7 @@ function ZoomLimitButton({
           variant="ghost"
           size="compact"
           onClick={isAtLimit ? undefined : onClick}
-          aria-disabled={isAtLimit || undefined}
+          disabled={isAtLimit}
           className={cn(
             'text-muted hover:bg-surface-tertiary/70 hover:text-foreground',
             isAtLimit && 'hover:text-muted cursor-not-allowed opacity-30 hover:bg-transparent'
@@ -110,7 +110,7 @@ function PdfZoomControls({ ZoomIn, ZoomOut, CurrentScale }: PdfZoomControlsProps
               <Popover>
                 <Popover.Trigger
                   className="text-sn-12 text-foreground @max-[430px]:text-sn-10 focus-visible:ring-focus hover:bg-surface-tertiary/70 inline-flex h-7 min-w-[44px] cursor-pointer items-center justify-center rounded-md px-1.5 text-center font-medium tabular-nums transition-colors outline-none select-none focus-visible:ring-2"
-                  aria-label={t('zoom_presets')}
+                  aria-label={t('zoom_level', { value: pct })}
                 >
                   {pct}%
                 </Popover.Trigger>
@@ -124,6 +124,7 @@ function PdfZoomControls({ ZoomIn, ZoomOut, CurrentScale }: PdfZoomControlsProps
                         size="xs"
                         onClick={() => props.zoomTo?.(preset / 100)}
                         disabled={!props.zoomTo}
+                        aria-pressed={pct === preset}
                         className={cn(
                           'text-sn-12 text-muted hover:text-foreground h-auto w-full justify-between rounded-md px-2.5 py-1.5 text-left',
                           pct === preset && 'text-accent bg-default font-semibold'

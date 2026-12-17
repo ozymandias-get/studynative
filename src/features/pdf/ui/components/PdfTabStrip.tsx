@@ -232,35 +232,35 @@ function PdfTabStrip({
 
   return (
     <div className={TAB_STRIP_BAR_CLASS}>
-      <div
-        ref={rowRef}
-        role="tablist"
-        aria-label={tr('pdf_tablist_label', 'PDF tabs')}
-        className={TAB_STRIP_ROW_CLASS}
-        onKeyDown={handleRowKeyDown}
-        {...rowDragHandlers}
-      >
+      <div ref={rowRef} className={TAB_STRIP_ROW_CLASS} {...rowDragHandlers}>
         {onHome && (
           <TabStripHomeButton
             isActive={isPdfHomeActive}
             tooltip={t('ai_home.home')}
             onClick={onHome}
-            className="rounded-full"
           />
         )}
-        {visibleTabs.map((tab) => (
-          <PdfTabItem
-            key={tab.id}
-            tab={tab}
-            isActive={tab.id === activeTabId}
-            isDragging={draggedId === tab.id}
-            dropSide={
-              dropTarget?.tabId === tab.id ? (dropTarget.placeAfter ? 'after' : 'before') : null
-            }
-            {...tabActions}
-            buttonRef={setTabButtonRef}
-          />
-        ))}
+        <div
+          role="tablist"
+          aria-label={tr('pdf_tablist_label', 'PDF tabs')}
+          className="flex min-w-0 flex-1 items-center gap-1.5"
+          onKeyDown={handleRowKeyDown}
+        >
+          {visibleTabs.map((tab) => (
+            <PdfTabItem
+              key={tab.id}
+              tab={tab}
+              isActive={tab.id === activeTabId}
+              isDragging={draggedId === tab.id}
+              canDrag={visibleTabs.length > 1}
+              dropSide={
+                dropTarget?.tabId === tab.id ? (dropTarget.placeAfter ? 'after' : 'before') : null
+              }
+              {...tabActions}
+              buttonRef={setTabButtonRef}
+            />
+          ))}
+        </div>
 
         {overflowTabs.length > 0 && <OverflowMenu overflowTabs={overflowTabs} {...tabActions} />}
 
@@ -274,17 +274,11 @@ function PdfTabStrip({
             tooltipAvoidCollisions={false}
             disabled={!isFocusable}
             onClick={handleTogglePdfFocus}
-            className="rounded-full"
           />
         </div>
 
         <div className="flex shrink-0">
-          <ToolbarButton
-            icon={AddToolbarIcon}
-            tooltip={t('add_pdf')}
-            onClick={onAddTab}
-            className="rounded-full"
-          />
+          <ToolbarButton icon={AddToolbarIcon} tooltip={t('add_pdf')} onClick={onAddTab} />
         </div>
       </div>
 

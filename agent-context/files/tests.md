@@ -161,7 +161,7 @@
 - `src/__tests__/app/providers/useScreenshotPipeline.test.tsx` — `renderer-tests` — Test suite: useScreenshotPipeline (2 evidence target(s)) (structural) — exports: — — tests: — — 309 lines
 - `src/__tests__/app/toast-overlay/useToastOverlayPause.test.tsx` — `renderer-tests` — Test suite: useToastOverlayPause (1 evidence target(s)) (structural) — exports: — — tests: — — 75 lines
 - `src/__tests__/app/ui/AiDraftLayer.test.tsx` — `renderer-tests` — Test suite: AiDraftLayer (3 evidence target(s)) (structural) — exports: — — tests: — — 177 lines
-- `src/__tests__/app/ui/AiSendComposer.test.tsx` — `renderer-tests` — Test suite: AiSendComposer (compact draft) (7 evidence target(s)) (structural) — exports: — — tests: — — 1643 lines
+- `src/__tests__/app/ui/AiSendComposer.test.tsx` — `renderer-tests` — Test suite: AiSendComposer (compact draft) (7 evidence target(s)) (structural) — exports: — — tests: — — 1641 lines
 - `src/__tests__/app/ui/CaptureChoiceMenu.test.tsx` — `renderer-tests` — Test suite: CaptureChoiceMenu (4 evidence target(s)) (structural) — exports: — — tests: — — 497 lines
 - `src/__tests__/app/ui/DraftOverflowMenu.test.tsx` — `renderer-tests` — Test suite: DraftOverflowMenu (3 evidence target(s)) (structural) — exports: — — tests: — — 126 lines
 - `src/__tests__/app/ui/DraftSendControls.test.tsx` — `renderer-tests` — Test suite: DraftSendControls (2 evidence target(s)) (structural) — exports: — — tests: — — 71 lines
@@ -188,7 +188,7 @@
 - `src/__tests__/architecture/security-gate-wiring.test.ts` — `renderer-tests` — Test suite: security gate: quality job runs them (5 evidence target(s)) (structural) — exports: — — tests: — — 241 lines
 - `src/__tests__/architecture/workflowSteps.test-helpers.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 43 lines
 - `src/__tests__/components/layout/LeftPanel.test.tsx` — `renderer-tests` — Test suite: LeftPanel (4 evidence target(s)) (structural) — exports: — — tests: — — 57 lines
-- `src/__tests__/components/ui/ErrorBoundary.extended.test.tsx` — `renderer-tests` — Test suite: ErrorBoundary - Recovery Tests (4 evidence target(s)) (structural) — exports: — — tests: — — 135 lines
+- `src/__tests__/components/ui/ErrorBoundary.extended.test.tsx` — `renderer-tests` — Test suite: ErrorBoundary - Recovery Tests (4 evidence target(s)) (structural) — exports: — — tests: — — 151 lines
 - `src/__tests__/components/ui/ScreenshotTool.test.tsx` — `renderer-tests` — Test suite: ScreenshotTool (3 evidence target(s)) (structural) — exports: — — tests: — — 129 lines
 - `src/__tests__/components/ui/Toast/ToastItem.test.tsx` — `renderer-tests` — Test suite: ToastItem (1 evidence target(s)) (structural) — exports: — — tests: — — 90 lines
 - `src/__tests__/features/ai/AiHomeFavoriteFocus.test.tsx` — `renderer-tests`/ai — Test suite: AI Home favorite focus restoration (3 evidence target(s)) (structural) — exports: — — tests: — — 157 lines
@@ -342,7 +342,7 @@
 - `src/__tests__/features/settings/AiModelList.test.tsx` — `renderer-tests`/settings — Test suite: AiModelList (5 evidence target(s)) (structural) — exports: — — tests: — — 250 lines
 - `src/__tests__/features/settings/ColorPicker.test.tsx` — `renderer-tests`/settings — Test suite: ColorPicker (1 evidence target(s)) (structural) — exports: — — tests: — — 52 lines
 - `src/__tests__/features/settings/ExtensionStatusCard.test.tsx` — `renderer-tests`/settings — Test suite: ExtensionStatusCard (4 evidence target(s)) (structural) — exports: — — tests: — — 165 lines
-- `src/__tests__/features/settings/GeneralTab.test.tsx` — `renderer-tests`/settings — Test suite: GeneralTab (4 evidence target(s)) (structural) — exports: — — tests: — — 94 lines
+- `src/__tests__/features/settings/GeneralTab.test.tsx` — `renderer-tests`/settings — Test suite: GeneralTab (4 evidence target(s)) (structural) — exports: — — tests: — — 95 lines
 - `src/__tests__/features/settings/GoogleSharedSessionSection.test.tsx` — `renderer-tests`/settings — Test suite: GoogleSharedSessionSection (3 evidence target(s)) (structural) — exports: — — tests: — — 45 lines
 - `src/__tests__/features/settings/IssueReportCard.test.tsx` — `renderer-tests`/settings — Test suite: IssueReportCard (4 evidence target(s)) (structural) — exports: — — tests: — — 84 lines
 - `src/__tests__/features/settings/ModelsTab.test.tsx` — `renderer-tests`/settings — Test suite: AI platforms tab (15 evidence target(s)) (structural) — exports: — — tests: — — 347 lines

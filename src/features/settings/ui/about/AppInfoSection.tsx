@@ -46,9 +46,15 @@ const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
               className="text-sn-12 text-foreground hover:bg-surface-secondary min-w-0 gap-1 px-2 font-mono font-semibold"
             >
               <span className="truncate">{appVersion ?? t('loading')}</span>
-              {isCopied && (
-                <AppIcon icon={Tick02Icon} size={12} className="text-success shrink-0" />
-              )}
+              {/* Always mount the status slot so copying never changes the button width. */}
+              <span
+                aria-hidden
+                className="flex size-3.5 shrink-0 items-center justify-center overflow-hidden"
+              >
+                {isCopied && (
+                  <AppIcon icon={Tick02Icon} size={12} className="text-success shrink-0" />
+                )}
+              </span>
             </Button>
           </div>
         </div>

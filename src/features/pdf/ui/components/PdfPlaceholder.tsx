@@ -70,14 +70,14 @@ function PdfPlaceholder({
               reading history so the column does not read as a small card
               stranded above a dead half-panel. */}
           <BlurFade className="w-full self-center">
-            <MagicCard className="border-border hover:border-border-secondary w-full overflow-hidden rounded-2xl border-dashed">
+            <MagicCard className="border-border hover:border-accent/50 focus-within:border-accent/50 w-full overflow-hidden rounded-2xl border-dashed">
               <div className="group relative flex min-h-[260px] w-full flex-col items-center justify-center gap-4 rounded-2xl bg-transparent px-6 py-8 text-center">
                 <span
                   aria-hidden
                   className="motion-normal ease-standard pointer-events-none absolute inset-0 opacity-0 transition-opacity group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:hidden"
                   style={{
                     background:
-                      'radial-gradient(200px circle at 50% 34%, color-mix(in srgb, var(--selection-color-source, var(--color-accent, #6366f1)) 10%, transparent), transparent 72%)'
+                      'radial-gradient(200px circle at 50% 34%, color-mix(in oklch, var(--selection-color-source, var(--accent)) 10%, transparent), transparent 72%)'
                   }}
                 />
                 <span
@@ -86,9 +86,9 @@ function PdfPlaceholder({
                   style={{
                     color: 'var(--selection-color-source, var(--accent))',
                     backgroundColor:
-                      'color-mix(in srgb, var(--selection-color-source, var(--accent)) 12%, transparent)',
+                      'color-mix(in oklch, var(--selection-color-source, var(--accent)) 12%, transparent)',
                     borderColor:
-                      'color-mix(in srgb, var(--selection-color-source, var(--accent)) 25%, transparent)'
+                      'color-mix(in oklch, var(--selection-color-source, var(--accent)) 25%, transparent)'
                   }}
                 >
                   <AppIcon icon={Upload01Icon} size={24} />
@@ -109,7 +109,7 @@ function PdfPlaceholder({
                   size="lg"
                   onClick={onSelectPdf}
                   data-pdf-empty-cta=""
-                  className="focus-visible:ring-focus border-border-secondary bg-surface-tertiary text-foreground hover:border-border-tertiary hover:bg-surface-secondary data-[hovered=true]:bg-surface-secondary relative h-9 cursor-pointer gap-2 rounded-xl border px-4 font-semibold shadow-[var(--surface-shadow)] [--button-bg-hover:transparent] [--button-bg-pressed:transparent]"
+                  className="gap-2"
                   aria-label={t('select_pdf')}
                 >
                   <AppIcon icon={File01Icon} size={14} />
@@ -120,7 +120,7 @@ function PdfPlaceholder({
           </BlurFade>
 
           {/* Recent Reading Section */}
-          <div className="border-border flex min-h-0 w-full flex-col gap-4 border-t pt-5 text-left @min-[680px]:border-t-0 @min-[680px]:border-l @min-[680px]:pt-0 @min-[680px]:pl-4">
+          <div className="border-border flex min-h-0 w-full flex-col gap-4 border-t pt-5 text-left @min-[680px]:border-s @min-[680px]:border-t-0 @min-[680px]:ps-4 @min-[680px]:pt-0">
             <PdfRecentControls
               t={t}
               recentCount={recentItems.length}
@@ -135,7 +135,7 @@ function PdfPlaceholder({
               onClearAll={handleClearAll}
             />
 
-            <div className="custom-scrollbar -mr-1 flex min-h-0 flex-1 flex-col overflow-y-auto pr-1">
+            <div className="custom-scrollbar -me-1 flex min-h-0 flex-1 flex-col overflow-y-auto pe-1">
               <PdfRecentList
                 t={translate}
                 language={language}

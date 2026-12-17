@@ -72,7 +72,7 @@ function MainWorkspace({
   return (
     <main
       key="main-panels"
-      className={`relative flex min-h-0 w-screen flex-1 gap-0 px-2 pt-0.5 pb-2 sm:px-3 sm:pb-3 md:px-4 md:pb-4 ${
+      className={`relative flex min-h-0 w-full flex-1 gap-0 px-2 pt-0.5 pb-2 sm:px-3 sm:pb-3 md:px-4 md:pb-4 ${
         isLayoutSwapped ? 'flex-row-reverse' : 'flex-row'
       }`}
     >

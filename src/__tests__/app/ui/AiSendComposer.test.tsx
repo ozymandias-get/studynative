@@ -1613,17 +1613,15 @@ describe('AiSendComposer (compact draft)', () => {
         expect(jumpToPage).toHaveBeenCalledTimes(1)
         expect(jumpToPage).toHaveBeenCalledWith(3)
 
-        // Taslak gönderildikten/hazırlandıktan sonra öğeler temizlense bile
-        // ilk eklenen sayfaya dönüş düğmesi erişilebilir kalır; basıldığında kaybolur.
+        // Öğeler temizlendiğinde sayfa bilgisi kalmadığı için dönüş düğmesi
+        // de kaybolur; eski sayfa numarası sonraki taslağa sızmaz.
         rerender(
           <TooltipProvider>
             <AiSendComposer items={[]} onClearAll={vi.fn()} onSend={vi.fn()} />
           </TooltipProvider>
         )
-        fireEvent.click(screen.getByTestId('ai-draft-jump-first-page'))
-        expect(jumpToPage).toHaveBeenCalledTimes(2)
-        expect(jumpToPage).toHaveBeenLastCalledWith(3)
         expect(screen.queryByTestId('ai-draft-jump-first-page')).not.toBeInTheDocument()
+        expect(jumpToPage).toHaveBeenCalledTimes(1)
 
         rerender(
           <TooltipProvider>
@@ -1632,7 +1630,7 @@ describe('AiSendComposer (compact draft)', () => {
         )
         fireEvent.click(screen.getByTestId('ai-draft-badge'))
         fireEvent.click(screen.getByTestId('ai-draft-panel-jump-first-page'))
-        expect(jumpToPage).toHaveBeenCalledTimes(3)
+        expect(jumpToPage).toHaveBeenCalledTimes(2)
         expect(jumpToPage).toHaveBeenLastCalledWith(3)
       } finally {
         unregister()

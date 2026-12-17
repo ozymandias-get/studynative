@@ -23,6 +23,8 @@
   "quick_presets_section_desc": "Metin seçildiğinde beliren hazır AI butonlarının etiketlerini ve AI'ya gönderilecek talimat metinlerini buradan özelleştirebilirsiniz.",
   "quick_preset_reset_all": "Tümünü Sıfırla",
   "prompt_empty_error": "Prompt metni boş olamaz",
+  "prompts_show_more": "Tam promptu göster",
+  "prompts_show_less": "Daha az göster",
   "prompt_placeholder": "örn. Bu metni açıkla...",
   "save_platform": "Platformu Kaydet",
   "about": "Hakkında",

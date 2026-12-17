@@ -86,22 +86,27 @@ const HomeCardShell = memo(function HomeCardShell({
                 <p
                   className="text-sn-11 text-muted mt-0.5 flex min-w-0 items-center gap-1.5"
                   onMouseEnter={(event) => {
+                    const label =
+                      event.currentTarget.querySelector<HTMLElement>('[data-home-card-meta]')
+                    if (!label) return
                     if (metaTitle && metaTitle !== metaText) {
-                      event.currentTarget.title = metaTitle
+                      label.title = metaTitle
                       return
                     }
-                    syncTruncatedTitle(event.currentTarget, metaText)
+                    syncTruncatedTitle(label, metaText)
                   }}
                 >
                   {metaIcon}
-                  <span className="truncate">{metaText}</span>
+                  <span data-home-card-meta="" className="truncate">
+                    {metaText}
+                  </span>
                 </p>
               </div>
             </Button>
 
-            {/* Always visible at 40% muted: `pr-12` on the open button
-                reserves exactly this control (8px inset + 28px + 12px),
-                so it is space in use, not dead padding. */}
+            {/* The remove affordance shares the right gutter reserved by the
+                open button and reveals on card hover or keyboard focus, like
+                the recent-PDF rows. */}
             <Tooltip>
               <TooltipTrigger asChild>
                 <IconButton
@@ -110,7 +115,7 @@ const HomeCardShell = memo(function HomeCardShell({
                   variant="ghost"
                   onClick={(event) => onRemove(event, index)}
                   aria-label={removeLabel}
-                  className="text-muted/40 hover:bg-danger/10 hover:text-danger absolute top-1/2 right-2 -translate-y-1/2"
+                  className="text-muted hover:bg-danger/10 hover:text-danger motion-normal focus-visible:ring-focus absolute end-2 top-1/2 -translate-y-1/2 opacity-0 transition-[opacity,color,background-color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
                 >
                   <AppIcon icon={Cancel01Icon} size={14} />
                 </IconButton>

@@ -24,7 +24,7 @@ function highlightMatch(text: string, query: string): ReactNode {
   while (index !== -1) {
     if (index > cursor) parts.push(text.slice(cursor, index))
     parts.push(
-      <mark key={key} className="text-foreground rounded-sm bg-amber-400/30">
+      <mark key={key} className="text-foreground bg-warning/25 rounded-sm">
         {text.slice(index, index + target.length)}
       </mark>
     )
@@ -125,7 +125,7 @@ const AiModelRow = memo(function AiModelRow({
             <span
               aria-hidden
               className={`size-1.5 shrink-0 rounded-full ${
-                isEnabled ? 'bg-emerald-400' : 'bg-muted/40'
+                isEnabled ? 'bg-success' : 'bg-muted/40'
               }`}
             />
             <span className="sr-only">{isEnabled ? t('model_active') : t('model_inactive')}</span>
@@ -142,7 +142,7 @@ const AiModelRow = memo(function AiModelRow({
             variant="ghost"
             aria-pressed={isFavorite}
             aria-label={`${t(isFavorite ? 'remove_favorite_model' : 'add_favorite_model')} — ${platformLabel}`}
-            className={`pointer-events-auto ${isFavorite ? 'text-amber-400' : 'text-muted'}`}
+            className={`pointer-events-auto ${isFavorite ? 'text-warning' : 'text-muted'}`}
             onClick={(event) => {
               event.preventDefault()
               event.stopPropagation()

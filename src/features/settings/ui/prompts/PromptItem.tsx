@@ -2,6 +2,7 @@ import { cn } from '@shared/lib/uiUtils'
 import { Button, IconButton, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
+import { Radio } from '@heroui/react'
 import {
   ArrowDown02Icon,
   ArrowUp02Icon,
@@ -72,7 +73,7 @@ function PromptItem({
       className={cn(
         'group motion-normal ease-standard relative flex w-full items-start rounded-lg border transition-colors',
         isSelected
-          ? 'border-accent/35 bg-accent/[0.06]'
+          ? 'border-accent/35 bg-accent/5'
           : 'border-border/80 bg-surface hover:bg-surface-secondary hover:border-border-secondary',
         isDraggable && 'cursor-grab active:cursor-grabbing',
         isDragging && 'opacity-45',
@@ -80,7 +81,10 @@ function PromptItem({
       )}
     >
       {isSelected && (
-        <span aria-hidden className="bg-accent absolute top-2 bottom-2 left-0 w-0.5 rounded-full" />
+        <span
+          aria-hidden
+          className="bg-accent absolute start-0 top-2 bottom-2 w-0.5 rounded-full"
+        />
       )}
       <Button
         type="button"
@@ -88,27 +92,29 @@ function PromptItem({
         aria-pressed={isSelected}
         onClick={() => onSelect(prompt.id)}
         className={cn(
-          'h-auto w-full min-w-0 items-start justify-start gap-3 rounded-lg px-3 py-2.5 text-left whitespace-normal md:h-auto',
-          onMoveUp || onMoveDown ? 'pr-28' : 'pr-16'
+          'h-auto w-full min-w-0 items-start justify-start gap-3 rounded-lg px-3 py-2.5 text-left whitespace-normal',
+          onMoveUp || onMoveDown ? 'pe-28' : 'pe-16'
         )}
       >
         {isDraggable && (
           <AppIcon
             icon={DragDropVerticalIcon}
             size={16}
-            className="text-muted/50 group-hover:text-muted m-0 mt-0.5 -ml-1 shrink-0 cursor-grab active:cursor-grabbing"
+            className="text-muted/50 group-hover:text-muted m-0 -ms-1 mt-0.5 shrink-0 cursor-grab active:cursor-grabbing"
           />
         )}
 
-        <span
+        <Radio.Control
           className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
             isSelected
               ? 'border-accent bg-accent text-accent-foreground'
               : 'border-border/80 bg-surface-secondary'
           }`}
         >
-          {isSelected && <AppIcon icon={Tick02Icon} size={12} className="m-0" />}
-        </span>
+          <Radio.Indicator>
+            {isSelected && <AppIcon icon={Tick02Icon} size={12} className="m-0" />}
+          </Radio.Indicator>
+        </Radio.Control>
 
         <span className="min-w-0 flex-1">
           <span
@@ -119,7 +125,7 @@ function PromptItem({
         </span>
       </Button>
 
-      <div className="absolute top-2 right-2 flex items-center gap-1">
+      <div className="absolute end-2 top-2 flex items-center gap-1">
         {(onMoveUp || onMoveDown) && (
           <>
             <WithTooltip label={t('move_up')}>
@@ -172,7 +178,7 @@ function PromptItem({
             size="compact"
             variant="ghost"
             onClick={() => onDelete(prompt.id)}
-            className="text-muted hover:bg-danger/10 hover:text-danger -mt-0.5 -mr-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
+            className="text-muted hover:bg-danger/10 hover:text-danger -me-1 -mt-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
             aria-label={t('delete')}
           >
             <AppIcon icon={Delete02Icon} size={14} />

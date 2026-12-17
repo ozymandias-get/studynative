@@ -54,6 +54,10 @@
   background: var(--app-scrollbar-thumb-hover);
 }
 
+.pdf-viewer-container ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 /* ── Pan mode owns the pointer ────────────────────────────────────────
  * The hand tool has to be readable before the first drag: every descendant of
  * the page surface gets the grab hand, including PDF.js text runs (which set

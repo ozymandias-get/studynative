@@ -19,7 +19,12 @@ interface SettingsModalHostProps {
 function SettingsModalFallback() {
   const { t } = useTranslation()
   return (
-    <div className="z-overlay bg-surface fixed inset-0 flex items-center justify-center">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className="z-overlay bg-surface fixed inset-0 flex items-center justify-center"
+    >
       <div className="flex flex-col items-center gap-3">
         <InlineSpinner size="xl" className="border-border border-t-primary" />
         <span className="text-sn-12 text-muted tracking-sn-caps font-medium uppercase">

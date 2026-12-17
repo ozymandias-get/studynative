@@ -45,7 +45,6 @@ interface FocusOverlayProps {
 const SHELL_STYLE: CSSProperties = {
   contain: 'layout paint size',
   border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-2xl)',
   boxShadow: 'var(--overlay-shadow)',
   background: 'var(--surface)'
 }
@@ -93,7 +92,13 @@ function isVisibleOpenMenuLayer(element: Element): boolean {
 
 const BACKDROP_STYLE: CSSProperties = {
   position: 'fixed',
-  inset: 0,
+  // The focus surface fills the workspace below the 36px app titlebar, not the
+  // native caption band. That keeps the Windows caption buttons outside this
+  // layer, so its header needs no extra right-side safe gutter.
+  top: '2.25rem',
+  right: 0,
+  bottom: 0,
+  left: 0,
   background: 'var(--backdrop)',
   display: 'flex',
   alignItems: 'stretch',
@@ -244,15 +249,6 @@ function FocusOverlay({
       className="animate-app-enter z-modal"
       style={BACKDROP_STYLE}
     >
-      {shouldShowEscHint && (
-        <div
-          key="esc-hint"
-          className="animate-surface-in text-foreground text-sn-11 border-border bg-overlay shadow-overlay pointer-events-none absolute top-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-1.5 font-medium"
-        >
-          <Kbd size="xs">ESC</Kbd>
-          <span>{t('focus_esc_hint')}</span>
-        </div>
-      )}
       <div
         key={`focus-content-${mode}`}
         data-testid="focus-overlay-shell"
@@ -260,13 +256,20 @@ function FocusOverlay({
         style={shellStyle}
       >
         {/* A real header row instead of a floating close button: the strip owns
-            the top-right corner, so the PDF/AI toolbars underneath are neither
-            covered nor unclickable. `window-controls-safe` also keeps this
-            header's own close button clear of the native Windows caption
-            buttons, which sit above the renderer in that corner. */}
-        <header className="window-controls-safe border-border bg-surface flex h-12 shrink-0 items-center border-b">
-          <div className="flex min-w-0 flex-1 items-center justify-between px-4">
-            <span className="text-sn-12 text-muted min-w-0 truncate font-medium">{focusTitle}</span>
+            the top-right corner of the workspace, so the PDF/AI toolbars
+            underneath are neither covered nor unclickable. The ESC hint lives
+            in this flow row instead of floating over the title and close button. */}
+        <header className="border-border bg-surface flex h-12 shrink-0 items-center border-b">
+          <div className="flex min-w-0 flex-1 items-center gap-3 px-4">
+            <span className="text-sn-12 text-muted min-w-0 flex-1 truncate font-medium">
+              {focusTitle}
+            </span>
+            {shouldShowEscHint && (
+              <div className="animate-surface-in text-foreground text-sn-11 border-border bg-overlay shadow-overlay pointer-events-none flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium">
+                <Kbd size="xs">Esc</Kbd>
+                <span className="hidden truncate sm:inline">{t('focus_esc_hint')}</span>
+              </div>
+            )}
             <FocusCloseButton
               ref={closeButtonRef}
               onClick={handleCloseRequest}
@@ -276,7 +279,9 @@ function FocusOverlay({
         </header>
 
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <ErrorBoundary title={t('error_pdf_handler')}>
+          <ErrorBoundary
+            title={mode === 'pdf' ? t('error_pdf_handler') : t('toast_ai_error_title')}
+          >
             <Suspense
               fallback={
                 <div className="flex h-full items-center justify-center">

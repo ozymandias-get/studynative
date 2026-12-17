@@ -54,7 +54,7 @@ describe('UpdatesCard', () => {
     render(<UpdatesCard {...props} />)
 
     expect(screen.getByText('2.0.0')).toBeInTheDocument()
-    expect(screen.getByText('\u201cLaunch Notes\u201d')).toBeInTheDocument()
+    expect(screen.getByText('Launch Notes')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /check_for_updates/i })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /download_from_github/i }))

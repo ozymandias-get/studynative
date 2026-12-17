@@ -4,7 +4,7 @@ import { jumpToActivePdfPage } from '@features/pdf'
 import { useLocalStorage } from '@shared/hooks'
 import { cn } from '@shared/lib/uiUtils'
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import AutoSendTogglePill from './aiSendComposer/AutoSendTogglePill'
@@ -83,10 +83,11 @@ function AiSendComposer({
   unsafeSendIdsRef
 }: ExtendedComposerProps) {
   const { t } = useTranslation()
-  const [isStoredOpen, setStoredOpen] = useLocalStorage<boolean>(DRAFT_OPEN_PREF_KEY, false)
-  const [isOpen, setIsOpen] = useState(isStoredOpen)
+  const [isOpen, setStoredOpen] = useLocalStorage<boolean>(DRAFT_OPEN_PREF_KEY, false)
   /** Tıklama-dışı kapatmanın "içeride miyim" kontrolü için kök düğüm. */
   const dockRef = useRef<HTMLDivElement>(null)
+  const noteFieldRef = useRef<HTMLTextAreaElement>(null)
+  const badgeRef = useRef<HTMLButtonElement>(null)
 
   const {
     noteText,
@@ -121,7 +122,6 @@ function AiSendComposer({
     (shouldRestoreFocus: boolean) => {
       restoreFocusOnCloseRef.current = shouldRestoreFocus
       focusNoteOnOpenRef.current = false
-      setIsOpen(false)
       setStoredOpen(false)
     },
     [setStoredOpen]
@@ -129,7 +129,6 @@ function AiSendComposer({
 
   const requestOpen = useCallback(
     (shouldFocusNote: boolean) => {
-      setIsOpen(true)
       setStoredOpen(true)
       focusNoteOnOpenRef.current = shouldFocusNote
     },
@@ -142,12 +141,12 @@ function AiSendComposer({
     if (isOpen) {
       if (!focusNoteOnOpenRef.current) return
       focusNoteOnOpenRef.current = false
-      document.getElementById('ai-draft-note')?.focus()
+      noteFieldRef.current?.focus()
       return
     }
     if (!restoreFocusOnCloseRef.current) return
     restoreFocusOnCloseRef.current = false
-    document.querySelector<HTMLElement>('[data-testid="ai-draft-badge"]')?.focus()
+    badgeRef.current?.focus()
   }, [isOpen])
 
   /**
@@ -176,20 +175,11 @@ function AiSendComposer({
   const totalItems = textCount + imageCount
   const draftItemIds = useMemo(() => items.map((draft) => draft.id), [items])
   const liveFirstDraftPage = useMemo(() => resolveFirstDraftPage(items), [items])
-  const [rememberedFirstDraftPage, setRememberedFirstDraftPage] = useState<number | null>(null)
-  useEffect(() => {
-    if (liveFirstDraftPage !== null) {
-      setRememberedFirstDraftPage(liveFirstDraftPage)
-    }
-  }, [liveFirstDraftPage])
-  const firstDraftPage = liveFirstDraftPage ?? rememberedFirstDraftPage
+  const firstDraftPage = liveFirstDraftPage
   const handleJumpToFirstPage = useCallback(() => {
     if (firstDraftPage === null) return
     jumpToActivePdfPage(firstDraftPage)
-    if (liveFirstDraftPage === null) {
-      setRememberedFirstDraftPage(null)
-    }
-  }, [firstDraftPage, liveFirstDraftPage])
+  }, [firstDraftPage])
 
   const {
     sendFeedback,
@@ -289,7 +279,6 @@ function AiSendComposer({
     clearNote()
     selectQuickAction(null)
     resetOutcome()
-    setRememberedFirstDraftPage(null)
   }, [clearNote, resetOutcome, selectQuickAction])
 
   /**
@@ -435,6 +424,7 @@ function AiSendComposer({
         {!isOpen && (
           <div className="flex flex-wrap items-center justify-center gap-2">
             <DraftDockBar
+              badgeRef={badgeRef}
               itemCount={totalItems}
               autoSend={isAutoSend}
               isSending={isSending}
@@ -514,6 +504,7 @@ function AiSendComposer({
                   feedback={sendFeedback}
                   totalItems={totalItems}
                   isSubmitting={isSubmitting}
+                  noteFieldRef={noteFieldRef}
                 />
               </div>
 

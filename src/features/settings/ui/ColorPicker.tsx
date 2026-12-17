@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/uiUtils'
+import { AppIcon } from '@ui/components/Icons'
 
 import {
   ColorArea,
@@ -8,15 +9,23 @@ import {
   ColorSwatch,
   ColorSwatchPicker
 } from '@heroui/react'
+import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /**
- * Quick-pick palette shown above the custom picker. These are deliberately
- * spread across the hue wheel so the five most common accent choices are one
- * click away; anything else still goes through the free-form picker.
+ * Quick-pick palette shown above the custom picker. These six presets are
+ * deliberately spread across the hue wheel so the most common accent choices
+ * are one click away; anything else still goes through the free-form picker.
  */
-const PRESET_COLORS = ['#0ea5e9', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#ec4899'] as const
+const PRESET_COLORS = [
+  { value: '#0ea5e9', labelKey: 'color_preset_sky' },
+  { value: '#8b5cf6', labelKey: 'color_preset_violet' },
+  { value: '#10b981', labelKey: 'color_preset_emerald' },
+  { value: '#f59e0b', labelKey: 'color_preset_amber' },
+  { value: '#ef4444', labelKey: 'color_preset_red' },
+  { value: '#ec4899', labelKey: 'color_preset_pink' }
+] as const
 
 interface ColorPickerProps {
   color: string
@@ -72,38 +81,40 @@ const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
       >
         {PRESET_COLORS.map((preset) => (
           <ColorSwatchPicker.Item
-            key={preset}
-            color={preset}
-            aria-label={`${t('select_color')} ${preset}`}
+            key={preset.value}
+            color={preset.value}
+            aria-label={`${t('select_color')} ${preset.value}`}
           >
-            <ColorSwatchPicker.Swatch className="size-7 rounded-full" />
-            <ColorSwatchPicker.Indicator />
+            <span title={`${t(preset.labelKey)} (${preset.value})`} className="contents">
+              <ColorSwatchPicker.Swatch className="size-7 rounded-full" />
+              <ColorSwatchPicker.Indicator />
+            </span>
           </ColorSwatchPicker.Item>
         ))}
       </ColorSwatchPicker>
 
       <HeroColorPicker value={color} onChange={handleColorChange}>
         <HeroColorPicker.Trigger
+          aria-label={`${label ? `${label}: ` : ''}${t('select_color')}: ${color}`}
           className={cn(
-            'focus-visible:ring-focus flex w-full cursor-pointer items-center gap-3 rounded-lg border p-1.5 transition-colors outline-none focus-visible:ring-2',
+            'focus-visible:ring-focus flex w-full cursor-pointer items-center gap-2.5 rounded-lg border p-1.5 transition-colors outline-none focus-visible:ring-2',
             'border-border/80 bg-surface hover:bg-surface-secondary hover:border-border-secondary'
           )}
         >
           <ColorSwatch size="lg" className="border-border size-8 shrink-0 rounded-lg border" />
-          <span className="text-sn-12 text-foreground truncate font-mono font-medium">{color}</span>
+          <span className="text-sn-12 text-foreground min-w-0 flex-1 truncate text-left font-mono font-medium">
+            {color}
+          </span>
+          <AppIcon icon={ArrowDown01Icon} size={14} className="text-muted shrink-0" />
         </HeroColorPicker.Trigger>
 
         {/* The settings dialog owns Escape at the window level. Marking the open
             picker as an Escape-owning layer lets the first Escape dismiss only
-            the picker; the next one closes the dialog. */}
-        <HeroColorPicker.Popover
-          data-escape-owned=""
-          placement="top"
-          offset={8}
-          className="z-overlay w-64"
-        >
+            the picker; the next one closes the dialog. No fixed placement is
+            forced so the popover can flip away from the window edge. */}
+        <HeroColorPicker.Popover data-escape-owned="" offset={8} className="z-overlay w-64">
           <ColorArea
-            aria-label={t('select_color')}
+            aria-label={t('color_area_label')}
             className="max-w-full"
             colorSpace="hsb"
             xChannel="saturation"
@@ -113,7 +124,7 @@ const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
           </ColorArea>
 
           <ColorSlider
-            aria-label={t('select_color')}
+            aria-label={t('color_hue_label')}
             channel="hue"
             colorSpace="hsb"
             className="gap-1 px-1"

@@ -74,13 +74,22 @@ function AiDraftLayer({
   const [driveSlot, setDriveSlot] = useState<HTMLElement | null>(null)
   const [target, setTarget] = useState<DraftTarget>({ slot: null, placement: 'floating' })
   const targetRef = useRef<DraftTarget>(target)
-  // Kararlı portal kabı: kimliği render'lar arasında değişmez.
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  if (containerRef.current === null) containerRef.current = document.createElement('div')
-  const container = containerRef.current
+  // Stable portal container created in an effect (not during render) so
+  // StrictMode double-rendering and SSR never leak a detached DOM node.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => subscribeDomSlot(AI_DRAFT_SLOT_ID, setPdfSlot), [])
   useEffect(() => subscribeDomSlot(AI_DRAFT_DRIVE_SLOT_ID, setDriveSlot), [])
+
+  useLayoutEffect(() => {
+    if (typeof document === 'undefined') return
+    const node = document.createElement('div')
+    node.style.display = 'contents'
+    setContainer(node)
+    return () => {
+      node.remove()
+    }
+  }, [])
 
   /**
    * Picks the slot from the *rendered* layout, not from registry presence.
@@ -114,6 +123,7 @@ function AiDraftLayer({
   }, [driveSlot, hasContent, pdfSlot])
 
   useLayoutEffect(() => {
+    if (!container) return
     container.style.display = 'contents'
     if (hasContent && target.slot) target.slot.appendChild(container)
     else if (hasContent) document.body.appendChild(container)
@@ -122,7 +132,7 @@ function AiDraftLayer({
     return () => container.remove()
   }, [container, hasContent, target])
 
-  if (!hasContent) return null
+  if (!hasContent || !container) return null
 
   return createPortal(children(target.placement), container)
 }

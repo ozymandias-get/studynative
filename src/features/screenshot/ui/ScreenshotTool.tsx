@@ -3,9 +3,11 @@ import { useCaptureScreen } from '@platform/electron/api/useSystemApi'
 import { useToastActions } from '@app/providers'
 import { useNativeViewOcclusion } from '@shared/hooks'
 import { Logger } from '@shared/lib/logger'
+import { cn } from '@shared/lib/uiUtils'
 
 import {
   type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
   useId,
@@ -98,22 +100,38 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
     []
   )
 
-  const handleMouseDown = (e: ReactMouseEvent) => {
-    if (e.button !== 0) return
-    const point = { x: e.clientX, y: e.clientY }
+  const beginSelection = useCallback((point: Point) => {
     isSelectingRef.current = true
     startPosRef.current = point
     endPosRef.current = point
     setIsSelecting(true)
     setStartPos(point)
     setEndPos(point)
+  }, [])
+
+  const updateSelection = useCallback((point: Point) => {
+    if (!isSelectingRef.current) return
+    endPosRef.current = point
+    setEndPos(point)
+  }, [])
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    e.preventDefault()
+    beginSelection({ x: e.clientX, y: e.clientY })
+  }
+
+  const handleMouseDown = (e: ReactMouseEvent) => {
+    if (e.button !== 0) return
+    beginSelection({ x: e.clientX, y: e.clientY })
+  }
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    updateSelection({ x: e.clientX, y: e.clientY })
   }
 
   const handleMouseMove = (e: ReactMouseEvent) => {
-    if (!isSelectingRef.current) return
-    const point = { x: e.clientX, y: e.clientY }
-    endPosRef.current = point
-    setEndPos(point)
+    updateSelection({ x: e.clientX, y: e.clientY })
   }
 
   const performCapture = useCallback(
@@ -207,22 +225,33 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
     const handleRelease = (event: { clientX: number; clientY: number }) => {
       finishSelection({ x: event.clientX, y: event.clientY })
     }
-    // Pointer capture lost (window blur, OS gesture): discard the rect instead
-    // of leaving a frozen selection on the screen.
-    const handleCancel = () => resetSelection()
+    const handleMove = (event: { clientX: number; clientY: number }) => {
+      updateSelection({ x: event.clientX, y: event.clientY })
+    }
+    // Pointer cancel / window blur: discard the half-drawn rectangle, close
+    // the tool and tell the user instead of silently leaving it frozen.
+    const handleCancel = () => {
+      resetSelection()
+      showError('toast_capture_cancelled')
+      onClose()
+    }
 
+    window.addEventListener('pointermove', handleMove)
+    window.addEventListener('mousemove', handleMove)
     window.addEventListener('pointerup', handleRelease)
     window.addEventListener('mouseup', handleRelease)
     window.addEventListener('pointercancel', handleCancel)
     window.addEventListener('blur', handleCancel)
 
     return () => {
+      window.removeEventListener('pointermove', handleMove)
+      window.removeEventListener('mousemove', handleMove)
       window.removeEventListener('pointerup', handleRelease)
       window.removeEventListener('mouseup', handleRelease)
       window.removeEventListener('pointercancel', handleCancel)
       window.removeEventListener('blur', handleCancel)
     }
-  }, [isSelecting, onClose, performCapture, resetSelection])
+  }, [isSelecting, onClose, performCapture, resetSelection, showError, updateSelection])
 
   // Closing the tool discards an in-progress rectangle; otherwise the next
   // activation paints the previous drag for one frame.
@@ -234,6 +263,10 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
   useEffect(() => {
     if (!isActive) return
 
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    overlayRef.current?.focus({ preventScroll: true })
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       resetSelection()
@@ -244,6 +277,7 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
+      if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true })
     }
   }, [isActive, onClose, resetSelection])
 
@@ -251,12 +285,20 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
 
   const selectionRect = getSelectionRect(startPos, endPos)
   const hasSelection = isSelecting && selectionRect.width > 0 && selectionRect.height > 0
+  const isSelectionNearBottom =
+    typeof window !== 'undefined' &&
+    selectionRect.top + selectionRect.height > window.innerHeight - 48
 
   return (
     <div
-      role="presentation"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('screenshot_select_area')}
+      tabIndex={-1}
       ref={overlayRef}
-      className="screenshot-overlay"
+      className="screenshot-overlay focus:outline-none"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
     >
@@ -303,19 +345,18 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
               height: selectionRect.height
             }}
           >
-            <div className="screenshot-size-indicator">
+            <div className={cn('screenshot-size-indicator', isSelectionNearBottom && 'above')}>
               {Math.round(selectionRect.width)} x {Math.round(selectionRect.height)}
             </div>
-
-            <div className="screenshot-handle top-left" />
-            <div className="screenshot-handle top-right" />
-            <div className="screenshot-handle bottom-left" />
-            <div className="screenshot-handle bottom-right" />
           </div>
         </>
       )}
 
-      {!isSelecting && <div className="screenshot-esc-hint">{t('cancel_with_esc')}</div>}
+      {!isSelecting && (
+        <div className="screenshot-esc-hint" role="status" aria-live="polite">
+          {t('cancel_with_esc')}
+        </div>
+      )}
     </div>
   )
 }

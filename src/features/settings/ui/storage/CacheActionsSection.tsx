@@ -11,10 +11,10 @@
 import type { CacheCleanupResult } from '@shared-core/types'
 
 import { formatBytes } from '@shared/lib/formatUtils'
-import { Button } from '@shared/ui/components/primitives'
+import { Button, InlineSpinner } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
-import { Delete02Icon, Loading03Icon } from '@hugeicons/core-free-icons'
+import { Delete02Icon } from '@hugeicons/core-free-icons'
 import type { TFunction } from 'i18next'
 import { memo } from 'react'
 
@@ -55,11 +55,7 @@ function CacheActionsSection({
         size="sm"
         className="gap-1.5"
       >
-        {isClearing ? (
-          <AppIcon icon={Loading03Icon} size={14} className="motion-safe:animate-spin" />
-        ) : (
-          <AppIcon icon={Delete02Icon} size={14} />
-        )}
+        {isClearing ? <InlineSpinner size="xs" /> : <AppIcon icon={Delete02Icon} size={14} />}
         {isClearing ? t('clearing') : t('clear_cache')}
       </Button>
 
@@ -74,7 +70,7 @@ function CacheActionsSection({
       ) : status === 'partial' || status === 'success' ? (
         <div role="status" className="space-y-1">
           {status === 'partial' ? (
-            <p className="text-sn-11 text-amber-500">{t('cache_clear_partial')}</p>
+            <p className="text-sn-11 text-warning">{t('cache_clear_partial')}</p>
           ) : (
             <p className="text-sn-11 text-success">{t('cache_clear_success')}</p>
           )}

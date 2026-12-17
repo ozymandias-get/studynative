@@ -146,14 +146,7 @@ function AiTabStrip({
 
   return (
     <div className={TAB_STRIP_BAR_CLASS}>
-      <div
-        ref={refs.rowRef}
-        role="tablist"
-        aria-label={helpers.tr('ai_tablist_label', 'AI tabs')}
-        className={TAB_STRIP_ROW_CLASS}
-        onKeyDown={handleRowKeyDown}
-        {...rowDragHandlers}
-      >
+      <div ref={refs.rowRef} className={TAB_STRIP_ROW_CLASS} {...rowDragHandlers}>
         <TabStripHomeButton
           isActive={isShowingHome}
           size="compact"
@@ -177,24 +170,32 @@ function AiTabStrip({
 
         <div className={TAB_STRIP_DIVIDER_CLASS} aria-hidden />
 
-        {state.visibleTabs.map((tab) => (
-          <AiVisibleTabButton
-            key={tab.id}
-            tab={tab}
-            label={helpers.getTabLabel(tab)}
-            isActive={tab.id === activeTabId}
-            isDragging={draggedId === tab.id}
-            dropSide={
-              dropTarget?.tabId === tab.id ? (dropTarget.placeAfter ? 'after' : 'before') : null
-            }
-            tr={helpers.tr}
-            iconKey={aiSites[tab.modelId]?.icon || tab.modelId}
-            isSleeping={sleepingTabIds?.has(tab.id) ?? false}
-            onSelect={handleSelectTab}
-            onContextMenu={actions.handleOpenContextMenu}
-            onClose={closeTab}
-          />
-        ))}
+        <div
+          role="tablist"
+          aria-label={helpers.tr('ai_tablist_label', 'AI tabs')}
+          className="flex min-w-0 flex-1 items-center gap-1.5"
+          onKeyDown={handleRowKeyDown}
+        >
+          {state.visibleTabs.map((tab) => (
+            <AiVisibleTabButton
+              key={tab.id}
+              tab={tab}
+              label={helpers.getTabLabel(tab)}
+              isActive={!isShowingHome && tab.id === activeTabId}
+              isDragging={draggedId === tab.id}
+              dropSide={
+                dropTarget?.tabId === tab.id ? (dropTarget.placeAfter ? 'after' : 'before') : null
+              }
+              tr={helpers.tr}
+              iconKey={aiSites[tab.modelId]?.icon || tab.modelId}
+              isSleeping={sleepingTabIds?.has(tab.id) ?? false}
+              canDrag={state.visibleTabs.length > 1}
+              onSelect={handleSelectTab}
+              onContextMenu={actions.handleOpenContextMenu}
+              onClose={closeTab}
+            />
+          ))}
+        </div>
 
         <AiOverflowMenu
           overflowTabs={state.overflowTabs}
@@ -211,15 +212,12 @@ function AiTabStrip({
         />
 
         <div className="flex shrink-0">
-          {/* The strip sits on the window's top edge. A top tooltip would be
-              clipped there, and flipping it downward would put the bubble under
-              the native AI view. Opening to the left keeps it inside the 44px
-              DOM strip band, where the managed view never composites. */}
+          {/* Let the shared floating layer pick a non-overlapping side: forcing
+              a left-side tooltip made it cover the active tab in a narrow AI
+              panel. */}
           <ToolbarButton
             icon={SettingsToolbarIcon}
             tooltip={t('settings')}
-            tooltipSide="left"
-            tooltipAvoidCollisions={false}
             size="compact"
             onClick={handleOpenSettings}
           />
@@ -230,8 +228,6 @@ function AiTabStrip({
             <ToolbarButton
               icon={FocusToolbarIcon}
               tooltip={t('ai_focus')}
-              tooltipSide="left"
-              tooltipAvoidCollisions={false}
               size="compact"
               onClick={handleToggleFocus}
             />

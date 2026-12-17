@@ -8,7 +8,7 @@ import { Button, SettingsSection } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Disclosure } from '@heroui/react'
-import { Add01Icon, Loading03Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, AlertCircleIcon, Loading03Icon } from '@hugeicons/core-free-icons'
 import { type FormEvent, memo, useId, useState } from 'react'
 
 import { useSettingsDirty } from '../modal/settingsDirtyGuard'
@@ -102,7 +102,10 @@ const AddAiModelForm = memo(function AddAiModelForm({
             <div className="@container">
               <div className="grid grid-cols-1 gap-4 @min-[520px]:grid-cols-2">
                 <div className="text-sn-12 space-y-1.5">
-                  <Label htmlFor={nameId} className="text-sn-11 text-muted font-medium">
+                  <Label
+                    htmlFor={nameId}
+                    className="text-sn-10 text-muted tracking-sn-label font-semibold uppercase"
+                  >
                     {t('name')}
                   </Label>
                   <Input
@@ -123,13 +126,21 @@ const AddAiModelForm = memo(function AddAiModelForm({
                     id={nameErrorId}
                     role="alert"
                     aria-live="polite"
-                    className="text-danger text-sn-11 block min-h-[1.25rem] px-1"
+                    className="text-danger text-sn-11 flex min-h-[1.25rem] items-center gap-1 px-1"
                   >
-                    {nameError}
+                    {nameError && (
+                      <>
+                        <AppIcon icon={AlertCircleIcon} size={12} className="shrink-0" />
+                        <span>{nameError}</span>
+                      </>
+                    )}
                   </span>
                 </div>
                 <div className="text-sn-12 space-y-1.5">
-                  <Label htmlFor={urlId} className="text-sn-11 text-muted font-medium">
+                  <Label
+                    htmlFor={urlId}
+                    className="text-sn-10 text-muted tracking-sn-label font-semibold uppercase"
+                  >
                     {t('url')}
                   </Label>
                   <Input
@@ -149,9 +160,14 @@ const AddAiModelForm = memo(function AddAiModelForm({
                     id={urlErrorId}
                     role="alert"
                     aria-live="polite"
-                    className="text-danger text-sn-11 block min-h-[1.25rem] px-1"
+                    className="text-danger text-sn-11 flex min-h-[1.25rem] items-center gap-1 px-1"
                   >
-                    {urlError}
+                    {urlError && (
+                      <>
+                        <AppIcon icon={AlertCircleIcon} size={12} className="shrink-0" />
+                        <span>{urlError}</span>
+                      </>
+                    )}
                   </span>
                 </div>
               </div>

@@ -25,6 +25,8 @@ interface PdfTabItemProps extends PdfTabActions {
   isDragging: boolean
   /** Where the dragged pill would be inserted relative to this one, or null. */
   dropSide: PdfTabDropSide | null
+  /** Dragging only makes sense while more than one tab is visible. */
+  canDrag?: boolean
   buttonRef?: (el: HTMLButtonElement | null, tabId: string) => void
 }
 
@@ -39,6 +41,7 @@ function PdfTabItem({
   onSetActiveTab,
   onCloseTab,
   onOpenContextMenu,
+  canDrag = true,
   buttonRef
 }: PdfTabItemProps) {
   const label = getTabLabel(tab)
@@ -60,18 +63,20 @@ function PdfTabItem({
   // add/overflow controls out of the row.
   return (
     <div
-      className={`group relative min-w-0 ${isDragging ? 'opacity-45' : ''} ${
+      className={`group relative min-w-0 ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''} ${
+        isDragging ? 'opacity-45' : ''
+      } ${
         dropSide === 'before'
-          ? 'before:bg-default before:absolute before:inset-y-1 before:-left-0.5 before:z-10 before:w-0.5 before:rounded-full'
+          ? 'before:bg-accent before:absolute before:inset-y-1 before:-left-0.5 before:z-10 before:w-0.5 before:rounded-full'
           : ''
       } ${
         dropSide === 'after'
-          ? 'after:bg-default after:absolute after:inset-y-1 after:-right-0.5 after:z-10 after:w-0.5 after:rounded-full'
+          ? 'after:bg-accent after:absolute after:inset-y-1 after:-right-0.5 after:z-10 after:w-0.5 after:rounded-full'
           : ''
       }`}
       data-pdf-tab=""
       data-tab-id={tab.id}
-      draggable
+      draggable={canDrag}
     >
       <Tooltip>
         <TooltipTrigger asChild>

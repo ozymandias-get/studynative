@@ -71,7 +71,7 @@ function AiOverflowMenu({
         ref={surfaceRef}
         role="dialog"
         aria-label={moreLabel}
-        className="w-[min(260px,calc(100vw-16px))] overflow-y-auto"
+        className="w-[min(300px,calc(100vw-16px))] min-w-[240px] overflow-y-auto"
         style={{ maxHeight: menuMaxHeight }}
       >
         {overflowTabs.map((tab) => {
@@ -81,22 +81,29 @@ function AiOverflowMenu({
               key={tab.id}
               role="group"
               aria-label={label}
-              className="group hover:bg-default flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 py-1.5 transition-colors"
+              className="group hover:bg-default flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors"
               onContextMenu={(event) => onContextMenu(event, tab.id)}
             >
-              <button
-                type="button"
-                className="text-overlay-foreground focus-visible:ring-focus flex min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                onClick={() => onSelectTab(tab.id)}
-                aria-label={label}
-              >
-                <span className="text-muted shrink-0">
-                  {getAiIcon(getIconKey(tab)) || (
-                    <span className="text-sn-10 font-bold uppercase">{label.charAt(0)}</span>
-                  )}
-                </span>
-                <span className="text-sn-12 text-foreground min-w-0 flex-1 truncate">{label}</span>
-              </button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    className="focus-visible:ring-focus text-foreground flex min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                    onClick={() => onSelectTab(tab.id)}
+                    aria-label={label}
+                  >
+                    <span className="text-muted group-hover:text-foreground flex shrink-0 items-center transition-colors">
+                      {getAiIcon(getIconKey(tab)) || (
+                        <span className="text-sn-10 font-bold uppercase">{label.charAt(0)}</span>
+                      )}
+                    </span>
+                    <span className="text-sn-12 text-foreground min-w-0 flex-1 truncate font-medium">
+                      {label}
+                    </span>
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>{label}</TooltipContent>
+              </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <IconButton
@@ -104,7 +111,7 @@ function AiOverflowMenu({
                     size="compact"
                     variant="ghost"
                     aria-label={tr('tab_close', 'Close tab')}
-                    className="text-muted hover:text-foreground transition-opacity"
+                    className="text-muted hover:bg-danger/10 hover:text-danger size-7 shrink-0 rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
                     onClick={(event) => {
                       event.preventDefault()
                       event.stopPropagation()
@@ -112,7 +119,7 @@ function AiOverflowMenu({
                       onCloseMenu()
                     }}
                   >
-                    <AppIcon icon={Cancel01Icon} size={12} />
+                    <AppIcon icon={Cancel01Icon} size={14} />
                   </IconButton>
                 </TooltipTrigger>
                 <TooltipContent side="top">{tr('tab_close', 'Close tab')}</TooltipContent>

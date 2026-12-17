@@ -13,7 +13,7 @@ import {
   SentIcon,
   SparklesIcon
 } from '@hugeicons/core-free-icons'
-import { memo, useId } from 'react'
+import { memo, type Ref, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -46,6 +46,7 @@ interface DraftDockBarProps {
   /** First source page in the draft queue, used for quick return navigation. */
   firstPage?: number | null
   onJumpToFirstPage?: () => void
+  badgeRef?: Ref<HTMLButtonElement>
 }
 
 /**
@@ -76,7 +77,8 @@ function DraftDockBar({
   statusTone = 'neutral',
   instructionLabels = [],
   firstPage = null,
-  onJumpToFirstPage
+  onJumpToFirstPage,
+  badgeRef
 }: DraftDockBarProps) {
   const { t } = useTranslation()
 
@@ -110,6 +112,7 @@ function DraftDockBar({
       className="motion-normal border-border bg-surface shadow-overlay flex h-10 max-w-full items-center gap-1 rounded-full border p-1 transition-colors"
     >
       <Button
+        ref={badgeRef}
         type="button"
         variant="ghost"
         size="xs"

@@ -77,11 +77,12 @@ const AiLifecycleTab = memo(() => {
   } = useAiLifecycleSettings()
 
   const allSiteEntries = useMemo(() => Object.values(aiSites), [aiSites])
-
-  const sleepLabel = useMemo(() => {
-    const matched = SLEEP_TIMEOUT_OPTIONS.find((o) => o.value === sleepTimeoutMs)
-    return matched ? t(matched.labelKey) : t('sleep_10m')
-  }, [sleepTimeoutMs, t])
+  const sliderTone = maxAliveTabs <= 3 ? 'low' : maxAliveTabs <= 7 ? 'balanced' : 'performance'
+  const sliderLabels = [
+    { key: 'low', labelKey: 'max_alive_low_ram', activeClass: 'text-success' },
+    { key: 'balanced', labelKey: 'max_alive_balanced', activeClass: 'text-warning' },
+    { key: 'performance', labelKey: 'max_alive_performance', activeClass: 'text-accent' }
+  ] as const
 
   return (
     <div className="space-y-4 pb-4">
@@ -118,10 +119,18 @@ const AiLifecycleTab = memo(() => {
               <Slider.Thumb />
             </Slider.Track>
           </Slider>
-          <div className="text-sn-10 mt-2.5 flex items-center justify-between gap-2 font-medium">
-            <span className="text-success">{t('max_alive_low_ram')}</span>
-            <span className="text-warning">{t('max_alive_balanced')}</span>
-            <span className="text-accent">{t('max_alive_performance')}</span>
+          <div className="text-sn-11 mt-2.5 flex items-center justify-between gap-2 font-medium">
+            {sliderLabels.map((label) => (
+              <span
+                key={label.key}
+                className={cn(
+                  'transition-colors',
+                  sliderTone === label.key ? `${label.activeClass} font-semibold` : 'text-muted/70'
+                )}
+              >
+                {t(label.labelKey)}
+              </span>
+            ))}
           </div>
         </div>
       </SettingsSection>
@@ -131,11 +140,6 @@ const AiLifecycleTab = memo(() => {
         icon={<AppIcon icon={Timer01Icon} size={16} />}
         title={t('sleep_timeout')}
         detail={t('sleep_timeout_description')}
-        action={
-          <span className="text-muted text-sn-11 border-border/80 bg-surface-secondary rounded-full border px-2.5 py-1 font-medium">
-            {sleepLabel}
-          </span>
-        }
       >
         <ToggleButtonGroup
           fullWidth
@@ -146,7 +150,7 @@ const AiLifecycleTab = memo(() => {
             const next = [...keys][0]
             if (next !== undefined) setSleepTimeoutMs(Number(next))
           }}
-          className="grid w-full grid-cols-3 gap-2"
+          className="grid w-full grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2"
           aria-label={t('sleep_timeout')}
         >
           {SLEEP_TIMEOUT_OPTIONS.map((option) => (
@@ -154,9 +158,14 @@ const AiLifecycleTab = memo(() => {
               key={option.value}
               id={String(option.value)}
               aria-label={t(option.labelKey)}
-              className="h-8 w-full justify-center rounded-lg"
+              className="h-8 w-full min-w-0 justify-center overflow-hidden rounded-lg"
             >
-              <span className="text-sn-12 font-medium">{t(option.labelKey)}</span>
+              <span
+                title={t(option.labelKey)}
+                className="text-sn-12 block truncate font-medium whitespace-nowrap"
+              >
+                {t(option.labelKey)}
+              </span>
             </ToggleButton>
           ))}
         </ToggleButtonGroup>

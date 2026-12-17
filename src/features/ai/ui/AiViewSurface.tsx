@@ -1,5 +1,6 @@
 import { useAiTabActions, useAiTabsSliceState } from '@app/providers/ai-context'
 import { useIsAnyAiViewOccluded } from '@shared/hooks'
+import { InlineSpinner } from '@shared/ui/components/primitives'
 import { WORKSPACE_PANEL_STYLE } from '@shared/ui/panelChrome'
 
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -120,8 +121,21 @@ function AiViewSurface({
     // otherwise `isOverlayBlockingViews` can stay true and hide every native view.
     setSwitchingTabId(activeTabId || null)
     if (!activeTabId) return
-    const timer = window.setTimeout(() => setSwitchingTabId(null), 500)
-    return () => window.clearTimeout(timer)
+    const useRaf = typeof window.requestAnimationFrame === 'function'
+    const frameIds: number[] = []
+    const scheduleFrame = (run: () => void) => {
+      frameIds.push(useRaf ? window.requestAnimationFrame(run) : window.setTimeout(run, 16))
+    }
+    // Cover only the next two frames while the new native view publishes its
+    // visibility; a fixed 500 ms veil made every tab switch look like a blank
+    // panel for half a second.
+    scheduleFrame(() => scheduleFrame(() => setSwitchingTabId(null)))
+    return () => {
+      for (const frameId of frameIds) {
+        if (useRaf) window.cancelAnimationFrame(frameId)
+        else window.clearTimeout(frameId)
+      }
+    }
   }, [activeTabId])
 
   const switchingTab = switchingTabId
@@ -193,7 +207,13 @@ function AiViewSurface({
         <div className="relative min-h-0 flex-1">
           {isShowingHome && (
             <div key="home" className="animate-surface-in absolute inset-0 z-10">
-              <Suspense fallback={null}>
+              <Suspense
+                fallback={
+                  <div className="flex h-full items-center justify-center">
+                    <InlineSpinner size="lg" className="text-accent" />
+                  </div>
+                }
+              >
                 <AiHomePage
                   onOpenModel={openAiWorkspace}
                   onOpenRecent={openRecentWork}

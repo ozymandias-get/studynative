@@ -31,8 +31,6 @@ const AiTabStripIconButton = memo(function AiTabStripIconButton({
         disabled={isDisabled}
         size="compact"
         tooltip={title}
-        tooltipSide="top"
-        tooltipAvoidCollisions={false}
         onClick={onClick}
       />
     </div>

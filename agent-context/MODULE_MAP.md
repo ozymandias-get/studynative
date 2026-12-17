@@ -39,7 +39,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Giris noktalari:** `src/app/main.tsx`, `src/app/App.tsx`, `src/app/providers/AppProviders.tsx`, `src/app/ui/MainWorkspace.tsx`, `src/app/ui/FocusOverlay.tsx`
 - **Public API:** `src/app/App.tsx`, `src/app/providers/index.ts`, `src/app/providers/ai-context/index.ts`, `src/app/lib/settingsSync.ts`, `src/app/providers/app-tool/useAiDraftQueue.ts`
 - **Bagimli oldugu moduller:** `feature-ai` (6 runtime, 11 type-only, 2 dynamic), `feature-onboarding` (1 dynamic), `feature-pdf` (11 runtime, 3 type-only, 2 dynamic), `feature-screenshot` (1 runtime, 1 dynamic), `feature-settings` (1 dynamic), `platform-bridge` (5 runtime), `renderer-shared` (102 runtime, 3 type-only), `shared-contracts` (2 runtime, 15 type-only)
-- **Kullanan moduller:** `feature-ai` (15 runtime, 6 type-only), `feature-onboarding` (3 runtime), `feature-pdf` (26 runtime, 3 type-only), `feature-screenshot` (1 runtime), `feature-settings` (28 runtime, 2 type-only)
+- **Kullanan moduller:** `feature-ai` (15 runtime, 6 type-only), `feature-onboarding` (3 runtime), `feature-pdf` (26 runtime, 3 type-only), `feature-screenshot` (1 runtime), `feature-settings` (27 runtime, 2 type-only)
 
 ## Chrome extension (`chrome-extension`)
 
@@ -174,7 +174,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** AI panel chrome, home page, tab strip, AI sender/pipelines and selector-repair staging on the renderer side
 - **Giris noktalari:** `src/features/ai/index.ts`, `src/features/ai/aiViewSurface.ts`, `src/features/ai/viewState.ts`, `src/features/ai/ui/AiViewSurface.tsx`, `src/features/ai/hooks/useAiSender.ts`
 - **Public API:** `src/features/ai/index.ts`, `src/features/ai/aiViewSurface.ts`, `src/features/ai/viewState.ts`
-- **Bagimli oldugu moduller:** `app-shell` (15 runtime, 6 type-only), `platform-bridge` (5 runtime), `renderer-shared` (83 runtime, 3 type-only), `shared-contracts` (4 runtime, 29 type-only, 1 dynamic)
+- **Bagimli oldugu moduller:** `app-shell` (15 runtime, 6 type-only), `platform-bridge` (5 runtime), `renderer-shared` (85 runtime, 3 type-only), `shared-contracts` (4 runtime, 29 type-only, 1 dynamic)
 - **Kullanan moduller:** `app-shell` (6 runtime, 11 type-only, 2 dynamic), `feature-pdf` (1 runtime, 1 type-only), `feature-settings` (4 runtime, 1 type-only)
 
 ## Onboarding feature (`feature-onboarding`)
@@ -182,7 +182,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** First-run language selection dialog
 - **Giris noktalari:** `src/features/onboarding/index.ts`, `src/features/onboarding/ui/LanguageSelectionDialog.tsx`
 - **Public API:** `src/features/onboarding/index.ts`
-- **Bagimli oldugu moduller:** `app-shell` (3 runtime), `renderer-shared` (4 runtime)
+- **Bagimli oldugu moduller:** `app-shell` (3 runtime), `renderer-shared` (5 runtime)
 - **Kullanan moduller:** `app-shell` (1 dynamic)
 
 ## PDF feature (`feature-pdf`)
@@ -190,7 +190,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** PDF workspace: React-free PDF.js engine, native viewer controller/layers, selection and text extraction, capture, tabs, navigation and zoom
 - **Giris noktalari:** `src/features/pdf/index.ts`, `src/features/pdf/viewer.ts`, `src/features/pdf/types.ts`, `src/features/pdf/engine/index.ts`, `src/features/pdf/native/useNativePdfController.ts`
 - **Public API:** `src/features/pdf/index.ts`, `src/features/pdf/viewer.ts`, `src/features/pdf/types.ts`
-- **Bagimli oldugu moduller:** `app-shell` (26 runtime, 3 type-only), `feature-ai` (1 runtime, 1 type-only), `platform-bridge` (2 runtime), `renderer-shared` (77 runtime), `shared-contracts` (2 runtime, 13 type-only)
+- **Bagimli oldugu moduller:** `app-shell` (26 runtime, 3 type-only), `feature-ai` (1 runtime, 1 type-only), `platform-bridge` (2 runtime), `renderer-shared` (79 runtime), `shared-contracts` (2 runtime, 13 type-only)
 - **Kullanan moduller:** `app-shell` (11 runtime, 3 type-only, 2 dynamic), `renderer-shared` (1 runtime, 1 type-only, 2 dynamic)
 
 ## Screenshot feature (`feature-screenshot`)
@@ -198,7 +198,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** Screenshot capture hook and lazy screenshot overlay tool
 - **Giris noktalari:** `src/features/screenshot/index.ts`, `src/features/screenshot/tool.ts`, `src/features/screenshot/ui/ScreenshotTool.tsx`
 - **Public API:** `src/features/screenshot/index.ts`, `src/features/screenshot/tool.ts`
-- **Bagimli oldugu moduller:** `app-shell` (1 runtime), `platform-bridge` (1 runtime), `renderer-shared` (2 runtime)
+- **Bagimli oldugu moduller:** `app-shell` (1 runtime), `platform-bridge` (1 runtime), `renderer-shared` (3 runtime)
 - **Kullanan moduller:** `app-shell` (1 runtime, 1 dynamic)
 
 ## Settings feature (`feature-settings`)
@@ -206,7 +206,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** Settings modal tabs: general, appearance, models/platforms, prompts, selectors, session/extension pairing, storage/cache, updates and about
 - **Giris noktalari:** `src/features/settings/index.ts`, `src/features/settings/ui/SettingsModal.tsx`, `src/features/settings/hooks/useSettings.ts`
 - **Public API:** `src/features/settings/index.ts`
-- **Bagimli oldugu moduller:** `app-shell` (28 runtime, 2 type-only), `feature-ai` (4 runtime, 1 type-only), `platform-bridge` (15 runtime), `renderer-shared` (105 runtime, 2 type-only), `shared-contracts` (10 runtime, 28 type-only)
+- **Bagimli oldugu moduller:** `app-shell` (27 runtime, 2 type-only), `feature-ai` (4 runtime, 1 type-only), `platform-bridge` (15 runtime), `renderer-shared` (107 runtime, 2 type-only), `shared-contracts` (10 runtime, 28 type-only)
 - **Kullanan moduller:** `app-shell` (1 dynamic)
 
 ## Renderer platform adapters (`platform-bridge`)
@@ -231,7 +231,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Giris noktalari:** `src/shared/hooks/aiContent/createAiContentController.ts`, `src/shared/styles/index.css`, `src/shared/styles/modules/_theme.css`, `src/shared/i18n/i18next.ts`, `src/shared/stores/hydratePreferenceStores.ts`
 - **Public API:** `src/shared/ui/components/primitives/index.ts`, `src/shared/hooks/index.ts`, `src/shared/i18n/i18next.ts`, `src/shared/stores/hydratePreferenceStores.ts`
 - **Bagimli oldugu moduller:** `feature-pdf` (1 runtime, 1 type-only, 2 dynamic), `shared-contracts` (2 runtime, 12 type-only)
-- **Kullanan moduller:** `app-shell` (102 runtime, 3 type-only), `electron-core` (3 runtime), `feature-ai` (83 runtime, 3 type-only), `feature-onboarding` (4 runtime), `feature-pdf` (77 runtime), `feature-screenshot` (2 runtime), `feature-settings` (105 runtime, 2 type-only), `platform-bridge` (10 runtime)
+- **Kullanan moduller:** `app-shell` (102 runtime, 3 type-only), `electron-core` (3 runtime), `feature-ai` (85 runtime, 3 type-only), `feature-onboarding` (5 runtime), `feature-pdf` (79 runtime), `feature-screenshot` (3 runtime), `feature-settings` (107 runtime, 2 type-only), `platform-bridge` (10 runtime)
 
 ## Renderer and architecture tests (`renderer-tests`)
 

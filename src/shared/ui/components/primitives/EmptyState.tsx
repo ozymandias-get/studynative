@@ -33,22 +33,23 @@ export const EmptyState = ({
         'flex flex-col items-center justify-center rounded-2xl text-center',
         isBare ? '' : 'border-border bg-surface border border-dashed',
         sizeConfig.spacing,
+        sizeConfig.gap,
         className
       )}
     >
       {Icon && (
         <div
           className={cn(
-            'border-border bg-default text-muted mb-3 flex items-center justify-center rounded-xl border',
+            'border-border bg-default text-muted flex items-center justify-center rounded-xl border',
             sizeConfig.iconSize
           )}
         >
           <Icon className={sizeConfig.iconInner} />
         </div>
       )}
-      <h3 className="text-sn-14 text-foreground mb-1 font-semibold tracking-tight">{title}</h3>
+      <h3 className="text-sn-14 text-foreground tracking-sn-tight font-semibold">{title}</h3>
       {description && (
-        <div className="text-sn-12 text-muted mb-4 max-w-sm leading-relaxed">{description}</div>
+        <div className="text-sn-12 text-muted max-w-sm leading-relaxed">{description}</div>
       )}
       {action && <div>{action}</div>}
     </div>

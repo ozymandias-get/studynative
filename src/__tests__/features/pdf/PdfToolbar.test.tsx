@@ -207,7 +207,7 @@ describe('PdfToolbar', () => {
       expect(menu).toHaveClass('top-full')
       // The trigger sits near the left edge, so a left-aligned menu is fully
       // on screen; right-aligning it to the trigger would hang it off-window.
-      expect(menu).toHaveClass('left-0')
+      expect(menu).toHaveClass('start-0')
     } finally {
       rectSpy.mockRestore()
     }
@@ -231,7 +231,7 @@ describe('PdfToolbar', () => {
       fireEvent.click(getByTestId('pdf-toolbar-more'))
 
       const menu = screen.getByRole('menu')
-      expect(menu).toHaveClass('right-0')
+      expect(menu).toHaveClass('end-0')
     } finally {
       rectSpy.mockRestore()
     }

@@ -117,8 +117,8 @@
 
     /* App-specific aliases. Elevation is HeroUI's `--surface-shadow`; only the
        scrollbar density is ours (the HeroUI thumb is tuned for its own rail). */
-    --app-scrollbar-thumb: oklch(1 0 0 / 0.18);
-    --app-scrollbar-thumb-hover: oklch(1 0 0 / 0.32);
+    --app-scrollbar-thumb: oklch(0.345 0.009 285.8);
+    --app-scrollbar-thumb-hover: oklch(0.46 0.01 285.8);
 
     --skeleton-animation: shimmer;
     --tooltip-delay: 300ms;

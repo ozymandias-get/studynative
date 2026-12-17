@@ -14,6 +14,7 @@ export {
   GlobeIcon,
   GridIcon,
   InfoIcon,
+  LanguageFlag,
   LanguageIcon,
   SelectionIcon,
   SettingsIcon

@@ -138,7 +138,7 @@ const AiHomeRecentWork = memo(function AiHomeRecentWork({
             titleAccessory={
               <span
                 title={lastUsed.absolute ?? undefined}
-                className="text-sn-10 text-muted ml-auto flex shrink-0 items-center gap-0.5"
+                className="text-sn-10 text-muted ms-auto flex shrink-0 items-center gap-0.5 tabular-nums"
               >
                 <AppIcon icon={Clock01Icon} size={12} />
                 {lastUsed.relative}

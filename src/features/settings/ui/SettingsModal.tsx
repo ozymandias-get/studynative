@@ -83,21 +83,21 @@ const SettingsModal = memo(function SettingsModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-dialog-title"
-        className="animate-surface-in border-border-secondary bg-background flex h-[85vh] max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border shadow-[var(--panel-shadow)]"
+        className="animate-surface-in border-border-secondary bg-background mx-4 flex h-[85vh] max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border shadow-[var(--panel-shadow)]"
       >
         <div className="flex h-full min-h-0 flex-col">
-          <header className="flex shrink-0 items-center justify-between bg-[var(--background-secondary)] px-5 py-3.5">
+          <header className="bg-background-secondary flex shrink-0 items-center justify-between px-5 py-3.5">
             <div className="flex items-center gap-3">
               <SettingsRowIcon>
                 <SettingsIcon className="h-4 w-4" />
               </SettingsRowIcon>
               <div className="space-y-0.5">
-                <h1
+                <h2
                   id="settings-dialog-title"
                   className="text-foreground tracking-sn-tight text-sn-16 font-semibold"
                 >
                   {t('settings_title')}
-                </h1>
+                </h2>
                 <p className="text-muted text-sn-12 hidden sm:block">
                   {t('settings_header_description')}
                 </p>

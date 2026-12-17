@@ -28,7 +28,7 @@ import AiHomeSection from './home/AiHomeSection'
 /** Stable icon refs — hoisted outside the component so that `memo` on
  *  `AiHomeSection` actually works (inline JSX creates a new element on
  *  every render of the parent, breaking shallow comparison). */
-const FAVORITES_SECTION_ICON = <AppIcon icon={StarIcon} size={16} className="text-amber-500" />
+const FAVORITES_SECTION_ICON = <AppIcon icon={StarIcon} size={16} className="text-warning" />
 const OTHER_SECTION_ICON = <AppIcon icon={SparklesIcon} size={16} />
 const RECENT_SECTION_ICON = <AppIcon icon={Clock04Icon} size={16} />
 const PINNED_SECTION_ICON = <AppIcon icon={PinIcon} size={16} />
@@ -65,7 +65,7 @@ const HOME_SECTION_TITLE_CLASS = 'text-sn-13 text-foreground font-semibold'
 const HOME_SECTION_ICON_CLASS =
   'border-border bg-surface text-muted flex size-6 items-center justify-center rounded-md border'
 const HOME_SECTION_COUNT_CLASS =
-  'text-sn-11 border-border/80 bg-surface text-muted rounded-full border px-2 py-0.25 font-medium tabular-nums'
+  'text-sn-11 border-border/80 bg-surface text-muted rounded-full border px-2 py-0.5 font-medium tabular-nums'
 /** Search results reuse the layout but keep the quieter list heading. */
 const SEARCH_SECTION_TITLE_CLASS = 'text-sn-12 text-muted px-0.5 font-semibold'
 
@@ -249,7 +249,12 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
           {filteredResults ? (
             <div className="flex flex-col gap-4">
               <div className="text-muted flex items-center justify-between px-1">
-                <span className="text-sn-11 font-medium tabular-nums">
+                <span
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className="text-sn-11 font-medium tabular-nums"
+                >
                   {t('ai_home.search_results_count', { count: filteredResults.total })}
                 </span>
               </div>
@@ -314,7 +319,7 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
             <div className="flex flex-col gap-5">
               <section className={HOME_SECTION_CLASS}>
                 <div className={HOME_SECTION_HEADER_CLASS}>
-                  <span className="flex size-6 items-center justify-center rounded-md border border-amber-500/25 bg-amber-500/10 text-amber-500">
+                  <span className="border-warning/25 bg-warning/10 text-warning flex size-6 items-center justify-center rounded-md border">
                     {FAVORITES_SECTION_ICON}
                   </span>
                   <h2 className={HOME_SECTION_TITLE_CLASS}>{t('ai_home.favorites_title')}</h2>

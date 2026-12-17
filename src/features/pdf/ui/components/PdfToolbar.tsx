@@ -33,11 +33,11 @@ let mountedToolbarCount = 0
 
 /** Icon-only toggle shared by the thumbnail and pan buttons. */
 const PDF_TOOLBAR_TOGGLE_CLASS =
-  'text-muted hover:bg-surface-secondary hover:text-foreground data-[selected=true]:bg-surface-tertiary data-[selected=true]:text-foreground inline-flex size-7 items-center justify-center rounded-md p-0 transition-colors md:size-7 [&>svg]:m-0'
+  'text-muted hover:bg-surface-secondary hover:text-foreground data-[selected=true]:bg-surface-tertiary data-[selected=true]:text-foreground inline-flex size-7 items-center justify-center rounded-md p-0 transition-colors [&>svg]:m-0'
 
 /** Quiet mode-switch toggle (page vs. flow) that avoids a permanent active box in its default state. */
 const PDF_TOOLBAR_MODE_CLASS =
-  'text-muted hover:bg-surface-secondary hover:text-foreground inline-flex size-7 items-center justify-center rounded-md p-0 transition-colors md:size-7 [&>svg]:m-0'
+  'text-muted hover:bg-surface-secondary hover:text-foreground data-[selected=true]:bg-surface-tertiary data-[selected=true]:text-foreground inline-flex size-7 items-center justify-center rounded-md p-0 transition-colors [&>svg]:m-0'
 
 interface PdfToolbarProps extends PdfPageNavigationProps {
   pdfFile: PdfFile | null

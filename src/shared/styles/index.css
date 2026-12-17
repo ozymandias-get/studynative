@@ -73,6 +73,7 @@
   --z-overlay: 200;
   --z-modal: 300;
   --z-toast: 400;
+  --z-screenshot-overlay: 450;
   --z-tooltip: 500;
 
   /* Motion aliases. Durations are short on purpose: desktop UI, not a landing page. */

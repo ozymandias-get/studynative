@@ -4,7 +4,9 @@ import { MenuItem, MenuSurface } from '@app/components/ui/menu'
 import { useMenuKeyboardNavigation } from '@app/components/ui/useMenuKeyboardNavigation'
 import { useContextMenuPosition } from '@shared/hooks'
 import { TabContextMenuShell } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, type RefObject, useRef } from 'react'
 
 interface TabContextMenuProps {
@@ -41,6 +43,8 @@ function TabContextMenu({
     >
       <MenuSurface className="min-w-[160px]">
         <MenuItem
+          danger
+          icon={<AppIcon icon={Cancel01Icon} size={16} className="text-danger" />}
           onClick={() => {
             onCloseTab(tab.id)
             onDismiss()

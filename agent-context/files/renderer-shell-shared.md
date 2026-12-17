@@ -6,7 +6,7 @@
 - `src/app/components/BrowserFallback.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 61 lines
 - `src/app/components/Toast/ToastCard.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 36 lines
 - `src/app/components/Toast/ToastContainer.tsx` — `app-shell` — Structural summary — exports default export (default) (structural) — exports: `default` — tests: `src/__tests__/app/components/Toast/ToastContainer.overlay.test.tsx`, `src/__tests__/app/components/Toast/ToastContainer.test.tsx` — 244 lines
-- `src/app/components/Toast/ToastItem.tsx` — `app-shell` — Structural summary — exports functions (getToastExternalUrls, toastVariant); default export (default) (structural) — exports: `default`, `getToastExternalUrls`, `toastVariant` — tests: `src/__tests__/components/ui/Toast/ToastItem.test.tsx` — 272 lines
+- `src/app/components/Toast/ToastItem.tsx` — `app-shell` — Structural summary — exports functions (getToastExternalUrls, toastVariant); default export (default) (structural) — exports: `default`, `getToastExternalUrls`, `toastVariant` — tests: `src/__tests__/components/ui/Toast/ToastItem.test.tsx` — 279 lines
 - `src/app/components/Toast/ToastQueueRow.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 42 lines
 - `src/app/components/Toast/toastOverlayBridge.ts` — `app-shell` — Structural summary — exports functions (buildToastOverlayState, getToastOverlayApi, runToastOverlayDecision); constants (TOAST_EXIT_DURATION_MS, TOAST_PROVIDER_PROPS, TOAST_STACK_WIDTH) (structural) — exports: `TOAST_EXIT_DURATION_MS`, `TOAST_PROVIDER_PROPS`, `TOAST_STACK_WIDTH`, `buildToastOverlayState`, `getToastOverlayApi` (+1 more) — tests: — — 85 lines
 - `src/app/components/Toast/useToastQueue.ts` — `app-shell` — Structural summary — exports hooks (useToastQueue) (structural) — exports: `useToastQueue` — tests: — — 33 lines
@@ -20,7 +20,7 @@
 - `src/app/components/ui/menu.tsx` — `app-shell` — Structural summary — exports components (MenuItem, MenuSeparator); constants (MenuSurface) (structural) — exports: `MenuItem`, `MenuSeparator`, `MenuSurface` — tests: `src/__tests__/app/components/ui/dialogEscapeOwnership.test.tsx`, `src/__tests__/app/components/ui/menu.test.tsx` — 81 lines
 - `src/app/components/ui/separator.tsx` — `app-shell` — Structural summary — exports components (Separator) (structural) — exports: `Separator` — tests: — — 27 lines
 - `src/app/components/ui/switch.tsx` — `app-shell` — Structural summary — exports constants (Switch) (structural) — exports: `Switch` — tests: `src/__tests__/app/components/ui/switch.test.tsx` — 86 lines
-- `src/app/components/ui/textarea.tsx` — `app-shell` — Structural summary — exports components (Textarea) (structural) — exports: `Textarea` — tests: — — 30 lines
+- `src/app/components/ui/textarea.tsx` — `app-shell` — Structural summary — exports constants (Textarea) (structural) — exports: `Textarea` — tests: — — 34 lines
 - `src/app/components/ui/useMenuKeyboardNavigation.ts` — `app-shell` — Structural summary — exports hooks (useMenuKeyboardNavigation) (structural) — exports: `useMenuKeyboardNavigation` — tests: `src/__tests__/app/components/ui/dialogEscapeOwnership.test.tsx`, `src/__tests__/app/components/ui/useMenuKeyboardNavigation.test.tsx` — 177 lines
 - `src/app/effects/AppEffects.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/effects/AppEffects.test.tsx` — 67 lines
 - `src/app/hooks/useAppShellState.ts` — `app-shell` — Structural summary — exports hooks (useAppShellState) (structural) — exports: `useAppShellState` — tests: `src/__tests__/app/hooks/useAppShellState.test.tsx` — 75 lines
@@ -60,18 +60,18 @@
 - `src/app/providers/queryClient.ts` — `app-shell` — Structural summary — exports functions (queryClient) (structural) — exports: `queryClient` — tests: — — 16 lines
 - `src/app/toast-overlay/ToastOverlayApp.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 268 lines
 - `src/app/toast-overlay/useToastOverlayPause.ts` — `app-shell` — Structural summary — exports hooks (useToastOverlayPause) (structural) — exports: `useToastOverlayPause` — tests: `src/__tests__/app/toast-overlay/useToastOverlayPause.test.tsx` — 64 lines
-- `src/app/ui/AiDraftLayer.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/AiDraftLayer.test.tsx`, `src/__tests__/app/ui/draftPdfIntegration.test.tsx` — 131 lines
-- `src/app/ui/AiSendComposer.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/AiSendComposer.test.tsx`, `src/__tests__/app/ui/draftPdfIntegration.test.tsx` — 546 lines
-- `src/app/ui/CaptureChoiceMenu.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/CaptureChoiceMenu.test.tsx`, `src/__tests__/app/ui/captureIdentity.test.tsx` — 360 lines
-- `src/app/ui/FocusOverlay.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/FocusOverlay.test.tsx` — 309 lines
+- `src/app/ui/AiDraftLayer.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/AiDraftLayer.test.tsx`, `src/__tests__/app/ui/draftPdfIntegration.test.tsx` — 141 lines
+- `src/app/ui/AiSendComposer.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/AiSendComposer.test.tsx`, `src/__tests__/app/ui/draftPdfIntegration.test.tsx` — 537 lines
+- `src/app/ui/CaptureChoiceMenu.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/CaptureChoiceMenu.test.tsx`, `src/__tests__/app/ui/captureIdentity.test.tsx` — 364 lines
+- `src/app/ui/FocusOverlay.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/FocusOverlay.test.tsx` — 314 lines
 - `src/app/ui/MainWorkspace.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/MainWorkspace.test.tsx` — 125 lines
-- `src/app/ui/PanelResizer.tsx` — `app-shell` — Structural summary — exports default export (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/PanelResizer.test.tsx` — 94 lines
-- `src/app/ui/SettingsModalHost.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/SettingsModalHost.test.tsx` — 57 lines
+- `src/app/ui/PanelResizer.tsx` — `app-shell` — Structural summary — exports default export (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/PanelResizer.test.tsx` — 125 lines
+- `src/app/ui/SettingsModalHost.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/SettingsModalHost.test.tsx` — 62 lines
 - `src/app/ui/aiSendComposer/AutoSendTogglePill.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/DraftSendControls.test.tsx` — 67 lines
-- `src/app/ui/aiSendComposer/DraftComposerArea.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 85 lines
-- `src/app/ui/aiSendComposer/DraftDockBar.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 272 lines
+- `src/app/ui/aiSendComposer/DraftComposerArea.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 88 lines
+- `src/app/ui/aiSendComposer/DraftDockBar.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 275 lines
 - `src/app/ui/aiSendComposer/DraftItemChips.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 374 lines
-- `src/app/ui/aiSendComposer/DraftNoteField.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 63 lines
+- `src/app/ui/aiSendComposer/DraftNoteField.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 71 lines
 - `src/app/ui/aiSendComposer/DraftOutcomeAlert.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 49 lines
 - `src/app/ui/aiSendComposer/DraftOverflowMenu.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/components/ui/confirm-dialog.test.tsx`, `src/__tests__/app/ui/DraftOverflowMenu.test.tsx` — 137 lines
 - `src/app/ui/aiSendComposer/DraftPanelHeader.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 137 lines
@@ -132,7 +132,7 @@
 - `src/shared/i18n/locales/en/ai.json` — `renderer-shared` — English translation catalog: ai (structural) — exports: — — tests: — — 50 lines
 - `src/shared/i18n/locales/en/appearance.json` — `renderer-shared` — English translation catalog: appearance (structural) — exports: — — tests: — — 8 lines
 - `src/shared/i18n/locales/en/auto-send.json` — `renderer-shared` — English translation catalog: auto-send (structural) — exports: — — tests: — — 5 lines
-- `src/shared/i18n/locales/en/common.json` — `renderer-shared` — English translation catalog: common (structural) — exports: — — tests: — — 149 lines
+- `src/shared/i18n/locales/en/common.json` — `renderer-shared` — English translation catalog: common (structural) — exports: — — tests: — — 158 lines
 - `src/shared/i18n/locales/en/ctx.json` — `renderer-shared` — English translation catalog: ctx (structural) — exports: — — tests: — — 5 lines
 - `src/shared/i18n/locales/en/errors.json` — `renderer-shared` — English translation catalog: errors (structural) — exports: — — tests: — — 61 lines
 - `src/shared/i18n/locales/en/navigation.json` — `renderer-shared` — English translation catalog: navigation (structural) — exports: — — tests: — — 6 lines
@@ -140,14 +140,14 @@
 - `src/shared/i18n/locales/en/pdf-recent.json` — `renderer-shared` — English translation catalog: pdf-recent (structural) — exports: — — tests: — — 23 lines
 - `src/shared/i18n/locales/en/pdf.json` — `renderer-shared` — English translation catalog: pdf (structural) — exports: — — tests: — — 25 lines
 - `src/shared/i18n/locales/en/selectors.json` — `renderer-shared` — English translation catalog: selectors (structural) — exports: — — tests: — — 44 lines
-- `src/shared/i18n/locales/en/settings.json` — `renderer-shared` — English translation catalog: settings (structural) — exports: — — tests: — — 92 lines
+- `src/shared/i18n/locales/en/settings.json` — `renderer-shared` — English translation catalog: settings (structural) — exports: — — tests: — — 94 lines
 - `src/shared/i18n/locales/en/toasts.json` — `renderer-shared` — English translation catalog: toasts (structural) — exports: — — tests: — — 56 lines
 - `src/shared/i18n/locales/en/ws.json` — `renderer-shared` — English translation catalog: ws (structural) — exports: — — tests: — — 190 lines
 - `src/shared/i18n/locales/tr/ai-send.json` — `renderer-shared` — Turkish translation catalog: ai-send (structural) — exports: — — tests: — — 67 lines
 - `src/shared/i18n/locales/tr/ai.json` — `renderer-shared` — Turkish translation catalog: ai (structural) — exports: — — tests: — — 50 lines
 - `src/shared/i18n/locales/tr/appearance.json` — `renderer-shared` — Turkish translation catalog: appearance (structural) — exports: — — tests: — — 8 lines
 - `src/shared/i18n/locales/tr/auto-send.json` — `renderer-shared` — Turkish translation catalog: auto-send (structural) — exports: — — tests: — — 5 lines
-- `src/shared/i18n/locales/tr/common.json` — `renderer-shared` — Turkish translation catalog: common (structural) — exports: — — tests: — — 149 lines
+- `src/shared/i18n/locales/tr/common.json` — `renderer-shared` — Turkish translation catalog: common (structural) — exports: — — tests: — — 158 lines
 - `src/shared/i18n/locales/tr/ctx.json` — `renderer-shared` — Turkish translation catalog: ctx (structural) — exports: — — tests: — — 5 lines
 - `src/shared/i18n/locales/tr/errors.json` — `renderer-shared` — Turkish translation catalog: errors (structural) — exports: — — tests: — — 61 lines
 - `src/shared/i18n/locales/tr/navigation.json` — `renderer-shared` — Turkish translation catalog: navigation (structural) — exports: — — tests: — — 6 lines
@@ -155,7 +155,7 @@
 - `src/shared/i18n/locales/tr/pdf-recent.json` — `renderer-shared` — Turkish translation catalog: pdf-recent (structural) — exports: — — tests: — — 23 lines
 - `src/shared/i18n/locales/tr/pdf.json` — `renderer-shared` — Turkish translation catalog: pdf (structural) — exports: — — tests: — — 25 lines
 - `src/shared/i18n/locales/tr/selectors.json` — `renderer-shared` — Turkish translation catalog: selectors (structural) — exports: — — tests: — — 44 lines
-- `src/shared/i18n/locales/tr/settings.json` — `renderer-shared` — Turkish translation catalog: settings (structural) — exports: — — tests: — — 92 lines
+- `src/shared/i18n/locales/tr/settings.json` — `renderer-shared` — Turkish translation catalog: settings (structural) — exports: — — tests: — — 94 lines
 - `src/shared/i18n/locales/tr/toasts.json` — `renderer-shared` — Turkish translation catalog: toasts (structural) — exports: — — tests: — — 56 lines
 - `src/shared/i18n/locales/tr/ws.json` — `renderer-shared` — Turkish translation catalog: ws (structural) — exports: — — tests: — — 190 lines
 - `src/shared/lib/aiAutomationAbort.ts` — `renderer-shared` — Structural summary — exports functions (requestAutomationAbort, waitForPendingAutomationAbort) (structural) — exports: `requestAutomationAbort`, `waitForPendingAutomationAbort` — tests: `src/__tests__/features/ai/lib/send/pipelineCancellation.test.ts` — 81 lines
@@ -183,21 +183,21 @@
 - `src/shared/stores/languageStore.ts` — `renderer-shared` — Structural summary — exports hooks (useLanguageInit); stores (useLanguage); functions (getInitialLanguage, getInitialOnboardingDone); constants (DEFAULT_LANGUAGE, LANGUAGES) (structural) — exports: `DEFAULT_LANGUAGE`, `LANGUAGES`, `getInitialLanguage`, `getInitialOnboardingDone`, `useLanguage` (+1 more) — tests: `src/__tests__/app/lib/settingsSync.test.ts`, `src/__tests__/features/ai/hooks/usePrompts.test.ts` (+1 more) — 132 lines
 - `src/shared/stores/storeUtils.ts` — `renderer-shared` — Shared Zustand store utilities. (source-documentation) — exports: `createDebouncedStorageAdapter` — tests: `src/__tests__/shared/stores/debouncedStorageAdapter.test.ts` — 105 lines
 - `src/shared/stores/toastStore.ts` — `renderer-shared` — Structural summary — exports hooks (useToastActions, useToastList); stores (useToastStore); types (NotificationType, Toast) (structural) — exports: `NotificationType`, `Toast`, `useToastActions`, `useToastList`, `useToastStore` — tests: `src/__tests__/app/components/Toast/ToastContainer.overlay.test.tsx`, `src/__tests__/app/components/Toast/ToastContainer.test.tsx` (+9 more) — 191 lines
-- `src/shared/styles/index.css` — `renderer-shared` — Stylesheet: index.css (structural) — exports: — — tests: — — 158 lines
+- `src/shared/styles/index.css` — `renderer-shared` — Stylesheet: index.css (structural) — exports: — — tests: — — 159 lines
 - `src/shared/styles/modules/_animations.css` — `renderer-shared` — Stylesheet: _animations.css (structural) — exports: — — tests: — — 99 lines
-- `src/shared/styles/modules/_base.css` — `renderer-shared` — Stylesheet: _base.css (structural) — exports: — — tests: — — 46 lines
-- `src/shared/styles/modules/_error-boundary.css` — `renderer-shared` — Stylesheet: _error-boundary.css (structural) — exports: — — tests: — — 318 lines
+- `src/shared/styles/modules/_base.css` — `renderer-shared` — Stylesheet: _base.css (structural) — exports: — — tests: — — 48 lines
+- `src/shared/styles/modules/_error-boundary.css` — `renderer-shared` — Stylesheet: _error-boundary.css (structural) — exports: — — tests: — — 270 lines
 - `src/shared/styles/modules/_fonts.css` — `renderer-shared` — Stylesheet: _fonts.css (structural) — exports: — — tests: — — 35 lines
-- `src/shared/styles/modules/_pdf-viewer.css` — `renderer-shared` — Stylesheet: _pdf-viewer.css (structural) — exports: — — tests: — — 94 lines
+- `src/shared/styles/modules/_pdf-viewer.css` — `renderer-shared` — Stylesheet: _pdf-viewer.css (structural) — exports: — — tests: — — 98 lines
 - `src/shared/styles/modules/_resizer.css` — `renderer-shared` — Stylesheet: _resizer.css (structural) — exports: — — tests: — — 116 lines
-- `src/shared/styles/modules/_screenshot.css` — `renderer-shared` — Stylesheet: _screenshot.css (structural) — exports: — — tests: — — 103 lines
+- `src/shared/styles/modules/_screenshot.css` — `renderer-shared` — Stylesheet: _screenshot.css (structural) — exports: — — tests: — — 74 lines
 - `src/shared/styles/modules/_theme.css` — `renderer-shared` — Stylesheet: _theme.css (structural) — exports: — — tests: — — 193 lines
 - `src/shared/styles/modules/_toast-overlay.css` — `renderer-shared` — Stylesheet: _toast-overlay.css (structural) — exports: — — tests: — — 28 lines
 - `src/shared/styles/modules/_utilities.css` — `renderer-shared` — Stylesheet: _utilities.css (structural) — exports: — — tests: — — 110 lines
 - `src/shared/types/global.d.ts` — `renderer-shared` — Global TypeScript augmentations for ImportMeta env and window.electronAPI (verified) — exports: — — tests: — — 21 lines
 - `src/shared/ui/components/AiSiteLoader.tsx` — `renderer-shared` — Structural summary — exports default export (default) (structural) — exports: `default` — tests: `src/__tests__/shared/ui/components/AiSiteLoader.test.tsx` — 48 lines
-- `src/shared/ui/components/ErrorBoundary.tsx` — `renderer-shared` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/components/ui/ErrorBoundary.extended.test.tsx` — 215 lines
-- `src/shared/ui/components/Icons.tsx` — `renderer-shared` — Module re-exporting 17 public symbol(s) from other modules (structural) — exports: `AppIcon`, `CheckIcon`, `CloseIcon`, `DownloadIcon`, `ExternalLinkIcon` (+12 more) — tests: `src/__tests__/features/pdf/OverflowMenu.test.tsx` — 21 lines
+- `src/shared/ui/components/ErrorBoundary.tsx` — `renderer-shared` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/components/ui/ErrorBoundary.extended.test.tsx` — 260 lines
+- `src/shared/ui/components/Icons.tsx` — `renderer-shared` — Module re-exporting 18 public symbol(s) from other modules (structural) — exports: `AppIcon`, `CheckIcon`, `CloseIcon`, `DownloadIcon`, `ExternalLinkIcon` (+13 more) — tests: `src/__tests__/features/pdf/OverflowMenu.test.tsx` — 22 lines
 - `src/shared/ui/components/PanelLoadingPlaceholder.tsx` — `renderer-shared` — Structural summary — exports default export (default) (structural) — exports: `default` — tests: — — 31 lines
 - `src/shared/ui/components/icons/AiIcon.tsx` — `renderer-shared` — / <reference types="vite/client" /> (source-documentation) — exports: `AiIcon`, `getAiIcon` — tests: `src/__tests__/shared/ui/aiBrandIcons.test.tsx` — 50 lines
 - `src/shared/ui/components/icons/AppIcon.tsx` — `renderer-shared` — Structural summary — exports components (AppIcon, TokenHugeIcon); types (AppIconProps) (structural) — exports: `AppIcon`, `AppIconProps`, `TokenHugeIcon` — tests: `src/__tests__/shared/ui/components/AppIcon.test.tsx` — 76 lines
@@ -205,7 +205,7 @@
 - `src/shared/ui/components/icons/BrandSvgIcon.tsx` — `renderer-shared` — Structural summary — exports components (BrandSvgIcon) (structural) — exports: `BrandSvgIcon` — tests: — — 34 lines
 - `src/shared/ui/components/icons/IconsAI.tsx` — `renderer-shared` — Structural summary — exports components (GithubIcon) (structural) — exports: `GithubIcon` — tests: — — 9 lines
 - `src/shared/ui/components/icons/IconsAction.tsx` — `renderer-shared` — Structural summary — exports components (CheckIcon, CloseIcon, DownloadIcon, ExternalLinkIcon, …) (structural) — exports: `CheckIcon`, `CloseIcon`, `DownloadIcon`, `ExternalLinkIcon`, `LoaderIcon` (+2 more) — tests: — — 35 lines
-- `src/shared/ui/components/icons/IconsUI.tsx` — `renderer-shared` — Structural summary — exports components (GlobeIcon, GridIcon, InfoIcon, LanguageIcon, …) (structural) — exports: `GlobeIcon`, `GridIcon`, `InfoIcon`, `LanguageIcon`, `SelectionIcon` (+1 more) — tests: — — 34 lines
+- `src/shared/ui/components/icons/IconsUI.tsx` — `renderer-shared` — Structural summary — exports components (GlobeIcon, GridIcon, InfoIcon, LanguageFlag, …) (structural) — exports: `GlobeIcon`, `GridIcon`, `InfoIcon`, `LanguageFlag`, `LanguageIcon` (+2 more) — tests: — — 78 lines
 - `src/shared/ui/components/icons/ai/abacus.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 8 lines
 - `src/shared/ui/components/icons/ai/aistudio.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 22 lines
 - `src/shared/ui/components/icons/ai/allenai.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 12 lines
@@ -275,7 +275,7 @@
 - `src/shared/ui/components/icons/ai/yuanbao.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 13 lines
 - `src/shared/ui/components/icons/ai/zai.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 12 lines
 - `src/shared/ui/components/icons/iconProps.ts` — `renderer-shared` — Structural summary — exports functions (resolveIconClasses); constants (ICON_DEFAULT_STROKE_WIDTH, ICON_SIZE_PX, ICON_VARIANT_STROKE_WIDTHS); types (IconProps, IconSize, IconVariant) (structural) — exports: `ICON_DEFAULT_STROKE_WIDTH`, `ICON_SIZE_PX`, `ICON_VARIANT_STROKE_WIDTHS`, `IconProps`, `IconSize` (+2 more) — tests: — — 69 lines
-- `src/shared/ui/components/primitives/EmptyState.tsx` — `renderer-shared` — Structural summary — exports components (EmptyState) (structural) — exports: `EmptyState` — tests: — — 57 lines
+- `src/shared/ui/components/primitives/EmptyState.tsx` — `renderer-shared` — Structural summary — exports components (EmptyState) (structural) — exports: `EmptyState` — tests: — — 58 lines
 - `src/shared/ui/components/primitives/IconBadge.tsx` — `renderer-shared` — Structural summary — exports components (IconBadge) (structural) — exports: `IconBadge` — tests: — — 57 lines
 - `src/shared/ui/components/primitives/InlineSpinner.tsx` — `renderer-shared` — Structural summary — exports components (InlineSpinner) (structural) — exports: `InlineSpinner` — tests: — — 32 lines
 - `src/shared/ui/components/primitives/ListItemCard.tsx` — `renderer-shared` — Structural summary — exports constants (ListItemCard) (structural) — exports: `ListItemCard` — tests: — — 75 lines
@@ -287,7 +287,7 @@
 - `src/shared/ui/components/primitives/TabOverflowMenuShell.tsx` — `renderer-shared` — Structural summary — exports components (TabOverflowMenuShell) (structural) — exports: `TabOverflowMenuShell` — tests: — — 70 lines
 - `src/shared/ui/components/primitives/TabPill.tsx` — `renderer-shared` — Structural summary — exports components (TabPillContainer, TabPillIcon); constants (TabPill, TabPillLabel) (structural) — exports: `TabPill`, `TabPillContainer`, `TabPillIcon`, `TabPillLabel` — tests: — — 114 lines
 - `src/shared/ui/components/primitives/TabStripHomeButton.tsx` — `renderer-shared` — Structural summary — exports components (TabStripHomeButton) (structural) — exports: `TabStripHomeButton` — tests: `src/__tests__/shared/ui/components/primitives/TabStripHomeButton.test.tsx` — 41 lines
-- `src/shared/ui/components/primitives/ToolbarButton.tsx` — `renderer-shared` — Structural summary — exports components (ToolbarButton) (structural) — exports: `ToolbarButton` — tests: — — 104 lines
+- `src/shared/ui/components/primitives/ToolbarButton.tsx` — `renderer-shared` — Structural summary — exports components (ToolbarButton) (structural) — exports: `ToolbarButton` — tests: — — 114 lines
 - `src/shared/ui/components/primitives/ToolbarGroup.tsx` — `renderer-shared` — Structural summary — exports components (ToolbarGroup) (structural) — exports: `ToolbarGroup` — tests: — — 20 lines
 - `src/shared/ui/components/primitives/button.tsx` — `renderer-shared` — Structural summary — exports components (Button); types (ButtonProps) (structural) — exports: `Button`, `ButtonProps` — tests: — — 183 lines
 - `src/shared/ui/components/primitives/icon-button.tsx` — `renderer-shared` — Structural summary — exports components (IconButton); types (IconButtonSize) (structural) — exports: `IconButton`, `IconButtonSize` — tests: — — 18 lines

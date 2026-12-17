@@ -46,7 +46,7 @@ const SECTION_ICON_CLASS =
   'border-border/80 bg-surface text-muted flex size-6 items-center justify-center rounded-md border'
 const SECTION_TITLE_CLASS = 'text-sn-12 text-foreground font-semibold'
 const SECTION_COUNT_CLASS =
-  'text-sn-11 border-border/80 bg-surface text-muted rounded-full border px-2 py-0.25 font-medium tabular-nums'
+  'text-sn-11 border-border/80 bg-surface text-muted rounded-full border px-2 py-0.5 font-medium tabular-nums'
 
 const AiModelList = memo(function AiModelList({
   modelsList,

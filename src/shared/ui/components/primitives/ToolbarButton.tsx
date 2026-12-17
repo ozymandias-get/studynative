@@ -87,11 +87,21 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
       </IconButton>
     )
 
-    if (!tooltip) return content
+    if (!tooltip) {
+      return content
+    }
 
     return (
-      <Tooltip disabled={isDisabled}>
-        <TooltipTrigger asChild>{content}</TooltipTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {isDisabled ? (
+            <span className="inline-flex rounded-md" tabIndex={0} aria-label={tooltip}>
+              {content}
+            </span>
+          ) : (
+            content
+          )}
+        </TooltipTrigger>
         <TooltipContent side={tooltipSide} shouldFlip={shouldTooltipAvoidCollisions}>
           {tooltip}
         </TooltipContent>

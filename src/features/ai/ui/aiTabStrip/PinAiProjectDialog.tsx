@@ -8,7 +8,7 @@ import { Button } from '@shared/ui/components/primitives'
 import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
-import { ArrowLeft01Icon, PinIcon } from '@hugeicons/core-free-icons'
+import { AlertCircleIcon, ArrowLeft01Icon, PinIcon } from '@hugeicons/core-free-icons'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -129,7 +129,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
           value={selectedTabId}
           onChange={setSelectedTabId}
           aria-label={t('ai_home.pin_choose_tab')}
-          className="custom-scrollbar mt-4 flex max-h-64 flex-col gap-1.5 overflow-y-auto pr-1"
+          className="custom-scrollbar mt-4 flex max-h-64 flex-col gap-1.5 overflow-y-auto pe-1"
         >
           {pinnableTabs.map((tab) => {
             const site = aiSites[tab.modelId]
@@ -140,7 +140,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
               <Radio
                 key={tab.id}
                 value={tab.id}
-                className="motion-normal ease-standard data-[selected]:border-border data-[selected]:bg-default not-data-[selected]:hover:bg-surface-secondary mt-0 w-full cursor-pointer rounded-xl border border-transparent px-3 py-2 transition-colors"
+                className="motion-normal ease-standard data-[selected]:border-accent/60 data-[selected]:bg-surface-secondary not-data-[selected]:hover:bg-surface-secondary mt-0 w-full cursor-pointer rounded-xl border border-transparent px-3 py-2 transition-colors"
               >
                 <Radio.Content className="flex w-full items-center gap-2.5">
                   <div className="border-border bg-default flex size-7 shrink-0 items-center justify-center rounded-lg border">
@@ -153,7 +153,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
                   <div className="min-w-0 flex-1">
                     <div className="text-sn-13 text-foreground truncate font-medium">{label}</div>
                     {tabUrl && (
-                      <div className="text-sn-10 text-muted mt-0.5 truncate">
+                      <div className="text-sn-10 text-muted mt-0.5 truncate font-mono">
                         {tabUrl.replace(/^https?:\/\//, '')}
                       </div>
                     )}
@@ -194,7 +194,15 @@ const PinAiProjectDialog = function PinAiProjectDialog({
               {getTabLabel(selectedTab, aiSites)}
             </div>
           )}
-          {error && <p className="text-sn-11 text-danger mt-2">{error}</p>}
+          {error && (
+            <div
+              role="alert"
+              className="border-danger/25 bg-danger/10 text-danger text-sn-11 mt-2 flex items-start gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium"
+            >
+              <AppIcon icon={AlertCircleIcon} size={13} className="mt-0.5 shrink-0" />
+              <span className="min-w-0 flex-1 leading-snug break-words">{error}</span>
+            </div>
+          )}
         </div>
       )}
 

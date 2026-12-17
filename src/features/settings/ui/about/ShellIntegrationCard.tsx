@@ -135,14 +135,16 @@ const ShellIntegrationCard = memo(() => {
               <span className="text-sn-11 text-warning font-medium">
                 {t('shell_integration_repair_needed')}
               </span>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => void runInstall()}
                 disabled={isPending || isFetching}
-                className="text-sn-11 text-accent hover:text-foreground focus-visible:ring-focus rounded-sm font-medium underline underline-offset-2 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
+                className="text-sn-11 text-accent hover:text-foreground h-auto px-1 py-0 underline underline-offset-2"
               >
                 {t('shell_integration_repair')}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -151,13 +153,15 @@ const ShellIntegrationCard = memo(() => {
               <span className="text-sn-11 text-danger font-medium">
                 {t('shell_integration_unknown')}
               </span>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => void refetch()}
-                className="text-sn-11 text-accent hover:text-foreground focus-visible:ring-focus rounded-sm font-medium underline underline-offset-2 focus-visible:ring-2 focus-visible:outline-none"
+                className="text-sn-11 text-accent hover:text-foreground h-auto px-1 py-0 underline underline-offset-2"
               >
                 {t('try_again')}
-              </button>
+              </Button>
             </div>
           )}
 

@@ -32,8 +32,8 @@ const AiHomeSection = memo(function AiHomeSection({
   title
 }: AiHomeSectionProps) {
   return (
-    <section className="border-border/80 bg-surface hover:border-border-secondary overflow-hidden rounded-2xl border border-solid transition-colors">
-      <Accordion.Item id={id}>
+    <section className="border-border/80 bg-surface hover:border-border-secondary rounded-2xl border transition-colors">
+      <Accordion.Item id={id} className="rounded-2xl">
         <Accordion.Heading className="m-0">
           <Accordion.Trigger className="group/trigger focus-visible:inset-ring-focus motion-normal ease-standard hover:bg-surface-secondary flex w-full cursor-pointer items-center gap-3 rounded-[inherit] px-4 py-3 text-left transition-colors select-none focus-visible:inset-ring-2 focus-visible:outline-none">
             <div
@@ -50,7 +50,7 @@ const AiHomeSection = memo(function AiHomeSection({
                   {title}
                 </span>
                 {count > 0 && (
-                  <span className="text-sn-11 border-border/80 bg-default text-muted shrink-0 rounded-full border px-2 py-0.25 font-medium tabular-nums">
+                  <span className="text-sn-11 border-border/80 bg-default text-muted shrink-0 rounded-full border px-2 py-0.5 font-medium tabular-nums">
                     {count}
                   </span>
                 )}

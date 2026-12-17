@@ -10,9 +10,10 @@
  * a second bordered card.
  */
 import { formatBytes } from '@shared/lib/formatUtils'
+import { InlineSpinner } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
-import { HardDriveIcon, Loading03Icon } from '@hugeicons/core-free-icons'
+import { HardDriveIcon } from '@hugeicons/core-free-icons'
 import type { TFunction } from 'i18next'
 import { memo } from 'react'
 
@@ -46,7 +47,7 @@ function TotalCacheSection({
 
         {isLoading ? (
           <span role="status" className="text-sn-11 text-muted flex items-center gap-1.5">
-            <AppIcon icon={Loading03Icon} size={14} className="motion-safe:animate-spin" />
+            <InlineSpinner size="xs" />
             {t('cache_measuring')}
           </span>
         ) : hasMeasurementFailed || totalBytes === undefined ? (

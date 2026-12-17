@@ -86,9 +86,9 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
           style={{
             color: 'var(--selection-color-source, var(--accent))',
             backgroundColor:
-              'color-mix(in srgb, var(--selection-color-source, var(--accent)) 12%, transparent)',
+              'color-mix(in oklch, var(--selection-color-source, var(--accent)) 12%, transparent)',
             borderColor:
-              'color-mix(in srgb, var(--selection-color-source, var(--accent)) 26%, transparent)'
+              'color-mix(in oklch, var(--selection-color-source, var(--accent)) 26%, transparent)'
           }}
         >
           <AppIcon icon={preset.icon} size={16} />
@@ -98,8 +98,8 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
             <span className="text-sn-13 text-foreground truncate font-semibold">
               {preset.label || preset.defaultLabel}
             </span>
-            <span className="text-sn-10 text-muted shrink-0">
-              · {preset.isPrimary ? t('preset_primary_short') : t('preset_menu_short')}
+            <span className="text-sn-10 text-muted border-border bg-default shrink-0 rounded-full border px-1.5 py-0.5 font-medium whitespace-nowrap">
+              {preset.isPrimary ? t('preset_primary_short') : t('preset_menu_short')}
             </span>
           </div>
           {!isEditing && (
@@ -122,7 +122,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 className="text-muted hover:text-foreground shrink-0 gap-1 px-1.5"
               >
                 <AppIcon icon={RotateLeft01Icon} size={12} />
-                <span className="text-sn-10">{t('reset')}</span>
+                <span className="text-sn-11">{t('reset')}</span>
               </Button>
             )}
             <Button
@@ -138,7 +138,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               className="text-muted hover:text-foreground shrink-0 gap-1 px-2"
             >
               <AppIcon icon={PencilEdit01Icon} size={12} />
-              <span className="text-sn-10">{t('preset_edit')}</span>
+              <span className="text-sn-11">{t('preset_edit')}</span>
             </Button>
           </div>
         )}
@@ -194,7 +194,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
             </div>
           </div>
 
-          <div className="border-border mt-3 flex items-center justify-center gap-2 border-t pt-2.5">
+          <div className="border-border mt-3 flex items-center justify-end gap-2 border-t pt-2.5">
             {preset.isCustomized && (
               <Button
                 type="button"

@@ -129,10 +129,14 @@ const GridCard = memo<GridCardProps>(function GridCard({
               onMove ? 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown' : undefined
             }
             style={AI_HOME_GRID_CARD_MIN_HEIGHT}
-            className={cn('group', HOME_CARD_BODY_BUTTON_CLASS)}
+            className={cn(
+              'group',
+              HOME_CARD_BODY_BUTTON_CLASS,
+              onToggleFavorite ? 'pe-20' : 'pe-12'
+            )}
           >
             <HomeCardAccentGlow accent={accent} isActive={isActive} />
-            <div className="relative flex w-full items-center gap-3">
+            <div className="relative flex w-full min-w-0 items-center gap-3">
               <HomeCardIconTile accent={accent} icon={icon} fallback={letterFallback} />
               <div className="min-w-0 flex-1">
                 <h3
@@ -142,18 +146,27 @@ const GridCard = memo<GridCardProps>(function GridCard({
                   {displayName}
                 </h3>
               </div>
-              {/* Always reserve the status slot so activating a card never
-                  changes the text width or shifts the arrow. */}
-              <span className="flex size-2 shrink-0 items-center justify-center">
-                {isActive && (
-                  <span className="size-2 rounded-full" style={{ background: accent }} />
-                )}
-              </span>
-              <div className="text-muted/60 group-hover/magic:text-foreground motion-normal shrink-0 opacity-0 transition-[opacity,color] group-hover/magic:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100">
-                <AppIcon icon={ArrowUpRight01Icon} size={14} />
-              </div>
             </div>
           </Button>
+
+          {/* Status dot and disclosure arrow live in the reserved right gutter,
+              clear of the absolutely positioned favourite control. */}
+          <div
+            aria-hidden
+            className={cn(
+              'pointer-events-none absolute top-1/2 z-[1] flex -translate-y-1/2 items-center gap-2',
+              onToggleFavorite ? 'end-11' : 'end-3'
+            )}
+          >
+            {/* Always reserve the status slot so activating a card never
+                changes the text width or shifts the arrow. */}
+            <span className="flex size-2 shrink-0 items-center justify-center">
+              {isActive && <span className="size-2 rounded-full" style={{ background: accent }} />}
+            </span>
+            <div className="text-muted/60 group-hover/magic:text-foreground motion-normal opacity-0 transition-[opacity,color] group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:opacity-100">
+              <AppIcon icon={ArrowUpRight01Icon} size={14} />
+            </div>
+          </div>
 
           {onToggleFavorite && (
             <Tooltip>

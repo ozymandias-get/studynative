@@ -120,10 +120,14 @@ function renderToastMessage(text: string, openExternal: (url: string) => void): 
             event.stopPropagation()
             openExternal(value)
           }}
-          className="text-accent focus-visible:ring-focus inline-flex items-center gap-0.5 break-all underline underline-offset-2 hover:opacity-80 focus-visible:rounded focus-visible:ring-2 focus-visible:outline-none"
+          className="text-accent focus-visible:ring-focus inline max-w-full rounded-sm text-left [overflow-wrap:anywhere] underline underline-offset-2 hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
         >
           {value}
-          <AppIcon icon={LinkSquare02Icon} size={12} className="shrink-0" />
+          <AppIcon
+            icon={LinkSquare02Icon}
+            size={12}
+            className="ms-0.5 inline-block align-[-0.125em]"
+          />
         </button>
       )
       if (punctuation) nodes.push(punctuation)
@@ -132,7 +136,7 @@ function renderToastMessage(text: string, openExternal: (url: string) => void): 
         <code
           key={`${index}-path`}
           title={value}
-          className="text-sn-11 border-border bg-default rounded border px-1 py-0.5 font-mono break-all select-all"
+          className="text-sn-11 border-border bg-default inline rounded border [box-decoration-break:clone] px-1 font-mono [overflow-wrap:anywhere] select-all"
         >
           {value}
         </code>
@@ -229,6 +233,7 @@ const ToastItem = memo(function ToastItem({
         aria-live={isError ? 'assertive' : 'polite'}
         aria-atomic="true"
         data-testid="toast-content"
+        className="pe-6"
       >
         <HeroToast.Title className="text-sn-13 leading-tight font-semibold">
           {title}
@@ -237,10 +242,12 @@ const ToastItem = memo(function ToastItem({
           data-testid="toast-message"
           className={cn(
             'text-sn-12 text-muted leading-relaxed break-words',
-            // Warnings and info carry diagnostics and actionable links that
-            // cannot be reached anywhere else, so only the short success
-            // confirmation keeps the compact two-line preview.
-            toast.type === 'success' && 'line-clamp-2'
+            // Success confirmations stay a compact preview; diagnostics keep
+            // their full text (links and paths) inside a capped scroll area so
+            // an unusually long error cannot stretch the toast past the screen.
+            toast.type === 'success'
+              ? 'line-clamp-2'
+              : 'custom-scrollbar max-h-24 overflow-y-auto overscroll-contain'
           )}
         >
           {renderToastMessage(message, handleOpenExternal)}

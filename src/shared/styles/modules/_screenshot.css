@@ -1,9 +1,9 @@
 .screenshot-overlay {
   position: fixed;
   inset: 0;
-
-  @apply z-tooltip;
+  z-index: var(--z-screenshot-overlay);
   cursor: crosshair;
+  touch-action: none;
   background: transparent;
 }
 
@@ -12,13 +12,13 @@
   top: 20px;
   right: 20px;
   padding: 8px 16px;
-  border: 1px solid oklch(1 0 0 / 0.15);
-  background: oklch(0.18 0.005 285.9 / 0.9);
-  color: oklch(0.71 0.008 285.9);
-  font-size: 12px;
+  border: 1px solid var(--border);
+  background: var(--overlay);
+  color: var(--muted);
+  font-size: var(--text-sn-11);
   font-weight: 500;
-  border-radius: 10px;
-  box-shadow: 0 10px 30px -12px oklch(0 0 0 / 0.7);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--overlay-shadow);
   backdrop-filter: blur(16px);
   pointer-events: none;
   animation: fadeInUp var(--duration-slow) var(--ease-standard);
@@ -50,53 +50,24 @@
 
 .screenshot-size-indicator {
   position: absolute;
-  bottom: -34px;
+  top: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
   padding: 5px 10px;
-  border: 1px solid oklch(1 0 0 / 0.15);
-  background: oklch(0.18 0.005 285.9 / 0.9);
-  color: oklch(0.985 0 0);
-  font-size: 11px;
+  border: 1px solid var(--border);
+  background: var(--overlay);
+  color: var(--foreground);
+  font-size: var(--text-sn-11);
   font-weight: 500;
-  font-family: 'SF Mono', Monaco, monospace;
-  border-radius: 8px;
-  box-shadow: 0 10px 30px -12px oklch(0 0 0 / 0.7);
+  font-family: var(--font-mono);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--overlay-shadow);
   backdrop-filter: blur(16px);
   white-space: nowrap;
   pointer-events: none;
 }
 
-.screenshot-handle {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  background: oklch(0.985 0 0);
-  border: 1px solid oklch(0 0 0 / 0.45);
-  border-radius: 3px;
-  box-shadow: 0 2px 6px oklch(0 0 0 / 0.45);
-}
-
-.screenshot-handle.top-left {
-  top: -5px;
-  left: -5px;
-  cursor: nwse-resize;
-}
-
-.screenshot-handle.top-right {
-  top: -5px;
-  right: -5px;
-  cursor: nesw-resize;
-}
-
-.screenshot-handle.bottom-left {
-  bottom: -5px;
-  left: -5px;
-  cursor: nesw-resize;
-}
-
-.screenshot-handle.bottom-right {
-  bottom: -5px;
-  right: -5px;
-  cursor: nwse-resize;
+.screenshot-size-indicator.above {
+  top: auto;
+  bottom: calc(100% + 8px);
 }

@@ -6,6 +6,8 @@ import { Alert02Icon, ArrowRight01Icon, Copy01Icon, RefreshIcon } from '@hugeico
 import i18next from 'i18next'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
+import { Button } from './primitives/button'
+
 /** Catches subtree render errors and shows a recovery UI. */
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -21,12 +23,19 @@ interface ErrorBoundaryProps {
    */
   onReset?: () => void
   onError?: (error: Error, errorInfo: ErrorInfo) => void
+  /**
+   * Full-window reload after a successful soft retry. Only the root boundary
+   * opts in; panel boundaries re-render their subtree so one broken panel does
+   * not wipe the other open tabs and unsent drafts.
+   */
+  reloadOnRetry?: boolean
 }
 
 interface ErrorBoundaryState {
   hasError: boolean
   error: Error | null
   errorInfo: ErrorInfo | null
+  copyStatus: 'idle' | 'copied' | 'error'
 }
 
 const translate = (key: string, params?: Record<string, string>) =>
@@ -53,11 +62,20 @@ const performHardReload = (): void => {
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props)
-    this.state = { hasError: false, error: null, errorInfo: null }
+    this.state = { hasError: false, error: null, errorInfo: null, copyStatus: 'idle' }
+  }
+
+  private copyFeedbackTimer: ReturnType<typeof setTimeout> | null = null
+
+  componentWillUnmount() {
+    if (this.copyFeedbackTimer) {
+      clearTimeout(this.copyFeedbackTimer)
+      this.copyFeedbackTimer = null
+    }
   }
 
   static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error }
+    return { hasError: true, error, copyStatus: 'idle' as const }
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
@@ -69,16 +87,10 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   }
 
   /**
-   * Default retry handler — invoked by the built-in "Tekrar Dene" button.
+   * Default retry handler — invoked by the built-in "Try Again" button.
    *
-   * Order of operations:
-   *   1. Notify host via `onReset` (so callers can clear state/log/etc).
-   *   2. Reset internal state (so a *non-reload* parent that catches
-   *      this signal — e.g. tests — can still recover without a reload).
-   *   3. Trigger a hard reload.
-   *
-   * The reload is intentionally the last step: it tears down the React
-   * tree, so anything that needs to run "before" must run first.
+   * Notifies the host, clears the error state so the subtree can render again,
+   * and only performs a hard page reload when the root boundary opted in.
    */
   handleRetry = () => {
     if (this.props.onReset) {
@@ -88,8 +100,8 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
         Logger.error('[ErrorBoundary] onReset threw:', resetError)
       }
     }
-    this.setState({ hasError: false, error: null, errorInfo: null })
-    performHardReload()
+    this.setState({ hasError: false, error: null, errorInfo: null, copyStatus: 'idle' })
+    if (this.props.reloadOnRetry) performHardReload()
   }
 
   handleCopyDetails = async () => {
@@ -105,9 +117,19 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       `Component stack:\n${errorInfo?.componentStack ?? '(none)'}`
     ]
 
-    if (!(await writeClipboardText(lines.join('\n')))) {
-      Logger.warn('[ErrorBoundary] Clipboard copy failed')
+    if (this.copyFeedbackTimer) clearTimeout(this.copyFeedbackTimer)
+    try {
+      const didCopy = await writeClipboardText(lines.join('\n'))
+      if (!didCopy) Logger.warn('[ErrorBoundary] Clipboard copy failed')
+      this.setState({ copyStatus: didCopy ? 'copied' : 'error' })
+    } catch (copyError) {
+      Logger.warn('[ErrorBoundary] Clipboard copy failed:', copyError)
+      this.setState({ copyStatus: 'error' })
     }
+    this.copyFeedbackTimer = setTimeout(() => {
+      this.copyFeedbackTimer = null
+      this.setState({ copyStatus: 'idle' })
+    }, 2400)
   }
 
   render() {
@@ -121,6 +143,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
           error={this.state.error}
           componentStack={this.state.errorInfo?.componentStack ?? null}
           title={this.props.title}
+          copyStatus={this.state.copyStatus}
           onRetry={this.handleRetry}
           onCopy={this.handleCopyDetails}
         />
@@ -139,11 +162,28 @@ interface ErrorPanelProps {
   error: Error | null
   componentStack: string | null
   title?: string
+  copyStatus: 'idle' | 'copied' | 'error'
   onRetry: () => void
   onCopy: () => void
 }
 
-function ErrorPanel({ error, componentStack, title, onRetry, onCopy }: ErrorPanelProps) {
+function getPlatformShortcutHint(): string {
+  const platform =
+    typeof navigator !== 'undefined'
+      ? `${navigator.platform ?? ''} ${navigator.userAgent ?? ''}`
+      : ''
+  if (/mac|iphone|ipad|ipod/i.test(platform)) return '\u00A0⌘\u00A0+\u00A0R\u00A0'
+  return '\u00A0Ctrl\u00A0+\u00A0R\u00A0'
+}
+
+function ErrorPanel({
+  error,
+  componentStack,
+  title,
+  copyStatus,
+  onRetry,
+  onCopy
+}: ErrorPanelProps) {
   return (
     <div
       className="aesthetic-error-boundary"
@@ -174,29 +214,34 @@ function ErrorPanel({ error, componentStack, title, onRetry, onCopy }: ErrorPane
 
         <p className="err-hint">
           {translate('error_boundary_kbd_hint', {
-            kbd: '\u00A0Ctrl\u00A0+\u00A0R\u00A0'
+            kbd: getPlatformShortcutHint()
           })}
         </p>
 
         <div className="err-actions">
-          <button
+          <Button
             type="button"
+            variant="default"
             onClick={onRetry}
-            className="err-btn-primary"
             data-testid="error-boundary-retry"
           >
             <AppIcon icon={RefreshIcon} size={16} />
             {translate('try_again')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
             onClick={onCopy}
-            className="err-btn-secondary"
+            aria-live="polite"
             data-testid="error-boundary-copy"
           >
             <AppIcon icon={Copy01Icon} size={16} />
-            {translate('error_boundary_copy')}
-          </button>
+            {copyStatus === 'copied'
+              ? translate('copied')
+              : copyStatus === 'error'
+                ? translate('error_clipboard_failed')
+                : translate('error_boundary_copy')}
+          </Button>
         </div>
 
         <details className="err-details">

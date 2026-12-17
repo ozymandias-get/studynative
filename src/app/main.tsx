@@ -93,7 +93,7 @@ async function bootstrap() {
     root.render(
       <AppProviders>
         <InitWrapper>
-          <ErrorBoundary>
+          <ErrorBoundary reloadOnRetry>
             <App />
           </ErrorBoundary>
         </InitWrapper>

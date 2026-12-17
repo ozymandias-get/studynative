@@ -30,6 +30,7 @@ vi.mock('@app/providers', () => ({
 
 vi.mock('@ui/components/Icons', () => ({
   AppIcon: () => <span data-testid="app-icon" aria-hidden="true" />,
+  LanguageFlag: () => <span data-testid="language-flag" aria-hidden="true" />,
   SelectionIcon: () => <div data-testid="icon-selection" />,
   LanguageIcon: () => <div data-testid="icon-language" />
 }))

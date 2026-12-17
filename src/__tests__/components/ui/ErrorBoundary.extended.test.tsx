@@ -96,7 +96,7 @@ describe('ErrorBoundary - Recovery Tests', () => {
     )
   })
 
-  it('resets state and hard-reloads the window on retry', () => {
+  it('resets state and soft-retries without reloading the whole window by default', () => {
     const callOrder: string[] = []
     const onReset = vi.fn(() => callOrder.push('onReset'))
     reloadMock.mockImplementation(() => callOrder.push('reload'))
@@ -112,9 +112,25 @@ describe('ErrorBoundary - Recovery Tests', () => {
     fireEvent.click(screen.getByText('Try Again'))
 
     expect(onReset).toHaveBeenCalledTimes(1)
+    expect(reloadMock).not.toHaveBeenCalled()
+    expect(callOrder).toEqual(['onReset'])
+  })
+
+  it('hard-reloads when the root boundary opts in with reloadOnRetry', () => {
+    const callOrder: string[] = []
+    const onReset = vi.fn(() => callOrder.push('onReset'))
+    reloadMock.mockImplementation(() => callOrder.push('reload'))
+
+    render(
+      <ErrorBoundary onReset={onReset} reloadOnRetry>
+        <Thrower shouldThrow />
+      </ErrorBoundary>
+    )
+
+    fireEvent.click(screen.getByText('Try Again'))
+
+    expect(onReset).toHaveBeenCalledTimes(1)
     expect(reloadMock).toHaveBeenCalledTimes(1)
-    // onReset must run first: consumers use it to clear in-memory state that
-    // must not survive the reload.
     expect(callOrder).toEqual(['onReset', 'reload'])
   })
 

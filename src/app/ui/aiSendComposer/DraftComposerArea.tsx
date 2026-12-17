@@ -1,6 +1,6 @@
 import type { QuickPresetKey } from '@features/ai'
 
-import { memo } from 'react'
+import { memo, type Ref } from 'react'
 
 import DraftNoteField from './DraftNoteField'
 import DraftPromptSection from './DraftPromptSection'
@@ -19,6 +19,7 @@ interface DraftComposerAreaProps {
   feedback: SendFeedback
   totalItems: number
   isSubmitting: boolean
+  noteFieldRef?: Ref<HTMLTextAreaElement>
 }
 
 /**
@@ -46,7 +47,8 @@ function DraftComposerArea({
   autoSend: isAutoSend,
   feedback,
   totalItems,
-  isSubmitting
+  isSubmitting,
+  noteFieldRef
 }: DraftComposerAreaProps) {
   return (
     <div
@@ -58,6 +60,7 @@ function DraftComposerArea({
         onChange={onNoteChange}
         onSubmit={onSubmit}
         disabled={isSending}
+        inputRef={noteFieldRef}
       />
 
       <div className="flex flex-wrap items-center gap-1.5 px-2.5 pt-1 pb-2">

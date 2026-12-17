@@ -1,4 +1,5 @@
 import { Input } from '@app/components/ui/input'
+import { cn } from '@shared/lib/uiUtils'
 import {
   Button,
   IconButton,
@@ -48,9 +49,11 @@ function PdfPageNav({
   const [pageInputValue, setPageInputValue] = useState('')
   const [isPageInvalid, setIsPageInvalid] = useState(false)
   const [shouldShowRevertNotice, setShouldShowRevertNotice] = useState(false)
+  const [isErrorBelow, setIsErrorBelow] = useState(false)
   const isPageEditActiveRef = useRef(false)
   const pageInputRef = useRef<HTMLInputElement>(null)
   const pageButtonRef = useRef<HTMLButtonElement>(null)
+  const pageEditorRef = useRef<HTMLSpanElement>(null)
   // Escape dismisses the editor and must not drop keyboard focus on <body>.
   const restoreFocusRef = useRef(false)
   const pageErrorId = useId()
@@ -95,6 +98,18 @@ function PdfPageNav({
     },
     []
   )
+
+  useEffect(() => {
+    if (!isPageInvalid) return
+    const placeError = () => {
+      const rect = pageEditorRef.current?.getBoundingClientRect()
+      // Near the top edge there is no room above the toolbar; flip below it.
+      setIsErrorBelow(Boolean(rect && rect.top < 96))
+    }
+    placeError()
+    window.addEventListener('resize', placeError)
+    return () => window.removeEventListener('resize', placeError)
+  }, [isPageInvalid])
 
   const startPageInput = useCallback(() => {
     clearRevertNotice()
@@ -207,7 +222,7 @@ function PdfPageNav({
       </Tooltip>
 
       {isEditingPage ? (
-        <span className="relative inline-flex">
+        <span ref={pageEditorRef} className="relative inline-flex">
           <Input
             ref={pageInputRef}
             type="text"
@@ -239,23 +254,22 @@ function PdfPageNav({
             onBlur={handleBlur}
             aria-invalid={isPageInvalid || undefined}
             aria-describedby={isPageInvalid ? pageErrorId : undefined}
-            className="text-sn-12 @max-[430px]:text-sn-10 border-border bg-surface h-7 rounded-md py-0.5 pr-6 pl-1.5 text-center font-medium tabular-nums"
+            className="text-sn-12 @max-[430px]:text-sn-10 border-border bg-surface h-7 rounded-md py-0.5 pr-14 pl-1.5 text-center font-medium tabular-nums"
             style={{
-              width: `${totalPages.toString().length + 2}ch`,
-              minWidth: '54px'
+              width: `calc(${totalPages.toString().length + 2}ch + 3.5rem)`,
+              minWidth: '6rem'
             }}
           />
-          <span className="absolute top-1/2 right-0.5 flex -translate-y-1/2 flex-col">
+          <span className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center gap-0.5">
             {([1, -1] as const).map((delta) => (
               <button
                 key={delta}
                 type="button"
-                tabIndex={-1}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => stepPage(delta)}
                 disabled={delta > 0 ? stepBasePage >= totalPages : stepBasePage <= 1}
                 aria-label={t(delta > 0 ? 'page_step_up' : 'page_step_down')}
-                className="text-muted hover:text-foreground hover:bg-default flex h-3.5 w-5 items-center justify-center rounded-sm disabled:pointer-events-none disabled:opacity-30"
+                className="text-muted hover:text-foreground hover:bg-default focus-visible:ring-focus flex size-6 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
               >
                 {delta > 0 ? (
                   <AppIcon icon={ArrowUp01Icon} size={10} />
@@ -269,7 +283,10 @@ function PdfPageNav({
             <span
               id={pageErrorId}
               role="alert"
-              className="border-danger/30 text-danger text-sn-11 z-dropdown bg-overlay shadow-overlay absolute bottom-full left-1/2 mb-2 w-max max-w-64 -translate-x-1/2 rounded-md border px-2 py-1 text-center"
+              className={cn(
+                'border-danger/30 text-danger text-sn-11 z-dropdown bg-overlay shadow-overlay absolute left-1/2 w-max max-w-64 -translate-x-1/2 rounded-md border px-2 py-1 text-center',
+                isErrorBelow ? 'top-full mt-2' : 'bottom-full mb-2'
+              )}
             >
               {t('page_input_range', { max: String(totalPages) })}
             </span>

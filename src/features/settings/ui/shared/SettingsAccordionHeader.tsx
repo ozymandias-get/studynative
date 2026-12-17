@@ -51,7 +51,7 @@ const SettingsAccordionHeader = memo(function SettingsAccordionHeader({
               {title}
             </span>
             {typeof count === 'number' && count > 0 && (
-              <span className="text-sn-11 border-border/80 bg-surface-secondary text-muted shrink-0 rounded-full border px-2 py-0.25 font-medium tabular-nums">
+              <span className="text-sn-11 border-border/80 bg-surface-secondary text-muted shrink-0 rounded-full border px-2 py-0.5 font-medium tabular-nums">
                 {count}
               </span>
             )}

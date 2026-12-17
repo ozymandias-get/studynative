@@ -36,7 +36,9 @@ html[data-platform='win32'] .window-controls-safe {
 /* macOS traffic lights only affect the strip touching the window's left edge. */
 
 html[data-platform='darwin'] [data-window-edge='left'] {
-  padding-left: 5rem;
+  /* Fixed length like the Windows reserve: rem would shrink with the root
+     font and collide with the traffic lights. */
+  padding-left: 80px;
 }
 
 /* The toast stack portals to <body> at `top-4`, so its cards sit over the tab
@@ -62,8 +64,6 @@ html[data-platform='darwin'] [data-window-edge='left'] {
 }
 
 .custom-scrollbar {
-  content-visibility: auto;
-  contain-intrinsic-size: 400px;
   /* The thumb is only 5px wide, but it still takes layout space the moment a
      list crosses the overflow threshold. These containers toggle that threshold
      constantly (search filtering, chips added/removed, accordions), and the old

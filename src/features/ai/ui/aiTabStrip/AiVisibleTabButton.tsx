@@ -28,6 +28,8 @@ interface AiVisibleTabButtonProps {
   iconKey?: string
   /** Explicit session signal; callers that do not know it omit it. */
   isSleeping?: boolean
+  /** Dragging only makes sense while more than one tab is visible. */
+  canDrag?: boolean
   onSelect: (tabId: string) => void
   onContextMenu: (event: ReactMouseEvent, tabId: string) => void
   onClose: (tabId: string) => void
@@ -42,6 +44,7 @@ function AiVisibleTabButton({
   tr,
   iconKey,
   isSleeping = false,
+  canDrag = true,
   onSelect,
   onContextMenu,
   onClose
@@ -78,16 +81,16 @@ function AiVisibleTabButton({
   // widens it and the button never paints over the label.
   const dropMarker =
     dropSide === 'before'
-      ? 'before:bg-default before:absolute before:inset-y-1 before:-left-0.5 before:z-10 before:w-0.5 before:rounded-full'
+      ? 'before:bg-accent before:absolute before:inset-y-1 before:-left-0.5 before:z-10 before:w-0.5 before:rounded-full'
       : dropSide === 'after'
-        ? 'after:bg-default after:absolute after:inset-y-1 after:-right-0.5 after:z-10 after:w-0.5 after:rounded-full'
+        ? 'after:bg-accent after:absolute after:inset-y-1 after:-right-0.5 after:z-10 after:w-0.5 after:rounded-full'
         : ''
 
   return (
     <div
       data-tab-id={tab.id}
-      draggable
-      className={`group relative cursor-grab active:cursor-grabbing ${
+      draggable={canDrag}
+      className={`group relative ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''} ${
         isDragging ? 'opacity-45' : ''
       } ${dropMarker}`}
     >
@@ -120,8 +123,8 @@ function AiVisibleTabButton({
                 <span
                   aria-hidden
                   data-ai-tab-status={isSleeping ? 'sleeping' : 'active'}
-                  className={`ring-border absolute -right-1 -bottom-1 size-1.5 rounded-full ring-2 ${
-                    isSleeping ? 'bg-border-tertiary' : 'bg-success'
+                  className={`ring-surface absolute -right-1 -bottom-1 size-1.5 rounded-full ring-2 ${
+                    isSleeping ? 'bg-warning' : 'bg-success'
                   }`}
                 />
               )}
@@ -144,11 +147,7 @@ function AiVisibleTabButton({
               variant="ghost"
               aria-label={tr('tab_close', 'Close')}
               onClick={handleClose}
-              className={`text-muted hover:bg-danger/10 hover:text-danger rounded-md border-0 bg-transparent p-0 transition-opacity focus-visible:opacity-100 ${
-                isActive
-                  ? 'opacity-80 hover:opacity-100'
-                  : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:opacity-100'
-              }`}
+              className="text-muted hover:bg-danger/10 hover:text-danger rounded-md border-0 bg-transparent p-0 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:opacity-100 focus-visible:opacity-100"
             >
               <AppIcon icon={Cancel01Icon} size={14} />
             </IconButton>

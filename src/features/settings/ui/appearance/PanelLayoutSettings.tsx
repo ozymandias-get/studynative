@@ -65,10 +65,15 @@ const PanelLayoutSettings = memo(function PanelLayoutSettings() {
             key={mode}
             id={mode}
             aria-label={t(LAYOUT_LABEL_KEYS[mode])}
-            className="flex-1 justify-center gap-1.5"
+            className="flex min-w-0 flex-1 justify-center gap-1.5 overflow-hidden"
           >
-            <AppIcon icon={LAYOUT_ICONS[mode]} size={14} />
-            <span className="text-sn-12">{t(LAYOUT_LABEL_KEYS[mode])}</span>
+            <AppIcon icon={LAYOUT_ICONS[mode]} size={14} className="shrink-0" />
+            <span
+              title={t(LAYOUT_LABEL_KEYS[mode])}
+              className="text-sn-12 block max-w-full truncate whitespace-nowrap"
+            >
+              {t(LAYOUT_LABEL_KEYS[mode])}
+            </span>
           </ToggleButton>
         ))}
       </ToggleButtonGroup>

@@ -96,7 +96,7 @@ function ContextMenu({ x, y, items, onClose, boundsRef }: ContextMenuProps) {
         left: adjustedPosition.x
       }}
     >
-      <MenuSurface className="min-w-[200px] overflow-hidden">
+      <MenuSurface className="custom-scrollbar max-h-[70dvh] min-w-[200px] overflow-y-auto">
         {items.map((item, index) => {
           if (item.separator) {
             // eslint-disable-next-line react/no-array-index-key -- Static menu items, stable order

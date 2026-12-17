@@ -153,9 +153,9 @@ function PdfToolbarCompactMenu({
         <MenuSurface
           ref={setMenuRef}
           className={cn(
-            'z-dropdown absolute w-48',
+            'z-dropdown custom-scrollbar absolute max-h-[70dvh] w-[min(12rem,calc(100vw_-_1rem))] overflow-y-auto overscroll-contain',
             vertical === 'top' ? 'bottom-full mb-2' : 'top-full mt-2',
-            horizontal === 'left' ? 'left-0' : 'right-0'
+            horizontal === 'left' ? 'start-0' : 'end-0'
           )}
         >
           {onToggleThumbnailRail && (

@@ -122,7 +122,7 @@ describe('AiVisibleTabButton', () => {
     expect(pill).not.toBeNull()
     expect(pill).toHaveAttribute('draggable', 'true')
     expect(pill).toHaveAttribute('data-tab-id', 'tab-1')
-    expect(pill?.className).toContain('before:bg-default')
+    expect(pill?.className).toContain('before:bg-accent')
   })
 
   it('keeps the close control out of the tab element', () => {

@@ -29,7 +29,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 33   |
-| import             | 1557 |
+| import             | 1565 |
 | mixed              | 101  |
 | mixed-reexport     | 5    |
 | re-export          | 99   |
@@ -37,21 +37,21 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | type-only-reexport | 19   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.
-- External paket kenari: **603**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
+- External paket kenari: **607**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
 
 ## Moduller arasi kenarlar
 
 | Yon                                                                 | Iliski |
 | ------------------------------------------------------------------- | ------ |
-| `feature-settings -> renderer-shared`                               | 107    |
+| `feature-settings -> renderer-shared`                               | 109    |
 | `app-shell -> renderer-shared`                                      | 105    |
-| `feature-ai -> renderer-shared`                                     | 86     |
-| `feature-pdf -> renderer-shared`                                    | 77     |
+| `feature-ai -> renderer-shared`                                     | 88     |
+| `feature-pdf -> renderer-shared`                                    | 79     |
 | `electron-feature-ai -> shared-contracts`                           | 49     |
 | `feature-settings -> shared-contracts`                              | 38     |
 | `feature-ai -> shared-contracts`                                    | 34     |
-| `feature-settings -> app-shell`                                     | 30     |
 | `feature-pdf -> app-shell`                                          | 29     |
+| `feature-settings -> app-shell`                                     | 29     |
 | `electron-app -> electron-core`                                     | 22     |
 | `electron-feature-automation -> shared-contracts`                   | 21     |
 | `feature-ai -> app-shell`                                           | 21     |
@@ -84,6 +84,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `electron-feature-toast-overlay -> shared-contracts`                | 5      |
 | `electron-preload -> shared-contracts`                              | 5      |
 | `feature-ai -> platform-bridge`                                     | 5      |
+| `feature-onboarding -> renderer-shared`                             | 5      |
 | `feature-settings -> feature-ai`                                    | 5      |
 | `electron-app -> electron-feature-ai-view`                          | 4      |
 | `electron-app -> shared-contracts`                                  | 4      |
@@ -92,7 +93,6 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `electron-feature-native-messaging -> electron-app`                 | 4      |
 | `electron-feature-settings -> electron-core`                        | 4      |
 | `electron-feature-web-session -> electron-app`                      | 4      |
-| `feature-onboarding -> renderer-shared`                             | 4      |
 | `renderer-shared -> feature-pdf`                                    | 4      |
 | `electron-app -> electron-feature-ai`                               | 3      |
 | `electron-app -> electron-feature-native-messaging`                 | 3      |
@@ -102,6 +102,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `electron-feature-toast-overlay -> electron-core`                   | 3      |
 | `electron-feature-web-session -> electron-feature-ai`               | 3      |
 | `feature-onboarding -> app-shell`                                   | 3      |
+| `feature-screenshot -> renderer-shared`                             | 3      |
 | `app-shell -> feature-screenshot`                                   | 2      |
 | `electron-app -> electron-feature-screenshot`                       | 2      |
 | `electron-app -> electron-feature-shell-open`                       | 2      |
@@ -114,7 +115,6 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `electron-feature-shell-open -> shared-contracts`                   | 2      |
 | `feature-pdf -> feature-ai`                                         | 2      |
 | `feature-pdf -> platform-bridge`                                    | 2      |
-| `feature-screenshot -> renderer-shared`                             | 2      |
 | `app-shell -> feature-onboarding`                                   | 1      |
 | `app-shell -> feature-settings`                                     | 1      |
 | `electron-app -> electron-feature-automation`                       | 1      |
@@ -182,11 +182,11 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 
 | Paket                              | Dosya |
 | ---------------------------------- | ----- |
-| `react`                            | 258   |
+| `react`                            | 259   |
 | `react-i18next`                    | 81    |
-| `@hugeicons/core-free-icons`       | 73    |
+| `@hugeicons/core-free-icons`       | 75    |
 | `electron`                         | 60    |
-| `@heroui/react`                    | 45    |
+| `@heroui/react`                    | 46    |
 | `@tanstack/react-query`            | 15    |
 | `i18next`                          | 15    |
 | `zustand`                          | 12    |

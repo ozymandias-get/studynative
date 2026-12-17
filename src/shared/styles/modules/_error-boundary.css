@@ -1,7 +1,8 @@
-/* ── Aesthetic ErrorBoundary ─────────────────────────────────────────── */
-/* Standalone screen with its own warm palette so an error reads as      */
-/* "something is wrong" at a glance. It intentionally does not inherit   */
-/* the app's surface stack; only the type scale comes from the theme.    */
+/* Aesthetic ErrorBoundary
+ * Standalone recovery surface. Colours, radii and shadows come from the same
+ * theme tokens as the rest of the app so the fallback follows appearance
+ * customisation instead of freezing a second dark palette.
+ */
 
 .aesthetic-error-boundary {
   position: relative;
@@ -15,7 +16,7 @@
   height: 100%;
   min-height: 280px;
   padding: 24px;
-  background: #060608;
+  background: var(--background);
   isolation: isolate;
   text-align: center;
 }
@@ -24,8 +25,17 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(60% 50% at 20% 20%, oklch(0.7 0.18 20 / 0.12) 0%, transparent 60%),
-    radial-gradient(50% 60% at 80% 80%, oklch(0.75 0.15 35 / 0.08) 0%, transparent 65%), #060608;
+    radial-gradient(
+      60% 50% at 20% 20%,
+      color-mix(in oklch, var(--danger) 14%, transparent) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      50% 60% at 80% 80%,
+      color-mix(in oklch, var(--warning) 10%, transparent) 0%,
+      transparent 65%
+    ),
+    var(--background);
   z-index: var(--z-negative-2);
   pointer-events: none;
 }
@@ -34,11 +44,11 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(oklch(0.7 0.1 20 / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, oklch(0.7 0.1 20 / 0.05) 1px, transparent 1px);
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
   background-size: 32px 32px;
   mask-image: radial-gradient(circle at center, black 38%, transparent 95%);
-  opacity: 0.7;
+  opacity: 0.35;
   z-index: var(--z-negative-1);
   pointer-events: none;
 }
@@ -52,11 +62,9 @@
   flex-direction: column;
   align-items: center;
   gap: 18px;
-  background: oklch(0.21 0.006 285.9 / 0.9);
-  border: 1px solid oklch(1 0 0 / 0.1);
-  box-shadow:
-    0 32px 90px oklch(0 0 0 / 0.6),
-    inset 0 1px 0 oklch(1 0 0 / 0.06);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--overlay-shadow);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   animation: errShellEntrance 0.55s cubic-bezier(0.19, 1, 0.22, 1) forwards;
@@ -66,8 +74,8 @@
   content: '';
   position: absolute;
   inset: 1px;
-  border-radius: 23px;
-  border: 1px solid oklch(1 0 0 / 0.04);
+  border-radius: calc(var(--radius-2xl) - 1px);
+  border: 1px solid color-mix(in oklch, var(--foreground) 5%, transparent);
   pointer-events: none;
 }
 
@@ -81,11 +89,11 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    oklch(0.7 0.2 25) 35%,
-    oklch(0.75 0.18 45) 65%,
+    var(--danger) 35%,
+    var(--warning) 65%,
     transparent 100%
   );
-  opacity: 0.7;
+  opacity: 0.75;
   pointer-events: none;
 }
 
@@ -105,8 +113,8 @@
   border-radius: 50%;
   background: radial-gradient(
     circle at center,
-    oklch(0.7 0.2 25 / 0.55) 0%,
-    oklch(0.7 0.2 25 / 0) 65%
+    color-mix(in oklch, var(--danger) 45%, transparent) 0%,
+    transparent 65%
   );
   filter: blur(6px);
   animation: errPulse 3.4s ease-in-out infinite;
@@ -119,32 +127,21 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 18px;
-  background: linear-gradient(
-    160deg,
-    oklch(0.15 0.03 10 / 0.95) 0%,
-    oklch(0.08 0.02 10 / 0.95) 100%
-  );
-  border: 1px solid oklch(0.7 0.1 20 / 0.18);
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.05),
-    0 10px 24px -10px oklch(0.7 0.25 20 / 0.35);
-  color: oklch(0.7 0.2 25);
+  border-radius: var(--radius-lg);
+  background: var(--surface-secondary);
+  border: 1px solid var(--border);
+  box-shadow: var(--surface-shadow);
+  color: var(--danger);
 }
 
 .aesthetic-error-boundary .err-title {
   margin: 0;
-  font-size: clamp(20px, 2.4vw, 24px);
+  font-size: clamp(var(--text-sn-18), 2.4vw, var(--text-sn-20));
   line-height: 1.15;
   letter-spacing: -0.02em;
   font-weight: 700;
-  color: oklch(0.98 0.01 10);
-  background: linear-gradient(
-    105deg,
-    oklch(0.99 0 0) 0%,
-    oklch(0.96 0 0) 55%,
-    oklch(0.82 0 0) 100%
-  );
+  color: var(--foreground);
+  background: linear-gradient(105deg, var(--foreground) 0%, var(--muted) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -153,8 +150,8 @@
 .aesthetic-error-boundary .err-message {
   margin: 0;
   max-width: 30rem;
-  color: oklch(0.85 0.04 20 / 0.78);
-  font-size: 13px;
+  color: var(--muted);
+  font-size: var(--text-sn-13);
   line-height: 1.55;
   word-break: break-word;
 }
@@ -167,72 +164,12 @@
   margin-top: 4px;
 }
 
-.aesthetic-error-boundary .err-btn-primary,
-.aesthetic-error-boundary .err-btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border-radius: var(--radius-lg);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-sn-tight);
-  cursor: pointer;
-  transition:
-    background var(--duration-slow) ease,
-    transform var(--duration-slow) ease;
-  border: 1px solid transparent;
-  user-select: none;
-}
-
-.aesthetic-error-boundary .err-btn-primary {
-  background: linear-gradient(135deg, oklch(0.7 0.2 25) 0%, oklch(0.75 0.18 45) 100%);
-  color: oklch(0.1 0.02 20);
-  border-color: oklch(1 0 0 / 0.18);
-  box-shadow:
-    0 10px 24px -10px oklch(0.7 0.2 25 / 0.55),
-    inset 0 1px 0 oklch(1 0 0 / 0.25);
-}
-
-.aesthetic-error-boundary .err-btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow:
-    0 14px 30px -12px oklch(0.7 0.2 25 / 0.7),
-    inset 0 1px 0 oklch(1 0 0 / 0.3);
-}
-
-.aesthetic-error-boundary .err-btn-primary:active {
-  transform: translateY(0);
-}
-
-.aesthetic-error-boundary .err-btn-primary:focus-visible {
-  outline: 2px solid oklch(0.9 0.04 25);
-  outline-offset: 2px;
-}
-
-.aesthetic-error-boundary .err-btn-secondary {
-  background: oklch(1 0 0 / 0.04);
-  color: oklch(0.85 0.04 20 / 0.78);
-  border-color: oklch(1 0 0 / 0.08);
-}
-
-.aesthetic-error-boundary .err-btn-secondary:hover {
-  background: oklch(1 0 0 / 0.08);
-  color: oklch(0.98 0.01 10);
-}
-
-.aesthetic-error-boundary .err-btn-secondary:focus-visible {
-  outline: 2px solid oklch(0.9 0.04 25 / 0.6);
-  outline-offset: 2px;
-}
-
 .aesthetic-error-boundary .err-hint {
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: var(--text-sn-11);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: oklch(0.85 0.04 20 / 0.5);
+  color: var(--muted);
 }
 
 .aesthetic-error-boundary .err-details {
@@ -240,8 +177,8 @@
   margin-top: 6px;
   padding: 12px 14px;
   border-radius: var(--radius-lg);
-  background: oklch(0.12 0.005 285.9 / 0.6);
-  border: 1px solid oklch(1 0 0 / 0.1);
+  background: var(--surface-secondary);
+  border: 1px solid var(--border);
   text-align: left;
 }
 
@@ -251,11 +188,11 @@
   gap: 6px;
   list-style: none;
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--text-sn-11);
   font-weight: 700;
   letter-spacing: var(--tracking-sn-label);
   text-transform: uppercase;
-  color: oklch(0.85 0.04 20 / 0.5);
+  color: var(--muted);
   transition: color var(--duration-slow) ease;
 }
 
@@ -273,22 +210,37 @@
 }
 
 .aesthetic-error-boundary .err-details summary:hover {
-  color: oklch(0.85 0.04 20 / 0.78);
+  color: var(--foreground);
 }
 
 .aesthetic-error-boundary .err-stack {
   margin: 10px 0 0;
   padding: 10px 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sn-11);
   line-height: 1.5;
-  color: oklch(0.8 0.05 20 / 0.7);
-  background: oklch(0 0 0 / 0.4);
-  border-radius: 8px;
+  color: var(--muted);
+  background: var(--background);
+  border-radius: var(--radius);
   white-space: pre-wrap;
   word-break: break-word;
   overflow: auto;
   max-height: 220px;
+}
+
+@media (forced-colors: active) {
+  .aesthetic-error-boundary .err-title {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: CanvasText;
+  }
+
+  .aesthetic-error-boundary .err-shell,
+  .aesthetic-error-boundary .err-details {
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
 }
 
 @keyframes errShellEntrance {

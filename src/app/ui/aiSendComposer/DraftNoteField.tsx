@@ -1,6 +1,6 @@
 import { Textarea } from '@app/components/ui/textarea'
 
-import { memo } from 'react'
+import { memo, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface DraftNoteFieldProps {
@@ -9,6 +9,7 @@ interface DraftNoteFieldProps {
   /** Enter veya Ctrl/Cmd+Enter ile gönderim / AI kutusuna hazırlama. */
   onSubmit: () => void
   disabled?: boolean
+  inputRef?: Ref<HTMLTextAreaElement>
 }
 
 /**
@@ -21,7 +22,13 @@ interface DraftNoteFieldProps {
  * Metin korunur: dock kapanınca, PDF sekmesi değişince veya içerik eklenince
  * silinmez.
  */
-function DraftNoteField({ value, onChange, onSubmit, disabled: isDisabled }: DraftNoteFieldProps) {
+function DraftNoteField({
+  value,
+  onChange,
+  onSubmit,
+  disabled: isDisabled,
+  inputRef
+}: DraftNoteFieldProps) {
   const { t } = useTranslation()
 
   return (
@@ -34,6 +41,7 @@ function DraftNoteField({ value, onChange, onSubmit, disabled: isDisabled }: Dra
           grip is deliberately absent: it fought the automatic growth and could
           clip the content inside the panel's own scroll surface. */}
       <Textarea
+        ref={inputRef}
         id="ai-draft-note"
         rows={1}
         value={value}

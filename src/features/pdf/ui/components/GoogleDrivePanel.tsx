@@ -80,7 +80,7 @@ function GoogleDrivePanel({
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <div className="border-border bg-surface relative flex items-center justify-between gap-4 border-b px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="text-foreground border-border bg-default flex h-9 w-9 items-center justify-center rounded-lg border shadow-[var(--surface-shadow)]">
+          <div className="border-border bg-default text-foreground flex size-8 shrink-0 items-center justify-center rounded-lg border">
             {getAiIcon('gdrive')}
           </div>
           <div className="min-w-0">
@@ -144,7 +144,12 @@ function GoogleDrivePanel({
 
         {error && (
           <div className="bg-surface absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-6 text-center">
-            <AppIcon icon={Alert02Icon} size={20} className="text-amber-500" />
+            <div className="bg-danger/10 flex size-10 items-center justify-center rounded-full">
+              <AppIcon icon={Alert02Icon} size={20} className="text-danger" />
+            </div>
+            <h3 className="text-sn-14 text-foreground font-semibold">
+              {t('ai_error_title', { name: title })}
+            </h3>
             <p className="text-sn-12 text-muted max-w-sm break-words">{error}</p>
             {handleRetry && (
               <Button type="button" variant="outline" size="sm" onClick={handleRetry}>

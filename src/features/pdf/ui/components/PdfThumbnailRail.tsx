@@ -5,11 +5,23 @@ import { cn } from '@shared/lib/uiUtils'
 import { AppIcon } from '@ui/components/Icons'
 
 import { ScrollShadow, Skeleton } from '@heroui/react'
-import { File01Icon } from '@hugeicons/core-free-icons'
-import { type CSSProperties, memo, useCallback, useEffect, useRef, useState } from 'react'
+import { File01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
+import {
+  type CSSProperties,
+  memo,
+  type UIEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from 'react'
 
 /** Logical width the page is rasterised at; CSS scales it down to the rail. */
 const THUMBNAIL_RENDER_WIDTH = 144
+/** Fixed row height keeps virtualized positioning deterministic. */
+const THUMBNAIL_ROW_HEIGHT = 208
+const VIRTUAL_OVERSCAN_ROWS = 2
+const FALLBACK_VIEWPORT_HEIGHT = 480
 
 interface PdfThumbnailRailProps {
   controller: NativePdfController
@@ -26,19 +38,24 @@ const PdfThumbnail = memo(function PdfThumbnail({
   isActive,
   renderPageThumbnail,
   onSelect,
-  label
+  label,
+  errorLabel,
+  retryLabel
 }: {
   pageNumber: number
   isActive: boolean
   renderPageThumbnail: NativePdfController['renderPageThumbnail']
   onSelect: (page: number) => void
   label: string
+  errorLabel: string
+  retryLabel: string
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [isVisible, setIsVisible] = useState(false)
   const [hasRendered, setHasRendered] = useState(false)
   const [hasFailed, setHasFailed] = useState(false)
+  const [retryToken, setRetryToken] = useState(0)
 
   useEffect(() => {
     const node = buttonRef.current
@@ -68,72 +85,152 @@ const PdfThumbnail = memo(function PdfThumbnail({
     const controller = new AbortController()
     void renderPageThumbnail(pageNumber, canvas, THUMBNAIL_RENDER_WIDTH, controller.signal)
       .then(() => {
-        if (!isCancelled) setHasRendered(true)
+        if (!isCancelled) {
+          setHasRendered(true)
+          setHasFailed(false)
+        }
       })
       .catch(() => {
-        if (!isCancelled) setHasFailed(true)
+        if (!isCancelled) {
+          setHasRendered(false)
+          setHasFailed(true)
+        }
       })
     return () => {
       isCancelled = true
       controller.abort()
       releaseCanvasGpuMemory(canvas)
     }
-  }, [isVisible, pageNumber, renderPageThumbnail])
+  }, [isVisible, pageNumber, renderPageThumbnail, retryToken])
+
+  const handleRetry = useCallback(() => {
+    setHasFailed(false)
+    setHasRendered(false)
+    setRetryToken((token) => token + 1)
+  }, [])
 
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      onClick={() => onSelect(pageNumber)}
-      aria-label={label}
-      aria-current={isActive ? 'page' : undefined}
-      data-testid={`pdf-thumbnail-${pageNumber}`}
-      data-active={isActive ? 'true' : undefined}
-      className={cn(
-        'group focus-visible:ring-focus motion-normal flex w-full shrink-0 flex-col items-center gap-1 rounded-lg border p-1.5 transition-[background-color,border-color] focus-visible:ring-2 focus-visible:outline-none',
-        isActive
-          ? 'border-accent/50 bg-surface-secondary ring-accent/25 ring-1'
-          : 'hover:border-border hover:bg-surface-secondary border-transparent'
+    <div className="relative h-full w-full shrink-0">
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => onSelect(pageNumber)}
+        aria-label={label}
+        title={hasFailed ? errorLabel : undefined}
+        aria-current={isActive ? 'page' : undefined}
+        data-testid={`pdf-thumbnail-${pageNumber}`}
+        data-active={isActive ? 'true' : undefined}
+        className={cn(
+          'group focus-visible:ring-focus motion-normal flex h-full w-full flex-col items-center gap-1 rounded-lg border p-1.5 transition-[background-color,border-color] focus-visible:ring-2 focus-visible:outline-none',
+          isActive
+            ? 'border-accent/50 bg-surface-secondary ring-accent/25 ring-1'
+            : 'hover:border-border hover:bg-surface-secondary border-transparent'
+        )}
+      >
+        <span className="bg-surface relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-sm shadow-[var(--surface-shadow)]">
+          {!hasRendered && !hasFailed && (
+            <Skeleton aria-hidden className="absolute inset-0 rounded-sm" />
+          )}
+          {hasFailed ? (
+            <span className="text-muted flex flex-col items-center gap-1 px-1 text-center">
+              <AppIcon icon={File01Icon} size={20} />
+              <span className="text-sn-10 line-clamp-2 leading-tight">{errorLabel}</span>
+            </span>
+          ) : (
+            <canvas
+              ref={canvasRef}
+              className="block h-auto max-h-full w-auto max-w-full object-contain"
+              aria-hidden
+            />
+          )}
+        </span>
+        <span
+          className={cn(
+            'text-sn-10 tabular-nums transition-colors',
+            isActive ? 'text-accent font-semibold' : 'text-muted'
+          )}
+        >
+          {pageNumber}
+        </span>
+      </button>
+      {hasFailed && (
+        <button
+          type="button"
+          onClick={handleRetry}
+          aria-label={retryLabel}
+          title={`${retryLabel} — ${label}`}
+          className="border-border bg-overlay text-foreground hover:bg-default focus-visible:ring-focus text-sn-10 absolute top-1 right-1 inline-flex items-center justify-center gap-1 rounded-md border px-1.5 py-0.5 font-medium shadow-[var(--overlay-shadow)] focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <AppIcon icon={RefreshIcon} size={10} />
+          <span>{retryLabel}</span>
+        </button>
       )}
-    >
-      <span
-        className={cn(
-          'bg-surface relative flex w-full items-center justify-center overflow-hidden rounded-sm shadow-[var(--surface-shadow)]',
-          !hasRendered && 'min-h-[5.5rem]'
-        )}
-      >
-        {!hasRendered && !hasFailed && (
-          <Skeleton aria-hidden className="absolute inset-0 rounded-sm" />
-        )}
-        {hasFailed ? (
-          <AppIcon icon={File01Icon} size={20} className="text-muted/60 my-6" />
-        ) : (
-          <canvas ref={canvasRef} className="block h-auto w-full" aria-hidden />
-        )}
-      </span>
-      <span
-        className={cn(
-          'text-sn-10 tabular-nums transition-colors',
-          isActive ? 'text-accent font-semibold' : 'text-muted'
-        )}
-      >
-        {pageNumber}
-      </span>
-    </button>
+    </div>
   )
 })
 
 const PdfThumbnailRail = memo(function PdfThumbnailRail({ controller, t }: PdfThumbnailRailProps) {
   const { totalPages, currentPage, jumpToPage, documentKey, renderPageThumbnail } = controller
   const listRef = useRef<HTMLDivElement>(null)
+  const scrollTopRef = useRef(0)
+  const [scrollTop, setScrollTop] = useState(0)
+  const [viewportHeight, setViewportHeight] = useState(FALLBACK_VIEWPORT_HEIGHT)
 
   const handleSelect = useCallback((page: number) => jumpToPage(page), [jumpToPage])
 
-  // Keep the active page in view, whichever way the user navigated.
   useEffect(() => {
-    const active = listRef.current?.querySelector<HTMLElement>('[data-active="true"]')
-    active?.scrollIntoView({ block: 'nearest' })
-  }, [currentPage])
+    const node = listRef.current
+    if (!node) return
+    const updateViewport = () => {
+      setViewportHeight(node.clientHeight > 0 ? node.clientHeight : FALLBACK_VIEWPORT_HEIGHT)
+    }
+    updateViewport()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(updateViewport)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  // Keep the active page in view, whichever way the user navigated. If the
+  // virtualized window does not contain it yet, scroll the list so it mounts.
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const active = list.querySelector<HTMLElement>('[data-active="true"]')
+    if (active) {
+      active.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    const targetTop = Math.max(0, (currentPage - 1) * THUMBNAIL_ROW_HEIGHT)
+    const currentTop = scrollTopRef.current
+    const isWindowedOut =
+      targetTop < currentTop || targetTop + THUMBNAIL_ROW_HEIGHT > currentTop + viewportHeight
+    if (isWindowedOut) {
+      const nextTop = Math.max(0, targetTop - viewportHeight / 3)
+      scrollTopRef.current = nextTop
+      setScrollTop(nextTop)
+      list.scrollTop = nextTop
+    }
+  }, [currentPage, documentKey, viewportHeight])
+
+  const startIndex = Math.max(
+    0,
+    Math.floor(scrollTop / THUMBNAIL_ROW_HEIGHT) - VIRTUAL_OVERSCAN_ROWS
+  )
+  const endIndex = Math.min(
+    totalPages,
+    Math.ceil((scrollTop + viewportHeight) / THUMBNAIL_ROW_HEIGHT) + VIRTUAL_OVERSCAN_ROWS
+  )
+  const visiblePageNumbers: number[] = []
+  for (let index = startIndex; index < endIndex; index += 1) {
+    visiblePageNumbers.push(index + 1)
+  }
+
+  const handleScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
+    const nextTop = event.currentTarget.scrollTop
+    scrollTopRef.current = nextTop
+    setScrollTop(nextTop)
+  }, [])
 
   return (
     <aside
@@ -144,22 +241,36 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({ controller, t }: PdfTh
       <ScrollShadow
         ref={listRef}
         size={20}
-        className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-1.5 p-2"
+        onScroll={handleScroll}
+        className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-2"
         style={{ '--scroll-shadow-scrollbar-size': '5px' } as CSSProperties}
       >
-        {Array.from({ length: totalPages }, (_, index) => {
-          const pageNumber = index + 1
-          return (
-            <PdfThumbnail
+        <div
+          className="relative w-full"
+          style={{ height: `${totalPages * THUMBNAIL_ROW_HEIGHT}px` }}
+          data-testid="pdf-thumbnail-virtual-list"
+        >
+          {visiblePageNumbers.map((pageNumber) => (
+            <div
               key={`${documentKey}:${pageNumber}`}
-              pageNumber={pageNumber}
-              isActive={pageNumber === currentPage}
-              renderPageThumbnail={renderPageThumbnail}
-              onSelect={handleSelect}
-              label={`${t('pdf_thumbnails')} ${pageNumber}`}
-            />
-          )
-        })}
+              className="absolute inset-x-0"
+              style={{
+                top: `${(pageNumber - 1) * THUMBNAIL_ROW_HEIGHT}px`,
+                height: `${THUMBNAIL_ROW_HEIGHT}px`
+              }}
+            >
+              <PdfThumbnail
+                pageNumber={pageNumber}
+                isActive={pageNumber === currentPage}
+                renderPageThumbnail={renderPageThumbnail}
+                onSelect={handleSelect}
+                label={`${t('page')} ${pageNumber}`}
+                errorLabel={t('page_load_failed')}
+                retryLabel={t('try_again')}
+              />
+            </div>
+          ))}
+        </div>
       </ScrollShadow>
     </aside>
   )

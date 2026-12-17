@@ -2,7 +2,6 @@ import { usePrompts } from '@features/ai'
 
 import { Label } from '@app/components/ui/label'
 import { Textarea } from '@app/components/ui/textarea'
-import { useToastActions } from '@app/providers'
 import { useGridDragReorder } from '@shared/hooks/useGridDragReorder'
 import { Button, SettingsTabIcon, SettingsTabIntro } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
@@ -17,7 +16,15 @@ import {
   SparklesIcon,
   Tick02Icon
 } from '@hugeicons/core-free-icons'
-import { type FormEvent, memo, type ReactNode, useCallback, useState } from 'react'
+import {
+  type FormEvent,
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useState
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import PromptItem from './prompts/PromptItem'
@@ -52,7 +59,7 @@ const PromptSectionHeader = memo(function PromptSectionHeader({
       count={count}
       status={
         activeLabel ? (
-          <span className="text-sn-10 text-accent border-accent/25 bg-accent/10 inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-px font-medium">
+          <span className="text-sn-10 text-accent border-accent/25 bg-accent/10 inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 font-medium">
             <span aria-hidden className="bg-accent size-1.5 rounded-full" />
             {activeLabel}
           </span>
@@ -64,7 +71,6 @@ const PromptSectionHeader = memo(function PromptSectionHeader({
 
 const PromptsTab = memo(() => {
   const { t } = useTranslation()
-  const { showError } = useToastActions()
   const {
     allPrompts,
     selectedPromptId,
@@ -75,22 +81,31 @@ const PromptsTab = memo(() => {
     pinPrompt
   } = usePrompts()
   const [newPromptText, setNewPromptText] = useState('')
+  const [hasEmptyPromptError, setHasEmptyPromptError] = useState(false)
+  const [isPromptExpanded, setIsPromptExpanded] = useState(false)
+  const promptTextareaId = `prompt-textarea-${useId().replaceAll(/[^a-zA-Z0-9_-]/g, '')}`
+  const promptErrorId = `${promptTextareaId}-error`
 
   const handleAddPrompt = useCallback(
     (e: FormEvent) => {
       e.preventDefault()
       if (!newPromptText.trim()) {
-        showError(t('prompt_empty_error'))
+        setHasEmptyPromptError(true)
         return
       }
+      setHasEmptyPromptError(false)
       addPrompt(newPromptText)
       setNewPromptText('')
     },
-    [newPromptText, addPrompt, showError, t]
+    [newPromptText, addPrompt]
   )
 
   const customPrompts = allPrompts
   const selectedPrompt = allPrompts.find((prompt) => prompt.id === selectedPromptId)
+
+  useEffect(() => {
+    setIsPromptExpanded(false)
+  }, [selectedPromptId])
 
   // Master reordered custom prompts by pointer drag. The arrow buttons remain
   // as the keyboard/assistive path; both end in the same persisted order.
@@ -136,7 +151,7 @@ const PromptsTab = memo(() => {
       <Accordion allowsMultipleExpanded hideSeparator className="flex flex-col gap-3.5">
         <Accordion.Item
           id="quick-prompts"
-          className="border-border/80 bg-surface hover:border-border-secondary overflow-hidden rounded-2xl border border-solid transition-colors"
+          className="border-border/80 bg-surface hover:border-border-secondary rounded-2xl border transition-colors"
         >
           <PromptSectionHeader
             icon={<AppIcon icon={FlashIcon} size={16} />}
@@ -152,7 +167,7 @@ const PromptsTab = memo(() => {
 
         <Accordion.Item
           id="prompt-library"
-          className="border-border/80 bg-surface hover:border-border-secondary overflow-hidden rounded-2xl border border-solid transition-colors"
+          className="border-border/80 bg-surface hover:border-border-secondary rounded-2xl border transition-colors"
         >
           <PromptSectionHeader
             icon={<AppIcon icon={LibraryIcon} size={16} />}
@@ -168,7 +183,7 @@ const PromptsTab = memo(() => {
               </p>
 
               {selectedPrompt && (
-                <div className="border-accent/25 bg-accent/[0.06] flex items-start gap-2.5 rounded-xl border p-3">
+                <div className="border-accent/25 bg-accent/5 flex items-start gap-2.5 rounded-xl border p-3">
                   <span
                     aria-hidden
                     className="bg-accent text-accent-foreground mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full"
@@ -179,9 +194,24 @@ const PromptsTab = memo(() => {
                     <div className="text-sn-10 text-accent tracking-sn-label font-semibold uppercase">
                       {t('active_prompt')}
                     </div>
-                    <p className="text-sn-12 text-foreground mt-0.5 line-clamp-2 leading-snug">
+                    <p
+                      title={selectedPrompt.text}
+                      className={`text-sn-12 text-foreground mt-0.5 leading-snug ${
+                        isPromptExpanded ? 'break-words whitespace-pre-wrap' : 'line-clamp-2'
+                      }`}
+                    >
                       {selectedPrompt.text}
                     </p>
+                    {selectedPrompt.text.length > 80 && (
+                      <button
+                        type="button"
+                        onClick={() => setIsPromptExpanded((expanded) => !expanded)}
+                        aria-expanded={isPromptExpanded}
+                        className="text-sn-10 text-accent hover:text-foreground focus-visible:ring-focus mt-1 rounded font-medium underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                      >
+                        {isPromptExpanded ? t('prompts_show_less') : t('prompts_show_more')}
+                      </button>
+                    )}
                   </div>
                   <Button
                     type="button"
@@ -204,20 +234,31 @@ const PromptsTab = memo(() => {
                 <div className="mb-1.5 flex items-center gap-1.5 px-1">
                   <AppIcon icon={SparklesIcon} size={12} className="text-accent" />
                   <Label
-                    htmlFor="prompt-textarea"
+                    htmlFor={promptTextareaId}
                     className="text-sn-10 text-muted tracking-sn-label font-semibold uppercase"
                   >
                     {t('prompts_new_label')}
                   </Label>
                 </div>
                 <Textarea
-                  id="prompt-textarea"
+                  id={promptTextareaId}
                   value={newPromptText}
-                  onChange={(e) => setNewPromptText(e.target.value)}
+                  onChange={(e) => {
+                    const nextValue = e.target.value
+                    setNewPromptText(nextValue)
+                    if (hasEmptyPromptError && nextValue.trim()) setHasEmptyPromptError(false)
+                  }}
                   placeholder={t('prompt_placeholder')}
                   rows={2}
+                  aria-invalid={hasEmptyPromptError || undefined}
+                  aria-describedby={hasEmptyPromptError ? promptErrorId : undefined}
                   className="custom-scrollbar text-sn-13 min-h-[56px] resize-none border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
                 />
+                {hasEmptyPromptError && (
+                  <p id={promptErrorId} role="alert" className="text-danger text-sn-11 mt-1.5 px-1">
+                    {t('prompt_empty_error')}
+                  </p>
+                )}
                 <div className="border-border/70 mt-1.5 flex justify-end border-t pt-2">
                   <Button
                     type="submit"
@@ -240,7 +281,7 @@ const PromptsTab = memo(() => {
                       <span className="text-sn-10 tracking-sn-label shrink-0 font-semibold uppercase">
                         {t('custom_prompts')}
                       </span>
-                      <span className="text-sn-10 border-border bg-default shrink-0 rounded-full border px-1.5 py-px font-medium tabular-nums">
+                      <span className="text-sn-10 border-border bg-default shrink-0 rounded-full border px-1.5 py-0.5 font-medium tabular-nums">
                         {customPrompts.length}
                       </span>
                       <span aria-hidden className="bg-border h-px flex-1" />

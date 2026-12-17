@@ -179,10 +179,14 @@ function CaptureChoiceMenu() {
   const [sendingCaptureId, setSendingCaptureId] = useState<string | null>(null)
   useEffect(() => {
     if (hiddenCaptureId === null) return
-    // Gizli menü, ancak **kendi gönderimi** bittiğinde geri gelir. Yeni bir
-    // yakalamanın kimliği farklı olduğu için eski gizleme onu etkilemez.
-    if (sendingCaptureId === null) setHiddenCaptureId(null)
-  }, [hiddenCaptureId, sendingCaptureId])
+    // The hidden capture is still the pending one: keep hiding its menu while
+    // its own send is in flight, even before `sendingCaptureId` has rendered.
+    if (hiddenCaptureId === pendingKey) return
+    // A different capture is sending; wait until no send is in flight before
+    // clearing the stale hidden id from the finished capture.
+    if (sendingCaptureId !== null) return
+    setHiddenCaptureId(null)
+  }, [hiddenCaptureId, pendingKey, sendingCaptureId])
 
   const anchor = useMemo(
     () =>

@@ -26,7 +26,7 @@ describe('PdfZoomControls', () => {
       </TooltipProvider>
     )
 
-    const percentage = screen.getByRole('button', { name: 'zoom_presets' })
+    const percentage = screen.getByRole('button', { name: 'zoom_level' })
     expect(percentage).toHaveTextContent('125%')
 
     fireEvent.click(percentage)

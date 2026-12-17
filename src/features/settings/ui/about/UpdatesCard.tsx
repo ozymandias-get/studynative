@@ -18,7 +18,7 @@ function StatusDot({ tone }: { tone: 'success' | 'danger' }) {
   return (
     <span
       aria-hidden
-      className={`size-1.5 shrink-0 rounded-full ${tone === 'success' ? 'bg-emerald-500' : 'bg-danger'}`}
+      className={`size-1.5 shrink-0 rounded-full ${tone === 'success' ? 'bg-success' : 'bg-danger'}`}
     />
   )
 }
@@ -34,7 +34,7 @@ function renderUpdateStatusContent(
       return <p className="text-sn-11 text-muted">{t('update_not_checked')}</p>
     case 'latest':
       return (
-        <div className="text-sn-11 flex items-center gap-2 font-medium">
+        <div className="text-sn-11 text-success flex items-center gap-2 font-medium">
           <StatusDot tone="success" />
           {t('you_have_latest')}
         </div>
@@ -58,7 +58,7 @@ function renderUpdateStatusContent(
             </span>
           </div>
           {updateInfo.releaseName && (
-            <p className="text-sn-11 text-muted italic">&ldquo;{updateInfo.releaseName}&rdquo;</p>
+            <p className="text-sn-11 text-muted">{updateInfo.releaseName}</p>
           )}
           {updateInfo.releaseNotes && (
             <p className="text-sn-11 text-muted line-clamp-3 leading-relaxed">
@@ -110,7 +110,7 @@ const UpdatesCard = memo(
             className="shrink-0 gap-1.5"
           >
             <DownloadIcon className="size-3.5" />
-            <span className="text-sn-12 font-medium">{t('download_from_github')}</span>
+            <span className="text-sn-11 font-medium">{t('download_from_github')}</span>
           </Button>
         ) : (
           <Button
@@ -122,7 +122,7 @@ const UpdatesCard = memo(
             aria-busy={isChecking}
             className="shrink-0 whitespace-nowrap"
           >
-            <span className="text-sn-12 font-medium">{t('check_for_updates')}</span>
+            <span className="text-sn-11 font-medium">{t('check_for_updates')}</span>
           </Button>
         )}
       </section>

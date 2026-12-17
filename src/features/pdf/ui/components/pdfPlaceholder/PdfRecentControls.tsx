@@ -85,16 +85,23 @@ function PdfRecentControls({
            placeholder: in the two-column history layout this row can be much
            narrower than its container. */
         <div className="@container flex flex-wrap items-center gap-2">
-          <IconButton
-            type="button"
-            variant="outline"
-            size="compact"
-            onClick={onToggleMobileSearch}
-            className="text-muted @min-[440px]:hidden"
-            aria-label={t('search_recent')}
-          >
-            <AppIcon icon={Search01Icon} size={14} />
-          </IconButton>
+          <WithTooltip label={t('search_recent')}>
+            <IconButton
+              type="button"
+              variant="outline"
+              size="compact"
+              onClick={onToggleMobileSearch}
+              aria-pressed={isMobileSearchOpen}
+              className={`@min-[440px]:hidden ${
+                isMobileSearchOpen
+                  ? 'bg-surface-secondary border-border-secondary text-foreground'
+                  : 'text-muted'
+              }`}
+              aria-label={t('search_recent')}
+            >
+              <AppIcon icon={Search01Icon} size={14} />
+            </IconButton>
+          </WithTooltip>
 
           <div
             className={`${isMobileSearchOpen ? 'flex' : 'hidden'} text-sn-12 min-w-0 flex-1 @max-[440px]:order-last @max-[440px]:basis-full @min-[440px]:flex`}
@@ -111,6 +118,10 @@ function PdfRecentControls({
                   placeholder={t('search_recent_placeholder')}
                   className="text-sn-12 min-w-0 px-1.5"
                 />
+                <SearchField.ClearButton
+                  aria-label={t('clear')}
+                  className="text-muted hover:text-foreground me-1"
+                />
               </SearchField.Group>
             </SearchField>
           </div>
@@ -120,7 +131,7 @@ function PdfRecentControls({
             onSelectionChange={(key) => handleSortChange(String(key))}
             aria-label={t('sort_recent_list')}
           >
-            <Select.Trigger className="border-border/80 bg-surface hover:border-border-secondary hover:bg-surface-secondary text-foreground text-sn-12 h-8 min-h-8 shrink-0 items-center gap-1.5 rounded-lg border py-0 ps-2.5 pe-7 transition-colors [&_svg]:size-3.5">
+            <Select.Trigger className="border-border/80 bg-surface hover:border-border-secondary hover:bg-surface-secondary text-foreground text-sn-12 h-8 min-h-8 shrink-0 items-center gap-1.5 rounded-lg border py-0 ps-2.5 transition-colors [&_svg]:size-3.5">
               <AppIcon
                 icon={ArrowUpDownIcon}
                 size={14}

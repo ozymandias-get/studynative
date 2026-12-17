@@ -23,6 +23,8 @@
   "quick_presets_section_desc": "Customize button labels and instructions sent to AI when clicking quick preset buttons on the text selection toolbar.",
   "quick_preset_reset_all": "Reset All",
   "prompt_empty_error": "Prompt text cannot be empty",
+  "prompts_show_more": "Show full prompt",
+  "prompts_show_less": "Show less",
   "prompt_placeholder": "e.g. Explain this text...",
   "save_platform": "Save Platform",
   "about": "About",

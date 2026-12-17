@@ -2,8 +2,8 @@ import { cn } from '@shared/lib/uiUtils'
 import { AppIcon } from '@ui/components/Icons'
 
 import { SearchField, ToggleButton } from '@heroui/react'
-import { Search01Icon } from '@hugeicons/core-free-icons'
-import { type KeyboardEvent, memo, useEffect, useRef, useState } from 'react'
+import { AlertCircleIcon, Search01Icon } from '@hugeicons/core-free-icons'
+import { type KeyboardEvent, memo, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface PdfSearchBarProps {
@@ -37,6 +37,7 @@ function PdfSearchBar({
   onToggleWholeWord
 }: PdfSearchBarProps) {
   const { t } = useTranslation()
+  const matchCountId = `pdf-search-match-count-${useId().replaceAll(/[^a-zA-Z0-9_-]/g, '')}`
 
   const hasQuery = keyword.trim().length > 0
   const hasNoMatches = hasQuery && matchCount === 0
@@ -117,47 +118,57 @@ function PdfSearchBar({
               isComposingRef.current = false
             }}
             placeholder={t('search_placeholder')}
-            aria-describedby="pdf-search-match-count"
+            aria-describedby={showInlineControls ? matchCountId : undefined}
             className="text-sn-12 placeholder:text-muted/80 min-w-0 px-2"
           />
 
           {showInlineControls && (
             <div className="flex shrink-0 items-center gap-0.5">
               {onToggleCaseSensitive && (
-                <ToggleButton
-                  isSelected={isCaseSensitive}
-                  onChange={() => onToggleCaseSensitive()}
-                  variant="ghost"
-                  size="sm"
-                  aria-label={t('search_match_case')}
-                  className="text-sn-10 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 font-semibold md:h-5"
-                >
-                  Aa
-                </ToggleButton>
+                <span title={t('search_match_case')} className="inline-flex shrink-0">
+                  <ToggleButton
+                    isSelected={isCaseSensitive}
+                    onChange={() => onToggleCaseSensitive()}
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t('search_match_case')}
+                    className="text-sn-10 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded px-1 font-semibold"
+                  >
+                    Aa
+                  </ToggleButton>
+                </span>
               )}
               {onToggleWholeWord && (
-                <ToggleButton
-                  isSelected={isWholeWord}
-                  onChange={() => onToggleWholeWord()}
-                  variant="ghost"
-                  size="sm"
-                  aria-label={t('search_whole_word')}
-                  className="text-sn-10 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 font-semibold md:h-5"
-                >
-                  W
-                </ToggleButton>
+                <span title={t('search_whole_word')} className="inline-flex shrink-0">
+                  <ToggleButton
+                    isSelected={isWholeWord}
+                    onChange={() => onToggleWholeWord()}
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t('search_whole_word')}
+                    className="text-sn-10 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded px-1 font-semibold"
+                  >
+                    W
+                  </ToggleButton>
+                </span>
               )}
 
               <span
-                id="pdf-search-match-count"
+                id={matchCountId}
                 data-testid="pdf-search-match-count"
                 aria-live="polite"
-                className={`text-sn-10 shrink-0 px-1 font-mono tabular-nums ${
-                  hasNoMatches ? 'text-danger font-semibold' : 'text-muted'
-                }`}
+                className={cn(
+                  'text-sn-10 inline-flex h-5 shrink-0 items-center gap-0.5 px-1 font-mono tabular-nums',
+                  hasNoMatches
+                    ? 'border-danger/30 bg-danger/10 text-danger rounded-full border font-semibold'
+                    : 'text-muted'
+                )}
               >
+                {hasNoMatches && (
+                  <AppIcon icon={AlertCircleIcon} size={11} className="shrink-0" aria-hidden />
+                )}
                 {displayedMatchCount}
-                {hasNoMatches && <span className="sr-only"> — {t('search_no_results')}</span>}
+                {hasNoMatches && <span className="sr-only"> - {t('search_no_results')}</span>}
               </span>
 
               {keyword ? (
@@ -172,7 +183,7 @@ function PdfSearchBar({
                   type="button"
                   onClick={() => keyword.trim() && onSearch()}
                   aria-label={t('search')}
-                  className="text-muted hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-focus inline-flex size-5 shrink-0 items-center justify-center rounded transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  className="text-muted hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-focus inline-flex size-6 shrink-0 items-center justify-center rounded transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
                   <AppIcon icon={Search01Icon} size={12} />
                 </button>

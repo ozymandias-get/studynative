@@ -51,7 +51,7 @@ describe('ScreenshotTool', () => {
 
     render(<ScreenshotTool isActive onCapture={onCapture} onClose={onClose} />)
 
-    const overlay = screen.getByRole('presentation')
+    const overlay = screen.getByRole('dialog')
 
     fireEvent.mouseDown(overlay, { button: 0, clientX: 10, clientY: 10 })
     fireEvent.mouseMove(overlay, { clientX: 110, clientY: 110 })

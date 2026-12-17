@@ -47,7 +47,12 @@ const AiHomeChromeStatus = memo(function AiHomeChromeStatus({
       size="xs"
       onClick={handleClick}
       aria-label={label}
-      className="text-sn-12 text-muted hover:text-foreground inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5"
+      className={cn(
+        'text-sn-12 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5',
+        hasSessionNeedingAttention
+          ? 'border-warning/35 bg-warning/10 text-warning hover:border-warning/55 hover:text-warning hover:bg-warning/15'
+          : 'text-muted hover:text-foreground'
+      )}
     >
       <span
         aria-hidden

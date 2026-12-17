@@ -33,7 +33,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
         'group motion-normal ease-standard relative h-auto min-h-9 w-full justify-start rounded-lg border py-2 text-left transition-colors',
         isCompact ? 'justify-center px-0' : 'gap-2.5 px-3',
         isActive
-          ? 'bg-surface-secondary text-foreground border-border/80 shadow-xs'
+          ? 'bg-surface-secondary text-foreground border-border/80'
           : 'text-muted hover:bg-surface-secondary/70 hover:text-foreground border-transparent'
       )}
     >
@@ -41,7 +41,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
         <span
           aria-hidden
           style={{ backgroundColor: 'var(--selection-color-source, var(--focus))' }}
-          className="bg-focus pointer-events-none absolute inset-y-1.5 left-0 w-0.5 rounded-full"
+          className="pointer-events-none absolute inset-y-1.5 start-0 w-0.5 rounded-full"
         />
       )}
       {/* One icon contract for the whole rail: same 18px box, same 1.75

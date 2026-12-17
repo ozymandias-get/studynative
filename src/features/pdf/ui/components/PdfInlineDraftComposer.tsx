@@ -108,8 +108,11 @@ function PdfInlineDraftComposer({
 
   const surfaceRef = useRef<HTMLDivElement>(null)
   const overflowRef = useRef<HTMLDivElement>(null)
+  const overflowTriggerRef = useRef<HTMLButtonElement>(null)
   const nudgeRef = useRef<{ x: number; y: number } | null>(null)
   const [nudge, setNudge] = useState<{ x: number; y: number } | null>(null)
+  const [overflowDirection, setOverflowDirection] = useState<'up' | 'down'>('up')
+  const [overflowMaxHeight, setOverflowMaxHeight] = useState<number | undefined>(undefined)
 
   const isWorking = feedback === 'working'
   const isBusy = isWorking || isDisabled
@@ -201,6 +204,48 @@ function PdfInlineDraftComposer({
     }
   }, [top, left])
 
+  // Place the secondary preset menu on the side with more room inside the PDF
+  // panel and cap it to that space so it never clips above the composer.
+  useLayoutEffect(() => {
+    if (!isOverflowOpen) return
+    const updatePlacement = () => {
+      const trigger = overflowTriggerRef.current
+      const menu = overflowRef.current
+      if (!trigger || !menu) return
+      const triggerRect = trigger.getBoundingClientRect()
+      if (triggerRect.width === 0 && triggerRect.height === 0) return
+      const pdfPanel = document.querySelector('.pdf-viewer-container')
+      const pdfRect = pdfPanel?.getBoundingClientRect()
+      const hasPdfRect = Boolean(pdfRect && pdfRect.width > 0 && pdfRect.height > 0)
+      const topBound = hasPdfRect ? Math.max(EDGE_MARGIN, pdfRect!.top + EDGE_MARGIN) : EDGE_MARGIN
+      const bottomBound = hasPdfRect
+        ? Math.min(window.innerHeight - EDGE_MARGIN, pdfRect!.bottom - EDGE_MARGIN)
+        : window.innerHeight - EDGE_MARGIN
+      const spaceAbove = Math.max(0, triggerRect.top - topBound - 6)
+      const spaceBelow = Math.max(0, bottomBound - triggerRect.bottom - 6)
+      const menuHeight = menu.scrollHeight || menu.offsetHeight
+      const nextDirection = spaceAbove >= menuHeight || spaceAbove >= spaceBelow ? 'up' : 'down'
+      const available = Math.max(80, Math.floor(nextDirection === 'up' ? spaceAbove : spaceBelow))
+      setOverflowDirection((previous) => (previous === nextDirection ? previous : nextDirection))
+      setOverflowMaxHeight((previous) => (previous === available ? previous : available))
+    }
+    updatePlacement()
+    const frame = requestAnimationFrame(updatePlacement)
+    window.addEventListener('resize', updatePlacement)
+    window.addEventListener('scroll', updatePlacement, true)
+    const observer =
+      typeof ResizeObserver !== 'undefined' && surfaceRef.current
+        ? new ResizeObserver(updatePlacement)
+        : null
+    if (observer && surfaceRef.current) observer.observe(surfaceRef.current)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', updatePlacement)
+      window.removeEventListener('scroll', updatePlacement, true)
+      observer?.disconnect()
+    }
+  }, [isOverflowOpen, secondaryPresets.length])
+
   const selectedPreset = useMemo(
     () => presets.find((preset) => preset.key === quickActionKey) ?? null,
     [presets, quickActionKey]
@@ -276,7 +321,7 @@ function PdfInlineDraftComposer({
         transform: nudge ? `translate(${nudge.x}px, ${nudge.y}px)` : undefined
       }}
       className={cn(
-        'z-tooltip motion-normal border-border bg-overlay text-foreground shadow-overlay fixed rounded-xl border transition-opacity',
+        'z-tooltip motion-normal border-border bg-overlay text-foreground shadow-overlay focus-within:ring-focus fixed rounded-xl border transition-opacity focus-within:ring-2',
         isScrolling ? 'pointer-events-none opacity-0' : 'opacity-100'
       )}
       onKeyDown={handleSurfaceKeyDown}
@@ -381,8 +426,8 @@ function PdfInlineDraftComposer({
           </div>
 
           {/* Row 2: Compact quick presets + overflow menu for secondary presets */}
-          <div className="border-separator/70 relative flex items-center gap-1 border-t pt-1">
-            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+          <div className="border-separator/70 relative flex items-start gap-1 border-t pt-1">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
               {primaryPresets.map((preset) => {
                 const isSelected = quickActionKey === preset.key
                 return (
@@ -395,13 +440,13 @@ function PdfInlineDraftComposer({
                     onClick={() => handleTogglePreset(preset.key)}
                     style={isSelected ? ACTIVE_CHIP_STYLE : undefined}
                     className={cn(
-                      'focus-visible:ring-focus motion-fast ease-standard text-sn-11 flex h-6 min-w-0 shrink items-center gap-1 truncate rounded-md border px-2 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
+                      'focus-visible:ring-focus motion-fast ease-standard text-sn-11 flex h-6 max-w-full shrink-0 items-center gap-1 rounded-md border px-2 font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
                       isSelected
                         ? 'text-foreground border-accent/40'
                         : 'text-muted hover:bg-default hover:text-foreground border-transparent bg-transparent'
                     )}
                   >
-                    <span className="truncate">{preset.label}</span>
+                    {preset.label}
                   </button>
                 )
               })}
@@ -411,6 +456,7 @@ function PdfInlineDraftComposer({
               <div className="relative shrink-0">
                 <WithTooltip label={t('ai_send_more_actions')}>
                   <button
+                    ref={overflowTriggerRef}
                     type="button"
                     disabled={isBusy}
                     aria-expanded={isOverflowOpen}
@@ -439,7 +485,11 @@ function PdfInlineDraftComposer({
                     data-testid="pdf-inline-presets-menu"
                     data-inline-composer-portal=""
                     data-escape-owned=""
-                    className="border-border bg-overlay shadow-overlay absolute right-0 bottom-full z-10 mb-1.5 min-w-[10.5rem] rounded-xl border p-1"
+                    style={overflowMaxHeight ? { maxHeight: overflowMaxHeight } : undefined}
+                    className={cn(
+                      'border-border bg-overlay shadow-overlay custom-scrollbar absolute right-0 z-10 min-w-[10.5rem] overflow-y-auto rounded-xl border p-1',
+                      overflowDirection === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+                    )}
                   >
                     {secondaryPresets.map((preset) => {
                       const isSelected = quickActionKey === preset.key
@@ -476,10 +526,15 @@ function PdfInlineDraftComposer({
             <div
               data-testid="pdf-selection-menu-feedback"
               role="status"
-              className="bg-danger/12 text-danger text-sn-11 flex items-center gap-1.5 rounded-lg px-2 py-1 font-medium"
+              className="bg-danger/12 text-danger text-sn-11 flex items-start gap-1.5 rounded-lg px-2 py-1 font-medium"
             >
-              <AppIcon icon={AlertCircleIcon} size={13} className="shrink-0" />
-              <span className="truncate">{t('ai_send_error')}</span>
+              <AppIcon icon={AlertCircleIcon} size={13} className="mt-0.5 shrink-0" />
+              <span
+                title={t('ai_send_error')}
+                className="min-w-0 flex-1 leading-snug break-words whitespace-pre-wrap"
+              >
+                {t('ai_send_error')}
+              </span>
             </div>
           )}
         </div>

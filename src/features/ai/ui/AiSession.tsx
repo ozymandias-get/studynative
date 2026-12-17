@@ -6,6 +6,7 @@ import type { Tab } from '@app/providers/ai-context'
 import { useAiContentHostActions, useAiSites } from '@app/providers/ai-context'
 import { useManagedContentView } from '@shared/hooks/aiContent/useManagedContentView'
 import { getElectronApi } from '@shared/lib/electronApi'
+import { InlineSpinner } from '@shared/ui/components/primitives'
 import AiSiteLoader from '@ui/components/AiSiteLoader'
 
 import {
@@ -188,6 +189,18 @@ const AiSession = memo(
       if (!pending || !isSurfaceActive || isSleeping || !canHostRemoteView || !hasLoadedOnce) return
 
       let isCancelled = false
+      let retryTimer: ReturnType<typeof setTimeout> | null = null
+      let cancelRetryWait: (() => void) | null = null
+      const waitForRetry = () =>
+        new Promise<void>((resolve) => {
+          const finish = () => {
+            retryTimer = null
+            cancelRetryWait = null
+            resolve()
+          }
+          cancelRetryWait = finish
+          retryTimer = setTimeout(finish, 750)
+        })
       const isCurrentRequest = () =>
         !isCancelled && pendingNavigationRef.current?.nonce === pending.nonce
 
@@ -209,7 +222,7 @@ const AiSession = memo(
           // on the second failure; a later wake/request can retry it, but this
           // effect must not spin.
           if (!isLoaded) {
-            await new Promise((resolve) => setTimeout(resolve, 750))
+            await waitForRetry()
             if (!isCurrentRequest()) return
             isLoaded = await loadPending()
             if (!isCurrentRequest()) return
@@ -231,6 +244,8 @@ const AiSession = memo(
       })()
       return () => {
         isCancelled = true
+        if (retryTimer) clearTimeout(retryTimer)
+        cancelRetryWait?.()
       }
     }, [canHostRemoteView, entryOverride?.seq, hasLoadedOnce, isSleeping, isSurfaceActive, tab.id])
 
@@ -265,7 +280,13 @@ const AiSession = memo(
           )}
 
           {error && isActive && !isSleeping && (
-            <Suspense fallback={null}>
+            <Suspense
+              fallback={
+                <div className="bg-surface/80 absolute inset-0 z-10 flex items-center justify-center">
+                  <InlineSpinner size="lg" className="text-accent" />
+                </div>
+              }
+            >
               <AiErrorView error={error} onRetry={handleRetry} aiName={siteConfig?.displayName} />
             </Suspense>
           )}

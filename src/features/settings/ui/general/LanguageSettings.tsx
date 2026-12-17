@@ -1,6 +1,6 @@
 import { useLanguage } from '@app/providers'
 import { SettingsRowIcon, SettingsSection } from '@shared/ui/components/primitives'
-import { LanguageIcon } from '@ui/components/Icons'
+import { LanguageFlag, LanguageIcon } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
 import { memo, useMemo } from 'react'
@@ -30,7 +30,7 @@ const LanguageSettings = memo(() => {
           <Radio
             key={lang.code}
             value={lang.code}
-            className="group motion-normal ease-standard border-border not-data-[selected]:hover:bg-surface-secondary data-[selected]:border-border-secondary data-[selected]:bg-surface-secondary flex w-full cursor-pointer items-center gap-3 rounded-xl border p-3.5 text-left transition-colors"
+            className="group motion-normal ease-standard border-border not-data-[selected]:hover:bg-surface-secondary data-[selected]:border-accent/60 data-[selected]:bg-surface-secondary flex w-full cursor-pointer items-center gap-3 rounded-xl border p-3.5 text-left transition-colors"
           >
             <Radio.Content className="flex w-full items-center gap-3">
               <Radio.Control>
@@ -38,7 +38,9 @@ const LanguageSettings = memo(() => {
               </Radio.Control>
 
               <SettingsRowIcon>
-                <span className="text-sn-14 leading-none">{lang.flag}</span>
+                <span className="flex h-5 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[3px]">
+                  <LanguageFlag code={lang.code} />
+                </span>
               </SettingsRowIcon>
 
               <div className="min-w-0 flex-1">

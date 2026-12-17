@@ -20,16 +20,16 @@ const AiErrorView = memo(({ error, onRetry, aiName }: AiErrorViewProps) => {
         {/* The glyph is a quiet marker, not the message: a calmer 48px disc so
             the eye lands on the title first. */}
         <div className="bg-danger/10 flex h-12 w-12 items-center justify-center rounded-full">
-          <AppIcon icon={AlertCircleIcon} size={24} className="text-danger/80" />
+          <AppIcon icon={AlertCircleIcon} size={24} className="text-danger" />
         </div>
-        <h3 className="font-display text-sn-16 text-foreground font-semibold">
+        <h3 className="text-sn-16 text-foreground font-semibold">
           {t('ai_error_title', { name: aiName || 'AI' })}
         </h3>
         <p className="text-sn-12 text-muted leading-relaxed">{error}</p>
         <Button
           type="button"
           variant="outline"
-          className="text-foreground border-border bg-surface hover:bg-default mt-2 flex items-center gap-2 rounded-full border px-6 py-2"
+          className="mt-2 flex items-center gap-2 rounded-full px-6 py-2"
           onClick={onRetry}
         >
           <AppIcon icon={RefreshIcon} size={16} />

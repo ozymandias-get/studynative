@@ -138,7 +138,10 @@ function PdfRecentListItem({
     <BlurFade className="@container w-full">
       <MagicCard
         className={cn(
-          'border-border/80 w-full overflow-hidden rounded-xl',
+          'w-full overflow-hidden rounded-xl',
+          isInvalid
+            ? 'border-danger/30 hover:border-danger/45'
+            : 'border-border/80 hover:border-border-secondary',
           isActive && 'ring-accent/30 ring-1'
         )}
       >
@@ -150,7 +153,7 @@ function PdfRecentListItem({
             // than the outer one (dark `default` is brighter than
             // `surface-secondary`) and the transition does not restart.
             'group relative overflow-hidden rounded-xl border border-transparent bg-transparent p-0 shadow-none',
-            isInvalid && 'text-foreground border-danger/30 bg-danger/5'
+            isInvalid && 'text-foreground bg-danger/5 hover:bg-danger/5'
           )}
           interactive={false}
         >
@@ -160,7 +163,7 @@ function PdfRecentListItem({
               className="motion-normal ease-standard pointer-events-none absolute inset-0 opacity-0 transition-opacity group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:hidden"
               style={{
                 background:
-                  'radial-gradient(150px circle at 1.75rem 50%, color-mix(in srgb, var(--selection-color-source, var(--color-accent, #6366f1)) 11%, transparent), transparent 72%)'
+                  'radial-gradient(150px circle at 1.75rem 50%, color-mix(in oklch, var(--selection-color-source, var(--accent)) 12%, transparent), transparent 72%)'
               }}
             />
           )}
@@ -284,7 +287,7 @@ function PdfRecentListItem({
                     onClick={handleRemove}
                     onPointerDown={handleRemovePointerDown}
                     onMouseDown={(e: React.MouseEvent<HTMLButtonElement>) => e.stopPropagation()}
-                    className="text-muted/70 motion-normal hover:bg-danger/10 hover:text-danger focus-visible:ring-focus ease-standard opacity-70 transition-[opacity,background-color,color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
+                    className="text-muted/70 motion-normal hover:bg-danger/10 hover:text-danger focus-visible:ring-focus ease-standard opacity-0 transition-[opacity,background-color,color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
                     aria-label={t('remove_from_history')}
                   >
                     <AppIcon icon={Delete02Icon} size={14} />
@@ -299,9 +302,9 @@ function PdfRecentListItem({
               <div
                 className="h-full rounded-r-full transition-[width] duration-300"
                 style={{
-                  width: `${Math.min(100, Math.max(2, progressPercent))}%`,
+                  width: `${Math.min(100, progressPercent)}%`,
                   backgroundColor:
-                    'color-mix(in srgb, var(--selection-color-source, var(--color-accent, #6366f1)) 75%, transparent)'
+                    'color-mix(in oklch, var(--selection-color-source, var(--accent)) 75%, transparent)'
                 }}
               />
             </div>
