@@ -127,7 +127,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `feature-settings`                  | 73    | 37                  |
 | `platform-bridge`                   | 13    | 20                  |
 | `project-config`                    | 34    | 5                   |
-| `renderer-shared`                   | 199   | 99                  |
+| `renderer-shared`                   | 200   | 99                  |
 | `shared-contracts`                  | 43    | 72                  |
 | `tooling-scripts`                   | 15    | 3                   |
 

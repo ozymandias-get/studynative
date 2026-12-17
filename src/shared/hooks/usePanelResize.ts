@@ -87,19 +87,32 @@ interface PanelContainerRect {
  * the same coordinate space; using `window.innerWidth` made the outer gutter
  * count as panel width, so a 300px minimum rendered as ~290px.
  */
+/**
+ * Horizontal padding of the panel container. The container's padding is stable
+ * between layout changes, so pointer-move measurements reuse it instead of
+ * forcing `getComputedStyle` on every frame. Resize notifications clear it.
+ */
+const panelPaddingCache = new WeakMap<HTMLElement, { left: number; right: number }>()
+
 function measurePanelContainer(leftPanel: HTMLElement | null): PanelContainerRect | null {
   const parent = leftPanel?.parentElement
   if (!parent || typeof window === 'undefined') return null
 
   const rect = parent.getBoundingClientRect()
-  const style = window.getComputedStyle(parent)
-  const paddingLeft = Number.parseFloat(style.paddingLeft) || 0
-  const paddingRight = Number.parseFloat(style.paddingRight) || 0
-  const width = Math.max(0, rect.width - paddingLeft - paddingRight)
+  let padding = panelPaddingCache.get(parent)
+  if (!padding) {
+    const style = window.getComputedStyle(parent)
+    padding = {
+      left: Number.parseFloat(style.paddingLeft) || 0,
+      right: Number.parseFloat(style.paddingRight) || 0
+    }
+    panelPaddingCache.set(parent, padding)
+  }
+  const width = Math.max(0, rect.width - padding.left - padding.right)
 
   return {
-    left: rect.left + paddingLeft,
-    right: rect.right - paddingRight,
+    left: rect.left + padding.left,
+    right: rect.right - padding.right,
     width
   }
 }
@@ -160,6 +173,8 @@ export function usePanelResize({
       if (rafId !== null) cancelAnimationFrame(rafId)
       rafId = requestAnimationFrame(() => {
         rafId = null
+        const parent = leftPanelRef.current?.parentElement
+        if (parent) panelPaddingCache.delete(parent)
         applyContainerWidth()
       })
     }

@@ -507,7 +507,8 @@ export function probeStateExpression(
         } else {
           // Parmak izi kaydı yoksa (savunma): düğüm kimliğine düşülür.
           const baseline = probe && Array.isArray(probe.baselineElements) ? probe.baselineElements : [];
-          fresh = current.filter((node) => !baseline.includes(node));
+          const baselineSet = new Set(baseline);
+          fresh = current.filter((node) => !baselineSet.has(node));
           lostAttachments = baseline.filter(
             (node) => !node.isConnected || !scopeRoot.contains(node)
           ).length;

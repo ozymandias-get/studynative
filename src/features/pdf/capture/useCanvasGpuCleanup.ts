@@ -40,20 +40,23 @@ function isCanvasVisibleInViewport(canvas: HTMLCanvasElement): boolean {
 }
 
 function enforceCanvasPixelBudget(container: HTMLElement): void {
-  const canvases = [...container.querySelectorAll<HTMLCanvasElement>('canvas')]
+  const canvases = [...container.querySelectorAll<HTMLCanvasElement>('canvas')].filter(
+    (canvas) => canvasArea(canvas) > 0
+  )
   let total = 0
   for (const canvas of canvases) {
     total += canvasArea(canvas)
   }
   if (total <= MAX_CANVAS_PIXEL_BUDGET) return
 
-  // Release off-screen canvases first (largest first) until the budget holds.
-  const offscreen = canvases
-    .filter((c) => !isCanvasVisibleInViewport(c))
-    .sort((a, b) => canvasArea(b) - canvasArea(a))
+  // Visit the largest canvases first and measure visibility lazily: once the
+  // budget holds, the remaining (smaller) canvases need no layout read at all.
+  // The released set is the same largest-off-screen-first selection as before.
+  canvases.sort((a, b) => canvasArea(b) - canvasArea(a))
 
-  for (const canvas of offscreen) {
+  for (const canvas of canvases) {
     if (total <= MAX_CANVAS_PIXEL_BUDGET) break
+    if (isCanvasVisibleInViewport(canvas)) continue
     const area = canvasArea(canvas)
     releaseCanvasGpuMemory(canvas)
     total -= area
@@ -84,7 +87,8 @@ export function useCanvasGpuCleanup(containerRef: RefObject<HTMLElement | null>)
             // WebGL/2D backing store in Chromium; clearRect alone is not enough.
             releaseCanvasGpuMemory(node as HTMLCanvasElement)
           } else if (node.childElementCount > 0) {
-            for (const canvas of node.querySelectorAll('canvas')) {
+            const nestedCanvases = node.getElementsByTagName('canvas')
+            for (const canvas of nestedCanvases) {
               releaseCanvasGpuMemory(canvas)
             }
           }
@@ -94,7 +98,7 @@ export function useCanvasGpuCleanup(containerRef: RefObject<HTMLElement | null>)
             if (!(node instanceof HTMLElement)) continue
             if (
               node.tagName === 'CANVAS' ||
-              (node.childElementCount > 0 && node.querySelector('canvas') !== null)
+              (node.childElementCount > 0 && node.getElementsByTagName('canvas').length > 0)
             ) {
               hasSeenCanvasAddition = true
               break

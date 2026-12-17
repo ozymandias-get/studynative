@@ -154,22 +154,24 @@ function ToastOverlayApp() {
   // same transitions HeroUI animates (height, enter/exit, expansion).
   useEffect(() => {
     const api = apiRef.current
-    if (!api || typeof window === 'undefined') return
+    if (!api || typeof window === 'undefined' || !regionElement) return
     let frame: number | null = null
 
     const observeToasts = () => {
-      for (const element of document.querySelectorAll('[data-slot="toast"]')) {
+      const elements = [...regionElement.querySelectorAll<HTMLElement>('[data-slot="toast"]')]
+      for (const element of elements) {
         if (observed.has(element)) continue
         observed.add(element)
         observer?.observe(element)
       }
+      return elements
     }
 
     const measure = () => {
       frame = null
-      observeToasts()
+      const elements = observeToasts()
       let bottom = 0
-      for (const element of document.querySelectorAll<HTMLElement>('[data-slot="toast"]')) {
+      for (const element of elements) {
         if (element.getAttribute('data-hidden') === 'true') continue
         const rect = element.getBoundingClientRect()
         if (rect.height > 0) bottom = Math.max(bottom, rect.bottom)
@@ -211,7 +213,7 @@ function ToastOverlayApp() {
             schedule()
           })
         : null
-    mutationObserver?.observe(document.body, { childList: true, subtree: true })
+    mutationObserver?.observe(regionElement, { childList: true, subtree: true })
 
     observeToasts()
     document.addEventListener('transitionend', schedule, true)
@@ -227,7 +229,7 @@ function ToastOverlayApp() {
       document.removeEventListener('animationend', schedule, true)
       window.removeEventListener('resize', schedule)
     }
-  }, [])
+  }, [regionElement])
 
   return (
     <Toast.Provider

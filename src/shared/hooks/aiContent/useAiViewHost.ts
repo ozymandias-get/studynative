@@ -134,6 +134,7 @@ export function useAiViewHost({
 }: UseAiViewHostOptions): UseAiViewHostResult {
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const lastSentRef = useRef<HostSnapshot | null>(null)
+  const clipRadiusRef = useRef<{ element: HTMLDivElement; radius: number } | null>(null)
 
   useEffect(() => {
     lastSentRef.current = null
@@ -162,7 +163,15 @@ export function useAiViewHost({
 
   const measure = useCallback((): AiViewBounds | null => {
     if (!element) return null
-    return toBounds(element.getBoundingClientRect(), resolveClipRadius(element))
+    const cachedRadius = clipRadiusRef.current
+    let radius: number
+    if (cachedRadius && cachedRadius.element === element) {
+      radius = cachedRadius.radius
+    } else {
+      radius = resolveClipRadius(element)
+      clipRadiusRef.current = { element, radius }
+    }
+    return toBounds(element.getBoundingClientRect(), radius)
   }, [element])
 
   const publish = useCallback(
@@ -213,6 +222,7 @@ export function useAiViewHost({
   }, [publish])
 
   const flush = useCallback(() => {
+    clipRadiusRef.current = null
     if (frameRef.current !== null) {
       cancelFrame(frameRef.current)
       frameRef.current = null
@@ -305,7 +315,12 @@ export function useAiViewHost({
      * an animation, so there is no motion event to wait for.
      */
     const attributeObserver =
-      typeof MutationObserver === 'function' ? new MutationObserver(() => schedule()) : null
+      typeof MutationObserver === 'function'
+        ? new MutationObserver(() => {
+            clipRadiusRef.current = null
+            schedule()
+          })
+        : null
     for (let node: Node | null = element; node; node = node.parentNode) {
       // A test double for the host is not a real `Node`; it has no ancestors to
       // watch, and `MutationObserver.observe` would reject it.
@@ -318,6 +333,11 @@ export function useAiViewHost({
       if (event.target instanceof Node && !event.target.contains(element)) {
         return
       }
+      schedule()
+    }
+
+    const handleResize = () => {
+      clipRadiusRef.current = null
       schedule()
     }
 
@@ -353,7 +373,7 @@ export function useAiViewHost({
       }
     }
 
-    window.addEventListener('resize', schedule)
+    window.addEventListener('resize', handleResize)
     // Panels animate their bounds, so scroll/resize ancestors move the host
     // without firing a ResizeObserver entry on the host itself.
     window.addEventListener('scroll', handleScroll, true)
@@ -367,7 +387,7 @@ export function useAiViewHost({
     return () => {
       observer?.disconnect()
       attributeObserver?.disconnect()
-      window.removeEventListener('resize', schedule)
+      window.removeEventListener('resize', handleResize)
       window.removeEventListener('scroll', handleScroll, true)
       for (const type of MOTION_START_EVENTS) {
         window.removeEventListener(type, handleMotionStart, true)

@@ -1,4 +1,3 @@
-import '@fontsource-variable/inter'
 import '@shared/styles/index.css'
 import '@shared/i18n/i18next'
 
@@ -35,6 +34,10 @@ async function bootstrap() {
   if (isToastOverlayDocument) {
     // The overlay is a transparent sibling view, not a second app window. It
     // must not paint the window canvas or initialise the full provider tree.
+    const overlayLang = getStorageItem(STORAGE_KEYS.APP_LANGUAGE)
+    if (overlayLang && overlayLang !== 'en') {
+      await i18next.changeLanguage(overlayLang)
+    }
     document.documentElement.classList.add('toast-overlay-document')
     document.body.classList.remove('bg-background', 'text-foreground')
     document.body.style.background = 'transparent'
@@ -84,7 +87,9 @@ async function bootstrap() {
   const savedLang = getStorageItem(STORAGE_KEYS.APP_LANGUAGE)
 
   if (savedLang && savedLang !== 'en') {
-    void i18next.changeLanguage(savedLang)
+    // Wait for the resource swap so the first paint is already in the saved
+    // language instead of flashing English and then switching.
+    await i18next.changeLanguage(savedLang)
   }
 
   if (!isElectron && !isWebDevMode) {

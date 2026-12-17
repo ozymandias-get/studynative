@@ -479,23 +479,35 @@ export function renderNativePdfSearchHighlights(
       element.setAttribute('data-native-pdf-search-highlight', '')
       added.append(element)
     }
-    element.setAttribute('data-native-pdf-search-index', String(index))
-    element.setAttribute('data-native-pdf-search-match', String(highlight.matchIndex))
+    const indexValue = String(index)
+    if (element.getAttribute('data-native-pdf-search-index') !== indexValue) {
+      element.setAttribute('data-native-pdf-search-index', indexValue)
+    }
+    const matchValue = String(highlight.matchIndex)
+    if (element.getAttribute('data-native-pdf-search-match') !== matchValue) {
+      element.setAttribute('data-native-pdf-search-match', matchValue)
+    }
     const style = element.style
-    style.left = `${highlight.rect.left}px`
-    style.top = `${highlight.rect.top}px`
-    style.width = `${highlight.rect.width}px`
-    style.height = `${highlight.rect.height}px`
+    const left = `${highlight.rect.left}px`
+    if (style.left !== left) style.left = left
+    const top = `${highlight.rect.top}px`
+    if (style.top !== top) style.top = top
+    const width = `${highlight.rect.width}px`
+    if (style.width !== width) style.width = width
+    const height = `${highlight.rect.height}px`
+    if (style.height !== height) style.height = height
     if (options.reducedMotion) {
-      style.opacity = HIGHLIGHT_REDUCED_MOTION_OPACITY
-      style.animation = ''
+      if (style.opacity !== HIGHLIGHT_REDUCED_MOTION_OPACITY) {
+        style.opacity = HIGHLIGHT_REDUCED_MOTION_OPACITY
+      }
+      if (style.animation !== '') style.animation = ''
     } else if (isNew || style.animation === '') {
       // Only a node that has not already faded in starts at zero; reusing a
       // finished animation leaves it visible without forcing a restart.
-      style.opacity = '0'
+      if (style.opacity !== '0') style.opacity = '0'
       style.animation = HIGHLIGHT_FADE_ANIMATION
     }
-    element.title = title
+    if (element.title !== title) element.title = title
   }
 
   if (added.childNodes.length > 0) layer.append(added)

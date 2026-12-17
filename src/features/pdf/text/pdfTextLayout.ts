@@ -153,18 +153,23 @@ function buildTextFragments(items: PdfTextItem[]): PdfTextFragment[] {
   )
   if (usable.length === 0) return []
 
-  const sorted = [...usable].sort((a, b) => a.top - b.top || a.left - b.left)
+  const sorted = usable.sort((a, b) => a.top - b.top || a.left - b.left)
   const rows: PdfTextItem[][] = []
+  const rowTops: number[] = []
+  const rowBottoms: number[] = []
 
   for (const item of sorted) {
     const row = rows.at(-1)
     if (!row) {
       rows.push([item])
+      rowTops.push(item.top)
+      rowBottoms.push(item.top + item.height)
       continue
     }
+    const rowIndex = rows.length - 1
     const anchor = row[0]
-    const rowTop = Math.min(...row.map((entry) => entry.top))
-    const rowBottom = Math.max(...row.map((entry) => entry.top + entry.height))
+    const rowTop = rowTops[rowIndex]
+    const rowBottom = rowBottoms[rowIndex]
     const rowHeight = rowBottom - rowTop
     const minimumHeight = Math.min(rowHeight, item.height)
     const verticalOverlap = verticalOverlapLength(
@@ -178,14 +183,19 @@ function buildTextFragments(items: PdfTextItem[]): PdfTextFragment[] {
 
     if (Math.abs(item.top - anchor.top) <= tolerance || verticalOverlap >= overlapTolerance) {
       row.push(item)
+      if (item.top < rowTop) rowTops[rowIndex] = item.top
+      const itemBottom = item.top + item.height
+      if (itemBottom > rowBottom) rowBottoms[rowIndex] = itemBottom
     } else {
       rows.push([item])
+      rowTops.push(item.top)
+      rowBottoms.push(item.top + item.height)
     }
   }
 
   const fragments: PdfTextFragment[] = []
   for (const [rowIndex, rowItems] of rows.entries()) {
-    const rowSorted = [...rowItems].sort((a, b) => a.left - b.left)
+    const rowSorted = rowItems.sort((a, b) => a.left - b.left)
     let bucket: PdfTextItem[] = []
     let bucketRight = -Infinity
 
@@ -230,15 +240,17 @@ function linesFromFragments(fragments: PdfTextFragment[]): PdfTextLine[] {
   const lines: PdfTextLine[] = []
 
   for (const [, rowFragments] of sortedRowEntries(fragments)) {
-    const ordered = [...rowFragments].sort((a, b) => a.left - b.left)
-    const text = ordered
-      .map((fragment) => fragment.text)
-      .reduce((combined, part) => {
-        if (!combined) return part
-        if (shouldInsertSpace(combined, part)) return `${combined} ${part}`
-        return `${combined}${part}`
-      }, '')
-      .trim()
+    const ordered = rowFragments.sort((a, b) => a.left - b.left)
+    const parts: string[] = []
+    for (const fragment of ordered) {
+      const part = fragment.text
+      if (!part) continue
+      if (parts.length > 0 && shouldInsertSpace(parts.at(-1)?.at(-1) ?? '', part)) {
+        parts.push(' ')
+      }
+      parts.push(part)
+    }
+    const text = parts.join('').trim()
 
     if (!text) continue
     const lineBounds = boundsOf(ordered)
@@ -264,17 +276,21 @@ function linesFromFragments(fragments: PdfTextFragment[]): PdfTextLine[] {
  */
 function assembleFlow(groups: PdfTextLine[][], anchors: FlowAnchor[]): PdfFlowBlock[] {
   const queues = groups
-    .map((lines) => [...lines].sort((a, b) => a.top - b.top || a.left - b.left))
+    .map((lines) => lines.sort((a, b) => a.top - b.top || a.left - b.left))
     .filter((lines) => lines.length > 0)
+    .map((lines) => ({ lines, cursor: 0 }))
   const blocks: PdfFlowBlock[] = []
-  const sortedAnchors = [...anchors].sort((a, b) => a.top - b.top)
+  const sortedAnchors = anchors.sort((a, b) => a.top - b.top)
 
   for (const anchor of sortedAnchors) {
     for (const queue of queues) {
       const before: PdfTextLine[] = []
-      while (queue.length > 0 && queue[0].top < anchor.top - EPSILON) {
-        const line = queue.shift()
-        if (line) before.push(line)
+      while (
+        queue.cursor < queue.lines.length &&
+        queue.lines[queue.cursor].top < anchor.top - EPSILON
+      ) {
+        before.push(queue.lines[queue.cursor])
+        queue.cursor += 1
       }
       if (before.length > 0) blocks.push({ kind: 'lines', lines: before })
     }
@@ -282,7 +298,9 @@ function assembleFlow(groups: PdfTextLine[][], anchors: FlowAnchor[]): PdfFlowBl
   }
 
   for (const queue of queues) {
-    if (queue.length > 0) blocks.push({ kind: 'lines', lines: queue })
+    if (queue.cursor < queue.lines.length) {
+      blocks.push({ kind: 'lines', lines: queue.lines.slice(queue.cursor) })
+    }
   }
 
   return blocks

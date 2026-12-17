@@ -7,7 +7,7 @@ interface BrandImageIconProps extends IconProps {
 
 /**
  * Raster brand mark contract: decorative, non-draggable and sized through the
- * shared icon props. The AI catalogue icons that ship as .ico/.png assets only
+ * shared icon props. The AI catalogue icons that ship as raster assets only
  * differ in their imported URL, so they all render through this component.
  */
 export function BrandImageIcon({ src, className = 'w-5 h-5', style }: BrandImageIconProps) {

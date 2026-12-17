@@ -1,6 +1,6 @@
 import { BrandImageIcon } from '../BrandImageIcon'
 import type { IconProps } from '../iconProps'
-import iconUrl from './assets/maxai.ico'
+import iconUrl from './assets/maxai.png'
 
 export default function AiBrandIcon(props: IconProps) {
   return <BrandImageIcon src={iconUrl} {...props} />

@@ -28,7 +28,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 
 | Iliski turu        | Adet |
 | ------------------ | ---- |
-| dynamic            | 33   |
+| dynamic            | 34   |
 | import             | 1565 |
 | mixed              | 101  |
 | mixed-reexport     | 5    |
@@ -37,7 +37,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | type-only-reexport | 19   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.
-- External paket kenari: **607**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
+- External paket kenari: **606**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
 
 ## Moduller arasi kenarlar
 
@@ -169,6 +169,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `src/features/settings/ui/modal/settingsTabComponents.tsx` | `src/features/settings/ui/GeneralTab.tsx`               |
 | `src/features/settings/ui/modal/settingsTabComponents.tsx` | `src/features/settings/ui/ModelsTab.tsx`                |
 | `src/features/settings/ui/modal/settingsTabComponents.tsx` | `src/features/settings/ui/PromptsTab.tsx`               |
+| `src/shared/i18n/i18next.ts`                               | `src/shared/i18n/trResources.ts`                        |
 | `src/shared/ui/layout/LeftPanel.tsx`                       | `src/features/pdf/viewer.ts`                            |
 | `src/shared/ui/layout/LeftPanel.tsx`                       | `src/features/pdf/viewer.ts`                            |
 
@@ -193,7 +194,6 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `pdfjs-dist`                       | 10    |
 | `react-dom`                        | 9     |
 | `@vitejs/plugin-react`             | 2     |
-| `@fontsource-variable/inter`       | 1     |
 | `@hugeicons/react`                 | 1     |
 | `@react-aria/utils`                | 1     |
 | `@tailwindcss/vite`                | 1     |
@@ -202,6 +202,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `clsx`                             | 1     |
 | `esbuild`                          | 1     |
 | `eslint-config-prettier`           | 1     |
+| `eslint-plugin-electron`           | 1     |
 
 ## IPC uzerinden kurulan iliskiler
 

@@ -173,6 +173,7 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({ controller, t }: PdfTh
   const { totalPages, currentPage, jumpToPage, documentKey, renderPageThumbnail } = controller
   const listRef = useRef<HTMLDivElement>(null)
   const scrollTopRef = useRef(0)
+  const scrollFrameRef = useRef<number | null>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [viewportHeight, setViewportHeight] = useState(FALLBACK_VIEWPORT_HEIGHT)
 
@@ -227,10 +228,26 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({ controller, t }: PdfTh
   }
 
   const handleScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
-    const nextTop = event.currentTarget.scrollTop
-    scrollTopRef.current = nextTop
-    setScrollTop(nextTop)
+    // Track every event immediately, but only re-render the virtual window once
+    // per frame so fast wheel/drag scrolling stays smooth.
+    scrollTopRef.current = event.currentTarget.scrollTop
+    if (scrollFrameRef.current !== null) return
+    scrollFrameRef.current = requestAnimationFrame(() => {
+      scrollFrameRef.current = null
+      setScrollTop(scrollTopRef.current)
+    })
   }, [])
+
+  useEffect(
+    () => () => {
+      if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current)
+    },
+    []
+  )
+
+  const pageLabel = t('page')
+  const errorLabel = t('page_load_failed')
+  const retryLabel = t('try_again')
 
   return (
     <aside
@@ -264,9 +281,9 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({ controller, t }: PdfTh
                 isActive={pageNumber === currentPage}
                 renderPageThumbnail={renderPageThumbnail}
                 onSelect={handleSelect}
-                label={`${t('page')} ${pageNumber}`}
-                errorLabel={t('page_load_failed')}
-                retryLabel={t('try_again')}
+                label={`${pageLabel} ${pageNumber}`}
+                errorLabel={errorLabel}
+                retryLabel={retryLabel}
               />
             </div>
           ))}

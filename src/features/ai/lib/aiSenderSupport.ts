@@ -331,6 +331,39 @@ export function isContentUsable(
 const DISCOVERY_RETRY_MS = 30_000
 const discoveryRetryAt = new Map<string, number>()
 
+/** Compiled domain patterns are pure: reuse them across cache checks. */
+const domainRegexCache = new Map<string, RegExp | null>()
+function resolveDomainRegex(pattern: string): RegExp | null {
+  if (domainRegexCache.has(pattern)) return domainRegexCache.get(pattern) ?? null
+  let compiled: RegExp | null = null
+  if (pattern.length <= 200) {
+    try {
+      compiled = new RegExp(pattern)
+    } catch {
+      // invalid pattern — regex stays null
+    }
+  }
+  if (domainRegexCache.size >= 64) domainRegexCache.clear()
+  domainRegexCache.set(pattern, compiled)
+  return compiled
+}
+
+/**
+ * Base registry configs are replaced as whole objects when the registry
+ * refetches, so the cache-key signature can be memoized by object identity.
+ */
+const baseConfigSignatures = new WeakMap<object, string>()
+function getBaseConfigSignature(baseConfig: AiPlatform | AiConfig | null | undefined): string {
+  if (baseConfig && typeof baseConfig === 'object') {
+    const cached = baseConfigSignatures.get(baseConfig)
+    if (cached !== undefined) return cached
+    const signature = JSON.stringify(baseConfig)
+    baseConfigSignatures.set(baseConfig, signature)
+    return signature
+  }
+  return JSON.stringify(baseConfig || {})
+}
+
 /**
  * Which locators of the *effective* config are still missing. A staged repair
  * candidate covers its field, and an enter-key site needs no button at all.
@@ -389,7 +422,7 @@ export async function getCachedAiConfig(options: {
     typeof queryClient?.getQueryState === 'function' &&
     queryClient.getQueryState(AI_CONFIG_KEY(hostname))?.isInvalidated === true
 
-  const configSignature = JSON.stringify(baseConfig || {})
+  const configSignature = getBaseConfigSignature(baseConfig)
   const cacheKey = `${currentUrl}::${currentAI}::${configSignature}::${configCacheEpochValue()}`
 
   if (!isQueryInvalidated && configCache.key === cacheKey && configCache.cache) {
@@ -503,16 +536,7 @@ export async function getCachedAiConfig(options: {
 
     const finalConfig = mergeAiConfigs(baseConfig, selectorConfig)
 
-    let regex: RegExp | null = null
-    if (finalConfig.domainRegex) {
-      if (finalConfig.domainRegex.length <= 200) {
-        try {
-          regex = new RegExp(finalConfig.domainRegex)
-        } catch {
-          // invalid pattern — regex stays null
-        }
-      }
-    }
+    const regex = finalConfig.domainRegex ? resolveDomainRegex(finalConfig.domainRegex) : null
 
     const data = {
       config: finalConfig,

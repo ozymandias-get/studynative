@@ -118,6 +118,27 @@ interface SnapshotRestoreResult {
   flushFailed: boolean
 }
 
+/** Bound concurrent cookie writes so a large packet cannot lock the session. */
+const COOKIE_WRITE_CONCURRENCY = 8
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length)
+  let nextIndex = 0
+  const runners = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex
+      nextIndex += 1
+      results[index] = await worker(items[index])
+    }
+  })
+  await Promise.all(runners)
+  return results
+}
+
 /**
  * Restores the snapshot of a session after a write or a flush failed.
  *
@@ -285,8 +306,8 @@ export async function importExternalCookies(
       [...snapshotIdentityKeys].some((key) => !incomingKeys.has(key))
   }
 
-  const outcomes = await Promise.all(
-    writes.map((write) => writeCookie(targetSession, write.payload, write.domain))
+  const outcomes = await mapWithConcurrency(writes, COOKIE_WRITE_CONCURRENCY, (write) =>
+    writeCookie(targetSession, write.payload, write.domain)
   )
   const imported = outcomes.filter(Boolean).length
   let failed = outcomes.length - imported + refusedCount

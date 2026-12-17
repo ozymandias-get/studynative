@@ -2,16 +2,16 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3128** (public: **2243**, internal: **885**)
+Toplam sembol: **3136** (public: **2244**, internal: **892**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1661 |
+| Function      | 1668 |
 | Component     | 269  |
 | Interface     | 239  |
-| Constant      | 221  |
+| Constant      | 222  |
 | ReExport      | 195  |
 | Hook          | 162  |
 | Type          | 125  |
@@ -29,7 +29,7 @@ Toplam sembol: **3128** (public: **2243**, internal: **885**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3128   |
+| `undefined` | 3136   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -147,7 +147,7 @@ Toplam sembol: **3128** (public: **2243**, internal: **885**)
 - `useLocalStorage` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:190`
 - `useLocalStorageBoolean` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:236`
 - `useLocalStorageString` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:200`
-- `usePanelResize` — ReExport (line 24) -> `src/shared/hooks/usePanelResize.ts:135`
+- `usePanelResize` — ReExport (line 24) -> `src/shared/hooks/usePanelResize.ts:148`
 - `useTabOverflowMenu` — ReExport (line 25) -> `src/shared/hooks/useTabOverflowMenu.ts:12`
 - `TAB_DRAG_ID_ATTR` — ReExport (line 26) -> `src/shared/hooks/useTabStripReorder.ts:15`
 - `useTabStripReorder` — ReExport (line 26) -> `src/shared/hooks/useTabStripReorder.ts:35`

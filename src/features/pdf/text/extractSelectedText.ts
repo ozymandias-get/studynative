@@ -158,20 +158,24 @@ function collectSelectedTextItems(
     const text = covered.toString()
     if (!text.trim()) continue
 
-    const spanRect = span.getBoundingClientRect()
-    if (spanRect.width <= 0 || spanRect.height <= 0) continue
-
     // Use the selected characters' own box, not the whole run's. PDF.js emits
     // one run per text item, often a whole line; a drag over the last word of a
     // wide left-column run must not be assigned the run's full width, or column
     // detection sees the selection crossing the gutter and mis-orders it.
     // `Range#getBoundingClientRect` is the browser's own measurement of exactly
     // those characters. It is zero in jsdom/no-layout, where the span box is the
-    // only available fallback.
+    // only available fallback. Measure the span only when that fallback is used
+    // so a selected run does not cost two layout reads.
     const coveredRect =
       typeof covered.getBoundingClientRect === 'function' ? covered.getBoundingClientRect() : null
-    const rect =
-      coveredRect && coveredRect.width > 0 && coveredRect.height > 0 ? coveredRect : spanRect
+    let rect: { left: number; top: number; width: number; height: number }
+    if (coveredRect && coveredRect.width > 0 && coveredRect.height > 0) {
+      rect = coveredRect
+    } else {
+      const spanRect = span.getBoundingClientRect()
+      if (spanRect.width <= 0 || spanRect.height <= 0) continue
+      rect = spanRect
+    }
 
     items.push(createPdfTextItem(span, text, rect, page))
   }

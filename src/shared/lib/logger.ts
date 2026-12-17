@@ -107,7 +107,7 @@ function normalizeArgs(args: unknown[]): string {
       if (arg === undefined) return 'undefined'
 
       try {
-        return redactSensitive(JSON.stringify(arg, null, 2))
+        return redactSensitive(JSON.stringify(arg))
       } catch {
         return String(arg)
       }

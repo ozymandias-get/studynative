@@ -1,6 +1,6 @@
 # FILE INDEX — Renderer app shell, shared layer and platform bridge
 
-297 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+298 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
 - `src/app/App.tsx` — `app-shell` — Renderer composition root: providers, workspace/focus overlays and draft layers (verified) — exports: `default` — tests: `src/__tests__/app/App.onboarding.test.tsx` — 293 lines
 - `src/app/components/BrowserFallback.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 61 lines
@@ -31,7 +31,7 @@
 - `src/app/hooks/useUpdateNoticeToast.ts` — `app-shell` — Structural summary — exports hooks (useUpdateNoticeToast) (structural) — exports: `useUpdateNoticeToast` — tests: `src/__tests__/app/hooks/useUpdateNoticeToast.test.tsx` — 72 lines
 - `src/app/lib/errorReporting.ts` — `app-shell` — Structural summary — exports functions (installErrorReporting) (structural) — exports: `installErrorReporting` — tests: `src/__tests__/app/lib/errorReporting.test.ts` — 24 lines
 - `src/app/lib/settingsSync.ts` — `app-shell` — Mirrors allowlisted renderer preferences to main-process storage and hydrates them (verified) — exports: `PENDING_SETTINGS_SYNC_KEY`, `SETTINGS_REMOVED_VALUE`, `SETTINGS_SYNC_KEYS`, `hydrateSettingsFromMain`, `installSettingsSync` (+2 more) — tests: `src/__tests__/app/lib/settingsSync.test.ts` — 307 lines
-- `src/app/main.tsx` — `app-shell` — No public exports; internal top-level helpers (InitWrapper, bootstrap) (structural) — exports: — — tests: — — 106 lines
+- `src/app/main.tsx` — `app-shell` — No public exports; internal top-level helpers (InitWrapper, bootstrap) (structural) — exports: — — tests: — — 111 lines
 - `src/app/providers/AppProviders.tsx` — `app-shell` — Top-level provider stack (query, AI, app tool, update contexts) (verified) — exports: `default` — tests: — — 30 lines
 - `src/app/providers/AppToolContext.tsx` — `app-shell` — Structural summary — exports hooks (useAppToolActions, useAppToolQueueState, useAppToolScreenshotState); components (default) (structural) — exports: `default`, `useAppToolActions`, `useAppToolQueueState`, `useAppToolScreenshotState` — tests: `src/__tests__/app/providers/AppToolContext/queue-behavior.test.tsx` — 290 lines
 - `src/app/providers/QueryProvider.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 11 lines
@@ -58,7 +58,7 @@
 - `src/app/providers/app-tool/useScreenshotPipeline.ts` — `app-shell` — Structural summary — exports hooks (useScreenshotPipeline); types (PendingAreaCapture, PendingFullPageCapture, PendingFullPageTextCapture) (structural) — exports: `PendingAreaCapture`, `PendingFullPageCapture`, `PendingFullPageTextCapture`, `useScreenshotPipeline` — tests: `src/__tests__/app/providers/app-tool/fullPageCaptureDecision.test.ts`, `src/__tests__/app/providers/useScreenshotPipeline.test.tsx` (+1 more) — 452 lines
 - `src/app/providers/index.ts` — `app-shell` — App-wide provider modules and stores (barrel). (source-documentation) — exports: `* from './AppToolContext'`, `* from './UpdateContext'`, `* from './ai-context'`, `* from '@shared/stores/appearanceStore'`, `* from '@shared/stores/languageStore'` (+2 more) — tests: — — 9 lines
 - `src/app/providers/queryClient.ts` — `app-shell` — Structural summary — exports functions (queryClient) (structural) — exports: `queryClient` — tests: — — 16 lines
-- `src/app/toast-overlay/ToastOverlayApp.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 268 lines
+- `src/app/toast-overlay/ToastOverlayApp.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 270 lines
 - `src/app/toast-overlay/useToastOverlayPause.ts` — `app-shell` — Structural summary — exports hooks (useToastOverlayPause) (structural) — exports: `useToastOverlayPause` — tests: `src/__tests__/app/toast-overlay/useToastOverlayPause.test.tsx` — 64 lines
 - `src/app/ui/AiDraftLayer.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/AiDraftLayer.test.tsx`, `src/__tests__/app/ui/draftPdfIntegration.test.tsx` — 141 lines
 - `src/app/ui/AiSendComposer.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/AiSendComposer.test.tsx`, `src/__tests__/app/ui/draftPdfIntegration.test.tsx` — 537 lines
@@ -110,7 +110,7 @@
 - `src/shared/hooks/aiContent/createAiContentController.ts` — `renderer-shared` — Renderer-side AI view controller caching URL/loading state and issuing typed IPC calls (verified) — exports: `createAiContentController` — tests: — — 324 lines
 - `src/shared/hooks/aiContent/managedViewLifecycle.ts` — `renderer-shared` — Lifecycle/host ownership rules for managed views and retirement reconciliation (verified) — exports: `retireManagedView`, `useManagedViewRetirement` — tests: `src/__tests__/hooks/aiContent/managedViewLifecycle.test.ts`, `src/__tests__/hooks/aiContent/managedViewLruBound.test.tsx` — 70 lines
 - `src/shared/hooks/aiContent/useAiContentLifecycle.ts` — `renderer-shared` — Structural summary — exports hooks (useAiContentLifecycle) (structural) — exports: `useAiContentLifecycle` — tests: `src/__tests__/hooks/aiContent/useAiContentLifecycle.test.ts` — 315 lines
-- `src/shared/hooks/aiContent/useAiViewHost.ts` — `renderer-shared` — Structural summary — exports hooks (useAiViewHost) (structural) — exports: `useAiViewHost` — tests: `src/__tests__/hooks/aiContent/useAiViewHost.test.tsx` — 398 lines
+- `src/shared/hooks/aiContent/useAiViewHost.ts` — `renderer-shared` — Structural summary — exports hooks (useAiViewHost) (structural) — exports: `useAiViewHost` — tests: `src/__tests__/hooks/aiContent/useAiViewHost.test.tsx` — 418 lines
 - `src/shared/hooks/aiContent/useManagedContentView.ts` — `renderer-shared` — Structural summary — exports hooks (useManagedContentView) (structural) — exports: `useManagedContentView` — tests: `src/__tests__/hooks/aiContent/aiViewFocusHandoff.test.tsx`, `src/__tests__/hooks/aiContent/useManagedContentView.test.ts` — 204 lines
 - `src/shared/hooks/index.ts` — `renderer-shared` — Public shared hooks, imported as '@shared/hooks'. (source-documentation) — exports: `TAB_DRAG_ID_ATTR`, `trapTabFocusInContainer`, `useAiSurfaceMount`, `useConfirmDialog`, `useContextMenuPosition` (+13 more) — tests: `src/__tests__/app/ui/SettingsModalHost.test.tsx`, `src/__tests__/hooks/useDialogBehavior.test.tsx` (+3 more) — 28 lines
 - `src/shared/hooks/localStorageUtils.ts` — `renderer-shared` — Structural summary — exports functions (getStorageItem, identityDeserialize, identitySerialize, isLocalStorageChangeEvent, …); constants (INVALID_STORED_VALUE, LOCAL_STORAGE_SYNC_EVENT, isClient); types (LocalStorageChangeDetail, SetValue) (structural) — exports: `INVALID_STORED_VALUE`, `LOCAL_STORAGE_SYNC_EVENT`, `LocalStorageChangeDetail`, `SetValue`, `getStorageItem` (+10 more) — tests: — — 113 lines
@@ -122,12 +122,12 @@
 - `src/shared/hooks/useDialogBehavior.ts` — `renderer-shared` — Structural summary — exports hooks (useDialogBehavior, useIsAnyAiViewOccluded, useIsAnyDialogOpen, useIsAnyPdfViewOccluded, …); functions (trapTabFocusInContainer) (structural) — exports: `trapTabFocusInContainer`, `useDialogBehavior`, `useIsAnyAiViewOccluded`, `useIsAnyDialogOpen`, `useIsAnyPdfViewOccluded` (+1 more) — tests: `src/__tests__/hooks/useDialogBehavior.test.tsx` — 285 lines
 - `src/shared/hooks/useGridDragReorder.ts` — `renderer-shared` — Structural summary — exports hooks (useGridDragReorder); types (GridDragReorderState) (structural) — exports: `GridDragReorderState`, `useGridDragReorder` — tests: `src/__tests__/features/ai/hooks/useGridDragReorder.test.ts` — 189 lines
 - `src/shared/hooks/useLocalStorage.ts` — `renderer-shared` — Structural summary — exports hooks (useLocalStorage, useLocalStorageBoolean, useLocalStorageString) (structural) — exports: `useLocalStorage`, `useLocalStorageBoolean`, `useLocalStorageString` — tests: `src/__tests__/hooks/useLocalStorage.extended.test.ts`, `src/__tests__/hooks/useLocalStorageListeners.test.tsx` — 256 lines
-- `src/shared/hooks/usePanelResize.ts` — `renderer-shared` — Structural summary — exports hooks (usePanelResize) (structural) — exports: `usePanelResize` — tests: `src/__tests__/hooks/usePanelResize.test.ts` — 422 lines
+- `src/shared/hooks/usePanelResize.ts` — `renderer-shared` — Structural summary — exports hooks (usePanelResize) (structural) — exports: `usePanelResize` — tests: `src/__tests__/hooks/usePanelResize.test.ts` — 437 lines
 - `src/shared/hooks/useSharedDragDrop.ts` — `renderer-shared` — Structural summary — exports hooks (useSharedDragDrop) (structural) — exports: `useSharedDragDrop` — tests: `src/__tests__/shared/hooks/useSharedDragDrop.test.ts` — 109 lines
 - `src/shared/hooks/useTabOverflowMenu.ts` — `renderer-shared` — Structural summary — exports hooks (useTabOverflowMenu) (structural) — exports: `useTabOverflowMenu` — tests: — — 65 lines
 - `src/shared/hooks/useTabStripReorder.ts` — `renderer-shared` — Structural summary — exports hooks (useTabStripReorder); constants (TAB_DRAG_ID_ATTR) (structural) — exports: `TAB_DRAG_ID_ATTR`, `useTabStripReorder` — tests: — — 126 lines
 - `src/shared/hooks/useTabStripRoving.ts` — `renderer-shared` — Structural summary — exports hooks (useTabStripRoving) (structural) — exports: `useTabStripRoving` — tests: — — 80 lines
-- `src/shared/i18n/i18next.ts` — `renderer-shared` — Entry point for module: Renderer shared layer (structural) — exports: — — tests: `src/__tests__/app/providers/ai/errorToastKey.test.ts`, `src/__tests__/components/ui/ErrorBoundary.extended.test.tsx` (+3 more) — 86 lines
+- `src/shared/i18n/i18next.ts` — `renderer-shared` — Entry point for module: Renderer shared layer (structural) — exports: — — tests: `src/__tests__/app/providers/ai/errorToastKey.test.ts`, `src/__tests__/components/ui/ErrorBoundary.extended.test.tsx` (+3 more) — 80 lines
 - `src/shared/i18n/locales/en/ai-send.json` — `renderer-shared` — English translation catalog: ai-send (structural) — exports: — — tests: — — 67 lines
 - `src/shared/i18n/locales/en/ai.json` — `renderer-shared` — English translation catalog: ai (structural) — exports: — — tests: — — 50 lines
 - `src/shared/i18n/locales/en/appearance.json` — `renderer-shared` — English translation catalog: appearance (structural) — exports: — — tests: — — 8 lines
@@ -158,6 +158,7 @@
 - `src/shared/i18n/locales/tr/settings.json` — `renderer-shared` — Turkish translation catalog: settings (structural) — exports: — — tests: — — 94 lines
 - `src/shared/i18n/locales/tr/toasts.json` — `renderer-shared` — Turkish translation catalog: toasts (structural) — exports: — — tests: — — 56 lines
 - `src/shared/i18n/locales/tr/ws.json` — `renderer-shared` — Turkish translation catalog: ws (structural) — exports: — — tests: — — 190 lines
+- `src/shared/i18n/trResources.ts` — `renderer-shared` — Structural summary — exports constants (trResources) (structural) — exports: `trResources` — tests: — — 34 lines
 - `src/shared/lib/aiAutomationAbort.ts` — `renderer-shared` — Structural summary — exports functions (requestAutomationAbort, waitForPendingAutomationAbort) (structural) — exports: `requestAutomationAbort`, `waitForPendingAutomationAbort` — tests: `src/__tests__/features/ai/lib/send/pipelineCancellation.test.ts` — 81 lines
 - `src/shared/lib/aiContentUtils.ts` — `renderer-shared` — Structural summary — exports functions (safeContentPaste) (structural) — exports: `safeContentPaste` — tests: `src/__tests__/shared/aiContentUtils.test.ts` — 62 lines
 - `src/shared/lib/clipboard.ts` — `renderer-shared` — The renderer's clipboard write ladder. (source-documentation) — exports: `writeClipboardText` — tests: — — 49 lines
@@ -212,20 +213,20 @@
 - `src/shared/ui/components/icons/ai/andi.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 33 lines
 - `src/shared/ui/components/icons/ai/assets/LOBE-ICONS-LICENSE.txt` — `renderer-shared` — MIT license notice for the LobeHub AI icon assets (verified) — exports: — — tests: — — 22 lines
 - `src/shared/ui/components/icons/ai/assets/README.md` — `renderer-shared` — Documentation: Additional AI service icons (source-documentation) — exports: — — tests: — — 37 lines
-- `src/shared/ui/components/icons/ai/assets/abacus.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/blackbox.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/character.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/chatsonic.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/felo.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/abacus.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/blackbox.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/character.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/chatsonic.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/felo.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
 - `src/shared/ui/components/icons/ai/assets/genspark.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/hix.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/maxai.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/hix.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/maxai.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
 - `src/shared/ui/components/icons/ai/assets/merlin.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/replika.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/scira.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/t3chat.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/textcortex.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
-- `src/shared/ui/components/icons/ai/assets/you.ico` — `renderer-shared` — Binary asset (ico, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/replika.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/scira.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/t3chat.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/textcortex.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
+- `src/shared/ui/components/icons/ai/assets/you.png` — `renderer-shared` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
 - `src/shared/ui/components/icons/ai/blackbox.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 8 lines
 - `src/shared/ui/components/icons/ai/character.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 8 lines
 - `src/shared/ui/components/icons/ai/chatgpt.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 10 lines

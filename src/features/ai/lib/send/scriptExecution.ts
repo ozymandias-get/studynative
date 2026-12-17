@@ -90,7 +90,13 @@ export function normalizeExecutionResult(value: unknown): AutomationExecutionRes
 export function cloneScriptDiagnostics(
   diagnostics?: AutomationExecutionDiagnostics | null
 ): AutomationExecutionDiagnostics | null {
-  return diagnostics
-    ? (JSON.parse(JSON.stringify(diagnostics)) as AutomationExecutionDiagnostics)
-    : null
+  if (!diagnostics) return null
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(diagnostics)
+    } catch {
+      // Fall back to the JSON round-trip for non-cloneable values.
+    }
+  }
+  return JSON.parse(JSON.stringify(diagnostics)) as AutomationExecutionDiagnostics
 }

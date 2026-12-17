@@ -375,7 +375,7 @@
 - `src/__tests__/features/settings/siteSessions/extensionPopupSync.test.ts` — `renderer-tests`/settings — Test suite: extension popup import feedback (2 evidence target(s)) (structural) — exports: — — tests: — — 280 lines
 - `src/__tests__/features/settings/siteSessions/sidePanelVmHarness.ts` — `renderer-tests`/settings — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 82 lines
 - `src/__tests__/features/settings/siteSessions/useSiteSessionsState.test.tsx` — `renderer-tests`/settings — Test suite: useSiteSessionsState (5 evidence target(s)) (structural) — exports: — — tests: — — 329 lines
-- `src/__tests__/features/settings/siteSessions/wsTranslations.test.ts` — `renderer-tests`/settings — Test suite: site session translations (2 evidence target(s)) (structural) — exports: — — tests: — — 205 lines
+- `src/__tests__/features/settings/siteSessions/wsTranslations.test.ts` — `renderer-tests`/settings — Test suite: site session translations (2 evidence target(s)) (structural) — exports: — — tests: — — 206 lines
 - `src/__tests__/features/settings/ui/shared/aiPlatformPresentation.test.ts` — `renderer-tests`/settings — Test suite: getAiPlatformIcon (2 evidence target(s)) (structural) — exports: — — tests: — — 56 lines
 - `src/__tests__/features/settings/useSettingsSidebarLayout.test.tsx` — `renderer-tests`/settings — Test suite: useSettingsSidebarLayout (1 evidence target(s)) (structural) — exports: — — tests: — — 118 lines
 - `src/__tests__/hooks/aiContent/aiContent.test-helpers.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 54 lines
@@ -393,7 +393,7 @@
 - `src/__tests__/hooks/useNativeViewOcclusion.test.tsx` — `renderer-tests` — Test suite: useNativeViewOcclusion (1 evidence target(s)) (structural) — exports: — — tests: — — 183 lines
 - `src/__tests__/hooks/useOnlineStatus.test.ts` — `renderer-tests` — Test suite: useOnlineStatus (2 evidence target(s)) (structural) — exports: — — tests: — — 41 lines
 - `src/__tests__/hooks/usePanelResize.test.ts` — `renderer-tests` — Test suite: usePanelResize (1 evidence target(s)) (structural) — exports: — — tests: — — 210 lines
-- `src/__tests__/i18n.test.ts` — `renderer-tests` — Test suite: i18n bundles (1 evidence target(s)) (structural) — exports: — — tests: — — 184 lines
+- `src/__tests__/i18n.test.ts` — `renderer-tests` — Test suite: i18n bundles (1 evidence target(s)) (structural) — exports: — — tests: — — 185 lines
 - `src/__tests__/installer/installer.nsh.test.ts` — `renderer-tests` — Test suite: application identity (3 evidence target(s)) (structural) — exports: — — tests: — — 188 lines
 - `src/__tests__/platform/electron/api/useAiApi.test.tsx` — `renderer-tests` — Test suite: useAiApi (4 evidence target(s)) (structural) — exports: — — tests: — — 93 lines
 - `src/__tests__/platform/electron/api/useAutomationApi.test.tsx` — `renderer-tests` — Test suite: useAutomationApi (3 evidence target(s)) (structural) — exports: — — tests: — — 83 lines

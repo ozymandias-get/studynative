@@ -1,6 +1,6 @@
 import { BrandImageIcon } from '../BrandImageIcon'
 import type { IconProps } from '../iconProps'
-import iconUrl from './assets/character.ico'
+import iconUrl from './assets/character.png'
 
 export default function AiBrandIcon(props: IconProps) {
   return <BrandImageIcon src={iconUrl} {...props} />

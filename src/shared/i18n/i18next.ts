@@ -16,21 +16,6 @@ import enSelectors from './locales/en/selectors.json'
 import enSettings from './locales/en/settings.json'
 import enToasts from './locales/en/toasts.json'
 import enWs from './locales/en/ws.json'
-import trAi from './locales/tr/ai.json'
-import trAiSend from './locales/tr/ai-send.json'
-import trAppearance from './locales/tr/appearance.json'
-import trAutoSend from './locales/tr/auto-send.json'
-import trCommon from './locales/tr/common.json'
-import trCtx from './locales/tr/ctx.json'
-import trErrors from './locales/tr/errors.json'
-import trNavigation from './locales/tr/navigation.json'
-import trNotifications from './locales/tr/notifications.json'
-import trPdf from './locales/tr/pdf.json'
-import trPdfRecent from './locales/tr/pdf-recent.json'
-import trSelectors from './locales/tr/selectors.json'
-import trSettings from './locales/tr/settings.json'
-import trToasts from './locales/tr/toasts.json'
-import trWs from './locales/tr/ws.json'
 
 const enResources = {
   ...enCommon,
@@ -50,36 +35,45 @@ const enResources = {
   ...enCtx
 }
 
-const trResources = {
-  ...trCommon,
-  ...trNavigation,
-  ...trSettings,
-  ...trAppearance,
-  ...trPdf,
-  ...trPdfRecent,
-  ...trAi,
-  ...trAiSend,
-  ...trSelectors,
-  ...trWs,
-  ...trErrors,
-  ...trToasts,
-  ...trNotifications,
-  ...trAutoSend,
-  ...trCtx
+/**
+ * Turkish bundles are loaded on demand and cached by i18next via the language
+ * resources. English stays bundled because it is the startup language and the
+ * fallback for every key.
+ */
+const lazyTrBackend = {
+  type: 'backend' as const,
+  init() {},
+  read(
+    language: string,
+    _namespace: string,
+    callback: (error: unknown, data: Record<string, unknown> | null) => void
+  ) {
+    if (language !== 'tr') {
+      callback(null, {})
+      return
+    }
+    void import('./trResources').then(
+      (module) => callback(null, module.trResources),
+      (error: unknown) => callback(error, null)
+    )
+  }
 }
 
-void i18next.use(initReactI18next).init({
-  resources: {
-    en: { translation: enResources },
-    tr: { translation: trResources }
-  },
-  lng: 'en',
-  fallbackLng: 'en',
-  interpolation: {
-    prefix: '{',
-    suffix: '}'
-  },
-  returnObjects: false,
-  returnNull: false,
-  returnEmptyString: false
-})
+void i18next
+  .use(lazyTrBackend)
+  .use(initReactI18next)
+  .init({
+    resources: {
+      en: { translation: enResources }
+    },
+    partialBundledLanguages: true,
+    lng: 'en',
+    fallbackLng: 'en',
+    interpolation: {
+      prefix: '{',
+      suffix: '}'
+    },
+    returnObjects: false,
+    returnNull: false,
+    returnEmptyString: false
+  })

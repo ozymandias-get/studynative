@@ -159,9 +159,11 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
         const active = document.activeElement
         if (active && active !== document.body && active !== previousControl) return
 
-        const nextControl = [...page.querySelectorAll<HTMLElement>('[data-favorite-toggle]')].find(
-          (element) => element.dataset.favoriteToggle === id
-        )
+        const escapedId =
+          typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+            ? CSS.escape(id)
+            : id.replaceAll(/["\\\n\r]/g, (character) => `\\${character}`)
+        const nextControl = page.querySelector<HTMLElement>(`[data-favorite-toggle="${escapedId}"]`)
         // The card did not move (for example a search result), or it is gone.
         if (!nextControl || nextControl === previousControl) return
         nextControl.focus()
@@ -379,6 +381,7 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
                       entries={recentWorks}
                       onOpen={handleOpenRecent}
                       onRemove={removeRecentWork}
+                      isActive={expandedSections.includes('recent')}
                     />
                   ) : (
                     <p className="text-sn-12 text-muted py-2">{t('ai_home.recent_empty')}</p>

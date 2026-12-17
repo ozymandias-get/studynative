@@ -1,4 +1,5 @@
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import { copyFile, cp, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -104,23 +105,32 @@ function pdfjsAssets(): Plugin {
           return
         }
         res.setHeader('Content-Type', contentTypeFor(resolved))
-        res.end(readFileSync(resolved))
+        const stream = createReadStream(resolved)
+        stream.on('error', () => {
+          if (!res.headersSent) res.statusCode = 500
+          res.end()
+        })
+        stream.pipe(res)
       })
     },
 
-    closeBundle() {
+    async closeBundle() {
       const outDir = resolvedOutDir
-      for (const subdir of PDFJS_ASSET_SUBDIRS) {
-        const from = path.resolve(assetRoot, subdir)
-        const to = path.join(outDir, 'pdfjs', subdir)
-        cpSync(from, to, { recursive: true })
-      }
+      const pdfjsOutDir = path.join(outDir, 'pdfjs')
+      await mkdir(pdfjsOutDir, { recursive: true })
       // The worker is a single file, so it is copied by the same hook that stages
       // the directories — otherwise `dist/` would ship without the one PDF.js
       // asset the app cannot start without.
-      const workerTo = path.join(outDir, 'pdfjs', PDFJS_WORKER_FILE)
-      mkdirSync(path.dirname(workerTo), { recursive: true })
-      copyFileSync(path.resolve(assetRoot, PDFJS_WORKER_FILE), workerTo)
+      const workerTo = path.join(pdfjsOutDir, PDFJS_WORKER_FILE)
+      await Promise.all([
+        ...PDFJS_ASSET_SUBDIRS.map((subdir) =>
+          cp(path.resolve(assetRoot, subdir), path.join(pdfjsOutDir, subdir), { recursive: true })
+        ),
+        (async () => {
+          await mkdir(path.dirname(workerTo), { recursive: true })
+          await copyFile(path.resolve(assetRoot, PDFJS_WORKER_FILE), workerTo)
+        })()
+      ])
     }
   }
 }
@@ -154,8 +164,6 @@ function contentTypeFor(filePath: string): string {
 const VENDOR_CHUNKS = [
   { test: /i18next|react-i18next/, name: 'vendor-i18n' },
   { test: /@tanstack\/react-query/, name: 'vendor-query' },
-  { test: /@heroui|react-aria|react-stately|@internationalized/, name: 'vendor-heroui' },
-  { test: /@hugeicons/, name: 'vendor-hugeicons' },
   { test: /pdfjs-dist/, name: 'vendor-pdf' },
   { test: /zustand/, name: 'vendor-state' },
   { test: /(?:clsx|tailwind-merge)/, name: 'vendor-ui-utils' }

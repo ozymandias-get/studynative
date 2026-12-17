@@ -36,6 +36,9 @@ interface NativePdfContinuousFlowProps {
 /** Number of neighbouring pages rendered above and below the active page. */
 const RENDER_OVERSCAN = 2
 
+/** Non-active pages wait briefly after a zoom change so the active page renders first. */
+const SECONDARY_PAGE_RENDER_DELAY_MS = 120
+
 const EMPTY_SEARCH_QUERY: NativePdfSearchQuery = {
   keyword: '',
   caseSensitive: false,
@@ -57,6 +60,7 @@ interface ContinuousPdfPageProps {
   estimatedHeight: number
   documentKey: string
   isRendered: boolean
+  isPriority: boolean
   status: NativePdfDocumentStatus
   jumpToPage: (page: number) => void
   searchQuery: NativePdfSearchQuery
@@ -72,12 +76,16 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
   estimatedHeight,
   documentKey,
   isRendered,
+  isPriority,
   status,
   jumpToPage,
   searchQuery,
   onPageMatchCountChange
 }: ContinuousPdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const isPriorityRef = useRef(isPriority)
+  isPriorityRef.current = isPriority
+  const lastRenderScaleRef = useRef<number | null>(null)
   const textLayerRef = useRef<HTMLDivElement | null>(null)
   const annotationLayerRef = useRef<HTMLDivElement | null>(null)
   const searchLayerRef = useRef<HTMLDivElement | null>(null)
@@ -117,7 +125,10 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
   // Canvas rendering owns only the pixels. Its cleanup may cancel and release
   // the canvas on zoom, while the text layer below survives and is updated.
   useEffect(() => {
-    if (!isRendered) return
+    if (!isRendered) {
+      lastRenderScaleRef.current = scale
+      return
+    }
     const canvas = canvasRef.current
     if (!canvas) return
     const engineInstance = engine()
@@ -125,6 +136,10 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
 
     let isCancelled = false
     let renderTask: { cancel: () => void; promise: Promise<void> } | null = null
+    let startTimer: ReturnType<typeof setTimeout> | null = null
+    const previousScale = lastRenderScaleRef.current
+    lastRenderScaleRef.current = scale
+    const isZoomChange = previousScale !== null && previousScale !== scale
 
     const run = async () => {
       try {
@@ -169,10 +184,18 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
       }
     }
 
-    void run()
+    if (isZoomChange && !isPriorityRef.current) {
+      startTimer = setTimeout(() => {
+        startTimer = null
+        if (!isCancelled) void run()
+      }, SECONDARY_PAGE_RENDER_DELAY_MS)
+    } else {
+      void run()
+    }
 
     return () => {
       isCancelled = true
+      if (startTimer !== null) clearTimeout(startTimer)
       try {
         renderTask?.cancel()
       } catch {
@@ -496,6 +519,7 @@ function NativePdfContinuousFlow({
           estimatedHeight={estimatedHeight}
           documentKey={documentKey}
           isRendered={pageNumber >= minRendered && pageNumber <= maxRendered}
+          isPriority={pageNumber === visiblePage}
           status={status}
           jumpToPage={jumpToPage}
           searchQuery={searchQuery}

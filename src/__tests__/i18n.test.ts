@@ -19,9 +19,10 @@ let en: Dict = {}
 let tr: Dict = {}
 
 beforeAll(async () => {
+  await i18next.changeLanguage('tr')
+  tr = i18next.getResourceBundle('tr', 'translation') as Dict
   await i18next.changeLanguage('en')
   en = i18next.getResourceBundle('en', 'translation') as Dict
-  tr = i18next.getResourceBundle('tr', 'translation') as Dict
 })
 
 /** Every string in the bundle, with its dotted path. */

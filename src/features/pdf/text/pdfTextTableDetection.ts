@@ -89,16 +89,22 @@ export interface DetectedTable {
 function isCandidateTableRow(row: PdfTextFragment[]): boolean {
   if (row.length < 2) return false
   const cells = [...row].sort((a, b) => a.left - b.left)
+  let minTop = Number.POSITIVE_INFINITY
+  let maxTop = Number.NEGATIVE_INFINITY
+  const fontSizes = new Array<number>(cells.length)
   for (let index = 0; index < cells.length; index += 1) {
-    if (index > 0 && cells[index].left <= cells[index - 1].left + EPSILON) return false
+    const cell = cells[index]
+    if (index > 0 && cell.left <= cells[index - 1].left + EPSILON) return false
+    if (cell.top < minTop) minTop = cell.top
+    if (cell.top > maxTop) maxTop = cell.top
+    fontSizes[index] = cell.fontSize
   }
 
   // Table cells share one baseline far more tightly than two independent text
   // columns do. This is the first line of defence against turning side-by-side
   // lecture notes into a table.
-  const tops = cells.map((cell) => cell.top)
-  const verticalSpread = Math.max(...tops) - Math.min(...tops)
-  const alignmentTolerance = Math.max(2, median(cells.map((cell) => cell.fontSize)) * 0.3)
+  const verticalSpread = maxTop - minTop
+  const alignmentTolerance = Math.max(2, median(fontSizes) * 0.3)
   return verticalSpread <= alignmentTolerance
 }
 

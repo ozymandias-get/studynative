@@ -89,8 +89,16 @@ function AiTabStrip({
   // The AI pill nests its close control, so a key pressed there must not
   // navigate the strip; the shared roving helper owns the rest of the contract.
   const getTabElement = useCallback(
-    (_tabId: string, index: number) =>
-      rowRef.current?.querySelectorAll<HTMLElement>('[data-ai-tab]')[index] ?? null,
+    (tabId: string) => {
+      const escapedId =
+        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+          ? CSS.escape(tabId)
+          : tabId.replaceAll(/["\\\n\r]/g, (character) => `\\${character}`)
+      return (
+        rowRef.current?.querySelector<HTMLElement>(`[data-tab-id="${escapedId}"] [data-ai-tab]`) ??
+        null
+      )
+    },
     [rowRef]
   )
   const { handleRowKeyDown } = useTabStripRoving({

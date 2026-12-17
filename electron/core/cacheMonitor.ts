@@ -43,6 +43,27 @@ export interface CacheFileEntry {
   mtimeMs: number
 }
 
+/** Bound parallel disk walks so a large Partitions tree stays responsive. */
+const DISK_SCAN_CONCURRENCY = 4
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length)
+  let nextIndex = 0
+  const runners = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex
+      nextIndex += 1
+      results[index] = await worker(items[index])
+    }
+  })
+  await Promise.all(runners)
+  return results
+}
+
 /**
  * Recursively totals a directory tree.
  *
@@ -157,20 +178,19 @@ export async function measureCacheBreakdown(): Promise<CacheBreakdown> {
   try {
     const partitionsDir = path.join(userDataPath, 'Partitions')
     const partitionEntries = await fs.readdir(partitionsDir, { withFileTypes: true })
-    await Promise.all(
-      partitionEntries
-        .filter((entry) => entry.isDirectory() && !entry.isSymbolicLink())
-        .map(async (entry) => {
-          const partitionPath = path.join(partitionsDir, entry.name)
-          const [cacheSize, codeCacheSize, gpuCacheSize] = await Promise.all([
-            getDirectorySize(path.join(partitionPath, 'Cache')),
-            getDirectorySize(path.join(partitionPath, 'Code Cache')),
-            getDirectorySize(path.join(partitionPath, 'GPUCache'))
-          ])
-          partitionCaches[entry.name] =
-            cacheSize.totalBytes + codeCacheSize.totalBytes + gpuCacheSize.totalBytes
-        })
+    const partitionDirs = partitionEntries.filter(
+      (entry) => entry.isDirectory() && !entry.isSymbolicLink()
     )
+    await mapWithConcurrency(partitionDirs, DISK_SCAN_CONCURRENCY, async (entry) => {
+      const partitionPath = path.join(partitionsDir, entry.name)
+      const [cacheSize, codeCacheSize, gpuCacheSize] = await Promise.all([
+        getDirectorySize(path.join(partitionPath, 'Cache')),
+        getDirectorySize(path.join(partitionPath, 'Code Cache')),
+        getDirectorySize(path.join(partitionPath, 'GPUCache'))
+      ])
+      partitionCaches[entry.name] =
+        cacheSize.totalBytes + codeCacheSize.totalBytes + gpuCacheSize.totalBytes
+    })
   } catch {
     // Partitions dir not accessible
   }

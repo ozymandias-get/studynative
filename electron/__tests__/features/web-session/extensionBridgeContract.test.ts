@@ -367,7 +367,7 @@ function createHarness(options: HarnessOptions = {}): Harness {
   }) => void)[] = []
   const navigationListeners: {
     listener: (details: unknown) => void
-    filter: { url?: { hostSuffix?: string }[] } | undefined
+    filter: { url?: { hostEquals?: string; hostSuffix?: string }[] } | undefined
   }[] = []
 
   let siteList: SiteList = {
@@ -519,7 +519,7 @@ function createHarness(options: HarnessOptions = {}): Harness {
       onCompleted: {
         addListener: (
           listener: (details: unknown) => void,
-          filter?: { url?: { hostSuffix?: string }[] }
+          filter?: { url?: { hostEquals?: string; hostSuffix?: string }[] }
         ) => {
           navigationListeners.push({ listener, filter })
         },
