@@ -150,6 +150,10 @@ export function discoveryCountOtherActiveComposers(
     return false
   }
   let count = 0
+  const seenRoots = new Set<ParentNode>()
+  const maxRoots = 8
+  const maxHosts = 2500
+  let scannedHosts = 0
   const consider = (el: Element) => {
     if (seen.has(el)) return
     seen.add(el)
@@ -157,12 +161,18 @@ export function discoveryCountOtherActiveComposers(
     if (discoveryIsActiveComposer(el)) count += 1
   }
   const scan = (parent: ParentNode, depth: number) => {
+    if (seenRoots.has(parent) || seenRoots.size >= maxRoots) return
+    seenRoots.add(parent)
     try {
       for (const el of parent.querySelectorAll(selector)) consider(el)
-      if (depth >= 4) return
-      for (const host of parent.querySelectorAll('*')) {
-        const shadow = (host as HTMLElement).shadowRoot
+      if (depth >= 4 || scannedHosts >= maxHosts) return
+      const hosts = parent.querySelectorAll('*')
+      const limit = Math.min(hosts.length, maxHosts - scannedHosts)
+      for (let index = 0; index < limit; index += 1) {
+        scannedHosts += 1
+        const shadow = (hosts[index] as HTMLElement).shadowRoot
         if (shadow) scan(shadow, depth + 1)
+        if (seenRoots.size >= maxRoots || scannedHosts >= maxHosts) return
       }
     } catch {
       // Ignore an invalid/closed root; the light-DOM count still applies.

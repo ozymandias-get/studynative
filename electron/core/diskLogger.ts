@@ -1,7 +1,11 @@
 import fs from 'fs'
 import path from 'path'
 
-import { getPendingLogEntries, getTotalLogCount } from '../../src/shared/lib/logger.js'
+import {
+  getPendingLogEntries,
+  getTotalLogCount,
+  redactSensitive
+} from '../../src/shared/lib/logger.js'
 
 let diskLogPath: string | null = null
 // Absolute count of entries already flushed (see getTotalLogCount). Raw
@@ -13,6 +17,7 @@ let cleanupIntervalTimer: ReturnType<typeof setInterval> | null = null
 const FLUSH_INTERVAL_MS = 30_000
 const CLEANUP_INTERVAL_MS = 3_600_000
 const LOG_RETENTION_DAYS = 7
+const MAX_LOG_FILE_BYTES = 10 * 1024 * 1024 // 10 MB per daily log file
 
 export function initLogger(options?: { userDataPath?: string; logToDisk?: boolean }): void {
   if (options?.logToDisk === false) return
@@ -86,8 +91,39 @@ async function flushOnce(): Promise<void> {
     const dateStr = new Date().toISOString().slice(0, 10)
     const logFile = path.join(logDir, `studynative-${dateStr}.log`)
 
-    const lines = entries.map((e) => `[${e.timestamp}] [${e.level.toUpperCase()}] ${e.message}`)
-    await fs.promises.appendFile(logFile, lines.join('\n') + '\n', 'utf-8')
+    const sanitize =
+      typeof redactSensitive === 'function' ? redactSensitive : (text: string) => text
+    const lines = entries.map(
+      (e) => `[${e.timestamp}] [${e.level.toUpperCase()}] ${sanitize(String(e.message))}`
+    )
+    let payload = lines.join('\n') + '\n'
+    let payloadBytes = Buffer.byteLength(payload, 'utf-8')
+
+    let existingBytes = 0
+    try {
+      const stat = await fs.promises.stat(logFile)
+      existingBytes = typeof stat?.size === 'number' ? stat.size : 0
+    } catch {
+      // Missing file: this is the first write of the day.
+    }
+
+    if (existingBytes + payloadBytes > MAX_LOG_FILE_BYTES) {
+      // Cap each daily file: rotate by truncating the old file, then write at
+      // most the newest tail that fits inside the limit.
+      try {
+        await fs.promises.truncate(logFile, 0)
+      } catch {
+        // If truncation is unavailable, still bound this write below.
+      }
+      if (payloadBytes > MAX_LOG_FILE_BYTES) {
+        payload = Buffer.from(payload, 'utf-8')
+          .subarray(payloadBytes - MAX_LOG_FILE_BYTES)
+          .toString('utf-8')
+        payloadBytes = Buffer.byteLength(payload, 'utf-8')
+      }
+    }
+
+    await fs.promises.appendFile(logFile, payload, 'utf-8')
 
     lastFlushedCount = total
   } catch {

@@ -215,10 +215,7 @@ export function replaceRecentAiWork(previous: RecentAiWorkEntry, next: RecentAiW
 export function removeRecentAiWork(id: string): void {
   const current = readRecentAiWork()
   const target = current.find((entry) => entry.id === id)
-  if (!target) {
-    writeRecentAiWork(current.filter((entry) => entry.id !== id))
-    return
-  }
+  if (!target) return
   // The card stands for every conversation used with that document, so removing
   // it must not let an older one resurface on the next read.
   const cardKey = recentAiWorkCardKey(target)

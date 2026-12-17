@@ -79,6 +79,7 @@ export class NativeMessagingBridgeServer {
           return
         }
 
+        this.disposeFailedServer(server)
         this.host.onBridgeBindError()
         resolve()
       })
@@ -114,18 +115,29 @@ export class NativeMessagingBridgeServer {
     if (this.server) {
       const server = this.server
       this.server = null
+      let hasStartedClose = false
       try {
-        server.close()
+        server.close(() => {
+          // Listener cleanup belongs to the close callback so the close/error
+          // events stay observable while shutdown is still in flight.
+          try {
+            server.removeAllListeners()
+          } catch {
+            // Non-EventEmitter server doubles or already-disposed servers.
+          }
+        })
+        hasStartedClose = true
       } catch {
-        // close() on an already-closing server must not break dispose()
+        // close() on an already-closing server must not break dispose().
       }
-      // Listener cleanup must never skip the close() above: a throwing
-      // removeAllListeners would otherwise leak the server (and break
-      // consumers whose server doubles lack the EventEmitter API).
-      try {
-        server.removeAllListeners()
-      } catch {
-        // Non-EventEmitter server doubles or already-disposed servers.
+      if (!hasStartedClose) {
+        // A close() that threw synchronously never reaches the callback; keep
+        // a fallback so its listeners cannot leak.
+        try {
+          server.removeAllListeners()
+        } catch {
+          // Non-EventEmitter server doubles or already-disposed servers.
+        }
       }
     }
   }

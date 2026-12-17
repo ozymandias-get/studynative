@@ -73,7 +73,15 @@ export function useTabStripReorder({ onReorder }: UseTabStripReorderOptions) {
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
 
     const tabId = tabEl.getAttribute(TAB_DRAG_ID_ATTR) ?? ''
-    if (!tabId || tabId === active) return
+    if (!tabId || tabId === active) {
+      // Hovering back over the dragged pill cancels any previous drop target
+      // indicator; otherwise a later drop would reorder against the old target.
+      if (dropTargetRef.current) {
+        dropTargetRef.current = null
+        setDropTarget(null)
+      }
+      return
+    }
     const rect = tabEl.getBoundingClientRect()
     const isPlaceAfter = event.clientX > rect.left + rect.width / 2
     const current = dropTargetRef.current

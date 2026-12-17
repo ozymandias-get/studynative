@@ -217,6 +217,26 @@ describe('local-pdf:// protocol handler', () => {
   })
 
   describe('caching (ETag / 304)', () => {
+    it('rejects an If-None-Match list or wildcard using weak comparison', async () => {
+      await loadAndRegister()
+      const streamUrl = await registerTestPdf('/test/file.pdf', {
+        size: 1000,
+        mtimeMs: 1700000000000
+      })
+      const first = await getProtocolHandler()(makeRequest(streamUrl))
+      const etag = first.headers.get('etag')!
+      expect(etag).toBeTruthy()
+
+      const weakEtag = `W/${etag.replace(/^W\//i, '')}`
+      const listed = await getProtocolHandler()(
+        makeRequest(streamUrl, { 'if-none-match': `"other", ${weakEtag}` })
+      )
+      expect(listed.status).toBe(304)
+
+      const wildcard = await getProtocolHandler()(makeRequest(streamUrl, { 'if-none-match': '*' }))
+      expect(wildcard.status).toBe(304)
+    })
+
     it('returns 304 with ETag when If-None-Match matches', async () => {
       await loadAndRegister()
       const streamUrl = await registerTestPdf('/test/file.pdf', {
@@ -377,14 +397,23 @@ describe('local-pdf:// protocol handler', () => {
       expect(createReadStreamMock).not.toHaveBeenCalled()
     })
 
-    // The registered id is a capability: Chromium labels these custom-scheme
-    // fetches cross-site and sometimes strips origin/referer entirely. The
-    // sec-fetch hints are not part of the decision; each shape must pass.
+    it('rejects a request with no Origin or Referer', async () => {
+      await loadAndRegister()
+      const streamUrl = await registerTestPdf('/test/file.pdf', { size: 1000 })
+
+      const response = await getProtocolHandler()(
+        makeRequest(streamUrl, { 'sec-fetch-mode': 'cors' }, { withOrigin: false })
+      )
+
+      expect(response.status).toBe(403)
+      expect(createReadStreamMock).not.toHaveBeenCalled()
+    })
+
     it.each<[string, Record<string, string>]>([
       ['a cross-site navigation', { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' }],
       ['a range request', { 'sec-fetch-mode': 'cors' }],
       ['a top-level navigation', { 'sec-fetch-site': 'none', 'sec-fetch-mode': 'navigate' }]
-    ])('accepts a valid-id %s with no Origin or Referer', async (_label, headers) => {
+    ])('rejects a %s with no Origin or Referer', async (_label, headers) => {
       await loadAndRegister()
       const streamUrl = await registerTestPdf('/test/file.pdf', { size: 1000 })
 
@@ -392,7 +421,8 @@ describe('local-pdf:// protocol handler', () => {
         makeRequest(streamUrl, headers, { withOrigin: false })
       )
 
-      expect(response.status).toBe(200)
+      expect(response.status).toBe(403)
+      expect(createReadStreamMock).not.toHaveBeenCalled()
     })
 
     it('accepts an opaque origin only with a local app referer', async () => {
@@ -443,7 +473,7 @@ describe('local-pdf:// protocol handler', () => {
         'a same-origin label and no referer',
         { origin: 'null', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' }
       ]
-    ])('accepts an opaque-origin app request with %s', async (_label, headers) => {
+    ])('rejects an opaque-origin request without a referer (%s)', async (_label, headers) => {
       await loadAndRegister()
       const streamUrl = await registerTestPdf('/test/file.pdf', { size: 1000 })
 
@@ -451,7 +481,8 @@ describe('local-pdf:// protocol handler', () => {
         makeRequest(streamUrl, headers, { withOrigin: false })
       )
 
-      expect(response.status).toBe(200)
+      expect(response.status).toBe(403)
+      expect(createReadStreamMock).not.toHaveBeenCalled()
     })
 
     it('does not answer a conditional request before checking the origin', async () => {

@@ -197,16 +197,30 @@ export function registerAiRegistryHandlers() {
           }
         }
 
-        await manager.setItem(id, newPlatform)
+        // Bind the partition to the origin the user actually chose before the
+        // platform is persisted. A platform on disk without a configured
+        // session/origin would be unusable until the next registry read, and a
+        // failure here must not leave a half-created record behind.
+        let hasConfiguredOrigin = false
         try {
-          // Bind the partition to the origin the user actually chose. Without
-          // this the permission policy has no trusted host for the platform
-          // and would deny every permission; with it, passive capabilities
-          // work while ambient ones stay default-denied.
           registerCustomPlatformOrigin(newPlatform.partition!, newPlatform.url)
+          hasConfiguredOrigin = true
           if (newPlatform.partition) setupAiSession(newPlatform.partition)
         } catch (error) {
+          if (hasConfiguredOrigin && newPlatform.partition) {
+            unregisterCustomPlatformOrigin(newPlatform.partition)
+          }
           Logger.warn('[AI] Failed to configure custom session permissions:', error)
+          throw error
+        }
+
+        try {
+          await manager.setItem(id, newPlatform)
+        } catch (error) {
+          if (hasConfiguredOrigin && newPlatform.partition) {
+            unregisterCustomPlatformOrigin(newPlatform.partition)
+          }
+          throw error
         }
         return success({
           ok: true,
@@ -247,11 +261,6 @@ export function registerAiRegistryHandlers() {
         // cookies back into the partition while it is being wiped.
         await destroyAiViewsForPlatform(id)
 
-        // The session-import switch is keyed by the custom site id the older
-        // builds used. Forgetting it is idempotent and keeps a stale switch
-        // from naming a platform the catalogue no longer contains.
-        await forgetDeletedPlatformSession(`custom:${id}`)
-
         // Hold the cleanup lease before wiping and removing the directory so
         // no concurrent cache sweep can touch the partition mid-deletion.
         const releasePartitionCleanup = await beginPartitionCleanup(partition)
@@ -276,11 +285,20 @@ export function registerAiRegistryHandlers() {
           if (!isDeleted) {
             return failure('internal_error', 'The AI platform could not be removed.')
           }
+          // The record is gone and will not come back; stop trusting its
+          // partition origin immediately even if a later cleanup step fails.
+          unregisterCustomPlatformOrigin(partition)
 
           // An attach that resolved before the record was deleted can still land
           // after the first destroy. Close it too, so it cannot keep writing into
           // the partition after the wipe.
           await destroyAiViewsForPlatform(id)
+
+          // The session-import switch is keyed by the custom site id the older
+          // builds used. Forget it only after the partition wipe and record
+          // deletion succeeded, so a failed attempt keeps the switch (and its
+          // retry path) intact instead of half-clearing state.
+          await forgetDeletedPlatformSession(`custom:${id}`)
 
           // The credentials are already gone and flushed. The directory removal is
           // therefore only a best-effort disk cleanup: Windows may keep the files
@@ -294,8 +312,6 @@ export function registerAiRegistryHandlers() {
           } catch (error) {
             Logger.warn('[AI] The partition directory path could not be resolved:', error)
           }
-
-          unregisterCustomPlatformOrigin(partition)
 
           return success(true)
         } finally {

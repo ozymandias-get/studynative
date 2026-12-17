@@ -1,9 +1,19 @@
-import { TextLayer } from 'pdfjs-dist'
+import { type PDFPageProxy, TextLayer } from 'pdfjs-dist'
 import { type CSSProperties, memo, useEffect, useMemo, useRef, useState } from 'react'
 
 import { releaseCanvasGpuMemory } from '../../capture/useCanvasGpuCleanup'
 import { isRenderCancelled } from '../../engine'
+import { prefersReducedMotion } from '../../native/nativePdfReducedMotion'
+import {
+  findNativePdfSearchHighlights,
+  findNativeSearchPageBox,
+  findNativeSearchTextLayer,
+  renderNativePdfSearchHighlights
+} from '../../native/nativePdfSearch'
+import { useNativePdfAnnotationLayer } from '../../native/useNativePdfAnnotationLayer'
+import type { NativePdfDocumentStatus } from '../../native/useNativePdfDocument'
 import type { NativePdfEngineHandle } from '../../native/useNativePdfEngine'
+import type { NativePdfSearchQuery } from '../../native/useNativePdfSearch'
 
 interface NativePdfContinuousFlowProps {
   engine: NativePdfEngineHandle
@@ -15,10 +25,24 @@ interface NativePdfContinuousFlowProps {
   pageUserUnit: number
   documentKey: string
   jumpToPage: (page: number) => void
+  /** Document status; annotation layers mount only while it is `ready`. */
+  status?: NativePdfDocumentStatus
+  /** Active toolbar search query, applied to every rendered page. */
+  searchQuery?: NativePdfSearchQuery
+  /** Reports a rendered page's match count into the controller's total. */
+  onPageMatchCountChange?: (pageNumber: number, count: number) => void
 }
 
 /** Number of neighbouring pages rendered above and below the active page. */
 const RENDER_OVERSCAN = 2
+
+const EMPTY_SEARCH_QUERY: NativePdfSearchQuery = {
+  keyword: '',
+  caseSensitive: false,
+  wholeWord: false
+}
+
+type ContinuousTextContent = Awaited<ReturnType<PDFPageProxy['getTextContent']>>
 
 function totalScaleFactorStyle(scale: number, userUnit: number): CSSProperties {
   return { '--total-scale-factor': String(scale * userUnit) } as CSSProperties
@@ -33,6 +57,10 @@ interface ContinuousPdfPageProps {
   estimatedHeight: number
   documentKey: string
   isRendered: boolean
+  status: NativePdfDocumentStatus
+  jumpToPage: (page: number) => void
+  searchQuery: NativePdfSearchQuery
+  onPageMatchCountChange?: (pageNumber: number, count: number) => void
 }
 
 const ContinuousPdfPage = memo(function ContinuousPdfPage({
@@ -43,34 +71,77 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
   estimatedWidth,
   estimatedHeight,
   documentKey,
-  isRendered
+  isRendered,
+  status,
+  jumpToPage,
+  searchQuery,
+  onPageMatchCountChange
 }: ContinuousPdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const textLayerRef = useRef<HTMLDivElement | null>(null)
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  const annotationLayerRef = useRef<HTMLDivElement | null>(null)
+  const searchLayerRef = useRef<HTMLDivElement | null>(null)
+  const [size, setSize] = useState<{ w: number; h: number; userUnit: number } | null>(null)
+  const [isTextLayerReady, setIsTextLayerReady] = useState(false)
+  const scaleRef = useRef(scale)
+  scaleRef.current = scale
+  /**
+   * One `getTextContent()` lookup per page identity, reused across zooms. The
+   * cache is keyed by document identity as well as page so a reload cannot
+   * resurrect the previous document's text.
+   */
+  const textContentCacheRef = useRef<{
+    documentKey: string
+    pageNumber: number
+    promise: Promise<ContinuousTextContent>
+  } | null>(null)
+  /** The live PDF.js text layer, updated on zoom instead of rebuilt. */
+  const liveTextLayerRef = useRef<{
+    documentKey: string
+    pageNumber: number
+    layer: TextLayer
+    page: PDFPageProxy
+  } | null>(null)
 
+  useNativePdfAnnotationLayer({
+    enabled: isRendered && status === 'ready',
+    engine,
+    status,
+    annotationLayerRef,
+    documentKey,
+    currentPage: pageNumber,
+    scale,
+    jumpToPage
+  })
+
+  // Canvas rendering owns only the pixels. Its cleanup may cancel and release
+  // the canvas on zoom, while the text layer below survives and is updated.
   useEffect(() => {
     if (!isRendered) return
     const canvas = canvasRef.current
-    const textLayerEl = textLayerRef.current
-    if (!canvas || !textLayerEl) return
+    if (!canvas) return
+    const engineInstance = engine()
+    if (!engineInstance) return
 
     let isCancelled = false
     let renderTask: { cancel: () => void; promise: Promise<void> } | null = null
-    let textLayer: TextLayer | null = null
 
     const run = async () => {
       try {
-        const liveEngine = engine()
-        if (!liveEngine) return
-        const page = await liveEngine.manager.getPage(pageNumber)
+        const page = await engineInstance.manager.getPage(pageNumber)
         if (isCancelled || !page) return
-
         const viewport = page.getViewport({ scale })
         const cssWidth = Math.max(1, Math.floor(viewport.width))
         const cssHeight = Math.max(1, Math.floor(viewport.height))
+        const rawUserUnit = (viewport as { userUnit?: number }).userUnit
+        const userUnit =
+          typeof rawUserUnit === 'number' && Number.isFinite(rawUserUnit) && rawUserUnit > 0
+            ? rawUserUnit
+            : pageUserUnit
         setSize((prev) =>
-          prev && prev.w === cssWidth && prev.h === cssHeight ? prev : { w: cssWidth, h: cssHeight }
+          prev && prev.w === cssWidth && prev.h === cssHeight && prev.userUnit === userUnit
+            ? prev
+            : { w: cssWidth, h: cssHeight, userUnit }
         )
 
         const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1
@@ -92,16 +163,6 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
           if (isCancelled) return
           canvas.setAttribute('data-native-pdf-canvas-page', String(pageNumber))
         }
-
-        const textContent = await page.getTextContent()
-        if (isCancelled) return
-        textLayerEl.replaceChildren()
-        textLayer = new TextLayer({
-          textContentSource: textContent,
-          container: textLayerEl,
-          viewport
-        })
-        await textLayer.render()
       } catch (err) {
         if (isCancelled || isRenderCancelled(err)) return
         // Best-effort per-page render; keep viewer usable for other pages.
@@ -117,16 +178,164 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
       } catch {
         // best-effort
       }
+      releaseCanvasGpuMemory(canvas)
+    }
+  }, [documentKey, engine, isRendered, pageNumber, pageUserUnit, scale])
+
+  // Text layer: built once per page/document, not rebuilt for every zoom step.
+  // The PDF.js text geometry is scale-independent; zoom calls `layer.update()`
+  // through the effect below instead of cancelling and re-streaming the layer.
+  useEffect(() => {
+    if (!isRendered) return
+    const container = textLayerRef.current
+    if (!container) return
+    const engineInstance = engine()
+    if (!engineInstance) return
+
+    let isCancelled = false
+    let layer: TextLayer | null = null
+    container.replaceChildren()
+    setIsTextLayerReady(false)
+
+    const run = async () => {
       try {
-        textLayer?.cancel()
+        const page = await engineInstance.manager.getPage(pageNumber)
+        if (isCancelled || !page) return
+
+        const cached = textContentCacheRef.current
+        const hasCached =
+          cached !== null && cached.documentKey === documentKey && cached.pageNumber === pageNumber
+        let textContentPromise: Promise<ContinuousTextContent>
+        if (hasCached && cached) {
+          textContentPromise = cached.promise
+        } else {
+          textContentPromise = page.getTextContent()
+          textContentCacheRef.current = {
+            documentKey,
+            pageNumber,
+            promise: textContentPromise
+          }
+          // A rejected lookup must not be reused; only real text is cached.
+          void textContentPromise.catch(() => {
+            if (textContentCacheRef.current?.promise === textContentPromise) {
+              textContentCacheRef.current = null
+            }
+          })
+        }
+
+        const textContent = await textContentPromise
+        if (isCancelled) return
+
+        // Read the scale after the awaits so a zoom during the lookup builds at
+        // the latest one.
+        const scaleAtBuild = scaleRef.current
+        const viewport = page.getViewport({ scale: scaleAtBuild })
+        layer = new TextLayer({ textContentSource: textContent, container, viewport })
+        liveTextLayerRef.current = { documentKey, pageNumber, layer, page }
+        await layer.render()
+        if (isCancelled) return
+
+        if (scaleRef.current !== scaleAtBuild) {
+          layer.update({ viewport: page.getViewport({ scale: scaleRef.current }) })
+        }
+        setIsTextLayerReady(true)
+      } catch (error) {
+        if (isCancelled) return
+        if (error instanceof Error && error.name === 'AbortException') return
+        // Best-effort per-page text layer; the page stays readable without it.
+      }
+    }
+
+    void run()
+
+    return () => {
+      isCancelled = true
+      if (liveTextLayerRef.current?.layer === layer) {
+        liveTextLayerRef.current = null
+      }
+      try {
+        layer?.cancel()
       } catch {
         // best-effort
       }
-      textLayerEl.replaceChildren()
-      releaseCanvasGpuMemory(canvas)
+      layer = null
+      container.replaceChildren()
+      setIsTextLayerReady(false)
     }
-  }, [documentKey, engine, isRendered, pageNumber, scale])
+  }, [documentKey, engine, isRendered, pageNumber])
 
+  // Zoom: update the existing text layer instead of rebuilding it.
+  useEffect(() => {
+    const live = liveTextLayerRef.current
+    if (!live || live.documentKey !== documentKey || live.pageNumber !== pageNumber) return
+    try {
+      live.layer.update({ viewport: live.page.getViewport({ scale }) })
+    } catch {
+      // A layer torn down mid-update is a normal supersession outcome.
+    }
+  }, [documentKey, pageNumber, scale])
+
+  // Search highlights are page-local: each rendered page measures its own text
+  // runs and reports its match count to the controller.
+  useEffect(() => {
+    const layer = searchLayerRef.current
+    if (!layer) return
+    const keyword = searchQuery.keyword
+
+    const clearLayer = (reportZero: boolean) => {
+      layer.replaceChildren()
+      if (reportZero) onPageMatchCountChange?.(pageNumber, 0)
+    }
+
+    if (!isRendered || !isTextLayerReady || !keyword.trim()) {
+      clearLayer(true)
+      return
+    }
+
+    const pageBox = findNativeSearchPageBox(layer)
+    const textLayer = findNativeSearchTextLayer(layer)
+    if (!pageBox || !textLayer) {
+      layer.replaceChildren()
+      return
+    }
+
+    try {
+      const { matches, highlights } = findNativePdfSearchHighlights({
+        keyword,
+        pageNumber,
+        pageBox,
+        textLayer,
+        caseSensitive: searchQuery.caseSensitive,
+        wholeWord: searchQuery.wholeWord
+      })
+      renderNativePdfSearchHighlights(layer, highlights, {
+        keyword,
+        reducedMotion: prefersReducedMotion()
+      })
+      onPageMatchCountChange?.(pageNumber, matches.length)
+    } catch {
+      layer.replaceChildren()
+      onPageMatchCountChange?.(pageNumber, 0)
+    }
+
+    return () => {
+      layer.replaceChildren()
+      onPageMatchCountChange?.(pageNumber, 0)
+    }
+  }, [
+    documentKey,
+    isRendered,
+    isTextLayerReady,
+    onPageMatchCountChange,
+    pageNumber,
+    scale,
+    searchQuery,
+    size?.h,
+    size?.userUnit,
+    size?.w
+  ])
+
+  const effectiveUserUnit = size?.userUnit ?? pageUserUnit
   const boxWidth = size?.w ?? estimatedWidth
   const boxHeight = size?.h ?? estimatedHeight
 
@@ -135,7 +344,7 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
       data-native-pdf-page={pageNumber}
       className="ring-border shadow-overlay bg-surface-secondary/30 relative shrink-0 ring-1"
       style={{
-        ...totalScaleFactorStyle(scale, pageUserUnit),
+        ...totalScaleFactorStyle(scale, effectiveUserUnit),
         width: boxWidth,
         height: boxHeight
       }}
@@ -148,8 +357,8 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
             data-native-pdf-text-layer
             data-native-pdf-text-page={pageNumber}
           />
-          <div data-native-pdf-annotation-layer />
-          <div data-native-pdf-search-layer />
+          <div ref={annotationLayerRef} data-native-pdf-annotation-layer />
+          <div ref={searchLayerRef} data-native-pdf-search-layer />
         </>
       )}
     </div>
@@ -171,11 +380,19 @@ function NativePdfContinuousFlow({
   pageHeight,
   pageUserUnit,
   documentKey,
-  jumpToPage
+  jumpToPage,
+  status = 'ready',
+  searchQuery = EMPTY_SEARCH_QUERY,
+  onPageMatchCountChange
 }: NativePdfContinuousFlowProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [visiblePage, setVisiblePage] = useState(currentPage)
-  const lastReportedPageRef = useRef(currentPage)
+  // Starts unset so the first effect always scrolls the initial/resumed page
+  // into view. Without that initial scroll, a page > 1 opens with scrollTop = 0
+  // and the IntersectionObserver reports page 1, resetting the viewer.
+  const lastReportedPageRef = useRef<number | null>(null)
+  const currentPageRef = useRef(currentPage)
+  currentPageRef.current = currentPage
   const isProgrammaticScrollRef = useRef(false)
   const programmaticTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -231,7 +448,7 @@ function NativePdfContinuousFlow({
 
         if (ratios.size === 0 || isProgrammaticScrollRef.current) return
 
-        let bestPage = lastReportedPageRef.current
+        let bestPage = lastReportedPageRef.current ?? currentPageRef.current
         let bestRatio = -1
         for (const [pageNum, ratio] of ratios) {
           if (ratio > bestRatio) {
@@ -279,6 +496,10 @@ function NativePdfContinuousFlow({
           estimatedHeight={estimatedHeight}
           documentKey={documentKey}
           isRendered={pageNumber >= minRendered && pageNumber <= maxRendered}
+          status={status}
+          jumpToPage={jumpToPage}
+          searchQuery={searchQuery}
+          onPageMatchCountChange={onPageMatchCountChange}
         />
       ))}
     </div>

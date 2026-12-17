@@ -2,12 +2,13 @@ import { cn } from '@shared/lib/uiUtils'
 import { AppIcon } from '@ui/components/Icons'
 
 import { HandGripIcon } from '@hugeicons/core-free-icons'
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { PdfViewerDocumentProps } from '../../hooks/pdfViewerStateTypes'
 import { usePdfViewerState } from '../../hooks/usePdfViewerState'
 import { registerPdfPageJump } from '../../lib/pdfPageJumpRegistry'
+import { usePdfViewerPreferencesStore } from '../../store/usePdfViewerPreferencesStore'
 import { useDismissLayer } from '../hooks/useDismissLayer'
 import ContextMenu from './ContextMenu'
 import NativePdfViewer from './NativePdfViewer'
@@ -52,12 +53,9 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
 
   const { pdfFile } = props
   const selectionMenuRef = useRef<HTMLDivElement | null>(null)
-  const [isThumbnailRailOpen, setIsThumbnailRailOpen] = useState(false)
+  const isThumbnailRailOpen = usePdfViewerPreferencesStore((state) => state.isThumbnailRailOpen)
   // Stable so memo(PdfToolbar) bails out when only the viewer state changes.
-  const toggleThumbnailRail = useCallback(
-    () => setIsThumbnailRailOpen((isPreviousThumbnailRailOpen) => !isPreviousThumbnailRailOpen),
-    []
-  )
+  const toggleThumbnailRail = usePdfViewerPreferencesStore((state) => state.toggleThumbnailRail)
 
   const { menu: activeSelectionMenu, closeMenu: closeSelectionMenu } = selectionMenu
 

@@ -68,7 +68,7 @@
  * cached answer would silently keep the old one. The reader itself now lives in
  * `nativePdfReducedMotion.ts`, shared with the page transition rather than copied.
  */
-import { type RefObject, useCallback, useEffect, useState } from 'react'
+import { type RefObject, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { toNativePdfErrorMessage } from './nativePdfErrors'
 import { prefersReducedMotion } from './nativePdfReducedMotion'
@@ -79,6 +79,13 @@ import {
   type NativePdfSearchOptions,
   renderNativePdfSearchHighlights
 } from './nativePdfSearch'
+
+/** The active query state, shared with continuous-flow page overlays. */
+export interface NativePdfSearchQuery {
+  keyword: string
+  caseSensitive: boolean
+  wholeWord: boolean
+}
 
 /** The whole search surface the toolbar drives. */
 export interface NativePdfSearchHandle {
@@ -98,6 +105,11 @@ export interface NativePdfSearchHandle {
    * not a broken one.
    */
   searchError: string | null
+  /**
+   * Current query. Single-page mode applies it to its own overlay; continuous
+   * flow hands it to each rendered page so every visible page highlights too.
+   */
+  query: NativePdfSearchQuery
 }
 
 /**
@@ -228,5 +240,14 @@ export function useNativePdfSearch({
     isWholeWord
   ])
 
-  return { highlight, clearHighlights, matchCount, searchError }
+  const query = useMemo<NativePdfSearchQuery>(
+    () => ({
+      keyword,
+      caseSensitive: isCaseSensitive,
+      wholeWord: isWholeWord
+    }),
+    [keyword, isCaseSensitive, isWholeWord]
+  )
+
+  return { highlight, clearHighlights, matchCount, searchError, query }
 }

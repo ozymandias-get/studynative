@@ -1,6 +1,7 @@
 import { shell, type WebContents } from 'electron'
 
 import { GOOGLE_AI_WEB_SESSION_PARTITION } from '../../../shared/constants/googleAiWebApps.js'
+import { getInternalPasteToken } from '../../core/internalPasteToken.js'
 import { Logger } from '../../core/logger.js'
 import { resolveExternalLink } from '../../core/systemHandlers/externalLinkPolicy.js'
 
@@ -28,6 +29,10 @@ import { resolveExternalLink } from '../../core/systemHandlers/externalLinkPolic
 // than only by end-to-end behaviour.
 export const REMOTE_CONTENT_CLIPBOARD_PROTECTION_SCRIPT = `
 (() => {
+  // Random per-process token shared only with the app's own automation scripts.
+  // A remote page can see the property name but cannot guess the value, so it
+  // cannot mark forged paste events as app-internal.
+  const INTERNAL_PASTE_TOKEN = ${JSON.stringify(getInternalPasteToken())};
   // Block programmatic clipboard access via execCommand.
   //
   // The instance is patched first (a page that later reads
@@ -65,11 +70,10 @@ export const REMOTE_CONTENT_CLIPBOARD_PROTECTION_SCRIPT = `
   // stayed aria-disabled.
   ['copy', 'cut', 'paste'].forEach((type) => {
     document.addEventListener(type, (e) => {
-      // Allow paste events synthesized by the app's own automation scripts
-      // (marked on the event object in the same JS world). These carry the
-      // payload in their clipboardData and never touch the system clipboard,
-      // so they cannot leak another partition's clipboard content.
-      if (e && e.__studynativeInternalPaste) return;
+      // Allow paste events synthesized by the app's own automation scripts.
+      // These carry the payload in their clipboardData and never touch the
+      // system clipboard, so they cannot leak another partition's clipboard.
+      if (e && e.__studynativeInternalPasteToken === INTERNAL_PASTE_TOKEN) return;
       // A trusted event originated in the browser: the user pressed the
       // shortcut, or the main process invoked a paste command.
       if (e && e.isTrusted) return;
@@ -211,11 +215,38 @@ export function applyRemoteContentSecurity({
     callback(false)
   })
 
-  webContents.on('did-finish-load', () => {
+  const injectClipboardGuard = (): void => {
     if (webContents.isDestroyed()) return
-    void webContents.executeJavaScript(REMOTE_CONTENT_CLIPBOARD_PROTECTION_SCRIPT).catch(() => {
-      // Injection failure is non-fatal — the next did-finish-load retries on
-      // the new document.
+    const script = REMOTE_CONTENT_CLIPBOARD_PROTECTION_SCRIPT
+    const mainFrame = (
+      webContents as {
+        mainFrame?: {
+          framesInSubtree?: Array<{ executeJavaScript: (code: string) => Promise<unknown> }>
+        }
+      }
+    ).mainFrame
+    const frames = mainFrame?.framesInSubtree
+    if (frames && frames.length > 0) {
+      for (const frame of frames) {
+        try {
+          void frame.executeJavaScript(script).catch(() => {
+            // A frame may disappear between enumeration and execution.
+          })
+        } catch {
+          // Ignore a disposed frame; the next load injects again.
+        }
+      }
+      return
+    }
+    void webContents.executeJavaScript(script).catch(() => {
+      // Injection failure is non-fatal — the next load retries.
     })
-  })
+  }
+
+  // Inject as early as each frame becomes ready, not only after the top-level
+  // document finishes: subframes and pages that fire late resource loads would
+  // otherwise run unprotected page script first.
+  webContents.on('dom-ready', injectClipboardGuard)
+  webContents.on('did-frame-finish-load', injectClipboardGuard)
+  webContents.on('did-finish-load', injectClipboardGuard)
 }

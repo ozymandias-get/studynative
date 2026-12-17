@@ -4,10 +4,11 @@ import { buildPdfSourceMeta } from '@app/providers/ai/pdfSource'
 import { useAppToolActions } from '@app/providers/AppToolContext'
 import { useToastActions } from '@shared/stores/toastStore'
 
-import { useCallback, useMemo, useRef, useState, useTransition } from 'react'
+import { useCallback, useMemo, useRef, useTransition } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useNativePdfController } from '../native/useNativePdfController'
+import { usePdfViewerPreferencesStore } from '../store/usePdfViewerPreferencesStore'
 import { usePdfSelectionMenu } from '../ui/components/usePdfSelectionMenu'
 import { useContainerSize, useLastNavigationTime } from '../ui/components/usePdfViewerLayout'
 import {
@@ -56,22 +57,21 @@ export function usePdfViewerState(props: PdfViewerDocumentProps): UsePdfViewerSt
   } = props
 
   const containerRef = useRef<HTMLDivElement>(null)
-  const [viewerReloadKey, setViewerReloadKey] = useState(0)
-  const [isPanMode, setIsPanMode] = useState(false)
-  // Page-by-page wheel navigation vs. free scrolling inside the current page.
-  const [isWheelPageTurnEnabled, setIsWheelPageTurnEnabled] = useState(true)
-  const handleToggleWheelPageTurn = useCallback(
-    () =>
-      setIsWheelPageTurnEnabled(
-        (isPreviousWheelPageTurnEnabled) => !isPreviousWheelPageTurnEnabled
-      ),
-    []
+  // Viewer preferences live in a shared store so focus mode — which unmounts
+  // `MainWorkspace` and mounts the focus PDF surface instead — preserves the
+  // user's hand tool, continuous-flow mode and reload counter.
+  const viewerReloadKey = usePdfViewerPreferencesStore((state) => state.viewerReloadKey)
+  const setViewerReloadKey = usePdfViewerPreferencesStore((state) => state.setViewerReloadKey)
+  const isPanMode = usePdfViewerPreferencesStore((state) => state.isPanMode)
+  const setPanMode = usePdfViewerPreferencesStore((state) => state.setPanMode)
+  const togglePanMode = usePdfViewerPreferencesStore((state) => state.togglePanMode)
+  const isWheelPageTurnEnabled = usePdfViewerPreferencesStore(
+    (state) => state.isWheelPageTurnEnabled
   )
-  const handleTogglePanMode = useCallback(
-    () => setIsPanMode((isPreviousPanMode) => !isPreviousPanMode),
-    []
-  )
-  const handleExitPanMode = useCallback(() => setIsPanMode(false), [])
+  const toggleWheelPageTurn = usePdfViewerPreferencesStore((state) => state.toggleWheelPageTurn)
+  const handleToggleWheelPageTurn = useCallback(() => toggleWheelPageTurn(), [toggleWheelPageTurn])
+  const handleTogglePanMode = useCallback(() => togglePanMode(), [togglePanMode])
+  const handleExitPanMode = useCallback(() => setPanMode(false), [setPanMode])
 
   // Declared above the controller so the renderer sees the same "pan is engaged"
   // flag the drag effect uses — otherwise Space would pan without suppressing

@@ -89,7 +89,7 @@ describe('parseHostSyncRequest', () => {
       bounds: { x: -5, y: 2.4, width: 10.6, height: 20.2 },
       visible: false
     })
-    expect(parsed?.bounds).toEqual({ x: 0, y: 2, width: 11, height: 20, borderRadius: 0 })
+    expect(parsed?.bounds).toEqual({ x: -5, y: 2, width: 11, height: 20, borderRadius: 0 })
   })
 
   it('clamps absurd coordinates instead of rejecting them', () => {
@@ -101,7 +101,7 @@ describe('parseHostSyncRequest', () => {
     })
     expect(parsed?.bounds).toEqual({
       x: MAX_VIEW_RECT_EDGE,
-      y: 0,
+      y: -MAX_VIEW_RECT_EDGE,
       width: MAX_VIEW_RECT_EDGE,
       height: MAX_VIEW_RECT_EDGE,
       borderRadius: 0
@@ -110,9 +110,9 @@ describe('parseHostSyncRequest', () => {
 })
 
 describe('parseBounds', () => {
-  it('rounds to integers and floors negatives at zero', () => {
+  it('rounds to integers and keeps negative screen offsets', () => {
     expect(parseBounds({ x: -3, y: 1.5, width: 2.4, height: 3.5 })).toEqual({
-      x: 0,
+      x: -3,
       y: 2,
       width: 2,
       height: 4,

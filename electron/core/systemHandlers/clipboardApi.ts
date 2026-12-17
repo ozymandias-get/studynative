@@ -127,13 +127,24 @@ async function readTextFlavour(
   }
 }
 
+/** Upper bound for a single clipboard flavour read into memory. */
+const MAX_CLIPBOARD_FLAVOUR_BYTES = 32 * 1024 * 1024
+
 /** Reads any flavour as raw bytes; zero-length bytes count as absent. */
 async function readBytesFlavour(
   item: ClipboardItemLike,
   type: string
 ): Promise<{ ok: boolean; bytes: Buffer | undefined }> {
   try {
-    const bytes = Buffer.from(await (await item.getType(type)).arrayBuffer())
+    const blob = await item.getType(type)
+    if (typeof blob.size === 'number' && blob.size > MAX_CLIPBOARD_FLAVOUR_BYTES) {
+      return { ok: false, bytes: undefined }
+    }
+    const buffer = await blob.arrayBuffer()
+    if (buffer.byteLength > MAX_CLIPBOARD_FLAVOUR_BYTES) {
+      return { ok: false, bytes: undefined }
+    }
+    const bytes = Buffer.from(buffer)
     return { ok: true, bytes: bytes.length > 0 ? bytes : undefined }
   } catch {
     return { ok: false, bytes: undefined }

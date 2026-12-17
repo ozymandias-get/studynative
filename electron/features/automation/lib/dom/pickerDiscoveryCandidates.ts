@@ -121,7 +121,7 @@ export function discoveryIsBlockedControl(el: Element | null): boolean {
   }
   const signals = discoveryReadSignals(el)
   const blocked =
-    /(^|\s|-|_)(mikrofon|sesli|dikte|konuş|konus|mic|microphone|dictate|dictation|voice|speak|speech|talk|record|recording|transcribe|transcription|audio|attach|attachment|upload|file|dosya|ekle|camera|kamera|image|photo|görsel|gorsel|add-file|search|ara|mod[a-zçğıöşü]*|new-chat|newchat|new conversation|yeni sohbet|menu|menü|more options|sidebar|settings|ayarlar|stop|durdur|regenerate|yeniden oluştur|copy|kopyala|feedback|geri bildirim|thumb|rate|close|kapat|dismiss)(\s|-|_|$)/i
+    /(^|\s|-|_)(mikrofon|sesli|dikte|konuş|konus|mic|microphone|dictate|dictation|voice|speak|speech|talk|record|recording|transcribe|transcription|audio|attach|attachment|upload|file|dosya|ekle|camera|kamera|image|photo|görsel|gorsel|add-file|search|ara|model|mode|modal|new-chat|newchat|new conversation|yeni sohbet|menu|menü|more options|sidebar|settings|ayarlar|stop|durdur|regenerate|yeniden oluştur|copy|kopyala|feedback|geri bildirim|thumb|rate|close|kapat|dismiss)(\s|-|_|$)/i
   return blocked.test(signals.combined)
 }
 
@@ -208,22 +208,32 @@ export function discoveryResolveTextEntry(el: Element | null): Element | null {
  */
 export function discoveryCollectRoots(): ParentNode[] {
   const roots: ParentNode[] = [document]
+  const seenRoots = new Set<ParentNode>([document])
   const maxRoots = 8
+  const maxHosts = 2500
+  let scannedHosts = 0
+  const addRoot = (root: ParentNode): boolean => {
+    if (seenRoots.has(root) || roots.length >= maxRoots) return false
+    seenRoots.add(root)
+    roots.push(root)
+    return true
+  }
   const walk = (root: ParentNode): void => {
-    if (roots.length >= maxRoots) return
+    if (roots.length >= maxRoots || scannedHosts >= maxHosts) return
     let hosts: Element[] = []
     try {
-      hosts = [...root.querySelectorAll('*')].slice(0, 2500)
+      hosts = [...root.querySelectorAll('*')].slice(0, maxHosts - scannedHosts)
     } catch {
       return
     }
     for (const host of hosts) {
-      if (roots.length >= maxRoots) return
+      if (roots.length >= maxRoots || scannedHosts >= maxHosts) return
+      scannedHosts += 1
       const shadow = (host as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot
-      if (shadow) {
-        roots.push(shadow)
+      if (shadow && addRoot(shadow)) {
         walk(shadow)
       }
+      if (roots.length >= maxRoots || scannedHosts >= maxHosts) return
       const tag = (host.tagName || '').toLowerCase()
       if (tag === 'iframe' || tag === 'frame') {
         let inner: Document | null = null
@@ -232,8 +242,7 @@ export function discoveryCollectRoots(): ParentNode[] {
         } catch {
           inner = null
         }
-        if (inner) {
-          roots.push(inner)
+        if (inner && addRoot(inner)) {
           walk(inner)
         }
       }

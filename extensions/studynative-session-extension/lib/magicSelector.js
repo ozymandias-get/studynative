@@ -227,7 +227,10 @@ function findSelectorSiteMatch(host, pathname) {
   })
   const best = ranked[0]
   const hasStorageConflict = selectorSites.some(
-    (other) => other.siteId !== best.site.siteId && other.hostname === best.site.hostname
+    (other) =>
+      other.siteId !== best.site.siteId &&
+      other.hostname === best.site.hostname &&
+      (other.pathPrefix || '') === (best.site.pathPrefix || '')
   )
   const isAmbiguous =
     hasStorageConflict ||
@@ -566,23 +569,13 @@ async function startSelectorPick(tabId, field, auto = false) {
   try {
     await sendSelectorInit(tabId, initMessage, session.documentId)
   } catch (error) {
+    // Once a documentId is known, init is pinned to that exact document.
+    // Falling back to a tab-wide broadcast could wake the picker in whatever
+    // other document replaced it after a navigation.
     const detail = errorMessage(error)
-    if (session.documentId) {
-      try {
-        await chrome.tabs.sendMessage(tabId, initMessage)
-      } catch (fallbackError) {
-        await updateSelectorSession(sessionId, { state: 'failed', outcome: 'cannot_inject' })
-        console.warn(
-          '[StudyNative Bridge] The picker did not accept init:',
-          errorMessage(fallbackError)
-        )
-        return { success: false, error: 'cannot_inject', detail: errorMessage(fallbackError) }
-      }
-    } else {
-      await updateSelectorSession(sessionId, { state: 'failed', outcome: 'cannot_inject' })
-      console.warn('[StudyNative Bridge] The picker did not accept init:', detail)
-      return { success: false, error: 'cannot_inject', detail }
-    }
+    await updateSelectorSession(sessionId, { state: 'failed', outcome: 'cannot_inject' })
+    console.warn('[StudyNative Bridge] The picker did not accept init:', detail)
+    return { success: false, error: 'cannot_inject', detail }
   }
 
   return {
@@ -652,17 +645,8 @@ async function startSelectorLearning(tabId) {
     await sendSelectorInit(tabId, initMessage, session.documentId)
   } catch (error) {
     const detail = errorMessage(error)
-    if (session.documentId) {
-      try {
-        await chrome.tabs.sendMessage(tabId, initMessage)
-      } catch (fallbackError) {
-        await updateSelectorSession(sessionId, { state: 'failed', outcome: 'cannot_inject' })
-        return { success: false, error: 'cannot_inject', detail: errorMessage(fallbackError) }
-      }
-    } else {
-      await updateSelectorSession(sessionId, { state: 'failed', outcome: 'cannot_inject' })
-      return { success: false, error: 'cannot_inject', detail }
-    }
+    await updateSelectorSession(sessionId, { state: 'failed', outcome: 'cannot_inject' })
+    return { success: false, error: 'cannot_inject', detail }
   }
 
   return { success: true, sessionId, hostname: target.host }

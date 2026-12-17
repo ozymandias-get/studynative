@@ -66,22 +66,27 @@ function filterStaleRepairPatch(
   const cleaned: AiSelectorConfig = { ...incoming }
 
   if (incoming.lastRepair) {
-    if (existingTs && incoming.lastRepair.repairedAt < existingTs) {
-      return null
+    const repairedAt = incoming.lastRepair.repairedAt
+    if (incoming.lastRepair.inputSelector) {
+      if (incoming.lastRepair.baseInputSelector !== undefined) {
+        if (incoming.lastRepair.baseInputSelector !== (existing?.input ?? null)) {
+          staleFields.add('input')
+        }
+      } else if (existingTs && repairedAt < existingTs) {
+        // Legacy repair records carry no base selector. Only their own
+        // timestamp can prove they predate the current locator; unrelated
+        // config writes are excluded below when a base selector exists.
+        staleFields.add('input')
+      }
     }
-    if (
-      incoming.lastRepair.inputSelector &&
-      incoming.lastRepair.baseInputSelector !== undefined &&
-      incoming.lastRepair.baseInputSelector !== (existing?.input ?? null)
-    ) {
-      staleFields.add('input')
-    }
-    if (
-      incoming.lastRepair.buttonSelector &&
-      incoming.lastRepair.baseButtonSelector !== undefined &&
-      incoming.lastRepair.baseButtonSelector !== (existing?.button ?? null)
-    ) {
-      staleFields.add('button')
+    if (incoming.lastRepair.buttonSelector) {
+      if (incoming.lastRepair.baseButtonSelector !== undefined) {
+        if (incoming.lastRepair.baseButtonSelector !== (existing?.button ?? null)) {
+          staleFields.add('button')
+        }
+      } else if (existingTs && repairedAt < existingTs) {
+        staleFields.add('button')
+      }
     }
   }
 

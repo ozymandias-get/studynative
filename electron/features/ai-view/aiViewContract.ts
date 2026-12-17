@@ -115,8 +115,8 @@ export function parseBounds(value: unknown): AiViewBounds | null {
   if (x === null || y === null || width === null || height === null) return null
 
   return {
-    x: clamp(x, 0, MAX_VIEW_RECT_EDGE),
-    y: clamp(y, 0, MAX_VIEW_RECT_EDGE),
+    x: clamp(x, -MAX_VIEW_RECT_EDGE, MAX_VIEW_RECT_EDGE),
+    y: clamp(y, -MAX_VIEW_RECT_EDGE, MAX_VIEW_RECT_EDGE),
     width: clamp(width, 0, MAX_VIEW_RECT_EDGE),
     height: clamp(height, 0, MAX_VIEW_RECT_EDGE),
     borderRadius: clamp(

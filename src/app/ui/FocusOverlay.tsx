@@ -32,6 +32,8 @@ type FocusMode = 'pdf' | 'ai'
 interface FocusOverlayProps {
   mode: FocusMode
   onClose: () => void
+  /** Relink callback shared with the workspace PDF surface. */
+  onRelinkPdf?: (oldPath: string) => Promise<boolean>
   // AI mode wiring
   isAiSurfaceMounted: boolean
   isResizing: boolean
@@ -59,6 +61,36 @@ const SHELL_STYLE: CSSProperties = {
  */
 const REVEAL_SETTLE_MS = 220
 
+const OPEN_OVERLAY_LAYER_SELECTOR = '[data-slot="menu-surface"], [role="menu"], [role="listbox"]'
+
+/**
+ * True only when the element describes a menu/listbox that is actually open.
+ * Component libraries can leave closed surfaces mounted with `hidden`,
+ * `aria-hidden`, `data-state="closed"` or `display: none`; those must not
+ * swallow Escape and trap the user in focus mode.
+ */
+function isVisibleOpenMenuLayer(element: Element): boolean {
+  if (!(element instanceof HTMLElement)) return false
+  if (element.hidden || element.classList.contains('hidden')) return false
+  if (element.getAttribute('aria-hidden') === 'true') return false
+  const dataState = element.getAttribute('data-state')
+  if (dataState !== null && dataState !== 'open') return false
+  if (element.closest('[hidden], .hidden, [aria-hidden="true"], [data-state="closed"]')) {
+    return false
+  }
+  if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+    const style = window.getComputedStyle(element)
+    if (
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      style.visibility === 'collapse'
+    ) {
+      return false
+    }
+  }
+  return true
+}
+
 const BACKDROP_STYLE: CSSProperties = {
   position: 'fixed',
   inset: 0,
@@ -72,6 +104,7 @@ const BACKDROP_STYLE: CSSProperties = {
 function FocusOverlay({
   mode,
   onClose,
+  onRelinkPdf,
   isAiSurfaceMounted,
   isResizing,
   isAiSurfaceActive,
@@ -152,7 +185,9 @@ function FocusOverlay({
           return
         }
       }
-      if (document.querySelector('[data-slot="menu-surface"], [role="menu"], [role="listbox"]')) {
+      if (
+        [...document.querySelectorAll(OPEN_OVERLAY_LAYER_SELECTOR)].some(isVisibleOpenMenuLayer)
+      ) {
         return
       }
       handleCloseRequest()
@@ -250,7 +285,7 @@ function FocusOverlay({
               }
             >
               {mode === 'pdf' ? (
-                <FocusPdfBody />
+                <FocusPdfBody onRelinkPdf={onRelinkPdf} />
               ) : isAiSurfaceMounted ? (
                 <AiViewSurface
                   isResizing={isResizing}

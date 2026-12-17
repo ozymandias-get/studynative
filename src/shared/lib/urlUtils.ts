@@ -8,22 +8,34 @@ const HTTP_PROTOCOLS: readonly string[] = ['http:', 'https:']
 
 type UrlValidationResult = 'ok' | 'invalid_format' | 'protocol_not_allowed'
 
+/** Longest URL input accepted before parsing starts. */
+const MAX_URL_LENGTH = 8192
+/** Control/whitespace characters that may not appear in the scheme portion. */
+const FORBIDDEN_SCHEME_PATTERN = /[\u0000-\u0020\u007f-\u00a0\u2000-\u200b\u2028\u2029]/
+
+/**
+ * Shared input guard for every URL parser here.
+ *
+ * WHATWG URL strips ASCII tab/LF/CR before parsing, so `"jav\tascript:..."` would
+ * otherwise normalize to `"javascript:..."` and rely solely on the protocol
+ * check below. Reject any control/whitespace inside the scheme portion and cap
+ * the input length so validation and parsing classify the same way.
+ */
+function normalizeUrlInput(rawUrl: string): string | null {
+  if (typeof rawUrl !== 'string') return null
+  const trimmed = rawUrl.trim()
+  if (trimmed.length === 0 || trimmed.length > MAX_URL_LENGTH) return null
+  if (FORBIDDEN_SCHEME_PATTERN.test(trimmed.split(':')[0])) return null
+  return trimmed
+}
+
 /** Parses `rawUrl` and returns it only when its protocol is allow-listed. */
 export function parseUrlWithAllowedProtocols(
   rawUrl: string,
   allowedProtocols: readonly string[]
 ): URL | null {
-  if (typeof rawUrl !== 'string') return null
-  // Defense in depth: WHATWG URL strips ASCII tab/LF/CR before parsing, so
-  // "jav\tascript:..." would otherwise normalize to "javascript:..." and rely
-  // solely on the protocol check below. Reject any control/whitespace inside
-  // the scheme portion explicitly so obfuscated schemes never get that far.
-  const trimmed = rawUrl.trim()
-  if (trimmed.length === 0 || trimmed.length > 8192) return null
-
-  if (/[\u0000-\u0020\u007f-\u00a0\u2000-\u200b\u2028\u2029]/.test(trimmed.split(':')[0])) {
-    return null
-  }
+  const trimmed = normalizeUrlInput(rawUrl)
+  if (trimmed === null) return null
   try {
     const parsed = new URL(trimmed)
     if (!allowedProtocols.includes(parsed.protocol)) return null
@@ -48,8 +60,10 @@ export function validateHttpUrl(
   rawUrl: string,
   allowedProtocols: readonly string[] = HTTP_PROTOCOLS
 ): UrlValidationResult {
+  const trimmed = normalizeUrlInput(rawUrl)
+  if (trimmed === null) return 'invalid_format'
   try {
-    const parsed = new URL(rawUrl.trim())
+    const parsed = new URL(trimmed)
     if (!allowedProtocols.includes(parsed.protocol)) return 'protocol_not_allowed'
     return 'ok'
   } catch {

@@ -18,6 +18,7 @@ import { getCacheInfo, runManualCleanup } from '../cacheCleanup/index.js'
 import { hasTrustedIpcSender } from '../ipcSecurity.js'
 import { beginPartitionCleanup, normalizePartitionKey } from '../livePartitionRegistry.js'
 import { Logger } from '../logger.js'
+import * as cacheStore from './cache.js'
 import {
   clearSafeCacheDirectories,
   getCachedCacheInfo,
@@ -68,6 +69,21 @@ function classifyCleanup(
 }
 
 export function registerCacheHandlers(): void {
+  let pendingCacheInfo: {
+    generation: number
+    promise: Promise<Awaited<ReturnType<typeof getCacheInfo>>>
+  } | null = null
+  let localCacheInfoGeneration = 0
+  const readCacheInfoGeneration = (): number => {
+    const generationReader = (cacheStore as { getCacheInfoGeneration?: () => number })
+      .getCacheInfoGeneration
+    return typeof generationReader === 'function' ? generationReader() : localCacheInfoGeneration
+  }
+  const invalidateCacheInfoWithGeneration = (): void => {
+    localCacheInfoGeneration += 1
+    invalidateCacheInfo()
+  }
+
   registerIpcHandler(
     IPC_CHANNELS.CLEAR_CACHE,
     async () => {
@@ -112,7 +128,7 @@ export function registerCacheHandlers(): void {
             defaultSessionCleared: hasDefaultSessionCleared
           }
         })
-        invalidateCacheInfo()
+        invalidateCacheInfoWithGeneration()
 
         const errors =
           cleanup.errors +
@@ -136,7 +152,7 @@ export function registerCacheHandlers(): void {
 
         return success(result)
       } catch (error) {
-        invalidateCacheInfo()
+        invalidateCacheInfoWithGeneration()
         Logger.error('[IPC] Failed to clear cache:', error)
         return success<CacheCleanupResult>({
           status: 'failed',
@@ -192,14 +208,14 @@ export function registerCacheHandlers(): void {
             false,
             new Set([normalizePartitionKey(partition)])
           )
-          invalidateCacheInfo()
+          invalidateCacheInfoWithGeneration()
 
           return success(true)
         } finally {
           release()
         }
       } catch (error) {
-        invalidateCacheInfo()
+        invalidateCacheInfoWithGeneration()
         Logger.error('[IPC] Failed to clear model data:', error)
         return success(false)
       }
@@ -214,9 +230,27 @@ export function registerCacheHandlers(): void {
       const cached = getCachedCacheInfo()
       if (cached) return success(cached)
 
-      const now = Date.now()
-      const info = await getCacheInfo()
-      setCachedCacheInfo(info, now)
+      const generation = readCacheInfoGeneration()
+      if (!pendingCacheInfo || pendingCacheInfo.generation !== generation) {
+        let nextPromise: Promise<Awaited<ReturnType<typeof getCacheInfo>>>
+        nextPromise = getCacheInfo()
+          .then((info) => {
+            // An invalidation happened while this lookup was in flight; do not
+            // write the stale snapshot back into the cache.
+            if (generation === readCacheInfoGeneration()) {
+              setCachedCacheInfo(info, Date.now())
+            }
+            return info
+          })
+          .finally(() => {
+            if (pendingCacheInfo?.promise === nextPromise) {
+              pendingCacheInfo = null
+            }
+          })
+        pendingCacheInfo = { generation, promise: nextPromise }
+      }
+
+      const info = await pendingCacheInfo.promise
       return success(info)
     },
     hasTrustedIpcSender,

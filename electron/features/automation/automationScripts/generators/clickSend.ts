@@ -1,5 +1,6 @@
 import type { AutomationConfig } from '@shared-core/types'
 
+import { registerTrustedAiViewScript } from '../../../ai-view/aiViewScriptAllowlist.js'
 import { buildInjectedComposerPairHelpers } from '../../lib/injectedPickerDom.js'
 import { serializeAutomationConfig } from '../../scripts/config.js'
 import { buildPerformSubmitScript, type SubmitBudgetOptions } from '../../scripts/submit.js'
@@ -58,7 +59,7 @@ const generateClickSendScript = (
             }
 `
 
-  return `
+  return registerTrustedAiViewScript(`
     ${createScriptPreamble('click_send', serialized, true)}
 ${buildInjectedComposerPairHelpers()}
 ${performSubmitScript}
@@ -92,7 +93,7 @@ ${continuityBlock}            const submitResult = await performSubmit(verifiedC
             };
         }
     })();
-    `
+    `)
 }
 
 export { generateClickSendScript }

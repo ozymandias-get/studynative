@@ -36,13 +36,18 @@ const VALID_LANGUAGES = Object.keys(LANGUAGES)
 
 interface LanguageState {
   language: string
-  setLanguage: (lang: string) => void
+  setLanguage: (lang: string) => Promise<void>
   languages: typeof LANGUAGES
   _requestSeq: number
   lastError: string | null
   isOnboardingDone: boolean
   completeOnboarding: () => void
 }
+
+/** Number of `setLanguage` calls whose i18next switch is still in flight. */
+let pendingLanguageRequests = 0
+/** The language requested by the most recent non-reset `setLanguage` call. */
+let lastRequestedLanguage: string | null = null
 
 export function getInitialLanguage(): string {
   const saved = getStorageItem(STORAGE_KEYS.APP_LANGUAGE)
@@ -64,20 +69,26 @@ export const useLanguage = create<LanguageState>((set, get) => ({
   _requestSeq: 0,
   lastError: null,
   isOnboardingDone: getInitialOnboardingDone(),
-  setLanguage: async (newLang: string) => {
+  setLanguage: async (newLang: string): Promise<void> => {
     if (!VALID_LANGUAGES.includes(newLang)) return
     const seq = get()._requestSeq + 1
     set({ _requestSeq: seq })
-    const isPersisted = setStorageItem(STORAGE_KEYS.APP_LANGUAGE, newLang)
-    if (!isPersisted) {
-      Logger.warn('LocalStorage language save failed')
-      set({ lastError: 'Language preference could not be saved persistently' })
-    }
-    await i18next.changeLanguage(newLang)
-    if (get()._requestSeq === seq) {
-      // A successful save also clears a stale error from an earlier failure;
-      // a failed save keeps its error visible.
-      set(isPersisted ? { language: newLang, lastError: null } : { language: newLang })
+    pendingLanguageRequests += 1
+    lastRequestedLanguage = newLang
+    try {
+      const isPersisted = setStorageItem(STORAGE_KEYS.APP_LANGUAGE, newLang)
+      if (!isPersisted) {
+        Logger.warn('LocalStorage language save failed')
+        set({ lastError: 'Language preference could not be saved persistently' })
+      }
+      await i18next.changeLanguage(newLang)
+      if (get()._requestSeq === seq) {
+        // A successful save also clears a stale error from an earlier failure;
+        // a failed save keeps its error visible.
+        set(isPersisted ? { language: newLang, lastError: null } : { language: newLang })
+      }
+    } finally {
+      pendingLanguageRequests = Math.max(0, pendingLanguageRequests - 1)
     }
   },
   completeOnboarding: () => {
@@ -96,7 +107,19 @@ export function useLanguageInit() {
       i18next.changeLanguage(savedLang)
     }
     const handleChange = (lng: string) => {
-      if (useLanguage.getState().language !== lng) {
+      const state = useLanguage.getState()
+      // While setLanguage requests are in flight, the sequence-guarded write
+      // in setLanguage owns the store update. After they settle, reject stale
+      // languageChanged events from an older changeLanguage response.
+      if (pendingLanguageRequests > 0 && state._requestSeq > 0) return
+      if (
+        state._requestSeq > 0 &&
+        lastRequestedLanguage !== null &&
+        lng !== lastRequestedLanguage
+      ) {
+        return
+      }
+      if (state.language !== lng) {
         useLanguage.setState({ language: lng })
       }
     }

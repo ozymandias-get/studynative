@@ -192,22 +192,6 @@ function NativePdfViewer({
     // Deterministic and non-crashing: the same translations the legacy viewer's
     // `renderError` uses, plus the reduced reason. The PDF.js stack trace stays
     // in the console, never in the UI.
-    if (isContinuousFlow && engine && totalPages > 0) {
-      return (
-        <NativePdfContinuousFlow
-          engine={engine}
-          totalPages={totalPages}
-          currentPage={currentPage}
-          scale={scale}
-          pageWidth={pageDimensions?.width ?? 612}
-          pageHeight={pageDimensions?.height ?? 792}
-          pageUserUnit={pageUserUnit}
-          documentKey={documentKey}
-          jumpToPage={jumpToPage}
-        />
-      )
-    }
-
     return (
       <div
         data-native-pdf-error
@@ -221,22 +205,6 @@ function NativePdfViewer({
   }
 
   if (status !== 'ready') {
-    if (isContinuousFlow && engine && totalPages > 0) {
-      return (
-        <NativePdfContinuousFlow
-          engine={engine}
-          totalPages={totalPages}
-          currentPage={currentPage}
-          scale={scale}
-          pageWidth={pageDimensions?.width ?? 612}
-          pageHeight={pageDimensions?.height ?? 792}
-          pageUserUnit={pageUserUnit}
-          documentKey={documentKey}
-          jumpToPage={jumpToPage}
-        />
-      )
-    }
-
     return (
       <div
         data-native-pdf-loading
@@ -255,6 +223,7 @@ function NativePdfViewer({
     return (
       <NativePdfContinuousFlow
         engine={engine}
+        status={status}
         totalPages={totalPages}
         currentPage={currentPage}
         scale={scale}
@@ -263,6 +232,8 @@ function NativePdfViewer({
         pageUserUnit={pageUserUnit}
         documentKey={documentKey}
         jumpToPage={jumpToPage}
+        searchQuery={controller.searchQuery}
+        onPageMatchCountChange={controller.reportContinuousPageMatchCount}
       />
     )
   }

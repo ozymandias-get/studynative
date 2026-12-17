@@ -5,6 +5,14 @@ import { Logger } from './logger.js'
 
 const PROHIBITED_CONFIG_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
+function cloneConfig<T>(value: T): T {
+  try {
+    return structuredClone(value)
+  } catch {
+    return JSON.parse(JSON.stringify(value)) as T
+  }
+}
+
 /**
  * SECURITY: Parse JSON with prototype pollution protection.
  * Strips __proto__, constructor, and prototype keys during parsing
@@ -100,7 +108,7 @@ export class ConfigManager<T extends object> {
 
   public async read(shouldForce: boolean = false): Promise<T> {
     return this.enqueue(async () => {
-      if (this.cache && !shouldForce) return this.cache
+      if (this.cache && !shouldForce) return cloneConfig(this.cache)
       if (shouldForce) {
         this.fileEnsured = false
       }
@@ -109,20 +117,20 @@ export class ConfigManager<T extends object> {
         const data = await fs.readFile(this.filePath, 'utf8')
         if (!data.trim()) {
           this.cache = (this.cache || {}) as T
-          return this.cache
+          return cloneConfig(this.cache)
         }
         const parsed = tryParseConfig<T>(data)
         if (!parsed.ok) {
           await this.preserveCorruptFile()
           this.cache = (this.cache || {}) as T
-          return this.cache
+          return cloneConfig(this.cache)
         }
-        this.cache = parsed.value
-        return this.cache
+        this.cache = cloneConfig(parsed.value)
+        return cloneConfig(this.cache)
       } catch (error) {
         this.fileEnsured = false
         Logger.error(`[ConfigManager] Failed to read ${this.filePath}:`, error)
-        return (this.cache || {}) as T
+        return cloneConfig((this.cache || {}) as T)
       }
     })
   }
@@ -142,7 +150,7 @@ export class ConfigManager<T extends object> {
       await fs.unlink(tempPath).catch(() => undefined)
       throw error
     }
-    this.cache = config
+    this.cache = cloneConfig(config)
     this.fileEnsured = true
   }
 
@@ -166,7 +174,7 @@ export class ConfigManager<T extends object> {
         await this.ensureFile()
         let current: T
         if (this.cache) {
-          current = this.cache
+          current = cloneConfig(this.cache)
         } else {
           const content = await fs.readFile(this.filePath, 'utf8')
           if (!content.trim()) {
@@ -180,7 +188,7 @@ export class ConfigManager<T extends object> {
               current = parsed.value
             }
           }
-          this.cache = current
+          this.cache = cloneConfig(current)
         }
         await this.persist(await updater(current))
         return true

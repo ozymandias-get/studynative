@@ -13,7 +13,11 @@ const PdfTabStrip = lazy(() =>
 )
 const PdfViewer = lazy(() => import('@features/pdf/viewer').then((m) => ({ default: m.PdfViewer })))
 
-const FocusPdfBody = memo(function FocusPdfBody() {
+const FocusPdfBody = memo(function FocusPdfBody({
+  onRelinkPdf
+}: {
+  onRelinkPdf?: (oldPath: string) => Promise<boolean>
+}) {
   const { t } = useTranslation()
 
   const pdfTabs = usePdfTabStore((s) => s.pdfTabs)
@@ -114,6 +118,7 @@ const FocusPdfBody = memo(function FocusPdfBody() {
             onResumePdf={handleResumePdf}
             onClearResumePdf={handleClearResumePdf}
             onRestoreResumePdf={restoreRecentReading}
+            onRelinkPdf={onRelinkPdf}
             onReadingProgressChange={handleReadingProgressChange}
             lastReadingInfo={recentReadingInfo}
             isInteractionBlocked={false}

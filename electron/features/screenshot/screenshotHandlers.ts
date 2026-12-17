@@ -153,6 +153,21 @@ export function registerScreenshotHandlers() {
 
         if (typeof image.getSize === 'function') {
           const imgSize = image.getSize()
+          if (
+            !Number.isFinite(imgSize.width) ||
+            !Number.isFinite(imgSize.height) ||
+            imgSize.width <= 0 ||
+            imgSize.height <= 0 ||
+            imgSize.width > MAX_CAPTURE_DIMENSION ||
+            imgSize.height > MAX_CAPTURE_DIMENSION ||
+            imgSize.width * imgSize.height > MAX_CAPTURE_AREA
+          ) {
+            Logger.warn('[Clipboard] Copy rejected: decoded image exceeds pixel limits', {
+              width: imgSize.width,
+              height: imgSize.height
+            })
+            return success(false)
+          }
           Logger.info(`[Clipboard] Image ready for clipboard: ${imgSize.width}x${imgSize.height}`)
         }
 
@@ -209,12 +224,11 @@ export function registerScreenshotHandlers() {
         Logger.error('[Clipboard] Copy failed:', error)
         return success(false)
       } finally {
-        // Kapsamsız (legacy) akışta başarısız yazımdan sonra bu çağrının
-        // açtığı snapshot bırakılır; aksi halde hiç geri yüklenmeyecek bir
-        // girdi stack'i doldurur. Kapsamlı akışta girdi sahipliği korunur:
-        // pipeline'ın `finally`'si restore(scope) ile onu zaten çözer ve
-        // panoya hiç dokunulmamış olsa bile sahiplik defteri temiz kapanır.
-        if (pushedEntry && !hasWriteSucceeded && !scope) {
+        // Başarısız yazımda bu çağrının açtığı snapshot bırakılır; aksi halde
+        // hiç geri yüklenmeyecek bir girdi stack'i doldurur. Kapsamlı akışta
+        // da yazma hiç olmadıysa pano değişmemiştir; restore çağrılmasa bile
+        // snapshot'ın bekletilmesi gerekmez.
+        if (pushedEntry && !hasWriteSucceeded) {
           discardClipboardSnapshot(pushedEntry)
         }
       }

@@ -20,6 +20,7 @@
   "toast_pdf_history_save_failed": "The PDF reading history could not be saved; the last position may be lost when the app closes.",
   "toast_settings_save_failed": "A setting could not be saved to disk and may revert when the app restarts.",
   "toast_recent_work_save_failed": "Recent AI work could not be saved; it may be missing after a restart.",
+  "toast_pinned_projects_save_failed": "Pinned projects could not be saved; the change may be lost after a restart.",
   "toast_logs_copied": "Diagnostic logs copied to clipboard",
   "toast_ai_config_saved": "AI configuration saved successfully",
   "toast_ai_config_save_failed": "Failed to save AI configuration",

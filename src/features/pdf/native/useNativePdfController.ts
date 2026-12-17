@@ -70,7 +70,7 @@
  * the search bar is one component, and it only ever calls `highlight` /
  * `clearHighlights`, which this controller implements.
  */
-import { type RefObject, useCallback, useEffect, useMemo, useRef } from 'react'
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ReadingProgressUpdate } from '../hooks/types'
 import { type CurrentScaleComponent, type ZoomComponent } from '../ui/components/PdfZoomControls'
@@ -86,7 +86,11 @@ import { useNativePdfPageState } from './useNativePdfPageState'
 import { useNativePdfPageTransition } from './useNativePdfPageTransition'
 import { useNativePdfRender } from './useNativePdfRender'
 import { useNativePdfScaleState } from './useNativePdfScaleState'
-import { type NativePdfSearchHandle, useNativePdfSearch } from './useNativePdfSearch'
+import {
+  type NativePdfSearchHandle,
+  type NativePdfSearchQuery,
+  useNativePdfSearch
+} from './useNativePdfSearch'
 import { useNativePdfTextLayer } from './useNativePdfTextLayer'
 import { useNativeZoomControls } from './useNativeZoomControls'
 
@@ -163,8 +167,12 @@ export interface NativePdfController {
   highlight: NativePdfSearchHandle['highlight']
   /** Drop the search query and empty the overlay. */
   clearHighlights: NativePdfSearchHandle['clearHighlights']
-  /** Matches painted on the rendered page; the search bar's counter reads it. */
+  /** Matches painted on the rendered page(s); the search bar's counter reads it. */
   matchCount: number
+  /** Active search query, used by continuous flow to highlight each rendered page. */
+  searchQuery: NativePdfSearchQuery
+  /** Continuous-flow pages report their own match counts into the aggregate. */
+  reportContinuousPageMatchCount: (pageNumber: number, count: number) => void
   /**
    * A genuine search failure. `null` while searching and on teardown.
    *
@@ -356,7 +364,13 @@ export function useNativePdfController({
   // Declared last, and that is load-bearing: the search measures the text layer's runs,
   // so on a page change or a zoom the text layer's cleanup — which empties its container
   // synchronously — has to run before this effect decides what to draw.
-  const { highlight, clearHighlights, matchCount, searchError } = useNativePdfSearch({
+  const {
+    highlight,
+    clearHighlights,
+    matchCount: singlePageMatchCount,
+    searchError,
+    query: searchQuery
+  } = useNativePdfSearch({
     enabled: isEnabled,
     searchLayerRef,
     documentKey,
@@ -364,6 +378,32 @@ export function useNativePdfController({
     scale,
     textLayerReady: isTextLayerReady
   })
+
+  // Continuous flow renders one text layer per page instead of the single
+  // controller-owned layer. Each rendered page reports its own match count and
+  // the toolbar's counter reads their sum.
+  const [continuousMatchCounts, setContinuousMatchCounts] = useState<Record<number, number>>({})
+  const reportContinuousPageMatchCount = useCallback((pageNumber: number, count: number) => {
+    setContinuousMatchCounts((previous) => {
+      const normalized = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
+      if (normalized === 0) {
+        if (!(pageNumber in previous)) return previous
+        const next = { ...previous }
+        delete next[pageNumber]
+        return next
+      }
+      if (previous[pageNumber] === normalized) return previous
+      return { ...previous, [pageNumber]: normalized }
+    })
+  }, [])
+  useEffect(() => {
+    setContinuousMatchCounts((previous) => (Object.keys(previous).length === 0 ? previous : {}))
+  }, [documentKey, isContinuousFlow])
+  const continuousMatchCount = useMemo(
+    () => Object.values(continuousMatchCounts).reduce((sum, count) => sum + count, 0),
+    [continuousMatchCounts]
+  )
+  const matchCount = isContinuousFlow ? continuousMatchCount : singlePageMatchCount
 
   // Fit-width is a different number from fit-page (the latter is the smaller
   // of width/height). It is computed from the same measured page box.
@@ -419,6 +459,8 @@ export function useNativePdfController({
       highlight,
       clearHighlights,
       matchCount,
+      searchQuery,
+      reportContinuousPageMatchCount,
       searchError,
       goToPreviousPage,
       goToNextPage,
@@ -446,6 +488,8 @@ export function useNativePdfController({
       highlight,
       clearHighlights,
       matchCount,
+      searchQuery,
+      reportContinuousPageMatchCount,
       searchError,
       goToPreviousPage,
       goToNextPage,

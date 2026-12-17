@@ -103,6 +103,7 @@ function PdfViewer({
 
       {activePdfTab?.kind === 'drive' && (
         <GoogleDrivePanel
+          key={activePdfTab.id}
           tabId={activePdfTab.id}
           webviewUrl={activePdfTab.webviewUrl || GOOGLE_DRIVE_WEB_APP.url}
           title={GOOGLE_DRIVE_WEB_APP.name}
@@ -133,6 +134,11 @@ export default memo(PdfViewer, (prev, next) => {
   const nextKey = pdfDocumentId(next.pdfFile)
   if (prevKey !== nextKey) return false
   if (prev.activePdfTab?.kind !== next.activePdfTab?.kind) return false
+  // Each Google Drive tab is its own managed native view. Comparing only the
+  // kind left the shell showing the first Drive tab when switching between two
+  // Drive tabs, because both tabs have `pdfFile === null`.
+  if (prev.activePdfTab?.id !== next.activePdfTab?.id) return false
+  if (prev.activePdfTab?.webviewUrl !== next.activePdfTab?.webviewUrl) return false
   if (prev.isInteractionBlocked !== next.isInteractionBlocked) return false
   if (prev.isPanelResizing !== next.isPanelResizing) return false
 

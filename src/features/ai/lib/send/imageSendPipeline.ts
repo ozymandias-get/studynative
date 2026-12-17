@@ -186,7 +186,8 @@ export async function executeImageSendPipeline(
         content,
         cdpComposerNodeId,
         appliedFileNames,
-        blobOnlyAttachments
+        blobOnlyAttachments,
+        unclassifiedAttachments
       ))
     ) {
       diagnostics.classification = await classifyAiSendError('upload_incomplete')
@@ -210,6 +211,7 @@ export async function executeImageSendPipeline(
   const cdpUploadTokens: string[] = []
   const appliedFileNames: string[] = []
   let blobOnlyAttachments = 0
+  let unclassifiedAttachments = 0
   /** En az bir görsel CDP ile girdiyse bu gönderimde pano fallback'i kapanır. */
   let hasUsedCdpImages = false
   /** CDP kanıtlı uygulanmadıysa kalan görseller doğrudan pano yolunu kullanır. */
@@ -301,6 +303,11 @@ export async function executeImageSendPipeline(
             blobOnlyAttachments += 1
           } else if (cdpResult.fileName) {
             appliedFileNames.push(cdpResult.fileName)
+          } else {
+            // Older/partial answers may omit fileName entirely. Track the
+            // attachment as a count-only root requirement so submit still
+            // verifies that something remained in the composer.
+            unclassifiedAttachments += 1
           }
         }
         if (cdpResult?.status === 'applied') {
@@ -384,7 +391,9 @@ export async function executeImageSendPipeline(
               reportSuppressedError('imageSend.nativePaste', { cause: err })
               // A rejected response does not prove that the paste did not occur.
               clipboard.markPasteCompleted()
-              stage = 'uncertain'
+              // Keep an already-partial send partial; only a first-image loss
+              // is "uncertain" from the start.
+              if (stage === 'not_started') stage = 'uncertain'
               return fail('paste_not_applied')
             }
           }
@@ -395,7 +404,7 @@ export async function executeImageSendPipeline(
             const hasFallbackSucceeded = await safeContentPaste(content, { skipNative: true })
             if (hasFallbackSucceeded === null) {
               clipboard.markPasteCompleted()
-              stage = 'uncertain'
+              if (stage === 'not_started') stage = 'uncertain'
               return fail('paste_not_applied')
             }
             hasPasteSuccess = hasFallbackSucceeded

@@ -1,5 +1,6 @@
 import type { AutomationConfig } from '@shared-core/types'
 
+import { registerTrustedAiViewScript } from '../../../ai-view/aiViewScriptAllowlist.js'
 import { serializeAutomationConfig } from '../../scripts/config.js'
 import { createScriptPreamble, normalizeMs } from '../preamble.js'
 
@@ -37,7 +38,7 @@ const generateWaitForSubmitReadyScript = (
   // olarak ayrıca raporlanır.
   const elementLookupTimeoutMs = 10000
 
-  return `
+  return registerTrustedAiViewScript(`
     ${createScriptPreamble('submit_ready', serialized, true)}
         try {
             const isButtonConfigured = config.submitMode !== 'enter_key' && hasLookup(config.button);
@@ -160,7 +161,7 @@ const generateWaitForSubmitReadyScript = (
             };
         }
     })();
-    `
+    `)
 }
 
 export { generateWaitForSubmitReadyScript }

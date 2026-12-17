@@ -52,7 +52,8 @@ vi.mock('../../../src/shared/lib/logger.js', () => ({
     return logBuffer.slice(Math.max(fromIndex - firstBuffered, 0))
   },
   getLogBufferLength: () => logBuffer.length,
-  getTotalLogCount: () => totalLogged
+  getTotalLogCount: () => totalLogged,
+  redactSensitive: (text: string) => text
 }))
 
 describe('diskLogger', () => {

@@ -20,10 +20,15 @@ interface QuickPresetEditorCardProps {
 function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorCardProps) {
   const { t } = useTranslation()
   const [labelError, setLabelError] = useState('')
+  const [draftLabel, setDraftLabel] = useState(preset.label)
   const [isEditing, setIsEditing] = useState(false)
   const editButtonRef = useRef<HTMLButtonElement>(null)
   const labelInputRef = useRef<HTMLInputElement>(null)
   const wasEditingRef = useRef(false)
+
+  useEffect(() => {
+    setDraftLabel(preset.label)
+  }, [preset.label])
 
   // Opening the editor moves focus into the form; closing it returns focus to
   // the control that opened it instead of dropping it on the document body.
@@ -35,10 +40,11 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
 
   const handleLabelChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      onUpdate({ label: e.target.value })
-      if (labelError) setLabelError(e.target.value.trim() ? '' : 'error_name_required')
+      const nextLabel = e.target.value
+      setDraftLabel(nextLabel)
+      if (labelError) setLabelError(nextLabel.trim() ? '' : 'error_name_required')
     },
-    [labelError, onUpdate]
+    [labelError]
   )
 
   const handleValueChange = useCallback(
@@ -49,17 +55,21 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
   )
 
   const closeEditor = useCallback(() => {
-    if (!preset.label.trim()) {
+    if (!draftLabel.trim()) {
       setLabelError('error_name_required')
       return
     }
+    if (draftLabel !== preset.label) {
+      onUpdate({ label: draftLabel })
+    }
     setIsEditing(false)
-  }, [preset.label])
+  }, [draftLabel, onUpdate, preset.label])
 
   const handleReset = useCallback(() => {
     onReset()
+    setDraftLabel(preset.defaultLabel)
     setLabelError('')
-  }, [onReset])
+  }, [onReset, preset.defaultLabel])
 
   return (
     <div
@@ -120,7 +130,11 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               type="button"
               variant="ghost"
               size="xs"
-              onClick={() => setIsEditing(true)}
+              onClick={() => {
+                setDraftLabel(preset.label)
+                setLabelError('')
+                setIsEditing(true)
+              }}
               className="text-muted hover:text-foreground shrink-0 gap-1 px-2"
             >
               <AppIcon icon={PencilEdit01Icon} size={12} />
@@ -143,9 +157,9 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               <Input
                 id={`preset-label-${preset.key}`}
                 ref={labelInputRef}
-                value={preset.label}
+                value={draftLabel}
                 onChange={handleLabelChange}
-                onBlur={() => setLabelError(preset.label.trim() ? '' : 'error_name_required')}
+                onBlur={() => setLabelError(draftLabel.trim() ? '' : 'error_name_required')}
                 placeholder={preset.defaultLabel}
                 className="text-sn-12 h-8"
                 aria-invalid={!!labelError}

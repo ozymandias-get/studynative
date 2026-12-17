@@ -176,7 +176,11 @@ export function registerPdfScheme() {
 /** Whether a path is inside a directory (both must be absolute). */
 function isPathInside(directory: string, target: string): boolean {
   const relative = path.relative(path.resolve(directory), path.resolve(target))
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))
+  const relativeForCompare = process.platform === 'win32' ? relative.toLowerCase() : relative
+  return (
+    relativeForCompare === '' ||
+    (!relativeForCompare.startsWith('..') && !path.isAbsolute(relative))
+  )
 }
 
 /**
@@ -227,9 +231,10 @@ function isAllowedPdfOrigin(origin: string, referer: string | null = null): bool
     return pdfRegistry.has(parsed.hostname)
   }
   if (parsed.protocol === 'file:') {
-    // Electron packaged builds load over `file://`; if a referer is present,
-    // verify it belongs to the app bundle just like opaque-origin requests.
-    return !referer || isTrustedLocalReferer(referer)
+    // A `file:` origin is only the app when its referer also proves it belongs
+    // to the app bundle; a bare file origin (e.g. a downloaded local HTML file)
+    // must not inherit access.
+    return Boolean(referer) && isTrustedLocalReferer(referer)
   }
   if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
     // Dev server (any port) and nothing else. `::1` is how Windows can report
@@ -263,12 +268,9 @@ function isAllowedPdfRequest(headers: Headers, requestReferrer?: string): boolea
   if (origin) {
     if (origin === 'null') {
       // Opaque origins are what Chromium reports for our own file:// document
-      // and for custom-scheme fetch/media requests. The registry id has already
-      // been verified by the caller and is an unguessable capability, so a
-      // present local referer is enough; cross-site hints are not reliable
-      // here. A remote referer is still refused.
-      if (referer) return isTrustedLocalReferer(referer)
-      return true
+      // and for custom-scheme fetch/media requests. They are trusted only with
+      // a local app referer; cross-site hints are not reliable here.
+      return Boolean(referer) && isTrustedLocalReferer(referer)
     }
     return isAllowedPdfOrigin(origin, referer)
   }
@@ -284,10 +286,26 @@ function isAllowedPdfRequest(headers: Headers, requestReferrer?: string): boolea
     }
   }
 
-  // No origin/referer at all. Chromium sometimes strips both for custom-scheme
-  // range requests; the registered id is the capability that authorizes it.
-  // Foreign origins and referers were rejected above.
-  return true
+  // No origin and no referer: an unauthenticated request gets no access, even
+  // with a valid registry id. Chromium only strips both for fetches that still
+  // carry a local file/dev referer elsewhere; fail closed here.
+  return false
+}
+
+/**
+ * Weak ETag comparison for If-None-Match: accepts `*`, comma-separated lists
+ * and weak (`W/`) forms per RFC 9110.
+ */
+function ifNoneMatchMatches(headerValue: string | null, etag: string): boolean {
+  if (!headerValue) return false
+  const normalizedEtag = etag.trim().replace(/^W\//i, '')
+  for (const rawCandidate of headerValue.split(',')) {
+    const candidate = rawCandidate.trim()
+    if (!candidate) continue
+    if (candidate === '*') return true
+    if (candidate.replace(/^W\//i, '') === normalizedEtag) return true
+  }
+  return false
 }
 
 export function registerPdfProtocol() {
@@ -349,7 +367,7 @@ export function registerPdfProtocol() {
         }
 
         const ifNoneMatch = request.headers.get('if-none-match')
-        if (ifNoneMatch === headers.ETag) {
+        if (ifNoneMatchMatches(ifNoneMatch, headers.ETag)) {
           await closeFileDescriptor(fileDescriptor)
           return new Response(null, {
             status: 304,
@@ -421,9 +439,14 @@ export function registerPdfProtocolHandlers() {
 
     try {
       const userDataPath = app.getPath('userData')
-      const rel = path.relative(userDataPath, normalized)
-
-      if (!rel.startsWith('..') && !path.isAbsolute(rel)) {
+      // Only real PDFs stored under userData are implicitly allowed; an
+      // arbitrary file (or a `.pdf`-named non-PDF) cannot be read through the
+      // protocol just by living in the profile directory.
+      if (
+        isPathInside(userDataPath, normalized) &&
+        isPdfFilePath(normalized) &&
+        (await hasPdfSignature(normalized))
+      ) {
         return true
       }
     } catch (e) {
@@ -483,7 +506,9 @@ export function registerPdfProtocolHandlers() {
   registerIpcHandler(
     IPC_CHANNELS.GET_PDF_STREAM_URL,
     async (_event, filePath) => {
-      if (!filePath) return failure('invalid_input', 'File path is required')
+      if (typeof filePath !== 'string' || !filePath) {
+        return failure('invalid_input', 'File path is required')
+      }
 
       try {
         const normalizedPath = path.normalize(filePath)
@@ -501,9 +526,13 @@ export function registerPdfProtocolHandlers() {
         } catch {
           return failure('not_found', 'File not found')
         }
-        if (isPdfFilePath(normalizedPath)) {
-          return success({ streamUrl: registerPdfPath(normalizedPath) })
+        if (!isPdfFilePath(normalizedPath)) {
+          return failure('invalid_input', 'Not a PDF file')
         }
+        if (!(await hasPdfSignature(normalizedPath))) {
+          return failure('invalid_input', 'Not a PDF file')
+        }
+        return success({ streamUrl: registerPdfPath(normalizedPath) })
       } catch (err) {
         Logger.error('[PDFProtocol] Resolve Error:', err)
         return failure('internal_error', err instanceof Error ? err.message : String(err))
@@ -517,7 +546,9 @@ export function registerPdfProtocolHandlers() {
   registerIpcHandler(
     IPC_CHANNELS.PDF_REGISTER_PATH,
     async (_event, filePath) => {
-      if (!filePath) return failure('invalid_input', 'File path is required')
+      if (typeof filePath !== 'string' || !filePath) {
+        return failure('invalid_input', 'File path is required')
+      }
       try {
         const stats = await fs.promises.stat(filePath)
         if (!isPdfFilePath(filePath)) return failure('invalid_input', 'Not a PDF file')

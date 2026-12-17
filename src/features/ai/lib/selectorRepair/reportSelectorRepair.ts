@@ -57,21 +57,37 @@ function extractHostname(currentUrl: string): string | null {
 
 /** Narrows the API's config-or-map union to a single selector config. */
 function asSingleSelectorConfig(
-  value: AiSelectorConfig | Record<string, AiSelectorConfig> | null
+  value: AiPlatform | AiSelectorConfig | Record<string, AiSelectorConfig> | null
 ): AiSelectorConfig | null {
   if (!value || typeof value !== 'object') return null
+  const record = value as Record<string, unknown>
+  // An `AiPlatform` nests its locators under `selectors`; unwrap that form
+  // before deciding whether this is a single config or a hostname map.
+  const nestedSelectors = record.selectors
+  if (nestedSelectors && typeof nestedSelectors === 'object' && !Array.isArray(nestedSelectors)) {
+    const selectorRecord = nestedSelectors as Record<string, unknown>
+    const selectorKeys = ['input', 'button', 'waitFor']
+    const isPlatformSelectorBag =
+      selectorKeys.some((key) => key in selectorRecord) || Object.keys(selectorRecord).length === 0
+    if (isPlatformSelectorBag) {
+      return {
+        ...(record as AiSelectorConfig),
+        ...(selectorRecord as AiSelectorConfig)
+      }
+    }
+  }
   // A map has hostnames as keys; a single config carries config fields. Checking
   // only `input`/`button` discarded the shape automatic discovery writes — a
   // staged `repair` candidate and no primary locator yet — so the repair loop
   // fell back to the stale send-time snapshot and rewrote the counter from 1.
   const isSingleConfig =
-    'input' in value ||
-    'button' in value ||
-    'version' in value ||
-    'health' in value ||
-    'repair' in value ||
-    'submitMode' in value
-  return isSingleConfig ? (value as AiSelectorConfig) : null
+    'input' in record ||
+    'button' in record ||
+    'version' in record ||
+    'health' in record ||
+    'repair' in record ||
+    'submitMode' in record
+  return isSingleConfig ? (record as AiSelectorConfig) : null
 }
 
 /**
@@ -88,7 +104,10 @@ function hasFieldLocatorMoved(
   latest: AiSelectorConfig,
   kind: 'input' | 'button'
 ): boolean {
-  if (!sendTime) return false
+  // Without a usable send-time snapshot the compare-and-swap cannot prove the
+  // locator is unchanged; fail closed so stale evidence cannot overwrite the
+  // latest persisted selection.
+  if (!sendTime) return true
   // An inherited locator is `null` on the send-time snapshot (the registry
   // materialises `selectors.input: null`) and absent on the persisted config
   // (`preserveAbsentLocators`). Those describe the same state; comparing them
@@ -135,9 +154,8 @@ async function processRepair(params: {
   // Read *inside* the queue: the previous task has already persisted, so this
   // sees its own result and the streak advances instead of oscillating.
   const latest = await readLatestSelectorConfig(hostname)
-  const baseConfig = latest ?? aiConfig
-
   const sendTime = asSingleSelectorConfig(aiConfig)
+  const baseConfig = latest ?? sendTime ?? (aiConfig as AiSelectorConfig)
   const hasInputMoved = latest !== null && hasFieldLocatorMoved(sendTime, latest, 'input')
   const hasButtonMoved = latest !== null && hasFieldLocatorMoved(sendTime, latest, 'button')
 

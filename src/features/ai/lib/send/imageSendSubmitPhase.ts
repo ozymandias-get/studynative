@@ -190,8 +190,22 @@ export async function executeImageSubmitPhase(
   // Submit-ready tek başına tüketim kanıtı değildir; dosyalar ancak teslimat
   // gözlemlendiğinde tüketilmiş sayılır.
   if (submitOutcome === 'observed') onCdpConsumed()
-  if (submitOutcome === 'delivery_unconfirmed') onSubmitUncertain()
-  else onApplied()
+  if (submitOutcome === 'delivery_unconfirmed') {
+    onSubmitUncertain()
+    return finish(
+      attachDiagnostics(
+        {
+          success: false,
+          error: 'submit_unverified',
+          mode: hasPromptApplied ? 'auto_click_with_prompt' : 'auto_click',
+          submitOutcome
+        },
+        diagnostics,
+        requestStartedAt
+      )
+    )
+  }
+  onApplied()
 
   return finish(
     attachDiagnostics(

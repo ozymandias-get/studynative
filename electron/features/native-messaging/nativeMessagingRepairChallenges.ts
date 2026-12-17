@@ -40,7 +40,12 @@ export class NativeMessagingRepairChallenges {
 
   isValid(profileId: string, nonce: string): boolean {
     const pending = this.challenges.get(profileId)
-    return pending !== undefined && pending.nonce === nonce && pending.expiresAt >= Date.now()
+    if (!pending || pending.expiresAt < Date.now()) return false
+    if (typeof nonce !== 'string') return false
+    const expected = Buffer.from(pending.nonce, 'utf8')
+    const actual = Buffer.from(nonce, 'utf8')
+    if (expected.length !== actual.length) return false
+    return crypto.timingSafeEqual(expected, actual)
   }
 
   delete(profileId: string): void {

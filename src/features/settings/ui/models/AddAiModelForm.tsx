@@ -82,11 +82,11 @@ const AddAiModelForm = memo(function AddAiModelForm({
         setShouldShowAddForm(false)
         onSuccess(result.data.id)
       } else {
-        showError('toast_custom_ai_failed')
+        showError(t('toast_custom_ai_failed'))
       }
     } catch (error) {
       Logger.error('[AddAiModelForm] addCustomAi failed', error)
-      showError('toast_custom_ai_failed')
+      showError(t('toast_custom_ai_failed'))
     }
   }
 

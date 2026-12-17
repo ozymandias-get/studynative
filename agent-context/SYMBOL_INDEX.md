@@ -2,15 +2,15 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3099** (public: **2232**, internal: **867**)
+Toplam sembol: **3124** (public: **2241**, internal: **883**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1637 |
+| Function      | 1660 |
 | Component     | 269  |
-| Interface     | 238  |
+| Interface     | 239  |
 | Constant      | 220  |
 | ReExport      | 194  |
 | Hook          | 162  |
@@ -23,13 +23,13 @@ Toplam sembol: **3099** (public: **2232**, internal: **867**)
 | Provider      | 9    |
 | StarReExport  | 8    |
 | Service       | 5    |
-| Store         | 4    |
+| Store         | 5    |
 
 ## Modul dagilimi
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3099   |
+| `undefined` | 3124   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -100,7 +100,7 @@ Toplam sembol: **3099** (public: **2232**, internal: **867**)
 ### `src/features/pdf/viewer.ts`
 
 - `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:303`
-- `PdfViewer` — ReExport (line 9) -> `src/features/pdf/ui/components/PdfViewer.tsx:131`
+- `PdfViewer` — ReExport (line 9) -> `src/features/pdf/ui/components/PdfViewer.tsx:132`
 
 ### `src/features/pdf/types.ts`
 
@@ -144,9 +144,9 @@ Toplam sembol: **3099** (public: **2232**, internal: **867**)
 - `useIsAnyDialogOpen` — ReExport (line 19) -> `src/shared/hooks/useDialogBehavior.ts:175`
 - `useIsAnyPdfViewOccluded` — ReExport (line 20) -> `src/shared/hooks/useDialogBehavior.ts:185`
 - `useNativeViewOcclusion` — ReExport (line 21) -> `src/shared/hooks/useDialogBehavior.ts:201`
-- `useLocalStorage` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:181`
-- `useLocalStorageBoolean` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:227`
-- `useLocalStorageString` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:191`
+- `useLocalStorage` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:190`
+- `useLocalStorageBoolean` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:236`
+- `useLocalStorageString` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:200`
 - `usePanelResize` — ReExport (line 24) -> `src/shared/hooks/usePanelResize.ts:135`
 - `useTabOverflowMenu` — ReExport (line 25) -> `src/shared/hooks/useTabOverflowMenu.ts:12`
 - `TAB_DRAG_ID_ATTR` — ReExport (line 26) -> `src/shared/hooks/useTabStripReorder.ts:15`

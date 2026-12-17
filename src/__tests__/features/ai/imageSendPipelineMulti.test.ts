@@ -526,7 +526,8 @@ describe('executeImageSendPipeline', () => {
 
       const result = await executeImageSendPipeline(params)
 
-      expect(result.success).toBe(true)
+      expect(result.success).toBe(false)
+      expect(result.error).toBe('submit_unverified')
       expect(result.submitOutcome).toBe('delivery_unconfirmed')
       expect(result.stage).toBe('uncertain')
     }, 20000)

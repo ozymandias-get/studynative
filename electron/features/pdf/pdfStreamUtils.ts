@@ -66,22 +66,52 @@ export function createPdfResponseHeaders(stats: fs.Stats): Record<string, string
 }
 
 function fileStreamToWebStream(fileStream: fs.ReadStream): ReadableStream<Uint8Array> {
+  let isCancelled = false
+  let isFinished = false
   return new ReadableStream<Uint8Array>({
     start(controller) {
+      const closeOnce = () => {
+        if (isCancelled || isFinished) return
+        isFinished = true
+        try {
+          controller.close()
+        } catch {
+          // The stream may already have been closed/cancelled by the consumer.
+        }
+      }
+      const errorOnce = (err: unknown) => {
+        if (isCancelled || isFinished) return
+        isFinished = true
+        try {
+          controller.error(err)
+        } catch {
+          // The stream may already have been closed/cancelled by the consumer.
+        }
+      }
       fileStream.on('data', (chunk) => {
+        if (isCancelled || isFinished) return
         const buf = chunk as Buffer
-        controller.enqueue(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength))
+        try {
+          controller.enqueue(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength))
+        } catch {
+          isCancelled = true
+          fileStream.destroy()
+          return
+        }
         if (controller.desiredSize !== null && controller.desiredSize <= 0) {
           fileStream.pause()
         }
       })
-      fileStream.on('end', () => controller.close())
-      fileStream.on('error', (err) => controller.error(err))
+      fileStream.on('end', closeOnce)
+      fileStream.on('close', closeOnce)
+      fileStream.on('error', errorOnce)
     },
     pull() {
-      fileStream.resume()
+      if (!isCancelled && !isFinished) fileStream.resume()
     },
     cancel() {
+      isCancelled = true
+      isFinished = true
       fileStream.destroy()
     }
   })

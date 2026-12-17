@@ -16,7 +16,7 @@ import { NO_SEND_RESULT } from '@app/providers/ai/types'
 import { getElectronApi } from '@shared/lib/electronApi'
 import { reportSuppressedError } from '@shared/lib/logger'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 
 import { waitForContentReadyForSend } from './aiContentSendReadiness'
 import { toErrorToastKey } from './errorToastKey'
@@ -97,13 +97,19 @@ interface UseAiMessagingParams {
   autoSend: boolean
   aiRegistry: Record<string, AiPlatform>
   showWarning: (message: string, title?: string) => void
-  openAiWorkspace: (modelId: string) => void
+  openAiWorkspace: (modelId: string) => string | void
 }
 
 interface ContentSendContext {
   targetTab: Tab | undefined
+  pinToken: symbol
   contentReadyMs: number
   endToEndStartedAt: number
+}
+
+interface PinnedSendTarget {
+  tabId: string | undefined
+  token: symbol
 }
 
 /**
@@ -125,9 +131,17 @@ export function useAiMessaging({
   showWarning,
   openAiWorkspace
 }: UseAiMessagingParams) {
+  // The send target is pinned when preparation starts, not when readiness
+  // resolves. Switching AI tabs while the content is loading must not redirect
+  // the in-flight send (or its diagnostics/recording) to the new active tab.
+  const pinnedTargetRef = useRef<PinnedSendTarget | null>(null)
   const contentRefProxy = useMemo(
     () => ({
       get current() {
+        const pinned = pinnedTargetRef.current
+        if (pinned) {
+          return pinned.tabId ? getContentController(pinned.tabId) : getContentController()
+        }
         return getContentController()
       }
     }),
@@ -140,17 +154,24 @@ export function useAiMessaging({
     cancelOngoing
   } = useAiSender(contentRefProxy, currentAI, isAutoSend, aiRegistry, activeTabId)
 
-  const waitForContentReady = useCallback(
-    (timeoutMs = 10_000) => waitForContentReadyForSend(getContentController, timeoutMs),
-    [getContentController]
-  )
+  const pinTarget = useCallback((tabId: string | undefined): symbol => {
+    const token = Symbol('ai-send-target')
+    pinnedTargetRef.current = { tabId, token }
+    return token
+  }, [])
+  const releasePin = useCallback((token: symbol) => {
+    if (pinnedTargetRef.current?.token === token) pinnedTargetRef.current = null
+  }, [])
 
   /** `waitForContentReady` + ölçüm: ek IPC/log yok, yalnızca süre kaydı. */
-  const waitForContentReadyMeasured = useCallback(async () => {
-    const readyStartedAt = diagNowMs()
-    const isReady = await waitForContentReady()
-    return { ready: isReady, contentReadyMs: diagRoundMs(diagNowMs() - readyStartedAt) }
-  }, [waitForContentReady])
+  const waitForContentReadyMeasured = useCallback(
+    async (getController: () => AiContentController | null, timeoutMs = 10_000) => {
+      const readyStartedAt = diagNowMs()
+      const isReady = await waitForContentReadyForSend(getController, timeoutMs)
+      return { ready: isReady, contentReadyMs: diagRoundMs(diagNowMs() - readyStartedAt) }
+    },
+    []
+  )
 
   /**
    * The part every site send shares: make sure a content controller exists,
@@ -165,11 +186,36 @@ export function useAiMessaging({
 
       // For content-based models, ensure a content instance is available.
       // In normal split view, the user may not have an AI tab open yet.
-      if (!getContentController()) {
-        openAiWorkspace(currentAI)
+      let targetTab = getActiveTab()
+      let targetTabId = targetTab?.id
+      const targetController = targetTabId
+        ? getContentController(targetTabId)
+        : getContentController()
+      if (!targetController) {
+        const openedTabId = openAiWorkspace(currentAI)
+        const activeAfterOpen = getActiveTab()
+        if (openedTabId) {
+          targetTabId = openedTabId
+          targetTab =
+            activeAfterOpen?.id === openedTabId
+              ? activeAfterOpen
+              : { id: openedTabId, modelId: currentAI }
+        } else {
+          // `openAiWorkspace` updates the tab refs synchronously; read the tab
+          // that was just activated before pinning it.
+          targetTab = activeAfterOpen
+          targetTabId = activeAfterOpen?.id
+        }
       }
-      const { ready: isReady, contentReadyMs } = await waitForContentReadyMeasured()
+
+      const pinToken = pinTarget(targetTabId)
+      const getPinnedController = () =>
+        targetTabId ? getContentController(targetTabId) : getContentController()
+
+      const { ready: isReady, contentReadyMs } =
+        await waitForContentReadyMeasured(getPinnedController)
       if (!isReady) {
+        releasePin(pinToken)
         reportSuppressedError('useAiMessaging.waitForContent', {
           cause: new Error(notReadyMessage)
         })
@@ -177,13 +223,15 @@ export function useAiMessaging({
         return null
       }
 
-      return { targetTab: getActiveTab(), contentReadyMs, endToEndStartedAt }
+      return { targetTab, pinToken, contentReadyMs, endToEndStartedAt }
     },
     [
       currentAI,
       getActiveTab,
       getContentController,
       openAiWorkspace,
+      pinTarget,
+      releasePin,
       showWarning,
       waitForContentReadyMeasured
     ]
@@ -221,9 +269,13 @@ export function useAiMessaging({
     async (text: string, options?: AiSendOptions): Promise<AiSendResult> => {
       const context = await prepareContentSend('Content did not become ready in time')
       if (!context) return { success: false, error: 'webview_not_ready' }
-      return finalizeContentSend(await rawSendText(text, options), context, options)
+      try {
+        return finalizeContentSend(await rawSendText(text, options), context, options)
+      } finally {
+        releasePin(context.pinToken)
+      }
     },
-    [finalizeContentSend, prepareContentSend, rawSendText]
+    [finalizeContentSend, prepareContentSend, rawSendText, releasePin]
   )
 
   const sendImageToAI = useCallback(
@@ -232,9 +284,13 @@ export function useAiMessaging({
         'Content did not become ready in time for image send'
       )
       if (!context) return { success: false, error: 'webview_not_ready' }
-      return finalizeContentSend(await rawSendImage(imageData, options), context, options)
+      try {
+        return finalizeContentSend(await rawSendImage(imageData, options), context, options)
+      } finally {
+        releasePin(context.pinToken)
+      }
     },
-    [finalizeContentSend, prepareContentSend, rawSendImage]
+    [finalizeContentSend, prepareContentSend, rawSendImage, releasePin]
   )
 
   /**
@@ -251,10 +307,17 @@ export function useAiMessaging({
     async (imageDataUrls: string[], options?: AiSendOptions): Promise<AiSendResult> => {
       const context = await prepareContentSend('Content did not become ready in time for bulk send')
       if (!context) return { success: false, error: 'webview_not_ready' }
-      if (!rawSendBulk) return { success: false, error: 'bulk_not_supported' }
-      return finalizeContentSend(await rawSendBulk(imageDataUrls, options), context, options)
+      if (!rawSendBulk) {
+        releasePin(context.pinToken)
+        return { success: false, error: 'bulk_not_supported' }
+      }
+      try {
+        return finalizeContentSend(await rawSendBulk(imageDataUrls, options), context, options)
+      } finally {
+        releasePin(context.pinToken)
+      }
     },
-    [finalizeContentSend, prepareContentSend, rawSendBulk]
+    [finalizeContentSend, prepareContentSend, rawSendBulk, releasePin]
   )
 
   return {

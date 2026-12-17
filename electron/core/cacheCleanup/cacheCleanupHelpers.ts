@@ -7,11 +7,18 @@ import { isProtectedPath, isSymlinkSafe } from '../cacheRegistry.js'
 
 const { BATCH_DELETE_SIZE, TEMP_FILE_TTL_MS } = APP_CONFIG.CLEANUP
 
+function normalizePathForCompare(filePath: string): string {
+  const resolved = path.resolve(filePath)
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved
+}
+
 function isWithinUserData(targetPath: string, userDataPath: string): boolean {
-  const resolved = path.resolve(targetPath)
-  const normalized = path.normalize(resolved)
-  const userNormalized = path.normalize(userDataPath)
-  return normalized.startsWith(userNormalized + path.sep) || normalized === userNormalized
+  const target = normalizePathForCompare(targetPath)
+  const userRoot = normalizePathForCompare(userDataPath)
+  // The userData root itself is never a cache file to delete.
+  if (target === userRoot) return false
+  const prefix = userRoot.endsWith(path.sep) ? userRoot : userRoot + path.sep
+  return target.startsWith(prefix)
 }
 
 export async function safeDeleteFile(filePath: string, userDataPath: string): Promise<boolean> {

@@ -40,6 +40,8 @@ export function useSiteSessionsState() {
   const [clearProgress, setClearProgress] = useState<{ done: number; total: number } | null>(null)
   const [clearingSiteIds, setClearingSiteIds] = useState<string[]>([])
   const [isBulkClearing, setIsBulkClearing] = useState(false)
+  const bulkClearInFlightRef = useRef(false)
+  const clearAllPromptInFlightRef = useRef(false)
   // A second click on the same switch before the first request settles would
   // read the same stale `view.enabled` and send the same target state twice.
   const pendingToggleSitesRef = useRef<Set<string>>(new Set())
@@ -97,6 +99,8 @@ export function useSiteSessionsState() {
   const clearSites = useCallback(
     async (siteIds: string[]) => {
       if (siteIds.length === 0) return
+      if (bulkClearInFlightRef.current) return
+      bulkClearInFlightRef.current = true
 
       // Sequential, not Promise.all: the user sees which site is being cleared
       // and how many remain, instead of one long opaque freeze.
@@ -120,6 +124,7 @@ export function useSiteSessionsState() {
           setClearProgress({ done: index + 1, total: siteIds.length })
         }
       } finally {
+        bulkClearInFlightRef.current = false
         setClearProgress(null)
         setClearingSiteIds([])
         setIsBulkClearing(false)
@@ -161,20 +166,27 @@ export function useSiteSessionsState() {
    * user signed into inside the app is not ours to throw away.
    */
   const onClearAll = useCallback(async () => {
+    if (bulkClearInFlightRef.current || clearAllPromptInFlightRef.current) return
     const importedViews = viewsRef.current.filter((view) => view.enabled)
     if (importedViews.length === 0) return
 
-    const count = importedViews.length
-    const hasConfirmed = await confirm({
-      title: t('ws_clear_all_confirm_title'),
-      description:
-        count === 1
-          ? t('ws_clear_all_confirm_one', { count: String(count) })
-          : t('ws_clear_all_confirm_other', { count: String(count) }),
-      confirmLabel: t('ws_clear_all_btn'),
-      variant: 'destructive'
-    })
-    if (!hasConfirmed) return
+    clearAllPromptInFlightRef.current = true
+    let hasConfirmed = false
+    try {
+      const count = importedViews.length
+      hasConfirmed = await confirm({
+        title: t('ws_clear_all_confirm_title'),
+        description:
+          count === 1
+            ? t('ws_clear_all_confirm_one', { count: String(count) })
+            : t('ws_clear_all_confirm_other', { count: String(count) }),
+        confirmLabel: t('ws_clear_all_btn'),
+        variant: 'destructive'
+      })
+    } finally {
+      clearAllPromptInFlightRef.current = false
+    }
+    if (!hasConfirmed || bulkClearInFlightRef.current) return
 
     // The user may have toggled imports while the dialog was open. Clear only
     // the confirmed sites that are still enabled right now.
@@ -191,6 +203,7 @@ export function useSiteSessionsState() {
    * from the retry instead of being cleared behind the user's back.
    */
   const onRetryFailedClear = useCallback(async () => {
+    if (bulkClearInFlightRef.current || clearAllPromptInFlightRef.current) return
     const retryIds = failedClearSiteIds.filter(
       (siteId) => viewsRef.current.find((view) => view.siteId === siteId)?.enabled
     )

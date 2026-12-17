@@ -33,7 +33,9 @@ export function isPdfPath(candidate: string): boolean {
 function isIgnorableArg(arg: string): boolean {
   if (!arg) return true
   if (arg.startsWith('--')) return true
-  if (arg.startsWith('-')) return true
+  // A single-dash argument is only a flag when it does not name a PDF file:
+  // a real file such as `-report.pdf` must still open.
+  if (arg.startsWith('-') && !isPdfPath(arg)) return true
   if (IGNORED_EXACT.has(arg)) return true
   // Electron dev: `electron . "file.pdf"` → proje dizini argümanı elenir.
   if (arg === process.cwd()) return true
@@ -74,7 +76,7 @@ export function extractShellPdfPaths(
         continue
       }
     }
-    const key = cleaned.toLowerCase()
+    const key = process.platform === 'win32' ? cleaned.toLowerCase() : cleaned
     if (seen.has(key)) continue
     seen.add(key)
     result.push(cleaned)

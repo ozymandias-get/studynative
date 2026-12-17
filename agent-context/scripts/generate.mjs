@@ -4,8 +4,8 @@
  * Usage:
  *   node agent-context/scripts/generate.mjs [--mode=working-tree|tracked]
  *
- * Default mode is working-tree (tracked files plus untracked, non-ignored
- * files). CI uses --mode=tracked on a clean checkout.
+ * Default mode is tracked (files present in the Git index and on disk). Use
+ * --mode=working-tree to include untracked, non-ignored files locally.
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

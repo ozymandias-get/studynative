@@ -673,7 +673,9 @@ function applyWakeUpFilter() {
     chrome.webNavigation.onCompleted.removeListener(onNavigationCompleted)
     if (hosts.length === 0) return
     chrome.webNavigation.onCompleted.addListener(onNavigationCompleted, {
-      url: hosts.map((host) => ({ hostSuffix: host }))
+      // Exact host and its subdomains only: a bare hostSuffix would also wake
+      // the worker for sibling domains that merely share a character suffix.
+      url: hosts.flatMap((host) => [{ hostEquals: host }, { hostSuffix: `.${host}` }])
     })
   } catch (error) {
     // A filter that Chrome does not accept must not take the worker down: the

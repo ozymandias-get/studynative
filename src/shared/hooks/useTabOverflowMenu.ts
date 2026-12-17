@@ -25,19 +25,26 @@ export function useTabOverflowMenu(isOpen: boolean) {
   // trigger sits near the bottom, and cap the height to the chosen side.
   useLayoutEffect(() => {
     if (!isOpen) return
-    const trigger = triggerRef.current
-    const menu = surfaceRef.current
-    if (!trigger || !menu || window.innerHeight <= 0) return
 
-    const rect = trigger.getBoundingClientRect()
-    const margin = 8
-    const desired = Math.min(menu.scrollHeight || 224, 224)
-    const spaceBelow = window.innerHeight - rect.bottom - margin
-    const spaceAbove = rect.top - margin
-    const shouldOpenUp = spaceBelow < desired && spaceAbove > spaceBelow
+    const updatePlacement = () => {
+      const trigger = triggerRef.current
+      const menu = surfaceRef.current
+      if (!trigger || !menu || window.innerHeight <= 0) return
 
-    setMenuPlacement(shouldOpenUp ? 'top' : 'bottom')
-    setMenuMaxHeight(Math.max(96, Math.min(224, shouldOpenUp ? spaceAbove : spaceBelow)))
+      const rect = trigger.getBoundingClientRect()
+      const margin = 8
+      const desired = Math.min(menu.scrollHeight || 224, 224)
+      const spaceBelow = window.innerHeight - rect.bottom - margin
+      const spaceAbove = rect.top - margin
+      const shouldOpenUp = spaceBelow < desired && spaceAbove > spaceBelow
+
+      setMenuPlacement(shouldOpenUp ? 'top' : 'bottom')
+      setMenuMaxHeight(Math.max(96, Math.min(224, shouldOpenUp ? spaceAbove : spaceBelow)))
+    }
+
+    updatePlacement()
+    window.addEventListener('resize', updatePlacement)
+    return () => window.removeEventListener('resize', updatePlacement)
   }, [isOpen])
 
   useEffect(() => {

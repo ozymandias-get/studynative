@@ -17,6 +17,7 @@ import {
   CONTEXT_DIR,
   DEFAULT_MODE,
   EXCLUDED_PREFIXES,
+  GENERATED_DOC_FILES,
   GENERATOR_VERSION,
   normalizeMode,
   ROOT,
@@ -27,19 +28,7 @@ import { normalizeRepoRelative, resolveSafeRepoPath } from './lib/path-safety.mj
 import { renderOutputs } from './lib/renderers.mjs'
 import { compareStrings } from './lib/util.mjs'
 
-export const REQUIRED_FILES = [
-  'README.md',
-  'FILE_INDEX.md',
-  'SYMBOL_INDEX.md',
-  'MODULE_MAP.md',
-  'DEPENDENCY_MAP.md',
-  'ENTRY_POINTS.md',
-  'FEATURE_MAP.md',
-  'TEST_MAP.md',
-  'CHANGE_GUIDE.md',
-  'manifest.json',
-  'manifest.schema.json'
-]
+export const REQUIRED_FILES = GENERATED_DOC_FILES
 
 function deepEqual(left, right) {
   return JSON.stringify(left) === JSON.stringify(right)

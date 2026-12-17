@@ -40,6 +40,11 @@ describe('extractShellPdfPaths', () => {
     expect(extractShellPdfPaths(argv)).toEqual(['C:\\a.pdf', 'D:\\b.pdf'])
   })
 
+  it('extracts a PDF filename that starts with a single dash', () => {
+    const argv = ['exe', '-report.pdf', '--enable-logging']
+    expect(extractShellPdfPaths(argv)).toEqual(['-report.pdf'])
+  })
+
   it('filters missing files when existsSync is provided', () => {
     const argv = ['exe', 'C:\\var.pdf', 'C:\\yok.pdf']
     const existsSync = (p: string) => p === 'C:\\var.pdf'

@@ -182,6 +182,30 @@ export async function executeTextSendPipeline(
         // Odak çözülemezse CDP hiç denenmez; DOM yolu aynı composer'ı kendi
         // betiğiyle bulmaya çalışır. Düşüş nedeni teşhise yazılır.
         diagnostics.cdpFallbackReason = `focus_failed:${focusStep.error.error ?? 'focus_failed'}`
+        // A failing focus step may have failed precisely because the request or
+        // document changed; do not let the DOM fallback write into a new target.
+        if (isContentCancelled(content)) {
+          diagnostics.classification = await classifyAiSendError('cancelled')
+          return {
+            ...attachDiagnostics(
+              { success: false, error: 'cancelled' },
+              diagnostics,
+              requestStartedAt
+            ),
+            stage: 'not_started'
+          }
+        }
+        if (content.getURL?.() && content.getURL() !== resolved.currentUrl) {
+          diagnostics.classification = await classifyAiSendError('target_changed')
+          return {
+            ...attachDiagnostics(
+              { success: false, error: 'target_changed' },
+              diagnostics,
+              requestStartedAt
+            ),
+            stage: 'not_started'
+          }
+        }
       }
 
       if (focusStep.success && canUseContent(content, scheduledContent)) {

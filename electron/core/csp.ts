@@ -26,7 +26,7 @@ function buildCsp(scriptSrc: string): string {
 }
 
 export function getStrictCsp(nonce: string): string {
-  return buildCsp(`'self' 'nonce-${nonce}' 'wasm-unsafe-eval' blob:`)
+  return buildCsp(`'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`)
 }
 
 export function getDevCsp(): string {

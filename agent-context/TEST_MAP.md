@@ -6,7 +6,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
-| direct-import           | 642  | Statik import/export-from; relationKind type-only/mixed olabilir |
+| direct-import           | 643  | Statik import/export-from; relationKind type-only/mixed olabilir |
 | dynamic-import          | 92   | Kod icindeki import()/require/vi.importActual                    |
 | mock-reference          | 420  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
@@ -18,7 +18,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 - Test dosyasi: **408**
 - Statik hedefi olmayan test: **0**
 - Aday eslesmesi olan test: **19**
-- Iliskili testi olan kaynak dosya (direct/dynamic): **392**
+- Iliskili testi olan kaynak dosya (direct/dynamic): **393**
 
 ## Vitest proje ve ortamlari
 
@@ -108,9 +108,9 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `chrome-extension`                  | 23    | 0                   |
 | `documentation`                     | 23    | 0                   |
 | `electron-app`                      | 18    | 24                  |
-| `electron-core`                     | 29    | 30                  |
+| `electron-core`                     | 30    | 31                  |
 | `electron-feature-ai`               | 25    | 16                  |
-| `electron-feature-ai-view`          | 17    | 11                  |
+| `electron-feature-ai-view`          | 18    | 11                  |
 | `electron-feature-automation`       | 42    | 19                  |
 | `electron-feature-native-messaging` | 25    | 10                  |
 | `electron-feature-pdf`              | 2     | 3                   |
@@ -122,7 +122,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `electron-preload`                  | 3     | 1                   |
 | `feature-ai`                        | 62    | 49                  |
 | `feature-onboarding`                | 2     | 1                   |
-| `feature-pdf`                       | 110   | 75                  |
+| `feature-pdf`                       | 111   | 75                  |
 | `feature-screenshot`                | 4     | 3                   |
 | `feature-settings`                  | 73    | 37                  |
 | `platform-bridge`                   | 13    | 20                  |

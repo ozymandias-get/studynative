@@ -305,8 +305,6 @@ async function runDiscovery(
       return { status: 'cooldown', hostname }
     }
   }
-  rememberAttempt(hostname, now)
-
   const configMap = await readAiConfigMap()
   const existing = resolveConfigForHostname(configMap, hostname) ?? null
   // The renderer knows the platform default (the base config), which is not in
@@ -327,6 +325,10 @@ async function runDiscovery(
   if (!isInputTarget && !isButtonTarget) {
     return { status: 'existing_ok', hostname }
   }
+
+  // Only a real discovery attempt consumes the per-host cooldown; an
+  // already-complete config must not throttle the next send that needs help.
+  rememberAttempt(hostname, now)
 
   const documentToken = getAiViewDocumentToken(viewId)
 

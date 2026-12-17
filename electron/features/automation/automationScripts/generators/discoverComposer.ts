@@ -22,6 +22,7 @@
  */
 import type { AutomationConfig, AutomationElementFingerprint } from '@shared-core/types'
 
+import { registerTrustedAiViewScript } from '../../../ai-view/aiViewScriptAllowlist.js'
 import { buildInjectedDiscoveryHelpers } from '../../lib/injectedPickerDom.js'
 import { serializeAutomationConfig } from '../../scripts/config.js'
 import { composerProbeWriteHelpers } from '../lib/composerProbeRuntime.js'
@@ -102,12 +103,12 @@ export function generateDiscoverComposerScript(input: DiscoverComposerInput = {}
                     if (expectedTag && tag !== expectedTag) return null;
                     if (shouldBeEditable && !isEditable) return null;
                     if (expectedRole) {
-                        const role = (element.getAttribute('role') || '').toLowerCase();
-                        if (role && role !== expectedRole) return null;
+                        const role = element.getAttribute('role');
+                        if (role === null || role.toLowerCase() !== expectedRole) return null;
                     }
                     if (expectedAria) {
-                        const aria = element.getAttribute('aria-label') || '';
-                        if (aria && aria !== expectedAria) return null;
+                        const aria = element.getAttribute('aria-label');
+                        if (aria === null || aria !== expectedAria) return null;
                     }
                     return element;
                 };
@@ -402,7 +403,11 @@ export function generateDiscoverComposerScript(input: DiscoverComposerInput = {}
                     const afterRecord = afterSnapshot.find((record) => discoverySnapshotKey(record) === key);
                     hasSelectedControlAppeared = Boolean(
                         afterRecord &&
-                        (!beforeRecord || (beforeRecord.disabled === true && afterRecord.disabled === false))
+                        (
+                            !beforeRecord ||
+                            (beforeRecord.visible === false && afterRecord.visible === true) ||
+                            (beforeRecord.disabled === true && afterRecord.disabled === false)
+                        )
                     );
                 }
             }
@@ -455,7 +460,7 @@ export function generateDiscoverComposerScript(input: DiscoverComposerInput = {}
             return stat;
 `
 
-  return `
+  return registerTrustedAiViewScript(`
     ${createScriptPreamble('validate', serialized, true)}
         try {
             ${discoveryHelpers}
@@ -477,5 +482,5 @@ export function generateDiscoverComposerScript(input: DiscoverComposerInput = {}
             };
         }
     })();
-    `
+    `)
 }

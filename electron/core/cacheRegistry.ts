@@ -145,15 +145,17 @@ const protectedDirs = buildProtectedDirs()
  * inside the delete batch loop, and allocating this Set per call produced churn
  * proportional to the number of files removed.
  */
-const PROTECTED_PARTITION_STORAGE = new Set([
-  'cookies',
-  'localstorage',
-  'indexdb',
-  'databases',
-  'Session Storage',
-  'IndexedDB',
-  'Local Storage'
-])
+const PROTECTED_PARTITION_STORAGE = new Set(
+  [
+    'cookies',
+    'localstorage',
+    'indexdb',
+    'databases',
+    'Session Storage',
+    'IndexedDB',
+    'Local Storage'
+  ].map((name) => name.toLowerCase())
+)
 
 const BASE_RULES: CacheRule[] = SAFE_CACHE_DIRS.map((dir) => ({
   relativePath: dir,
@@ -235,7 +237,10 @@ export function isProtectedPath(targetPath: string, userDataPath: string): boole
   }
 
   if (segments[0] === 'Partitions' && segments.length >= 3) {
-    if (PROTECTED_PARTITION_STORAGE.has(segments[2])) return true
+    // Chromium's storage folders use mixed casing on disk (Cookies, Local
+    // Storage, IndexedDB, …); compare case-insensitively so a protected folder
+    // can never be swept just because the case differs.
+    if (PROTECTED_PARTITION_STORAGE.has(segments[2].toLowerCase())) return true
   }
 
   return false

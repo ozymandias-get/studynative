@@ -843,6 +843,38 @@ describe('aiConfigHandlers', () => {
     )
   })
 
+  it('does not reject a repair based on the current locator because an unrelated write advanced the timestamp', async () => {
+    const now = Date.now()
+    managerState.data = {
+      'chatgpt.com': {
+        version: 2,
+        input: '#base-input',
+        button: '#base-button',
+        health: 'ready',
+        repair: null,
+        timestamp: now + 5000
+      }
+    }
+
+    const { saveAiConfigPatch } = await import('../../../features/ai/aiConfigHandlers.js')
+    const saved = await saveAiConfigPatch('chatgpt.com', {
+      version: 2,
+      input: '#repaired-input',
+      health: 'repaired',
+      lastRepair: {
+        repairedAt: now,
+        inputSelector: '#repaired-input',
+        baseInputSelector: '#base-input',
+        inputStrategy: 'candidate'
+      }
+    })
+
+    expect(saved).toBe(true)
+    expect((managerState.data['chatgpt.com'] as Record<string, unknown>).input).toBe(
+      '#repaired-input'
+    )
+  })
+
   it('syncs auto-derived waitFor on new input pick while preserving custom waitFor and ignoring button picks', async () => {
     const { saveAiConfigPatch } = await import('../../../features/ai/aiConfigHandlers.js')
 

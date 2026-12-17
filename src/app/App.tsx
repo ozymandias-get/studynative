@@ -183,6 +183,7 @@ function App() {
             key="focus-overlay"
             mode={focus.mode}
             onClose={focus.close}
+            onRelinkPdf={readingProps?.onRelinkPdf}
             isAiSurfaceMounted={isAiSurfaceMounted}
             isResizing={false}
             isAiSurfaceActive={isAiFocusSurface}

@@ -29,23 +29,65 @@ let lastCheckTime = 0
 const CHECK_DEBOUNCE_MS = 5000
 
 /**
- * Semver comparison helper
+ * Semver comparison helper (including prerelease precedence).
  */
+function parseSemver(version: string): { core: number[]; prerelease: string[] } | null {
+  if (!version) return null
+  const withoutPrefix = version.trim().replace(/^v/i, '').split('+')[0]
+  if (!withoutPrefix) return null
+  const dashIndex = withoutPrefix.indexOf('-')
+  const corePart = dashIndex === -1 ? withoutPrefix : withoutPrefix.slice(0, dashIndex)
+  const prereleasePart = dashIndex === -1 ? '' : withoutPrefix.slice(dashIndex + 1)
+  return {
+    core: corePart.split('.').map((part) => {
+      const parsed = Number.parseInt(part, 10)
+      return Number.isNaN(parsed) ? 0 : parsed
+    }),
+    prerelease: prereleasePart ? prereleasePart.split('.') : []
+  }
+}
+
+function comparePrereleaseIdentifiers(remote: string, current: string): number {
+  const isRemoteNumeric = /^\d+$/.test(remote)
+  const isCurrentNumeric = /^\d+$/.test(current)
+  if (isRemoteNumeric && isCurrentNumeric) {
+    const r = Number.parseInt(remote, 10)
+    const c = Number.parseInt(current, 10)
+    return r === c ? 0 : r > c ? 1 : -1
+  }
+  if (isRemoteNumeric !== isCurrentNumeric) {
+    // Semver: numeric identifiers always have lower precedence than non-numeric.
+    return isRemoteNumeric ? -1 : 1
+  }
+  return remote === current ? 0 : remote > current ? 1 : -1
+}
+
 function isNewer(remote: string, current: string): boolean {
-  if (!remote || !current) return false
+  const r = parseSemver(remote)
+  const c = parseSemver(current)
+  if (!r || !c) return false
 
-  const cleanRemote = remote.replace(/^v/, '').split('+')[0]
-  const cleanCurrent = current.replace(/^v/, '').split('+')[0]
-
-  const r = cleanRemote.split('.').map((num) => parseInt(num, 10))
-  const c = cleanCurrent.split('.').map((num) => parseInt(num, 10))
-
-  for (let i = 0; i < Math.max(r.length, c.length); i++) {
-    const rVal = isNaN(r[i]) ? 0 : r[i]
-    const cVal = isNaN(c[i]) ? 0 : c[i]
+  for (let i = 0; i < Math.max(r.core.length, c.core.length); i++) {
+    const rVal = r.core[i] ?? 0
+    const cVal = c.core[i] ?? 0
 
     if (rVal > cVal) return true
     if (rVal < cVal) return false
+  }
+
+  // Same core version: a stable release is newer than any prerelease of it.
+  if (r.prerelease.length === 0 && c.prerelease.length === 0) return false
+  if (r.prerelease.length === 0) return true
+  if (c.prerelease.length === 0) return false
+
+  const length = Math.max(r.prerelease.length, c.prerelease.length)
+  for (let i = 0; i < length; i++) {
+    const rId = r.prerelease[i]
+    const cId = c.prerelease[i]
+    if (rId === undefined) return false
+    if (cId === undefined) return true
+    const compared = comparePrereleaseIdentifiers(rId, cId)
+    if (compared !== 0) return compared > 0
   }
   return false
 }
@@ -125,9 +167,9 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
 
       request.setHeader('User-Agent', `Electron-App/${app.getVersion()}`)
       request.on('response', (response) => {
-        let data = ''
-        response.on('data', (chunk) => {
-          data += chunk
+        const chunks: Buffer[] = []
+        response.on('data', (chunk: Buffer | Uint8Array | string) => {
+          chunks.push(typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : Buffer.from(chunk))
         })
         response.on('error', (error) => {
           settle({ error: error.message })
@@ -140,6 +182,9 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
             if (response.statusCode !== 200) {
               settle({ error: `HTTP ${response.statusCode}` })
             } else {
+              // Decode after concatenating bytes so a multi-byte UTF-8 character
+              // split across chunks is not corrupted by string concatenation.
+              const data = Buffer.concat(chunks).toString('utf8')
               settle(parseReleasePayload(JSON.parse(data)))
             }
           } catch {

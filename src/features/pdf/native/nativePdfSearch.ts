@@ -184,10 +184,22 @@ export function collectNativePdfSearchPageText(
   return { text, runs }
 }
 
-/** Equality of two single UTF-16 code units, folding case unless asked not to. */
+/**
+ * Equality of two single UTF-16 code units, folding case unless asked not to.
+ *
+ * U+0130 (`İ`) lowercases to two code units (`i` + combining dot above), so a
+ * naive per-unit `toLowerCase()` comparison fails against plain `i` and misses
+ * Turkish words like `İstanbul`. Fold it to `i` while keeping one-code-unit
+ * offsets, which is what the Range geometry below relies on.
+ */
+function foldCaseUnit(unit: string): string {
+  if (unit === '\u0130') return 'i'
+  return unit.toLowerCase()
+}
+
 function unitsMatch(haystackUnit: string, needleUnit: string, isCaseSensitive: boolean): boolean {
   if (haystackUnit === needleUnit) return true
-  return !isCaseSensitive && haystackUnit.toLowerCase() === needleUnit.toLowerCase()
+  return !isCaseSensitive && foldCaseUnit(haystackUnit) === foldCaseUnit(needleUnit)
 }
 
 /** Options for the two match modes the search bar exposes. */

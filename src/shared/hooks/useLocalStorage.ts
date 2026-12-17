@@ -151,10 +151,19 @@ function useBaseStorage<T>({
         }
 
         if (serialized !== null && serialized !== serializedValueRef.current) {
+          const previousStoredValue = storedValueRef.current
+          const previousSerializedValue = serializedValueRef.current
+          // Point refs at the new value before dispatching the sync event so the
+          // hook's own listener recognises it as a no-op; restore both if the
+          // persistent write is refused, leaving memory and storage in step.
           storedValueRef.current = valueToStore
           serializedValueRef.current = serialized
+          if (!setStorageItem(key, serialized)) {
+            storedValueRef.current = previousStoredValue
+            serializedValueRef.current = previousSerializedValue
+            return
+          }
           setStoredValue(valueToStore)
-          setStorageItem(key, serialized)
         }
       } catch (error) {
         Logger.warn(`useLocalStorage: Error saving key "${key}":`, error)

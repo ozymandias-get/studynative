@@ -6,7 +6,13 @@ import { registerCleanup, runCleanup } from '../core/appCleanup.js'
 import { runStartupCleanup } from '../core/cacheCleanup/index.js'
 import { startCacheScheduler, stopCacheScheduler } from '../core/cacheScheduler.js'
 import { hasTrustedIpcSender } from '../core/ipcSecurity.js'
-import { flushToDisk, getRecentElectronLogs, initLogger, Logger } from '../core/logger.js'
+import {
+  flushToDisk,
+  getRecentElectronLogs,
+  initLogger,
+  Logger,
+  redactSensitive
+} from '../core/logger.js'
 import { initUpdater } from '../core/updater.js'
 import { disposeAiViewHandlers } from '../features/ai-view/aiViewHandlers.js'
 import { destroyAllAiViews } from '../features/ai-view/aiWebContentsViewManager.js'
@@ -25,6 +31,7 @@ import { APP_CONFIG } from './constants.js'
 import { registerGeneralHandlers } from './ipcHandlers.js'
 import { initializeNativeMessaging, shutdownNativeMessaging } from './ipcHandlers.js'
 import { getProfileName, resolveUserDataProfile } from './userDataProfile.js'
+import { configureAppDocumentRoot } from './window/permissionPolicy.js'
 import { createWindow, getMainWindow } from './windowManager.js'
 
 if (process.platform === 'win32') {
@@ -225,6 +232,7 @@ let isQuitRequested = false
 
 async function initializeApp() {
   initLogger({ userDataPath: app.getPath('userData'), logToDisk: true })
+  configureAppDocumentRoot(app.getAppPath())
 
   // StudyNative is dark-only. The native source stays `system` so external AI sites
   // keep their own `prefers-color-scheme`, while the app window and renderer are
@@ -275,8 +283,9 @@ async function initializeApp() {
 
 app.whenReady().then(() => {
   void initializeApp().catch((error) => {
-    handleSeriousError('Startup Failure', error)
-    app.quit()
+    void handleSeriousError('Startup Failure', error).finally(() => {
+      app.quit()
+    })
   })
 })
 
@@ -287,7 +296,7 @@ app.on('activate', async () => {
       armShellPdfDelivery(mw)
       mw?.show()
     } catch (error) {
-      handleSeriousError('Window Activation Failure', error)
+      void handleSeriousError('Window Activation Failure', error)
     }
   }
 })
@@ -314,19 +323,29 @@ app.on('before-quit', (event) => {
   })()
 })
 
-function handleSeriousError(type: string, error: unknown) {
+const MAX_CRASH_ERROR_CHARS = 2_000
+const MAX_CRASH_STACK_CHARS = 8_000
+const MAX_CRASH_LOGS_CHARS = 20_000
+const CRASH_REPORT_LOG_LIMIT = 200
+
+function redactAndLimit(value: string, maxChars: number): string {
+  const sanitized = redactSensitive(value)
+  return sanitized.length > maxChars ? `${sanitized.slice(0, maxChars)}\n…[truncated]` : sanitized
+}
+
+async function handleSeriousError(type: string, error: unknown) {
   Logger.error(type, error)
 
-  // Flush logs to disk before showing error dialog
-  flushToDisk().catch(() => {})
-
-  saveCrashReport(type, error).catch(() => {})
+  // Flush logs and persist the crash report before showing the dialog or
+  // letting the caller quit, so neither race can lose diagnostics.
+  await flushToDisk().catch(() => {})
+  await saveCrashReport(type, error).catch(() => {})
 
   if (app.isReady()) {
     const message = error instanceof Error ? error.message : String(error)
     dialog.showErrorBox(
       type,
-      ` The app encountered a critical error.\n\n` + `Error: ${message.slice(0, 500)}`
+      ` The app encountered a critical error.\n\n` + `Error: ${redactAndLimit(message, 500)}`
     )
   }
 }
@@ -338,20 +357,27 @@ async function saveCrashReport(type: string, error: unknown): Promise<void> {
   // fire-and-forget write could lose it when a startup failure quits at once.
   mkdirSync(logsDir, { recursive: true })
 
-  const errorMessage = error instanceof Error ? error.message : String(error)
-  const errorStack = error instanceof Error ? error.stack : ''
+  const errorMessage = redactAndLimit(
+    error instanceof Error ? error.message : String(error),
+    MAX_CRASH_ERROR_CHARS
+  )
+  const errorStack =
+    error instanceof Error && error.stack ? redactAndLimit(error.stack, MAX_CRASH_STACK_CHARS) : ''
   const now = new Date().toISOString()
 
-  const logs = getRecentElectronLogs()
+  const logs = getRecentElectronLogs().slice(-CRASH_REPORT_LOG_LIMIT)
   const logsBlock =
     logs.length > 0
-      ? logs
-          .map((entry) => `[${entry.timestamp}] [${entry.level.toUpperCase()}] ${entry.message}`)
-          .join('\n')
+      ? redactAndLimit(
+          logs
+            .map((entry) => `[${entry.timestamp}] [${entry.level.toUpperCase()}] ${entry.message}`)
+            .join('\n'),
+          MAX_CRASH_LOGS_CHARS
+        )
       : 'No buffered logs yet.'
 
   const crashReport = [
-    `# Crash Report: ${type}`,
+    `# Crash Report: ${redactSensitive(type)}`,
     `- Timestamp: ${now}`,
     `- App Version: ${app.getVersion()}`,
     `- Locale: ${app.getLocale()}`,
@@ -391,7 +417,7 @@ process.on('uncaughtException', (err: unknown) => {
     Logger.warn('[App] Suppressed remote view navigation error:', err)
     return
   }
-  handleSeriousError('Uncaught Exception', err)
+  void handleSeriousError('Uncaught Exception', err)
 })
 
 process.on('unhandledRejection', (reason: unknown) => {
@@ -399,5 +425,5 @@ process.on('unhandledRejection', (reason: unknown) => {
     Logger.warn('[App] Suppressed remote view navigation rejection:', reason)
     return
   }
-  handleSeriousError('Unhandled Rejection', reason)
+  void handleSeriousError('Unhandled Rejection', reason)
 })

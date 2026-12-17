@@ -198,7 +198,9 @@ async function renderWithPdfJs(
   }
 
   try {
+    if (options.signal?.aborted) return null
     const page = await handle.getPage(pageNumber)
+    if (options.signal?.aborted) return null
     const scale = options.scale
     const maxPixels = options.maxPixels
 

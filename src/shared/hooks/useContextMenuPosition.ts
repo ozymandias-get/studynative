@@ -23,8 +23,12 @@ export function useContextMenuPosition(
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
 
   const handleMenuPosition = useCallback(() => {
+    if (!contextMenu) {
+      setPosition(null)
+      return
+    }
     const element = menuRef.current
-    if (!contextMenu || !element) return
+    if (!element) return
     const anchorY = shouldPreferAbove ? contextMenu.y - element.offsetHeight - 4 : contextMenu.y
     setPosition(fitMenuElementToViewport(element, contextMenu.x, anchorY))
   }, [contextMenu, menuRef, shouldPreferAbove])

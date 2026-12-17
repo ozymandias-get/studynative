@@ -82,14 +82,15 @@ describe('sanitizeConfig', () => {
     expect(result!.submitMode).toBe('click')
   })
 
-  it('returns null for invalid submitMode', () => {
-    expect(
-      sanitizeConfig({
-        input: '#input',
-        button: '#button',
-        submitMode: 'invalid'
-      })
-    ).toBeNull()
+  it('drops an invalid submitMode instead of discarding the config', () => {
+    const result = sanitizeConfig({
+      input: '#input',
+      button: '#button',
+      submitMode: 'invalid'
+    })
+    expect(result?.input).toBe('#input')
+    expect(result?.button).toBe('#button')
+    expect(result?.submitMode).toBeUndefined()
   })
 
   it('sanitizes inputCandidates array', () => {
@@ -129,14 +130,15 @@ describe('sanitizeConfig', () => {
     expect(result!.health).toBe('ready')
   })
 
-  it('returns null for invalid health', () => {
-    expect(
-      sanitizeConfig({
-        input: '#input',
-        button: '#button',
-        health: 'invalid'
-      })
-    ).toBeNull()
+  it('drops invalid health instead of discarding a valid config', () => {
+    const result = sanitizeConfig({
+      input: '#input',
+      button: '#button',
+      health: 'invalid'
+    })
+    expect(result?.input).toBe('#input')
+    expect(result?.button).toBe('#button')
+    expect(result?.health).toBeUndefined()
   })
 
   it('sanitizes sourceUrl', () => {
@@ -148,14 +150,26 @@ describe('sanitizeConfig', () => {
     expect(result!.sourceUrl).toBe('https://example.com/page')
   })
 
-  it('returns null for invalid sourceUrl', () => {
-    expect(
-      sanitizeConfig({
-        input: '#input',
-        button: '#button',
-        sourceUrl: 'not-a-url'
-      })
-    ).toBeNull()
+  it('drops an invalid sourceUrl without discarding the rest of the config', () => {
+    const result = sanitizeConfig({
+      input: '#input',
+      button: '#button',
+      sourceUrl: 'not-a-url'
+    })
+    expect(result?.input).toBe('#input')
+    expect(result?.button).toBe('#button')
+    expect(result?.sourceUrl).toBeUndefined()
+  })
+
+  it('drops non-http(s) source URLs', () => {
+    for (const sourceUrl of [
+      'javascript:alert(1)',
+      'file:///etc/passwd',
+      'data:text/html,<script>alert(1)</script>'
+    ]) {
+      const result = sanitizeConfig({ input: '#input', button: '#button', sourceUrl })
+      expect(result?.sourceUrl).toBeUndefined()
+    }
   })
 
   it('preserves null values for selectors', () => {

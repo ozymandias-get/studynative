@@ -778,7 +778,12 @@ function createHarness(options: HarnessOptions = {}): Harness {
     },
     wakeUpHosts() {
       const current = navigationListeners[navigationListeners.length - 1]
-      return (current?.filter?.url ?? []).map((entry) => entry.hostSuffix ?? '')
+      const hosts = new Set<string>()
+      for (const entry of current?.filter?.url ?? []) {
+        if (entry.hostEquals) hosts.add(entry.hostEquals)
+        else if (entry.hostSuffix) hosts.add(entry.hostSuffix.replace(/^\./, ''))
+      }
+      return [...hosts]
     },
     fireAlarm(name: string) {
       for (const listener of alarmListeners) listener({ name })

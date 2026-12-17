@@ -103,7 +103,7 @@ export function buildTextVerificationScript(): string {
             const actualVariants = readFieldTextVariants(element).map(normalizeForCompare);
             let result = { applied: false, state: 'unchanged', delta: 0 };
             for (let i = 0; i < actualVariants.length; i++) {
-                const before = normalizeForCompare((beforeVariants && beforeVariants[i]) || '');
+                const before = normalizeForCompare((beforeVariants && (beforeVariants[i] ?? beforeVariants[0])) ?? '');
                 const placement = classifyPlacement(actualVariants[i], before, expectedNormalized, APPEND_TEXT_MODE);
                 const relaxed = placement.applied
                     ? placement

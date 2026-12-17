@@ -179,6 +179,13 @@ export function setupAiSession(
   const partitionKey = partition.replace('persist:', '')
   aiSession.webRequest.onBeforeSendHeaders((details, callback) => {
     markPartitionActive(partitionKey)
+    // Header names are case-insensitive; drop every existing spelling so a
+    // provider/request cannot leave a duplicate `user-agent` alongside ours.
+    for (const key of Object.keys(details.requestHeaders)) {
+      if (key.toLowerCase() === 'user-agent') {
+        delete details.requestHeaders[key]
+      }
+    }
     details.requestHeaders['User-Agent'] = APP_CONFIG.CHROME_USER_AGENT
     callback({ requestHeaders: details.requestHeaders })
   })

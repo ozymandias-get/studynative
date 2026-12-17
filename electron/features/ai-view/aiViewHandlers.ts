@@ -27,6 +27,7 @@ import {
   parseTabRequest,
   parseText
 } from './aiViewContract.js'
+import { isAllowedAiViewScript } from './aiViewScriptAllowlist.js'
 import {
   attachAiView,
   destroyAiView,
@@ -160,7 +161,9 @@ export function registerAiViewHandlers(): void {
     async (_event, request: unknown) => {
       const parsed = parseTabRequest(request)
       const script = parseScript((request as { script?: unknown } | null)?.script)
-      if (!parsed || script === null) return failure('invalid_input', 'Invalid script request')
+      if (!parsed || script === null || !isAllowedAiViewScript(script)) {
+        return failure('invalid_input', 'Invalid script request')
+      }
       try {
         return success(await executeAiViewScript(parsed.viewId, script))
       } catch (error) {

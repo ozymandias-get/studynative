@@ -1,5 +1,6 @@
 import type { AutomationConfig } from '@shared-core/types'
 
+import { registerTrustedAiViewScript } from '../../../ai-view/aiViewScriptAllowlist.js'
 import { buildInjectedComposerPairHelpers } from '../../lib/injectedPickerDom.js'
 import { serializeAutomationConfig } from '../../scripts/config.js'
 import { buildSetInputValueScript } from '../../scripts/setInputValue.js'
@@ -114,7 +115,7 @@ const generateAutoSendScript = (
     ...budget
   })
 
-  return `
+  return registerTrustedAiViewScript(`
     ${createScriptPreamble('auto_send', serialized, true)}
 ${buildInjectedComposerPairHelpers()}
         const APPEND_TEXT_MODE = ${shouldAppendMode ? 'true' : 'false'};
@@ -125,6 +126,7 @@ ${buildTextVerificationScript()}
 
 ${performSubmitScript}
 
+        let hasInputVerified = false;
         try {
             const inputResult = await waitForElement(config.input, 'input', diagnostics.input, config, 10000, false);
             const inputElement = inputResult.element;
@@ -166,10 +168,13 @@ ${buildPairPreflight(shouldSubmit)}
 
             // Pasted text is now verifiably inside the field: this is
             // the "real usage" signal the self-healing loop counts.
+            hasInputVerified = true;
             __finalizeSelectorRepair(diagnostics.input, 'input', true);
 ${buildSubmitBlock(shouldSubmit)}
         } catch (error) {
-            __finalizeSelectorRepair(diagnostics.input, 'input', false);
+            if (!hasInputVerified) {
+                __finalizeSelectorRepair(diagnostics.input, 'input', false);
+            }
             return {
                 success: false,
                 error: error instanceof Error ? error.message : 'script_failed',
@@ -181,7 +186,7 @@ ${buildSubmitBlock(shouldSubmit)}
             };
         }
     })();
-    `
+    `)
 }
 
 export { generateAutoSendScript }

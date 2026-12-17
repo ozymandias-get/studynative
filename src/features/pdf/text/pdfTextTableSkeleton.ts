@@ -197,7 +197,10 @@ export function buildLogicalRows(
     const isIncludingFirstOccupied = firstOccupied >= 0 && columns.includes(firstOccupied)
     const isWithinRowBand =
       rowPitch === null
-        ? rows.length >= 2
+        ? // The first logical row has no previous row to measure a pitch
+          // against. Allow a tight wrapped line to continue it, bounded by the
+          // same leading limit that classifies the line as tight.
+          current !== null && line.top - current.top <= maxContinuationAdvance(line.fontSize)
         : current !== null && line.top - current.top <= rowPitch * CONTINUATION_ROW_BAND_FACTOR
     const isSpanningAnotherColumn =
       line.fragments.length === 1 &&

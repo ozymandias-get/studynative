@@ -17,6 +17,7 @@
  */
 
 import { isAuthNavigationDomain } from '../../../app/window/remoteContentSecurity'
+import { getInternalPasteToken } from '../../../core/internalPasteToken'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -137,11 +138,11 @@ describe('remote content clipboard guard', () => {
       expect(event.preventDefault).not.toHaveBeenCalled()
     })
 
-    it('still lets the app-synthesized text paste through', () => {
+    it('still lets the app-synthesized text paste through with the shared token', () => {
       const event = {
         type: 'paste',
         isTrusted: false,
-        __studynativeInternalPaste: true,
+        __studynativeInternalPasteToken: getInternalPasteToken(),
         preventDefault: vi.fn(),
         stopImmediatePropagation: vi.fn()
       } as unknown as Event
@@ -149,16 +150,26 @@ describe('remote content clipboard guard', () => {
       expect(event.preventDefault).not.toHaveBeenCalled()
     })
 
-    it('blocks an untrusted paste that carries the internal marker', () => {
-      const event = {
-        type: 'paste',
-        isTrusted: false,
-        __studynativeInternalPaste: false,
-        preventDefault: vi.fn(),
-        stopImmediatePropagation: vi.fn()
-      } as unknown as Event
-      fakeDocument.listeners.paste(event)
-      expect(event.preventDefault).toHaveBeenCalled()
+    it('blocks an untrusted paste with a forged or wrong token', () => {
+      for (const event of [
+        {
+          type: 'paste',
+          isTrusted: false,
+          __studynativeInternalPasteToken: 'not-the-token',
+          preventDefault: vi.fn(),
+          stopImmediatePropagation: vi.fn()
+        },
+        {
+          type: 'paste',
+          isTrusted: false,
+          __studynativeInternalPaste: true,
+          preventDefault: vi.fn(),
+          stopImmediatePropagation: vi.fn()
+        }
+      ]) {
+        fakeDocument.listeners.paste(event as unknown as Event)
+        expect(event.preventDefault).toHaveBeenCalled()
+      }
     })
   })
 })

@@ -135,9 +135,23 @@ export function discoveryDiffRegion(
   attributeChanges: number
 } {
   const beforeMap = new Map<string, Record<string, unknown>>()
-  for (const record of before) beforeMap.set(discoverySnapshotKey(record), record)
   const afterMap = new Map<string, Record<string, unknown>>()
-  for (const record of after) afterMap.set(discoverySnapshotKey(record), record)
+  const addRecord = (
+    map: Map<string, Record<string, unknown>>,
+    record: Record<string, unknown>
+  ): void => {
+    const rectPart = Array.isArray(record.rect) ? `|${record.rect.join(',')}` : ''
+    const baseKey = `${discoverySnapshotKey(record)}${rectPart}`
+    let key = baseKey
+    let occurrence = 1
+    while (map.has(key)) {
+      key = `${baseKey}#${occurrence}`
+      occurrence += 1
+    }
+    map.set(key, record)
+  }
+  for (const record of before) addRecord(beforeMap, record)
+  for (const record of after) addRecord(afterMap, record)
   let appearedControls = 0
   let disappearedControls = 0
   let enabledControls = 0
@@ -151,6 +165,8 @@ export function discoveryDiffRegion(
     }
     if (previous.disabled === true && record.disabled === false) enabledControls += 1
     if (previous.disabled === false && record.disabled === true) disabledControls += 1
+    if (previous.visible === false && record.visible === true) appearedControls += 1
+    if (previous.visible === true && record.visible === false) disappearedControls += 1
     if (previous.visible !== record.visible) attributeChanges += 1
     if (String(previous.composerSubmit) !== String(record.composerSubmit)) attributeChanges += 1
   }

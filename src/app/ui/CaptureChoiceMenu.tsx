@@ -1,6 +1,7 @@
 import type { SelectionMenuFeedback } from '@features/pdf'
 import { PdfInlineDraftComposer } from '@features/pdf'
 
+import type { PdfSourceMeta } from '@app/providers/ai/pdfSource'
 import { useAppToolActions, useAppToolScreenshotState } from '@app/providers/AppToolContext'
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -95,6 +96,7 @@ function CaptureChoiceMenu() {
     confirmPendingFullPageTextAsDraft,
     dismissPendingFullPageText,
     queueTextForAi,
+    canQueueDraftItems,
     sendTextDirectToAi,
     sendImageDirectToAi
   } = useAppToolActions()
@@ -216,18 +218,33 @@ function CaptureChoiceMenu() {
       const trimmedInstruction = instruction?.trim()
       let isAccepted = false
 
+      /**
+       * Image capture + optional instruction is two queue items. Use the queue's
+       * synchronous capacity check when available so both are accepted or neither
+       * is; otherwise queue the instruction first and only confirm the capture when
+       * the instruction was accepted. A rejected instruction must never look like
+       * a successful add just because the image fit in the last free slot.
+       */
+      const confirmImageCaptureAsDraft = (
+        confirmCapture: () => boolean,
+        source: PdfSourceMeta | null
+      ): boolean => {
+        if (!trimmedInstruction) return confirmCapture()
+        if (typeof canQueueDraftItems === 'function') {
+          if (!canQueueDraftItems(2)) return false
+          if (!confirmCapture()) return false
+          return queueTextForAi(trimmedInstruction, { source })
+        }
+        if (!queueTextForAi(trimmedInstruction, { source })) return false
+        return confirmCapture()
+      }
+
       if (pendingAreaRef.current) {
         const source = pendingAreaRef.current.meta?.source ?? null
-        isAccepted = confirmPendingAreaAsDraft()
-        if (isAccepted && trimmedInstruction) {
-          queueTextForAi(trimmedInstruction, { source })
-        }
+        isAccepted = confirmImageCaptureAsDraft(confirmPendingAreaAsDraft, source)
       } else if (pendingFullPageRef.current) {
         const source = pendingFullPageRef.current.meta?.source ?? null
-        isAccepted = confirmPendingFullPageAsDraft()
-        if (isAccepted && trimmedInstruction) {
-          queueTextForAi(trimmedInstruction, { source })
-        }
+        isAccepted = confirmImageCaptureAsDraft(confirmPendingFullPageAsDraft, source)
       } else if (pendingTextRef.current) {
         if (trimmedInstruction) {
           isAccepted = queueTextForAi(`${trimmedInstruction}\n\n${pendingTextRef.current.text}`, {
@@ -249,6 +266,7 @@ function CaptureChoiceMenu() {
       setHiddenCaptureId(null)
     },
     [
+      canQueueDraftItems,
       confirmPendingAreaAsDraft,
       confirmPendingFullPageAsDraft,
       confirmPendingFullPageTextAsDraft,

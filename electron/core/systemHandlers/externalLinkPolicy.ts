@@ -34,20 +34,23 @@ export function resolveExternalLink(rawUrl: unknown): ExternalLinkDecision {
   if (!rawUrl || typeof rawUrl !== 'string') return REJECTED
 
   if (FORBIDDEN_PATTERN.test(rawUrl)) return REJECTED
-  if (rawUrl.startsWith('//')) return REJECTED
+  const trimmedUrl = rawUrl.trim()
+  if (!trimmedUrl) return REJECTED
+  if (trimmedUrl.startsWith('//')) return REJECTED
+  const normalizedPrefix = trimmedUrl.toLowerCase()
 
-  if (!rawUrl.startsWith('mailto:')) {
+  if (!normalizedPrefix.startsWith('mailto:')) {
     try {
-      const parsedForCredCheck = new URL(rawUrl)
+      const parsedForCredCheck = new URL(trimmedUrl)
       if (parsedForCredCheck.username || parsedForCredCheck.password) return REJECTED
     } catch {
-      if (rawUrl.includes('@')) return REJECTED
+      if (trimmedUrl.includes('@')) return REJECTED
     }
   }
 
   let parsedUrl: URL
   try {
-    parsedUrl = new URL(rawUrl)
+    parsedUrl = new URL(trimmedUrl)
   } catch (error) {
     return {
       allowed: false,
@@ -59,8 +62,12 @@ export function resolveExternalLink(rawUrl: unknown): ExternalLinkDecision {
   if (!(ALLOWED_PROTOCOLS as readonly string[]).includes(parsedUrl.protocol)) return REJECTED
 
   // The parsed protocol is authoritative for `HTTP:`-style casing; the raw prefix
-  // check additionally refuses anything the parser was lenient about.
-  const hasRawProtocolMatch = ALLOWED_PROTOCOLS.some((protocol) => rawUrl.startsWith(protocol))
+  // check additionally refuses anything the parser was lenient about. Compare the
+  // trimmed prefix case-insensitively so valid `HTTPS://...` / `MAILTO:...` and
+  // leading whitespace are not rejected.
+  const hasRawProtocolMatch = ALLOWED_PROTOCOLS.some((protocol) =>
+    normalizedPrefix.startsWith(protocol)
+  )
   if (!hasRawProtocolMatch) return REJECTED
 
   if (parsedUrl.protocol === 'https:') {

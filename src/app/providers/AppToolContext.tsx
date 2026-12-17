@@ -106,6 +106,8 @@ interface AppToolActionsType {
     meta?: { source?: PdfSourceMeta | null } | PdfSourceMeta | null
   ) => boolean
   queueImageForAi: (dataUrl: string, imageMeta?: QueuedImageMeta) => boolean
+  /** True when the draft queue has room for `count` more items. */
+  canQueueDraftItems: (count: number) => boolean
   removePendingAiItem: (id: string) => void
   clearPendingAiItems: () => void
   /** Kısmi teslimat sonucu alınan öğe kimliklerini güvenlik kaydına ekler. */
@@ -139,6 +141,7 @@ function AppToolProvider({ children }: { children: ReactNode }) {
     pendingAiItems,
     pendingAiItemsRef,
     setPendingAiItems,
+    canQueueDraftItems,
     queueTextForAi,
     queueImageForAi,
     removePendingAiItem,
@@ -216,6 +219,7 @@ function AppToolProvider({ children }: { children: ReactNode }) {
       dismissPendingFullPageText,
       queueTextForAi,
       queueImageForAi,
+      canQueueDraftItems,
       removePendingAiItem,
       clearPendingAiItems,
       markUnsafeSendIds,
@@ -241,6 +245,7 @@ function AppToolProvider({ children }: { children: ReactNode }) {
       dismissPendingFullPageText,
       queueTextForAi,
       queueImageForAi,
+      canQueueDraftItems,
       removePendingAiItem,
       clearPendingAiItems,
       markUnsafeSendIds,

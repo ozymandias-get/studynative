@@ -50,6 +50,12 @@ export function useSharedDragDrop(onFileReceived: (file: File) => void): DragDro
       return
     }
 
+    const types = e.dataTransfer?.types
+    // A non-file drag can still fire dragleave between file dragenter/leave
+    // events. It never incremented the counter, so it must not decrement it.
+    if (types && types.length > 0 && !types.includes('Files')) return
+
+    if (dragCounterRef.current <= 0) return
     dragCounterRef.current--
 
     if (dragCounterRef.current <= 0) {

@@ -1,5 +1,8 @@
+import { getInternalPasteToken } from '../../../core/internalPasteToken.js'
+
 export function buildSetInputValueScript(): string {
   return `
+        const INTERNAL_PASTE_TOKEN = ${JSON.stringify(getInternalPasteToken())};
         const setInputValue = async (element, value) => {
             const start = now();
             const doubleLinebreak = String.fromCharCode(10) + String.fromCharCode(10);
@@ -63,7 +66,17 @@ export function buildSetInputValueScript(): string {
                 try {
                     const dt = new DataTransfer();
                     dt.setData('text/plain', text);
-                    dt.setData('text/html', text.replace(/\\n/g, '<br>'));
+                    // Escape HTML before turning newlines into <br>; the payload
+                    // is page/user text and must never become markup in editors
+                    // that read the text/html flavour.
+                    const escapedHtml = String(text)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;')
+                        .replace(/\\n/g, '<br>');
+                    dt.setData('text/html', escapedHtml);
                     return dt;
                 } catch (_) {
                     return null;
@@ -82,10 +95,10 @@ export function buildSetInputValueScript(): string {
                         ? { bubbles: true, cancelable: true, composed: true, clipboardData: dt }
                         : { bubbles: true, cancelable: true, composed: true };
                     const evt = new ClipboardEvent('paste', options);
-                    // Marked so the app's clipboard protection (security.ts) lets
-                    // this event through — the payload travels in clipboardData
+                    // Marked so the app's clipboard protection (remoteContentSecurity)
+                    // lets this event through — the payload travels in clipboardData
                     // and never reads from the real system clipboard.
-                    evt.__studynativeInternalPaste = true;
+                    evt.__studynativeInternalPasteToken = INTERNAL_PASTE_TOKEN;
                     target.dispatchEvent(evt);
                     return true;
                 } catch (_) {
@@ -290,19 +303,20 @@ export function buildSetInputValueScript(): string {
             }
 
             if (isContentEditable && APPEND_TEXT_MODE) {
+                let appendPrefix = '';
                 try {
                     collapseSelectionToEnd();
                     const hasContent = element.textContent && element.textContent.trim().length > 0;
-                    const prefix = hasContent ? doubleLinebreak : '';
+                    appendPrefix = hasContent ? doubleLinebreak : '';
                     if (value.length > LARGE_TEXT_THRESHOLD) {
-                        const pastedAs = await pasteLargeText(element, value, prefix);
+                        const pastedAs = await pasteLargeText(element, value, appendPrefix);
                         if (pastedAs) {
                             triggerLifecycleEvents(element);
                             finishInput(pastedAs);
                             return;
                         }
                     }
-                    const payload = prefix + value;
+                    const payload = appendPrefix + value;
                     if (typeof document.execCommand === 'function' && document.execCommand('insertText', false, payload)) {
                         triggerLifecycleEvents(element);
                         finishInput('exec_command');
@@ -310,41 +324,11 @@ export function buildSetInputValueScript(): string {
                     }
                 } catch {
                 }
-                try {
-                    collapseSelectionToEnd();
-                    if (value.length > LARGE_TEXT_THRESHOLD) {
-                        const pastedAs = await pasteLargeText(element, value, '');
-                        if (pastedAs) {
-                            triggerLifecycleEvents(element);
-                            finishInput(pastedAs);
-                            return;
-                        }
-                    }
-                    if (typeof document.execCommand === 'function' && document.execCommand('insertText', false, value)) {
-                        triggerLifecycleEvents(element);
-                        finishInput('exec_command');
-                        return;
-                    }
-                } catch {
-                }
-                let strategy = INSERT_UNVERIFIED;
+                let appendStrategy = INSERT_UNVERIFIED;
                 try {
                     collapseSelectionToEnd();
                     const hasContent = element.textContent && element.textContent.trim().length > 0;
-                    const prefix = hasContent ? doubleLinebreak : '';
-                    if (value.length > LARGE_TEXT_THRESHOLD) {
-                        const pastedAs = await pasteLargeText(element, value, prefix);
-                        if (pastedAs) {
-                            triggerLifecycleEvents(element);
-                            finishInput(pastedAs);
-                            return;
-                        }
-                    }
-                    const payload = prefix + value;
-                    // Sentetik beforeinput: ProseMirror/Lexical gibi framework'ler
-                    // bunu işleyip kendi modelini günceller. İşlenmediyse DOM'a
-                    // manuel yazım yapılır. Paste event'i bilinçli olarak atlanır:
-                    // beforeinput'u işleyen editörlerde çift eklemeye yol açardı.
+                    const payload = (hasContent ? doubleLinebreak : '') + value;
                     element.dispatchEvent(new InputEvent('beforeinput', {
                         bubbles: true,
                         cancelable: true,
@@ -354,7 +338,7 @@ export function buildSetInputValueScript(): string {
                     }));
                     await wait(0);
                     if (payloadHasLanded(element, payload)) {
-                        strategy = 'beforeinput';
+                        appendStrategy = 'beforeinput';
                     } else {
                         insertTextAtCaret(element, payload);
                     }
@@ -365,10 +349,10 @@ export function buildSetInputValueScript(): string {
                         data: payload
                     }));
                 } catch {
-                    insertTextAtCaret(element, (element.textContent && element.textContent.trim().length > 0 ? doubleLinebreak : '') + value);
+                    insertTextAtCaret(element, appendPrefix + value);
                 }
                 triggerLifecycleEvents(element);
-                finishInput(strategy);
+                finishInput(appendStrategy);
                 return;
             }
 

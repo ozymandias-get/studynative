@@ -11,7 +11,10 @@ import { useCallback, useRef, useState } from 'react'
 export function useAiContentRegistry(activeTabId: string) {
   const contentControllersRef = useRef<Record<string, AiContentController>>({})
   const activeTabIdRef = useRef(activeTabId)
-  const [activeContentCount, setActiveContentCount] = useState(0)
+  // Monotonic revision, not the map size: replacing a controller or swapping
+  // one tab for another can keep the count the same and still change whether
+  // the active tab has content.
+  const [contentRegistryRevision, setContentRegistryRevision] = useState(0)
 
   // Keep ref in sync with latest activeTabId without triggering callback recreation
   activeTabIdRef.current = activeTabId
@@ -34,7 +37,7 @@ export function useAiContentRegistry(activeTabId: string) {
       } else {
         prev[id] = controller
       }
-      setActiveContentCount(Object.keys(prev).length)
+      setContentRegistryRevision((revision) => revision + 1)
     },
     []
   )
@@ -43,13 +46,17 @@ export function useAiContentRegistry(activeTabId: string) {
     return contentControllersRef.current[tabId || activeTabIdRef.current] || null
   }, [])
 
+  // The revision is read below so recomputation tracks every registration
+  // change, including a replacement that keeps the map size unchanged.
+  const hasActiveContent =
+    contentRegistryRevision >= 0 && Boolean(contentControllersRef.current[activeTabId])
+
   return {
     registerContent,
     getContentController,
-    // `activeContentCount` is the re-render trigger; the answer is scoped to
-    // the active tab, so an alive background tab cannot enable actions that
-    // would address a different tab. Sleeping hosts do not register a
-    // controller at all (see `useManagedContentView`).
-    hasActiveContent: activeContentCount > 0 && Boolean(contentControllersRef.current[activeTabId])
+    // The answer is scoped to the active tab, so an alive background tab cannot
+    // enable actions that would address a different tab. Sleeping hosts do not
+    // register a controller at all (see `useManagedContentView`).
+    hasActiveContent
   }
 }

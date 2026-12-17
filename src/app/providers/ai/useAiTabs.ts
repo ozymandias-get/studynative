@@ -146,10 +146,11 @@ export function useAiTabs({
   )
 
   const moveTab = useCallback((tabId: string, targetId: string, placeAfter: boolean) => {
-    setTabs((prev) => {
-      const next = moveItemWithinList(prev, tabId, targetId, placeAfter)
-      return next === prev ? prev : next
-    })
+    const currentTabs = tabsRef.current
+    const nextTabs = moveItemWithinList(currentTabs, tabId, targetId, placeAfter)
+    if (nextTabs === currentTabs) return
+    tabsRef.current = nextTabs
+    setTabs(nextTabs)
   }, [])
 
   useEffect(() => {
@@ -172,6 +173,7 @@ export function useAiTabs({
 
     if (!hasTabsChanged) return
 
+    tabsRef.current = normalizedTabs
     setTabs(normalizedTabs)
 
     const activeTab = normalizedTabs.find((tab) => tab.id === activeTabIdRef.current)

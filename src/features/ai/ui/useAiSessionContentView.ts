@@ -77,7 +77,7 @@ export function useAiSessionStaleCheck(initialUrl: string | undefined, isActive:
           if (c.origin === b.origin) return
 
           const isStale = await content.executeJavaScript(STALE_CONTENT_DETECTION_SCRIPT)
-          if (isCancelled) return
+          if (isCancelled || !isActiveRef.current) return
 
           if (isStale) {
             void content.loadURL?.(initialUrl)

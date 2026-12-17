@@ -33,6 +33,12 @@ export function useConfirmDialog() {
   const resolveRef = useRef<((isConfirmed: boolean) => void) | null>(null)
 
   const confirm = useCallback((newOptions: ConfirmOptions) => {
+    // A second confirm() supersedes the still-open one. Settle the previous
+    // Promise as cancelled before replacing its resolver so the first caller
+    // cannot hang forever waiting for a dialog it no longer owns.
+    const previousResolve = resolveRef.current
+    resolveRef.current = null
+    previousResolve?.(false)
     setOptions(newOptions)
     setIsOpen(true)
     return new Promise<boolean>((resolve) => {

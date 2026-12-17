@@ -1,6 +1,7 @@
 import type { AutomationConfig } from '@shared-core/types'
 
 import { CDP_COMPOSER_TAG_ATTRIBUTE } from '../../../../../shared/constants/composerSelectors.js'
+import { registerTrustedAiViewScript } from '../../../ai-view/aiViewScriptAllowlist.js'
 import { serializeAutomationConfig } from '../../scripts/config.js'
 import { createScriptPreamble } from '../preamble.js'
 
@@ -19,7 +20,7 @@ const generateFocusScript = (config: AutomationConfig, composerToken?: string): 
       ? JSON.stringify(composerToken)
       : 'null'
 
-  return `
+  return registerTrustedAiViewScript(`
     ${createScriptPreamble('focus', serialized)}
         try {
             const result = await waitForElement(config.waitFor, 'input', diagnostics.input, config, 10000, false);
@@ -71,7 +72,7 @@ const generateFocusScript = (config: AutomationConfig, composerToken?: string): 
             };
         }
     })();
-    `
+    `)
 }
 
 export { generateFocusScript }

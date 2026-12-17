@@ -76,7 +76,11 @@ export function sanitizeSourceUrl(value: unknown): string | null | undefined {
   }
 
   try {
-    return new URL(normalized).toString()
+    const parsed = new URL(normalized)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return undefined
+    }
+    return parsed.toString()
   } catch {
     return undefined
   }

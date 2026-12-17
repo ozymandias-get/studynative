@@ -28,6 +28,9 @@
  * directly; main-process-only concerns (dialogs, BrowserWindow lookup) live
  * in the caller.
  */
+import path from 'path'
+import { fileURLToPath } from 'url'
+
 import {
   GOOGLE_AI_WEB_SESSION_PARTITION,
   GOOGLE_WEB_SESSION_APPS
@@ -36,6 +39,28 @@ import { AI_REGISTRY, INACTIVE_PLATFORMS } from '../../features/ai/aiManager.js'
 
 /** Partition key used for `session.defaultSession` (the app's own UI). */
 export const APP_SESSION_PARTITION = 'app'
+
+/**
+ * Directory the app's own renderer document is served from. Set once during
+ * startup (`app.getAppPath()`), kept nullable so unit tests and pre-ready
+ * callers cannot accidentally trust an arbitrary `file:` path.
+ */
+let appDocumentRoot: string | null = null
+
+export function configureAppDocumentRoot(root: string | null): void {
+  appDocumentRoot = root && root.length > 0 ? path.resolve(root) : null
+}
+
+function isPathWithinRoot(targetPath: string, rootPath: string): boolean {
+  const relative = path.relative(rootPath, targetPath)
+  const relativeForCompare = process.platform === 'win32' ? relative.toLowerCase() : relative
+  return (
+    relativeForCompare === '' ||
+    (relativeForCompare !== '..' &&
+      !relativeForCompare.startsWith(`..${path.sep}`) &&
+      !path.isAbsolute(relative))
+  )
+}
 
 /** Partitions minted for user-added platforms, see aiRegistryHandlers. */
 const CUSTOM_PARTITION_PREFIX = 'persist:ai_custom_'
@@ -241,7 +266,25 @@ function isAppDocumentUrl(rawUrl: string | undefined): boolean {
   } catch {
     return false
   }
-  if (parsed.protocol === 'file:') return true
+  if (parsed.protocol === 'file:') {
+    if (appDocumentRoot) {
+      try {
+        return isPathWithinRoot(path.resolve(fileURLToPath(parsed)), appDocumentRoot)
+      } catch {
+        return false
+      }
+    }
+    // Unit tests / pre-startup fallback: only a bundled document under a `dist`
+    // directory is the app document. Normalize first so `..` cannot escape.
+    let pathname: string
+    try {
+      pathname = decodeURIComponent(parsed.pathname)
+    } catch {
+      return false
+    }
+    const normalized = path.posix.normalize(pathname.replaceAll('\\', '/')).toLowerCase()
+    return normalized.startsWith('/') && normalized.includes('/dist/')
+  }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
   const host = parsed.hostname.toLowerCase()
   return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1'

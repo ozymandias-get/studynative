@@ -479,7 +479,7 @@ describe('screenshotHandlers', () => {
       expect(write).toHaveBeenCalledTimes(1)
     })
 
-    it('refuses a new scope when a failed copy left a stale snapshot and the user changed the clipboard', async () => {
+    it('lets a new scope snapshot the user’s new clipboard after a failed copy was discarded', async () => {
       const clipboard = useStatefulClipboard()
       createFromDataURL.mockReturnValue(fakeImage())
       await registerHandlers()
@@ -490,18 +490,19 @@ describe('screenshotHandlers', () => {
       clipboard.setFailWrites(true)
       await copyHandler?.({ sender: {} }, IMAGE + 'a', SCOPE_A)
       clipboard.setFailWrites(false)
-      // A yazamadı; kullanıcı da araya yeni metin kopyaladı.
+      // A yazamadı ve snapshot'ı bırakıldı; kullanıcı araya yeni metin kopyaladı.
       clipboard.setState([fakeItem(['text/plain'], { 'text/plain': 'kullanıcı metni' })])
       write.mockClear()
 
       await expect(copyHandler?.({ sender: {} }, IMAGE + 'b', SCOPE_B)).resolves.toEqual({
         ok: true,
-        data: false
+        data: true
       })
-      expect(write).not.toHaveBeenCalled()
+      expect(write).toHaveBeenCalledTimes(1)
 
       expect(await restoreHandler?.({ sender: {} }, SCOPE_A)).toEqual({ ok: true, data: false })
-      expect(await restoreHandler?.({ sender: {} }, SCOPE_B)).toEqual({ ok: true, data: false })
+      expect(await restoreHandler?.({ sender: {} }, SCOPE_B)).toEqual({ ok: true, data: true })
+      expect(await writtenText('text/plain', 1)).toBe('kullanıcı metni')
     })
 
     it('lets a new scope join after a failed copy when the clipboard is unchanged', async () => {
@@ -523,7 +524,8 @@ describe('screenshotHandlers', () => {
       })
       expect(write).toHaveBeenCalledTimes(1)
 
-      expect(await restoreHandler?.({ sender: {} }, SCOPE_A)).toEqual({ ok: true, data: true })
+      // Başarısız kopyanın snapshot'ı bırakılmıştı; A'nın restore'u yazmaz.
+      expect(await restoreHandler?.({ sender: {} }, SCOPE_A)).toEqual({ ok: true, data: false })
       expect(write).toHaveBeenCalledTimes(1)
       expect(await restoreHandler?.({ sender: {} }, SCOPE_B)).toEqual({ ok: true, data: true })
       expect(write).toHaveBeenCalledTimes(2)
@@ -720,14 +722,16 @@ describe('screenshotHandlers', () => {
       clipboard.setFailWrites(true)
       await copyHandler?.({ sender: {} }, IMAGE + 'b', SCOPE_B)
 
+      // Başarısız B'nin snapshot'ı hemen bırakıldı; son kalan A restore'u
+      // kullanıcının içeriğini geri yazar, B'nin restore'u no-op olur.
       clipboard.setFailWrites(false)
       write.mockClear()
       expect(await restoreHandler?.({ sender: {} }, SCOPE_A)).toEqual({ ok: true, data: true })
-      expect(write).not.toHaveBeenCalled()
-
-      expect(await restoreHandler?.({ sender: {} }, SCOPE_B)).toEqual({ ok: true, data: true })
       expect(write).toHaveBeenCalledTimes(1)
       expect(await writtenText('text/plain')).toBe('orijinal metin')
+
+      expect(await restoreHandler?.({ sender: {} }, SCOPE_B)).toEqual({ ok: true, data: false })
+      expect(write).toHaveBeenCalledTimes(1)
     })
 
     it('does not consume the send snapshot when a later copy fails', async () => {

@@ -58,9 +58,11 @@ export function isAllowedMainFrameUrl(rawUrl: string) {
     if (isDev) {
       isAllowed = DEV_SERVER_ORIGIN !== null && parsed.origin === DEV_SERVER_ORIGIN
     } else if (parsed.protocol === 'file:') {
-      const targetPath = path.normalize(fileURLToPath(parsed))
-      const distRoot = path.normalize(path.join(app.getAppPath(), 'dist'))
-      const relativePath = path.relative(distRoot, targetPath)
+      const targetPath = path.resolve(path.normalize(fileURLToPath(parsed)))
+      const distRoot = path.resolve(path.join(app.getAppPath(), 'dist'))
+      const rawRelativePath = path.relative(distRoot, targetPath)
+      const relativePath =
+        process.platform === 'win32' ? rawRelativePath.toLowerCase() : rawRelativePath
       isAllowed =
         relativePath === '' ||
         (relativePath !== '..' &&

@@ -1,5 +1,6 @@
 import type { AiContentInputEvent } from '../../../shared/types/aiView.js'
 import { Logger } from '../../core/logger.js'
+import { isAllowedAiViewScript, logRejectedAiViewScript } from './aiViewScriptAllowlist.js'
 import {
   getManagedAiView,
   isAlive,
@@ -165,6 +166,15 @@ export function navigateAiView(viewId: string, delta: -1 | 1): boolean {
 export async function executeAiViewScript(viewId: string, script: string): Promise<unknown> {
   const entry = getManagedAiView(viewId)
   if (!entry) throw new Error('view_not_found')
+  const liveUrl = liveUrlOf(entry)
+  if (!liveUrl || !isUrlTrustedForTarget(entry.target, liveUrl)) {
+    Logger.warn('[AiView] Refused script on an untrusted document:', { viewId })
+    throw new Error('untrusted_origin')
+  }
+  if (!isAllowedAiViewScript(script)) {
+    logRejectedAiViewScript(viewId)
+    throw new Error('script_not_allowed')
+  }
   return entry.webContents.executeJavaScript(script, true)
 }
 

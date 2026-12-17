@@ -30,10 +30,16 @@ export function isProtectedPartition(partition: string): boolean {
 
 let cachedCacheInfo: Awaited<ReturnType<typeof getCacheInfo>> | null = null
 let cachedCacheInfoTime = 0
+let cacheInfoGeneration = 0
 const CACHE_INFO_TTL_MS = 2000
 
 export function invalidateCacheInfo(): void {
   cachedCacheInfo = null
+  cacheInfoGeneration += 1
+}
+
+export function getCacheInfoGeneration(): number {
+  return cacheInfoGeneration
 }
 
 export function getCachedCacheInfo(): Awaited<ReturnType<typeof getCacheInfo>> | null {

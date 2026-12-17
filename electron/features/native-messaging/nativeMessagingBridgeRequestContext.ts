@@ -255,12 +255,17 @@ export function profileRepairSigningPayload(
 /** The largest body the small profile endpoints read. */
 const MAX_PROFILE_BODY_SIZE = 16 * 1024
 
+/** How long a small profile body may take to arrive. */
+const PROFILE_BODY_TIMEOUT_MS = 10_000
+
 /**
  * Reads one small JSON body.
  *
  * The profile endpoints carry a name or a challenge, never a cookie packet, so
  * a tiny limit is enough. The answer is already written when the body does not
- * fit or the client goes away; the caller only has to stop.
+ * fit or the client goes away; the caller only has to stop. Timers and
+ * listeners are torn down on every path so a stalled or oversized request
+ * cannot leak a socket listener or hang the handler.
  */
 export function readSmallBody(
   req: IncomingMessage,
@@ -270,28 +275,89 @@ export function readSmallBody(
     const chunks: Buffer[] = []
     let size = 0
     let isSettled = false
-    const finish = (value: { body: string } | { failed: true }) => {
+    let timer: ReturnType<typeof setTimeout> | null = null
+
+    const cleanup = () => {
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+      try {
+        const removeListener =
+          typeof req.off === 'function'
+            ? req.off.bind(req)
+            : typeof (
+                  req as unknown as {
+                    removeListener?: (event: string, fn: (...args: unknown[]) => void) => void
+                  }
+                ).removeListener === 'function'
+              ? (
+                  req as unknown as {
+                    removeListener: (event: string, fn: (...args: unknown[]) => void) => void
+                  }
+                ).removeListener.bind(req)
+              : null
+        if (removeListener) {
+          removeListener('data', onData as (...args: unknown[]) => void)
+          removeListener('aborted', onAborted)
+          removeListener('error', onError)
+          removeListener('end', onEnd)
+        }
+      } catch {
+        // A minimal request double may not implement listener removal.
+      }
+    }
+
+    const destroyRequest = () => {
+      try {
+        req.destroy?.()
+      } catch {
+        // The peer may already have closed the socket.
+      }
+    }
+
+    const finish = (value: { body: string } | { failed: true }, destroy = false) => {
       if (isSettled) return
       isSettled = true
+      cleanup()
+      if (destroy) destroyRequest()
       resolve(value)
     }
-    req.on('data', (chunk: Buffer) => {
+
+    const onData = (chunk: Buffer) => {
       if (isSettled) return
       size += chunk.length
       if (size > MAX_PROFILE_BODY_SIZE) {
         sendJson(res, 413, { error: 'packet_too_large' })
-        req.socket?.end()
-        finish({ failed: true })
+        finish({ failed: true }, true)
         return
       }
       chunks.push(chunk)
-    })
-    req.on('aborted', () => finish({ failed: true }))
-    req.on('error', () => finish({ failed: true }))
-    req.on('end', () => {
+    }
+    const onAborted = () => finish({ failed: true })
+    const onError = () => finish({ failed: true })
+    const onEnd = () => {
       if (isSettled) return
       finish({ body: Buffer.concat(chunks).toString('utf8') })
-    })
+    }
+
+    req.on('data', onData)
+    req.on('aborted', onAborted)
+    req.on('error', onError)
+    req.on('end', onEnd)
+
+    timer = setTimeout(() => {
+      if (isSettled) return
+      try {
+        sendJson(res, 408, { error: 'request_timeout' })
+      } catch {
+        // Response may already be closed.
+      }
+      finish({ failed: true }, true)
+    }, PROFILE_BODY_TIMEOUT_MS)
+    if (timer && typeof (timer as { unref?: () => void }).unref === 'function') {
+      ;(timer as { unref: () => void }).unref()
+    }
   })
 }
 

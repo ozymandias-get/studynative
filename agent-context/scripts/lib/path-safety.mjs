@@ -96,7 +96,6 @@ function assertNoSymlinkOnPath(rootAbsolute, relativeFile, { allowMissing = fals
         `Symlink or junction is not allowed in repository path: ${relativeFile}`
       )
     }
-    current = current
   }
 }
 

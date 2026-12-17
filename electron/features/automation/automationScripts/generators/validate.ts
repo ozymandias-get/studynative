@@ -1,18 +1,24 @@
 import type { AutomationConfig } from '@shared-core/types'
 
+import { registerTrustedAiViewScript } from '../../../ai-view/aiViewScriptAllowlist.js'
 import { serializeAutomationConfig } from '../../scripts/config.js'
 import { createScriptPreamble } from '../preamble.js'
 
 const generateValidateSelectorsScript = (config: AutomationConfig): string => {
   const serialized = serializeAutomationConfig(config)
+  const isEnterOnly = serialized.submitMode === 'enter_key'
+  const buttonCheck = isEnterOnly
+    ? `const buttonResult = { element: null };
+            const isButtonFound = true;`
+    : `const buttonResult = await waitForElement(config.button, 'button', diagnostics.button, config, 2000, true);
+            const isButtonFound = Boolean(buttonResult.element);`
 
-  return `
+  return registerTrustedAiViewScript(`
     ${createScriptPreamble('validate', serialized, true)}
         try {
             const inputResult = await waitForElement(config.input, 'input', diagnostics.input, config, 2000, false);
-            const buttonResult = await waitForElement(config.button, 'button', diagnostics.button, config, 2000, true);
+            ${buttonCheck}
             const isInputFound = Boolean(inputResult.element);
-            const isButtonFound = Boolean(buttonResult.element);
             const error = !isInputFound
                 ? resolveLookupError(config.input, 'input_not_found', config.health)
                 : (!isButtonFound ? resolveLookupError(config.button, 'button_not_found', config.health) : null);
@@ -36,7 +42,7 @@ const generateValidateSelectorsScript = (config: AutomationConfig): string => {
             };
         }
     })();
-    `
+    `)
 }
 
 export { generateValidateSelectorsScript }

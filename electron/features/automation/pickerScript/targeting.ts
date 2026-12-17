@@ -67,11 +67,16 @@ export function buildPickerTargetingBlock(): string {
                 if (tag === 'textarea') return true;
                 if (tag === 'input') {
                     var type = ((node.getAttribute && node.getAttribute('type')) || 'text').toLowerCase();
-                    return ['text', 'search', 'email', 'url', 'tel', 'password', 'number', ''].indexOf(type) >= 0;
+                    // Password (and every other non-text input type) is never a
+                    // composer writing target.
+                    return ['text', 'search', 'email', 'url', 'tel', 'number', ''].indexOf(type) >= 0;
                 }
                 return isEditableHost(node);
             } catch (e) { return false; }
         };
+
+        const textEntryInputSelector = 'input:not([type]), input[type=""], input[type="text" i], input[type="search" i], input[type="email" i], input[type="url" i], input[type="tel" i], input[type="number" i]';
+        const textEntryQuery = 'textarea, ' + textEntryInputSelector + ', [contenteditable="true"], [role="textbox"], [role="searchbox"]';
 
         // Nearest self-or-ancestor text-entry control (inner-first). parentElement
         // does not cross shadow roots on purpose: the picker shares the same
@@ -100,7 +105,8 @@ export function buildPickerTargetingBlock(): string {
             try { control = node.closest('button, [role="button"], a'); } catch (e) { control = null; }
             if (control && roleBox.contains(control)) return null;
             var inner = null;
-            try { inner = roleBox.querySelector('textarea, input, [contenteditable="true"]'); } catch (e) { inner = null; }
+            try { inner = roleBox.querySelector(textEntryQuery); } catch (e) { inner = null; }
+            if (inner && !isTextEntryControl(inner)) inner = null;
             return inner || roleBox;
         };
 
@@ -124,7 +130,7 @@ export function buildPickerTargetingBlock(): string {
                 if (!nodeRect || nodeRect.width <= 0 || nodeRect.height <= 0) return null;
                 if (nodeRect.height > 400 || nodeRect.width > 1600) return null;
 
-                var candidates = node.querySelectorAll('textarea, input, [contenteditable="true"], [role="textbox"]');
+                var candidates = node.querySelectorAll(textEntryQuery);
                 var best = null;
                 var bestArea = 0;
                 var limit = Math.min(candidates.length, 12);

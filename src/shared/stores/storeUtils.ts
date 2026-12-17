@@ -41,11 +41,27 @@ export const createDebouncedStorageAdapter = <T>(delayMs = 250) => {
     for (const k of pending.keys()) flush(k)
   }
 
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') handleFlushAll()
+  }
+
   if (typeof window !== 'undefined') {
     window.addEventListener('beforeunload', handleFlushAll)
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') handleFlushAll()
-    })
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+  }
+
+  let isDisposed = false
+  const dispose = () => {
+    if (isDisposed) return
+    isDisposed = true
+    handleFlushAll()
+    for (const timer of timers.values()) clearTimeout(timer)
+    timers.clear()
+    pending.clear()
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('beforeunload', handleFlushAll)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
   }
 
   const debouncedStorage = {
@@ -78,5 +94,11 @@ export const createDebouncedStorageAdapter = <T>(delayMs = 250) => {
     }
   }
 
-  return createJSONStorage<T>(() => debouncedStorage)
+  const storage = createJSONStorage<T>(() => debouncedStorage)
+  if (!storage) return storage
+  return Object.assign(storage, {
+    dispose,
+    cleanup: dispose,
+    destroy: dispose
+  })
 }

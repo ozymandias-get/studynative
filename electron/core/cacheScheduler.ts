@@ -25,6 +25,20 @@ const SMART_CHECK_INTERVAL_MS = 5 * 60 * 1000 // 5 dakika akıllı baskı kontro
 let lastAutoCleanAt: number | null = null
 let isAutoCleaning = false
 
+async function runLockedIdleCleanup(label: string): Promise<boolean> {
+  if (isAutoCleaning) return false
+  isAutoCleaning = true
+  try {
+    await runIdleCleanup()
+    return true
+  } catch (error) {
+    Logger.error(`[CacheScheduler] ${label} failed:`, error)
+    return false
+  } finally {
+    isAutoCleaning = false
+  }
+}
+
 function getAutoCleanConfig() {
   return {
     lastAutoCleanAt,
@@ -59,18 +73,13 @@ async function runSmartForegroundCheck(): Promise<void> {
     const autoConfig = getAutoCleanConfig()
     if (shouldTriggerAutoClean(pressure, autoConfig)) {
       if (isAutoCleaning) return
-      isAutoCleaning = true
-      try {
-        Logger.info(`[CacheScheduler] Auto-clean triggered (pressure=${pressure.level})`)
-        // `shouldTriggerAutoClean` is only true from the warning watermark up.
-        // At warning the total is below the hard cap, so `runQuickCheck` would
-        // delete nothing while still starting the cooldown; the idle sweep is
-        // what actually clears expired files at that level.
-        await runIdleCleanup()
-        markAutoCleanExecuted()
-      } finally {
-        isAutoCleaning = false
-      }
+      Logger.info(`[CacheScheduler] Auto-clean triggered (pressure=${pressure.level})`)
+      // `shouldTriggerAutoClean` is only true from the warning watermark up.
+      // At warning the total is below the hard cap, so `runQuickCheck` would
+      // delete nothing while still starting the cooldown; the idle sweep is
+      // what actually clears expired files at that level.
+      const didRun = await runLockedIdleCleanup('Auto-clean cleanup')
+      if (didRun) markAutoCleanExecuted()
       return
     }
 
@@ -118,9 +127,7 @@ function unrefTimer(timer: ReturnType<typeof setInterval> | null): void {
 function startIdleRepeatCleanup(): void {
   clearIdleRepeatTimer()
   idleRepeatTimer = setInterval(() => {
-    runIdleCleanup().catch((error) =>
-      Logger.error('[CacheScheduler] Idle repeat cleanup failed:', error)
-    )
+    void runLockedIdleCleanup('Idle repeat cleanup')
   }, IDLE_REPEAT_INTERVAL_MS)
   unrefTimer(idleRepeatTimer)
 }
@@ -145,9 +152,7 @@ export function startCacheScheduler(): void {
   // Idle detection — mevcut yapıyı kullan, tekrar eden cleanup ekle
   startIdleDetection(
     () => {
-      runIdleCleanup().catch((error) =>
-        Logger.error('[CacheScheduler] Idle cleanup failed:', error)
-      )
+      void runLockedIdleCleanup('Idle cleanup')
       // Idle boyunca her 30 dk'da bir tekrar temizlik
       startIdleRepeatCleanup()
     },

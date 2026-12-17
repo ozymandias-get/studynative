@@ -21,6 +21,7 @@ const CLIPBOARD_MAX_LENGTH = 100 * 1024
 
 export function registerClipboardHandlers(): void {
   const lastClipboardWriteBySender = new Map<number, { time: number; text: string }>()
+  const trackedClipboardSenders = new Set<number>()
 
   registerIpcHandler(
     IPC_CHANNELS.COPY_TEXT,
@@ -42,11 +43,21 @@ export function registerClipboardHandlers(): void {
           Logger.warn('[Clipboard] Throttled rapid duplicate clipboard write')
           return success(false)
         }
-        lastClipboardWriteBySender.set(senderId, { time: now, text })
 
         const sanitized = sanitizeClipboardText(text)
 
         await writeClipboardText(sanitized)
+        // Record only after the write succeeds: a failed copy must not throttle
+        // an immediate retry of the same text. Also drop the record when the
+        // sender's webContents is destroyed so closed tabs leave no payload.
+        lastClipboardWriteBySender.set(senderId, { time: Date.now(), text })
+        if (!trackedClipboardSenders.has(senderId) && typeof event.sender.once === 'function') {
+          trackedClipboardSenders.add(senderId)
+          event.sender.once('destroyed', () => {
+            trackedClipboardSenders.delete(senderId)
+            lastClipboardWriteBySender.delete(senderId)
+          })
+        }
         Logger.info(`[Clipboard] Text copied: ${text.length} chars`)
         return success(true)
       } catch (error) {

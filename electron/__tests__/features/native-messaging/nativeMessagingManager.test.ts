@@ -152,7 +152,10 @@ describe('NativeMessagingManager', () => {
     mockCryptoRandomBytes.mockReset()
     mockServerListen.mockReset()
     mockServerOn.mockReset()
-    mockServerClose.mockReset()
+    mockServerClose.mockReset().mockImplementation((callback?: (error?: Error) => void) => {
+      callback?.()
+      return mockServer
+    })
     mockServerRemoveAllListeners.mockReset()
     mockServerAddress.mockReset()
 

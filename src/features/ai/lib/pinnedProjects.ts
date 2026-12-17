@@ -1,5 +1,10 @@
+import { TOAST_DURATION } from '@shared/constants/appConstants'
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { getStorageItem, writeStorageItem } from '@shared/hooks/localStorageUtils'
+import { Logger } from '@shared/lib/logger'
+import { useToastStore } from '@shared/stores/toastStore'
+
+import i18next from 'i18next'
 
 import { normalizeConversationUrl } from './conversationUrl'
 
@@ -80,15 +85,41 @@ export function readPinnedAiProjects(): PinnedAiProject[] {
   }
 }
 
-function writePinnedAiProjects(projects: PinnedAiProject[]): void {
-  writeStorageItem(STORAGE_KEYS.PINNED_AI_PROJECTS, JSON.stringify(projects))
+let hasPinnedProjectsWriteFailureBeenNotified = false
+
+function reportPinnedProjectsWriteFailure(): void {
+  if (hasPinnedProjectsWriteFailureBeenNotified) return
+  hasPinnedProjectsWriteFailureBeenNotified = true
+  try {
+    useToastStore
+      .getState()
+      .showWarning(
+        i18next.t('toast_pinned_projects_save_failed'),
+        i18next.t('toast_system_title'),
+        undefined,
+        TOAST_DURATION.LONG
+      )
+  } catch {
+    // A toast failure must never break the write path.
+  }
+}
+
+function writePinnedAiProjects(projects: PinnedAiProject[]): boolean {
+  const result = writeStorageItem(STORAGE_KEYS.PINNED_AI_PROJECTS, JSON.stringify(projects))
+  if (result.ok) {
+    hasPinnedProjectsWriteFailureBeenNotified = false
+    return true
+  }
+  Logger.warn('[PinnedProjects] Failed to save pinned AI projects:', result.error)
+  reportPinnedProjectsWriteFailure()
+  return false
 }
 
 /**
  * Saves a new pin. Re-pinning the same URL updates its name instead of adding a
  * duplicate, while keeping its original position and creation time.
  */
-export function savePinnedAiProject(project: PinnedAiProject): void {
+export function savePinnedAiProject(project: PinnedAiProject): boolean {
   const current = readPinnedAiProjects()
   const hasExistingProject = current.some((item) => item.id === project.id)
   const next = hasExistingProject
@@ -98,9 +129,9 @@ export function savePinnedAiProject(project: PinnedAiProject): void {
           : item
       )
     : [project, ...current].slice(0, PINNED_AI_PROJECT_LIMIT)
-  writePinnedAiProjects(next)
+  return writePinnedAiProjects(next)
 }
 
-export function removePinnedAiProject(id: string): void {
-  writePinnedAiProjects(readPinnedAiProjects().filter((project) => project.id !== id))
+export function removePinnedAiProject(id: string): boolean {
+  return writePinnedAiProjects(readPinnedAiProjects().filter((project) => project.id !== id))
 }

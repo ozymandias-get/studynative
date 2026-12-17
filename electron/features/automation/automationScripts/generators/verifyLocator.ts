@@ -29,6 +29,7 @@
  */
 import type { AutomationConfig, AutomationElementFingerprint } from '@shared-core/types'
 
+import { registerTrustedAiViewScript } from '../../../ai-view/aiViewScriptAllowlist.js'
 import { buildInjectedComposerPairHelpers } from '../../lib/injectedPickerDom.js'
 import { serializeAutomationConfig } from '../../scripts/config.js'
 import { composerProbeWriteHelpers } from '../lib/composerProbeRuntime.js'
@@ -295,8 +296,9 @@ const generateVerifyLocatorScript = (input: VerifyLocatorInput): string => {
                 } catch (_) {}
             }
 
+            const isProbeCleanupSafe = cleanup === 'cleared' || cleanup === 'cleared_after_interaction';
             return {
-                success: attempts.length > 0,
+                success: attempts.length > 0 && isProbeCleanupSafe,
                 action: 'probe_composer',
                 field: '${input.field}',
                 href: String(location.href || ''),
@@ -344,7 +346,7 @@ const generateVerifyLocatorScript = (input: VerifyLocatorInput): string => {
             };
 `
 
-  return `
+  return registerTrustedAiViewScript(`
     ${createScriptPreamble('validate', serialized, true)}
         try {
             ${pairHelpers}
@@ -474,7 +476,7 @@ ${writeHelpers}${body}
             };
         }
     })();
-    `
+    `)
 }
 
 export { generateVerifyLocatorScript }

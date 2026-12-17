@@ -14,7 +14,7 @@ import {
   normalizeSelectorHealth,
   normalizeSubmitMode
 } from '../../../shared/selectorConfig.js'
-import { CONFIG_VERSION, MAX_SUBMIT_MODE_LENGTH } from './aiConfigConstants.js'
+import { CONFIG_VERSION } from './aiConfigConstants.js'
 import { sanitizeFingerprint } from './aiConfigFingerprint.js'
 import { sanitizeLastRepair, sanitizeRepairState } from './aiConfigRepairRecord.js'
 import {
@@ -45,18 +45,13 @@ export function sanitizeConfig(config: unknown): AiSelectorConfig | null {
   const repair = sanitizeRepairState(raw.repair)
   const lastRepair = sanitizeLastRepair(raw.lastRepair)
 
+  // Core locators and the fail-closed repair metadata reject the whole payload
+  // when malformed. Every other optional/provenance field is simply dropped so
+  // one bad optional value cannot discard a valid input/button pair (and wipe
+  // it during migration).
   if (
     (raw.input !== undefined && input === undefined) ||
     (raw.button !== undefined && button === undefined) ||
-    (raw.waitFor !== undefined && waitFor === undefined) ||
-    (raw.inputCandidates !== undefined && inputCandidates === undefined) ||
-    (raw.buttonCandidates !== undefined && buttonCandidates === undefined) ||
-    (raw.inputFingerprint !== undefined && inputFingerprint === undefined) ||
-    (raw.buttonFingerprint !== undefined && buttonFingerprint === undefined) ||
-    (raw.sourceUrl !== undefined && sourceUrl === undefined) ||
-    (raw.sourceHostname !== undefined && sourceHostname === null) ||
-    (raw.canonicalHostname !== undefined && canonicalHostname === null) ||
-    (raw.health !== undefined && !health) ||
     (raw.repair !== undefined && repair === undefined) ||
     (raw.lastRepair !== undefined && lastRepair === undefined)
   ) {
@@ -65,13 +60,6 @@ export function sanitizeConfig(config: unknown): AiSelectorConfig | null {
 
   const version = raw.version === CONFIG_VERSION ? CONFIG_VERSION : undefined
   const submitMode = raw.submitMode === undefined ? undefined : normalizeSubmitMode(raw.submitMode)
-
-  if (
-    raw.submitMode !== undefined &&
-    (!submitMode || String(raw.submitMode).length > MAX_SUBMIT_MODE_LENGTH)
-  ) {
-    return null
-  }
 
   return {
     ...(version ? { version } : {}),

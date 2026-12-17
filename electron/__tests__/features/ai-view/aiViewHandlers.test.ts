@@ -299,7 +299,8 @@ describe('ai view IPC - input validation', () => {
   it.each([
     ['an empty script', ''],
     ['an oversized script', 'a'.repeat(512 * 1024 + 1)],
-    ['a missing script', undefined]
+    ['a missing script', undefined],
+    ['an arbitrary script', 'alert(document.cookie)']
   ])('rejects %s', async (_label, script) => {
     await expect(
       invoke(CHANNELS.execute)(trustedEvent, { viewId: 'tab-1', script })
@@ -355,7 +356,7 @@ describe('ai view IPC - input validation', () => {
     expect(manager.syncAiViewHost).toHaveBeenCalledWith(
       'tab-1',
       'h1',
-      { x: 0, y: 1, width: 11, height: 0, borderRadius: 0 },
+      { x: -5, y: 1, width: 11, height: 0, borderRadius: 0 },
       true
     )
   })
@@ -380,7 +381,7 @@ describe('ai view IPC - capability boundary', () => {
       new Error('view_not_found')
     )
     await expect(
-      invoke(CHANNELS.execute)(trustedEvent, { viewId: 'ghost', script: '1' })
+      invoke(CHANNELS.execute)(trustedEvent, { viewId: 'ghost', script: 'document.readyState' })
     ).resolves.toMatchObject({ ok: false, error: { message: 'view_not_found' } })
 
     ;(manager.getAiViewUrl as ReturnType<typeof vi.fn>).mockReturnValueOnce(null)

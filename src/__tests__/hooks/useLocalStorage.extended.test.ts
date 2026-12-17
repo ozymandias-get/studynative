@@ -164,20 +164,26 @@ describe('useLocalStorage - Extended Tests', () => {
       expect(result.current[0]).toBe('safe-fallback')
     })
 
-    it('does not crash when localStorage.setItem throws', () => {
-      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    it('keeps state in step with storage when localStorage.setItem throws', () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
         throw new Error('Storage quota exceeded')
       })
 
       const { result } = renderHook(() => useLocalStorage('quota-key', 'initial'))
 
-      // Should not throw
       act(() => {
         result.current[1]('updated')
       })
 
-      // State should still update even if localStorage write fails
+      // The write was refused, so memory must not claim the value was saved.
+      expect(result.current[0]).toBe('initial')
+
+      // A later retry of the same value is not skipped by the failed attempt.
+      act(() => {
+        result.current[1]('updated')
+      })
       expect(result.current[0]).toBe('updated')
+      expect(window.localStorage.getItem('quota-key')).toBe(JSON.stringify('updated'))
     })
   })
 })

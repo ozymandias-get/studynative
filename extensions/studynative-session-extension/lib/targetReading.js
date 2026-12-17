@@ -157,6 +157,25 @@ function withTimeout(promise, timeoutMs, message) {
   })
 }
 
+/** Whether a tab URL still belongs to one of the target's exact origins. */
+function urlMatchesTargetOrigins(rawUrl, origins) {
+  if (typeof rawUrl !== 'string' || !rawUrl) return false
+  let parsedUrl
+  try {
+    parsedUrl = new URL(rawUrl)
+  } catch {
+    return false
+  }
+  for (const origin of origins) {
+    try {
+      if (parsedUrl.origin === new URL(origin).origin) return true
+    } catch {
+      // Ignore malformed allowlist entries; the app already validated them.
+    }
+  }
+  return false
+}
+
 /** Waits until a tab has finished loading, or reports that it did not. */
 async function waitForTabComplete(tabId, timeoutMs = STORAGE_TAB_TIMEOUT_MS) {
   const startedAt = Date.now()
@@ -206,6 +225,19 @@ async function readTargetLocalStorage(target, allowTemporaryTab = false) {
     if (tab.status !== 'complete') {
       const complete = await waitForTabComplete(tab.id)
       if (!complete) return { entries: [], tabOpen: false }
+    }
+
+    // Re-check the document origin after the wait: the tab may have navigated
+    // away (redirect, user action) while it was loading, and executing on any
+    // other origin would read storage for a site the app did not ask for.
+    let currentTab
+    try {
+      currentTab = await chrome.tabs.get(tab.id)
+    } catch {
+      return { entries: [], tabOpen: false }
+    }
+    if (!currentTab || !urlMatchesTargetOrigins(currentTab.url, origins)) {
+      return { entries: [], tabOpen: false }
     }
 
     const injection = await withTimeout(

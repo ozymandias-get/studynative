@@ -57,10 +57,19 @@ describe('resolveExternalLink', () => {
     expect(resolveExternalLink('https://intranet').allowed).toBe(false)
   })
 
-  it('requires the raw string to carry a lowercase scheme prefix', () => {
-    // The parser normalizes `HTTPS:` to `https:`, but the raw-prefix guard keeps
-    // the rule anchored to what the caller literally typed.
-    expect(resolveExternalLink('HTTPS://example.com').allowed).toBe(false)
+  it('accepts a case-insensitive scheme prefix and surrounding whitespace', () => {
+    expect(resolveExternalLink('HTTPS://example.com')).toEqual({
+      allowed: true,
+      url: 'https://example.com/'
+    })
+    expect(resolveExternalLink('MAILTO:someone@example.com')).toEqual({
+      allowed: true,
+      url: 'mailto:someone@example.com'
+    })
+    expect(resolveExternalLink('  https://example.com/path  ')).toEqual({
+      allowed: true,
+      url: 'https://example.com/path'
+    })
   })
 
   it('reports an unparsable URL separately from an ordinary policy rejection', () => {

@@ -133,7 +133,7 @@ export async function isComposerContinuityIntact(
   try {
     return (
       (await content.executeJavaScript(
-        `(() => { const __studynativeContinuityCheck = true; void __studynativeContinuityCheck; const el = document.querySelector('[data-studynative-cdp-node="${composerNodeId}"]'); return Boolean(el && el.isConnected); })()`
+        `(() => { const __studynativeContinuityCheck = true; void __studynativeContinuityCheck; const el = document.querySelector('[data-studynative-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]'); return Boolean(el && el.isConnected); })()`
       )) === true
     )
   } catch {
@@ -173,16 +173,20 @@ export async function hasAttachmentsPersisted(
   content: AiContentController,
   composerNodeId: string | null,
   fileNames: string[],
-  blobOnlyCount = 0
+  blobOnlyCount = 0,
+  unclassifiedCount = 0
 ): Promise<boolean> {
-  if (!composerNodeId || (fileNames.length === 0 && blobOnlyCount <= 0)) return true
+  if (!composerNodeId || (fileNames.length === 0 && blobOnlyCount <= 0 && unclassifiedCount <= 0)) {
+    return true
+  }
   const stems = [...new Set(fileNames.map(attachmentFileStem).filter(Boolean))]
-  if (stems.length === 0 && blobOnlyCount <= 0) return false
+  if (stems.length === 0 && blobOnlyCount <= 0 && unclassifiedCount <= 0) return false
   const script = `(() => {
     const __studynativeAttachmentCheck = true;
     void __studynativeAttachmentCheck;
     const names = ${JSON.stringify(stems)};
     const expectedBlobCount = ${JSON.stringify(Math.max(0, blobOnlyCount))};
+    const expectedMinimumAttachments = ${JSON.stringify(Math.max(0, unclassifiedCount))};
     const node = document.querySelector('[data-studynative-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]');
     if (!node) return false;
     const attachmentSelector = ${JSON.stringify(CDP_ATTACHMENT_SELECTOR)};
@@ -294,7 +298,7 @@ export async function hasAttachmentsPersisted(
       if (rootStems.size === 0 && hasBlobImage(root)) blobPreviewCount += 1;
     }
     const allNamedPresent = names.every((name) => available.has(name));
-    return allNamedPresent && blobPreviewCount >= expectedBlobCount;
+    return allNamedPresent && blobPreviewCount >= expectedBlobCount && roots.length >= expectedMinimumAttachments;
   })()`
   try {
     return (await content.executeJavaScript(script)) === true

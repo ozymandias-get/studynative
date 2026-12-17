@@ -497,7 +497,7 @@ var StudyNativeSelectorEngine = (function () {
     if (el.hasAttribute(attribute)) return true;
   }
   const signals = discoveryReadSignals(el);
-  const blocked = /(^|\s|-|_)(mikrofon|sesli|dikte|konuş|konus|mic|microphone|dictate|dictation|voice|speak|speech|talk|record|recording|transcribe|transcription|audio|attach|attachment|upload|file|dosya|ekle|camera|kamera|image|photo|görsel|gorsel|add-file|search|ara|mod[a-zçğıöşü]*|new-chat|newchat|new conversation|yeni sohbet|menu|menü|more options|sidebar|settings|ayarlar|stop|durdur|regenerate|yeniden oluştur|copy|kopyala|feedback|geri bildirim|thumb|rate|close|kapat|dismiss)(\s|-|_|$)/i;
+  const blocked = /(^|\s|-|_)(mikrofon|sesli|dikte|konuş|konus|mic|microphone|dictate|dictation|voice|speak|speech|talk|record|recording|transcribe|transcription|audio|attach|attachment|upload|file|dosya|ekle|camera|kamera|image|photo|görsel|gorsel|add-file|search|ara|model|mode|modal|new-chat|newchat|new conversation|yeni sohbet|menu|menü|more options|sidebar|settings|ayarlar|stop|durdur|regenerate|yeniden oluştur|copy|kopyala|feedback|geri bildirim|thumb|rate|close|kapat|dismiss)(\s|-|_|$)/i;
   return blocked.test(signals.combined);
 };
     const discoveryHasSendSignal = function discoveryHasSendSignal(el) {
@@ -568,22 +568,32 @@ var StudyNativeSelectorEngine = (function () {
 };
     const discoveryCollectRoots = function discoveryCollectRoots() {
   const roots = [document];
+  const seenRoots = /* @__PURE__ */ new Set([document]);
   const maxRoots = 8;
+  const maxHosts = 2500;
+  let scannedHosts = 0;
+  const addRoot = (root) => {
+    if (seenRoots.has(root) || roots.length >= maxRoots) return false;
+    seenRoots.add(root);
+    roots.push(root);
+    return true;
+  };
   const walk = (root) => {
-    if (roots.length >= maxRoots) return;
+    if (roots.length >= maxRoots || scannedHosts >= maxHosts) return;
     let hosts = [];
     try {
-      hosts = [...root.querySelectorAll("*")].slice(0, 2500);
+      hosts = [...root.querySelectorAll("*")].slice(0, maxHosts - scannedHosts);
     } catch {
       return;
     }
     for (const host of hosts) {
-      if (roots.length >= maxRoots) return;
+      if (roots.length >= maxRoots || scannedHosts >= maxHosts) return;
+      scannedHosts += 1;
       const shadow = host.shadowRoot;
-      if (shadow) {
-        roots.push(shadow);
+      if (shadow && addRoot(shadow)) {
         walk(shadow);
       }
+      if (roots.length >= maxRoots || scannedHosts >= maxHosts) return;
       const tag = (host.tagName || "").toLowerCase();
       if (tag === "iframe" || tag === "frame") {
         let inner = null;
@@ -592,8 +602,7 @@ var StudyNativeSelectorEngine = (function () {
         } catch {
           inner = null;
         }
-        if (inner) {
-          roots.push(inner);
+        if (inner && addRoot(inner)) {
           walk(inner);
         }
       }
@@ -908,6 +917,10 @@ var StudyNativeSelectorEngine = (function () {
     return false;
   };
   let count = 0;
+  const seenRoots = /* @__PURE__ */ new Set();
+  const maxRoots = 8;
+  const maxHosts = 2500;
+  let scannedHosts = 0;
   const consider = (el) => {
     if (seen.has(el)) return;
     seen.add(el);
@@ -915,12 +928,18 @@ var StudyNativeSelectorEngine = (function () {
     if (discoveryIsActiveComposer(el)) count += 1;
   };
   const scan = (parent, depth) => {
+    if (seenRoots.has(parent) || seenRoots.size >= maxRoots) return;
+    seenRoots.add(parent);
     try {
       for (const el of parent.querySelectorAll(selector)) consider(el);
-      if (depth >= 4) return;
-      for (const host of parent.querySelectorAll("*")) {
-        const shadow = host.shadowRoot;
+      if (depth >= 4 || scannedHosts >= maxHosts) return;
+      const hosts = parent.querySelectorAll("*");
+      const limit = Math.min(hosts.length, maxHosts - scannedHosts);
+      for (let index = 0; index < limit; index += 1) {
+        scannedHosts += 1;
+        const shadow = hosts[index].shadowRoot;
         if (shadow) scan(shadow, depth + 1);
+        if (seenRoots.size >= maxRoots || scannedHosts >= maxHosts) return;
       }
     } catch {
     }
@@ -1243,9 +1262,20 @@ var StudyNativeSelectorEngine = (function () {
 };
     const discoveryDiffRegion = function discoveryDiffRegion(before, after) {
   const beforeMap = /* @__PURE__ */ new Map();
-  for (const record of before) beforeMap.set(discoverySnapshotKey(record), record);
   const afterMap = /* @__PURE__ */ new Map();
-  for (const record of after) afterMap.set(discoverySnapshotKey(record), record);
+  const addRecord = (map, record) => {
+    const rectPart = Array.isArray(record.rect) ? `|${record.rect.join(",")}` : "";
+    const baseKey = `${discoverySnapshotKey(record)}${rectPart}`;
+    let key = baseKey;
+    let occurrence = 1;
+    while (map.has(key)) {
+      key = `${baseKey}#${occurrence}`;
+      occurrence += 1;
+    }
+    map.set(key, record);
+  };
+  for (const record of before) addRecord(beforeMap, record);
+  for (const record of after) addRecord(afterMap, record);
   let appearedControls = 0;
   let disappearedControls = 0;
   let enabledControls = 0;
@@ -1259,6 +1289,8 @@ var StudyNativeSelectorEngine = (function () {
     }
     if (previous.disabled === true && record.disabled === false) enabledControls += 1;
     if (previous.disabled === false && record.disabled === true) disabledControls += 1;
+    if (previous.visible === false && record.visible === true) appearedControls += 1;
+    if (previous.visible === true && record.visible === false) disappearedControls += 1;
     if (previous.visible !== record.visible) attributeChanges += 1;
     if (String(previous.composerSubmit) !== String(record.composerSubmit)) attributeChanges += 1;
   }
@@ -1441,11 +1473,16 @@ var StudyNativeSelectorEngine = (function () {
                 if (tag === 'textarea') return true;
                 if (tag === 'input') {
                     var type = ((node.getAttribute && node.getAttribute('type')) || 'text').toLowerCase();
-                    return ['text', 'search', 'email', 'url', 'tel', 'password', 'number', ''].indexOf(type) >= 0;
+                    // Password (and every other non-text input type) is never a
+                    // composer writing target.
+                    return ['text', 'search', 'email', 'url', 'tel', 'number', ''].indexOf(type) >= 0;
                 }
                 return isEditableHost(node);
             } catch (e) { return false; }
         };
+
+        const textEntryInputSelector = 'input:not([type]), input[type=""], input[type="text" i], input[type="search" i], input[type="email" i], input[type="url" i], input[type="tel" i], input[type="number" i]';
+        const textEntryQuery = 'textarea, ' + textEntryInputSelector + ', [contenteditable="true"], [role="textbox"], [role="searchbox"]';
 
         // Nearest self-or-ancestor text-entry control (inner-first). parentElement
         // does not cross shadow roots on purpose: the picker shares the same
@@ -1474,7 +1511,8 @@ var StudyNativeSelectorEngine = (function () {
             try { control = node.closest('button, [role="button"], a'); } catch (e) { control = null; }
             if (control && roleBox.contains(control)) return null;
             var inner = null;
-            try { inner = roleBox.querySelector('textarea, input, [contenteditable="true"]'); } catch (e) { inner = null; }
+            try { inner = roleBox.querySelector(textEntryQuery); } catch (e) { inner = null; }
+            if (inner && !isTextEntryControl(inner)) inner = null;
             return inner || roleBox;
         };
 
@@ -1498,7 +1536,7 @@ var StudyNativeSelectorEngine = (function () {
                 if (!nodeRect || nodeRect.width <= 0 || nodeRect.height <= 0) return null;
                 if (nodeRect.height > 400 || nodeRect.width > 1600) return null;
 
-                var candidates = node.querySelectorAll('textarea, input, [contenteditable="true"], [role="textbox"]');
+                var candidates = node.querySelectorAll(textEntryQuery);
                 var best = null;
                 var bestArea = 0;
                 var limit = Math.min(candidates.length, 12);

@@ -289,6 +289,17 @@ export function useAiDraftQueue(onReject?: () => void) {
     return true
   }, [])
 
+  /**
+   * Capacity check for callers that need to add more than one item atomically
+   * (for example a capture plus its instruction). Reads `itemsRef` synchronously
+   * so a multi-item operation cannot pass the check and then have its second
+   * item rejected.
+   */
+  const canQueueDraftItems = useCallback((count: number): boolean => {
+    if (!Number.isFinite(count) || count < 0) return false
+    return itemsRef.current.length + count <= MAX_QUEUE_SIZE
+  }, [])
+
   const queueTextForAi = useCallback(
     (text: string, meta?: QueuedTextMeta | PdfSourceMeta | null): boolean => {
       const normalized = text.trim()
@@ -479,6 +490,7 @@ export function useAiDraftQueue(onReject?: () => void) {
     // nesnedir, dolayısıyla iki kopya ayrışamaz.
     pendingAiItemsRef: itemsRef,
     setPendingAiItems,
+    canQueueDraftItems,
     queueTextForAi,
     queueImageForAi,
     removePendingAiItem,
