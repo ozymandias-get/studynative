@@ -147,6 +147,7 @@ describe('AiVisibleTabButton', () => {
     renderTab({ isActive: false, isSleeping: true })
 
     expect(screen.getByLabelText('Original, Sleeping')).toBeInTheDocument()
+    expect(screen.getByText('Original, Sleeping')).toBeInTheDocument()
     expect(document.querySelector('[data-ai-tab-status="sleeping"]')).not.toBeNull()
   })
 })

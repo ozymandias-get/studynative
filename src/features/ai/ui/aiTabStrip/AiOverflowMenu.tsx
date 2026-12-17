@@ -102,7 +102,7 @@ function AiOverflowMenu({
                     </span>
                   </button>
                 </TooltipTrigger>
-                <TooltipContent>{label}</TooltipContent>
+                <TooltipContent side="top">{label}</TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>

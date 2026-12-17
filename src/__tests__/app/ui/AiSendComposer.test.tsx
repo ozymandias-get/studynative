@@ -1139,6 +1139,19 @@ describe('AiSendComposer (compact draft)', () => {
   })
 
   describe('item hierarchy', () => {
+    it('attaches the chip tooltip to the preview button, not the list item', () => {
+      renderComposer(
+        <AiSendComposer items={[textItem('t1', 'hello')]} onClearAll={vi.fn()} onSend={vi.fn()} />
+      )
+      fireEvent.click(screen.getByTestId('ai-draft-badge'))
+
+      const chip = screen.getByTestId('ai-draft-item')
+      const preview = screen.getByRole('button', { name: /ai_draft_preview_show/ })
+      expect(chip).not.toHaveAttribute('data-app-tooltip-trigger')
+      expect(preview).toHaveAttribute('data-app-tooltip-trigger')
+      expect(chip.contains(preview)).toBe(true)
+    })
+
     it('shows the original order, kind and page for every item', () => {
       renderComposer(
         <AiSendComposer

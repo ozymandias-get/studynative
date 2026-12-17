@@ -113,7 +113,7 @@ function OverflowMenu({
                     </span>
                   </button>
                 </TooltipTrigger>
-                <TooltipContent>{label}</TooltipContent>
+                <TooltipContent side="top">{label}</TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -131,7 +131,7 @@ function OverflowMenu({
                     <AppIcon icon={Cancel01Icon} size={14} />
                   </IconButton>
                 </TooltipTrigger>
-                <TooltipContent>{tr('tab_close', 'Close tab')}</TooltipContent>
+                <TooltipContent side="top">{tr('tab_close', 'Close tab')}</TooltipContent>
               </Tooltip>
             </div>
           )

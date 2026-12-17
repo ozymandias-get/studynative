@@ -391,7 +391,7 @@ function PdfInlineDraftComposer({
                   isIconOnly
                   disabled={isBusy}
                   onClick={handleSend}
-                  aria-label={t('send_to_ai')}
+                  aria-label={`${t('send_to_ai')} (Enter)`}
                   data-testid="pdf-selection-send"
                   style={{
                     backgroundColor: 'var(--selection-color-source, var(--accent))',
@@ -415,7 +415,7 @@ function PdfInlineDraftComposer({
                   isIconOnly
                   disabled={isWorking}
                   onClick={onClose}
-                  aria-label={t('ai_send_dismiss')}
+                  aria-label={`${t('ai_send_dismiss')} (Esc)`}
                   data-testid="pdf-inline-composer-close"
                   className="text-muted hover:text-foreground size-7 rounded-lg"
                 >

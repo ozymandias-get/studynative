@@ -13,7 +13,8 @@ import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
-  TooltipTrigger
+  TooltipTrigger,
+  WithTooltip
 } from '@shared/ui/components/primitives'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -252,5 +253,155 @@ describe('Tooltip', () => {
     fireEvent.pointerEnter(trigger)
 
     await waitFor(() => expect(screen.getByRole('tooltip')).toBeInTheDocument())
+  })
+
+  it('preserves the child ref while wiring the trigger', async () => {
+    const childRef = React.createRef<HTMLButtonElement>()
+    render(
+      <Tooltip delayDuration={0}>
+        <TooltipTrigger asChild>
+          <Button ref={childRef}>Ref child</Button>
+        </TooltipTrigger>
+        <TooltipContent>Hint</TooltipContent>
+      </Tooltip>
+    )
+    const button = screen.getByRole('button', { name: 'Ref child' })
+    expect(childRef.current).toBe(button)
+
+    fireEvent.pointerDown(document.body)
+    fireEvent.pointerEnter(button)
+
+    await waitFor(() => expect(screen.getByRole('tooltip')).toBeInTheDocument())
+  })
+
+  it('closes the previous tooltip when the pointer moves to another trigger', () => {
+    render(
+      <TooltipProvider delayDuration={0}>
+        <Tooltip defaultOpen>
+          <TooltipTrigger>First trigger</TooltipTrigger>
+          <TooltipContent>First hint</TooltipContent>
+        </Tooltip>
+        <Tooltip defaultOpen>
+          <TooltipTrigger>Second trigger</TooltipTrigger>
+          <TooltipContent>Second hint</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    )
+
+    expect(screen.getAllByRole('tooltip')).toHaveLength(2)
+    fireEvent.pointerMove(screen.getByText('Second trigger'))
+
+    expect(screen.queryByText('First hint')).not.toBeInTheDocument()
+    expect(screen.getByText('Second hint')).toBeInTheDocument()
+  })
+
+  it('keeps the tooltip open when pointermove targets a text node inside the trigger', () => {
+    renderOpenTooltip()
+    const trigger = screen.getByText('Trigger')
+
+    fireEvent.pointerMove(trigger.firstChild as Node)
+
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+  })
+
+  it('finds trigger and content inside a Fragment', () => {
+    render(
+      <Tooltip defaultOpen>
+        <>
+          <TooltipTrigger>Fragment trigger</TooltipTrigger>
+          <TooltipContent>Fragment hint</TooltipContent>
+        </>
+      </Tooltip>
+    )
+
+    expect(screen.getByText('Fragment trigger')).toBeInTheDocument()
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Fragment hint')
+  })
+
+  it('keeps the real trigger mounted when no content is available', () => {
+    render(
+      <Tooltip defaultOpen>
+        <TooltipTrigger asChild>
+          <Button>Still visible</Button>
+        </TooltipTrigger>
+      </Tooltip>
+    )
+
+    expect(screen.getByRole('button', { name: 'Still visible' })).toBeInTheDocument()
+  })
+
+  it('forwards placement and delay props through WithTooltip', async () => {
+    render(
+      <TooltipProvider delayDuration={500}>
+        <WithTooltip label="Side hint" side="left" align="end" shouldFlip={false} delayDuration={0}>
+          <Button>Side trigger</Button>
+        </WithTooltip>
+      </TooltipProvider>
+    )
+    const button = screen.getByRole('button', { name: 'Side trigger' })
+
+    fireEvent.pointerDown(document.body)
+    fireEvent.pointerEnter(button)
+
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip')).toHaveAttribute('data-placement', 'left')
+    )
+  })
+
+  it('opens a disabled asChild trigger from its focusable wrapper without duplicate labels', async () => {
+    render(
+      <Tooltip delayDuration={0}>
+        <TooltipTrigger asChild>
+          <Button disabled aria-label="Save">
+            Save
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Disabled hint</TooltipContent>
+      </Tooltip>
+    )
+    const button = screen.getByRole('button', { name: 'Save' })
+    const wrapper = button.closest('[data-app-tooltip-trigger]') as HTMLElement
+
+    expect(wrapper).not.toBe(button)
+    expect(wrapper).toHaveAttribute('tabindex', '0')
+    expect(wrapper).not.toHaveAttribute('aria-label')
+
+    fireEvent.pointerDown(document.body)
+    fireEvent.pointerEnter(wrapper)
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Disabled hint'))
+  })
+
+  it('opens a disabled asChild trigger on keyboard focus of its wrapper', async () => {
+    render(
+      <Tooltip delayDuration={0}>
+        <TooltipTrigger asChild>
+          <Button disabled>Focusable disabled</Button>
+        </TooltipTrigger>
+        <TooltipContent>Keyboard hint</TooltipContent>
+      </Tooltip>
+    )
+    const button = screen.getByRole('button', { name: 'Focusable disabled' })
+    const wrapper = button.closest('[data-app-tooltip-trigger]') as HTMLElement
+
+    fireEvent.keyDown(document.body, { key: 'Tab' })
+    wrapper.focus()
+
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Keyboard hint'))
+  })
+
+  it('does not dismiss a tooltip when its interactive content is pressed', () => {
+    render(
+      <Tooltip defaultOpen>
+        <TooltipTrigger>Trigger</TooltipTrigger>
+        <TooltipContent>
+          <button type="button">Inside tooltip</button>
+        </TooltipContent>
+      </Tooltip>
+    )
+    const inside = screen.getByRole('button', { name: 'Inside tooltip' })
+
+    fireEvent.pointerDown(inside)
+
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
   })
 })

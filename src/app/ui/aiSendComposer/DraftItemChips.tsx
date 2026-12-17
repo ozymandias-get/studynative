@@ -227,18 +227,18 @@ function DraftItemChip({
   const previewLabel = t(isPreviewOpen ? 'ai_draft_preview_hide' : 'ai_draft_preview_show')
 
   return (
-    <WithTooltip
-      label={tooltipLabel}
-      contentClassName="max-w-[min(22rem,80vw)] whitespace-normal break-words"
+    <li
+      className={cn(
+        'group motion-normal flex h-8 shrink-0 items-center gap-1 rounded-lg border pr-0.5 pl-1 transition-[background-color,border-color]',
+        isPreviewOpen
+          ? 'border-border-secondary bg-surface-secondary'
+          : 'border-border bg-surface-secondary hover:bg-surface-tertiary'
+      )}
+      data-testid="ai-draft-item"
     >
-      <li
-        className={cn(
-          'group motion-normal flex h-8 shrink-0 items-center gap-1 rounded-lg border pr-0.5 pl-1 transition-[background-color,border-color]',
-          isPreviewOpen
-            ? 'border-border-secondary bg-surface-secondary'
-            : 'border-border bg-surface-secondary hover:bg-surface-tertiary'
-        )}
-        data-testid="ai-draft-item"
+      <WithTooltip
+        label={tooltipLabel}
+        contentClassName="max-w-[min(22rem,80vw)] whitespace-normal break-words"
       >
         <Button
           ref={registerTrigger}
@@ -276,25 +276,25 @@ function DraftItemChip({
           )}
           <span className="sr-only">{accessibleName}</span>
         </Button>
-        {onRemove && (
-          <IconButton
-            type="button"
-            variant="ghost"
-            size="compact"
-            onClick={() => onRemove(item.id)}
-            aria-label={`${t('ai_send_remove_item')} — ${accessibleName}`}
-            className={cn(
-              // Görsel kutu 24px kalır (chip yüksekliği büyümez), ancak görünmez
-              // `after` alanı dikeyde 32px'e ve sağa doğru genişletir: dokunmatik
-              // hedef büyür, yanlışlıkla önizleme açma riski artmaz.
-              'text-muted/70 hover:bg-danger/12 hover:text-danger relative size-6 shrink-0 rounded-md p-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 after:absolute after:-inset-y-1 after:right-0 after:left-0 after:content-[""] focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100'
-            )}
-          >
-            <AppIcon icon={Cancel01Icon} size={12} />
-          </IconButton>
-        )}
-      </li>
-    </WithTooltip>
+      </WithTooltip>
+      {onRemove && (
+        <IconButton
+          type="button"
+          variant="ghost"
+          size="compact"
+          onClick={() => onRemove(item.id)}
+          aria-label={`${t('ai_send_remove_item')} — ${accessibleName}`}
+          className={cn(
+            // Görsel kutu 24px kalır (chip yüksekliği büyümez), ancak görünmez
+            // `after` alanı dikeyde 32px'e ve sağa doğru genişletir: dokunmatik
+            // hedef büyür, yanlışlıkla önizleme açma riski artmaz.
+            'text-muted/70 hover:bg-danger/12 hover:text-danger relative size-6 shrink-0 rounded-md p-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 after:absolute after:-inset-y-1 after:right-0 after:left-0 after:content-[""] focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100'
+          )}
+        >
+          <AppIcon icon={Cancel01Icon} size={12} />
+        </IconButton>
+      )}
+    </li>
   )
 }
 

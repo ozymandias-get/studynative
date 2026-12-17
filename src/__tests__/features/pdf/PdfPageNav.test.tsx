@@ -1,7 +1,7 @@
 import PdfPageNav from '@features/pdf/ui/components/PdfPageNav'
 
 import { TooltipProvider } from '@shared/ui/components/primitives'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('react-i18next', () => ({
@@ -135,6 +135,26 @@ describe('PdfPageNav', () => {
 
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(onJumpToPage).not.toHaveBeenCalled()
+  })
+
+  it('shows the previous-page tooltip on the first page even though the button is disabled', async () => {
+    render(
+      <TooltipProvider delayDuration={0}>
+        <PdfPageNav
+          currentPage={1}
+          totalPages={61}
+          onPreviousPage={vi.fn()}
+          onNextPage={vi.fn()}
+          onJumpToPage={vi.fn()}
+        />
+      </TooltipProvider>
+    )
+    const button = screen.getByRole('button', { name: 'prev_page' })
+    const wrapper = button.closest('[data-app-tooltip-trigger]') as HTMLElement
+    fireEvent.pointerDown(document.body)
+    fireEvent.pointerEnter(wrapper)
+
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('prev_page'))
   })
 
   it('keeps an open page edit while navigating pages in the same document', () => {

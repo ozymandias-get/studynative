@@ -244,22 +244,23 @@ function PdfRecentListItem({
             <div className="flex shrink-0 items-center gap-1">
               {isInvalid ? (
                 onRelink ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={handleRelinkButtonClick}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    className="text-foreground motion-normal hover:bg-success-soft hover:text-success ease-standard transition-colors"
-                    aria-label={t('choose_new_location')}
-                    title={t('choose_new_location')}
-                  >
-                    <AppIcon icon={FolderOpenIcon} size={14} />
-                    <span className="text-sn-12 hidden @min-[440px]:inline">
-                      {t('choose_new_location_short')}
-                    </span>
-                  </Button>
+                  <WithTooltip label={t('choose_new_location')}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleRelinkButtonClick}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      className="text-foreground motion-normal hover:bg-success-soft hover:text-success ease-standard transition-colors"
+                      aria-label={t('choose_new_location')}
+                    >
+                      <AppIcon icon={FolderOpenIcon} size={14} />
+                      <span className="text-sn-12 hidden @min-[440px]:inline">
+                        {t('choose_new_location_short')}
+                      </span>
+                    </Button>
+                  </WithTooltip>
                 ) : null
               ) : (
                 <WithTooltip label={t('continue_reading')}>

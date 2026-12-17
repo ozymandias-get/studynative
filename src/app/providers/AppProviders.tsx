@@ -18,7 +18,7 @@ function AppProviders({ children }: { children: ReactNode }) {
             {/* Every animation in the app is CSS keyframes/transitions now, so the
                 global `prefers-reduced-motion` rule in `_animations.css` is the
                 single place that collapses them. */}
-            <TooltipProvider delayDuration={0}>{children}</TooltipProvider>
+            <TooltipProvider>{children}</TooltipProvider>
           </AppToolProvider>
         </AiProvider>
       </UpdateProvider>

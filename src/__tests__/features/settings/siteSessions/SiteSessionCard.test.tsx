@@ -123,6 +123,12 @@ describe('SiteSessionCard', () => {
   })
 
   // `a.b` and `a-b` differ, but a flattened id would not.
+  it('does not wrap the already-wrapped name and host in a tooltip', () => {
+    const { container } = renderSiteCard(VIEW)
+
+    expect(container.querySelector('[data-app-tooltip-trigger]')).toBeNull()
+  })
+
   it('gives two site ids different element ids', () => {
     const dotted = renderSiteCard({ ...VIEW, siteId: 'a.b' })
     const dashed = renderSiteCard({ ...VIEW, siteId: 'a-b' })

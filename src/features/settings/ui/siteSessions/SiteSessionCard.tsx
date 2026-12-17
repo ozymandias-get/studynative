@@ -1,6 +1,6 @@
 import { getSiteSessionMemberAppName } from '@shared-core/constants/siteSessionMemberApps'
 
-import { InlineSpinner, WithTooltip } from '@shared/ui/components/primitives'
+import { InlineSpinner } from '@shared/ui/components/primitives'
 import { getAiIcon } from '@ui/components/Icons'
 
 import { memo } from 'react'
@@ -85,22 +85,12 @@ function SiteSessionCard({
             )}
           </span>
           <div className="min-w-0 flex-1">
-            <WithTooltip
-              label={t(view.labelKey)}
-              contentClassName="max-w-[min(22rem,80vw)] whitespace-normal break-words"
-            >
-              <p className="text-sn-13 text-foreground font-semibold [overflow-wrap:anywhere] break-words">
-                {t(view.labelKey)}
-              </p>
-            </WithTooltip>
-            <WithTooltip
-              label={subtitle}
-              contentClassName="max-w-[min(22rem,80vw)] whitespace-normal break-words"
-            >
-              <p className="text-sn-11 text-muted mt-0.5 [overflow-wrap:anywhere] break-words">
-                {subtitle}
-              </p>
-            </WithTooltip>
+            <p className="text-sn-13 text-foreground font-semibold [overflow-wrap:anywhere] break-words">
+              {t(view.labelKey)}
+            </p>
+            <p className="text-sn-11 text-muted mt-0.5 [overflow-wrap:anywhere] break-words">
+              {subtitle}
+            </p>
             {/* Readiness lives with the name, not buried under the switch. */}
             <p className="text-sn-11 text-muted mt-1 flex min-w-0 items-center gap-1.5">
               <SiteSessionStatusDot status={view.status} />

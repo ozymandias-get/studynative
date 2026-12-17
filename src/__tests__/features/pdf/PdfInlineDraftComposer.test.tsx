@@ -66,6 +66,15 @@ describe('PdfInlineDraftComposer', () => {
     expect(props.onAddToDraft).not.toHaveBeenCalled()
   })
 
+  it('includes the keyboard shortcuts in the send and close accessible names', () => {
+    renderComposer()
+
+    expect(screen.getByTestId('pdf-selection-send')).toHaveAccessibleName('send_to_ai (Enter)')
+    expect(screen.getByTestId('pdf-inline-composer-close')).toHaveAccessibleName(
+      'ai_send_dismiss (Esc)'
+    )
+  })
+
   it('allows Shift+Enter for newline and ignores Enter during IME composition', () => {
     const { props } = renderComposer()
     const input = screen.getByTestId('pdf-inline-draft-input')

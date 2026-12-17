@@ -135,7 +135,7 @@ function AiVisibleTabButton({
             </TabPillLabel>
           </TabPillContainer>
         </TooltipTrigger>
-        <TooltipContent side="top">{label}</TooltipContent>
+        <TooltipContent side="top">{accessibleLabel}</TooltipContent>
       </Tooltip>
 
       <div className="absolute top-1/2 right-1 z-10 flex -translate-y-1/2 items-center gap-1">

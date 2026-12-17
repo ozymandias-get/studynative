@@ -21,7 +21,7 @@ export function TabStripHomeButton({
   className,
   size = 'default',
   tooltipSide = 'top',
-  tooltipAvoidCollisions: shouldTooltipAvoidCollisions = false
+  tooltipAvoidCollisions: shouldTooltipAvoidCollisions = true
 }: TabStripHomeButtonProps) {
   return (
     <div className="flex shrink-0">

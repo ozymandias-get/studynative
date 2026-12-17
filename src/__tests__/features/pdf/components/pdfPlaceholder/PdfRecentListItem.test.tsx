@@ -64,7 +64,10 @@ describe('PdfRecentListItem', () => {
   it('relink button click relinks once and never resumes', () => {
     const { onResume, onRelink } = renderItem({ isInvalid: true })
 
-    fireEvent.click(screen.getByRole('button', { name: 'choose_new_location' }))
+    const relink = screen.getByRole('button', { name: 'choose_new_location' })
+    expect(relink).not.toHaveAttribute('title')
+    expect(relink.closest('[data-app-tooltip-trigger]')).toBe(relink)
+    fireEvent.click(relink)
 
     expect(onRelink).toHaveBeenCalledTimes(1)
     expect(onResume).not.toHaveBeenCalled()

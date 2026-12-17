@@ -1,7 +1,7 @@
 import { cn } from '@shared/lib/uiUtils'
 
 import { Tooltip as HeroTooltip } from '@heroui/react'
-import { mergeProps } from '@react-aria/utils'
+import { mergeProps, mergeRefs } from '@react-aria/utils'
 import * as React from 'react'
 
 /**
@@ -29,23 +29,38 @@ import * as React from 'react'
  * handlers merge with the button's own.
  */
 
-const openTooltipClosers = new Set<() => void>()
+const DEFAULT_TOOLTIP_DELAY_MS = 300
+
+const openTooltipClosers = new Map<string, () => void>()
 let isGlobalDismissAttached = false
 
 function closeAllTooltips(): void {
-  for (const close of openTooltipClosers) close()
+  for (const close of openTooltipClosers.values()) close()
+}
+
+function closeAllTooltipsExcept(keepId: string | null): void {
+  for (const [tooltipId, close] of openTooltipClosers) {
+    if (tooltipId !== keepId) close()
+  }
 }
 
 /** Both the trigger and its bubble keep a tooltip open while hovered. */
 const OPEN_TOOLTIP_SELECTOR = '[data-app-tooltip-trigger], [data-app-tooltip-content]'
+const TOOLTIP_CONTENT_SELECTOR = '[data-app-tooltip-content]'
 
-function isInsideOpenTooltip(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false
-  return target.closest(OPEN_TOOLTIP_SELECTOR) !== null
+function getEventElement(target: EventTarget | null): Element | null {
+  if (target instanceof Element) return target
+  if (target instanceof Node) return target.parentElement
+  return null
 }
 
 const handlePointerMove = (event: PointerEvent): void => {
-  if (!isInsideOpenTooltip(event.target)) closeAllTooltips()
+  const owner = getEventElement(event.target)?.closest<HTMLElement>(OPEN_TOOLTIP_SELECTOR) ?? null
+  if (!owner) {
+    closeAllTooltips()
+    return
+  }
+  closeAllTooltipsExcept(owner.getAttribute('data-app-tooltip-id'))
 }
 
 /**
@@ -58,7 +73,12 @@ const handlePointerOut = (event: PointerEvent): void => {
   if (!event.relatedTarget) closeAllTooltips()
 }
 
-const handlePointerDown = (): void => closeAllTooltips()
+const handlePointerDown = (event: PointerEvent): void => {
+  // Interactive tooltip content owns its own clicks. Dismissing during the
+  // capture phase would remove the content before its handler can run.
+  if (getEventElement(event.target)?.closest(TOOLTIP_CONTENT_SELECTOR)) return
+  closeAllTooltips()
+}
 const handleScroll = (): void => closeAllTooltips()
 const handleDragStart = (): void => closeAllTooltips()
 
@@ -106,7 +126,7 @@ const TooltipDelayContext = React.createContext<number | undefined>(undefined)
 
 function TooltipProvider({
   children,
-  delayDuration
+  delayDuration = DEFAULT_TOOLTIP_DELAY_MS
 }: {
   children: React.ReactNode
   delayDuration?: number
@@ -117,6 +137,13 @@ function TooltipProvider({
 interface TooltipTriggerProps extends React.HTMLAttributes<HTMLElement> {
   asChild?: boolean
   children?: React.ReactNode
+  /** Internal link between a trigger and its open tooltip for global dismissal. */
+  tooltipId?: string
+}
+
+function isDisabledTriggerChild(child: React.ReactElement<Record<string, unknown>>): boolean {
+  const props = child.props
+  return props.disabled === true || props.isDisabled === true || props['aria-disabled'] === true
 }
 
 /**
@@ -126,7 +153,7 @@ interface TooltipTriggerProps extends React.HTMLAttributes<HTMLElement> {
  * Either branch merges React Aria's anchor ref with the caller's ref.
  */
 const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>(function TooltipTrigger(
-  { asChild: isAsChild = false, className, children, ...props },
+  { asChild: isAsChild = false, className, children, tooltipId, ...props },
   ref
 ) {
   if (isAsChild && React.isValidElement(children)) {
@@ -150,18 +177,49 @@ const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>(functi
             // a component's own role made the tab strips announce as buttons and
             // left `aria-selected` on an element where it is invalid.
             role: _triggerRole,
+            ref: triggerRef,
             ...triggerProps
           } = domProps as Record<string, unknown>
+          const childProps = child.props as Record<string, unknown>
+          const tooltipDataProps = {
+            'data-app-tooltip-trigger': '',
+            ...(tooltipId ? { 'data-app-tooltip-id': tooltipId } : {})
+          }
+
+          // Disabled controls swallow pointer and focus events, so React Aria's
+          // handlers never run. A focusable wrapper keeps the tooltip reachable
+          // without adding a second accessible name to the disabled button.
+          if (isDisabledTriggerChild(child)) {
+            const wrapperRef = mergeRefs(
+              triggerRef as React.Ref<HTMLElement> | undefined,
+              ref ?? undefined
+            )
+            return (
+              <span
+                {...mergeProps(triggerProps, tooltipDataProps, {
+                  className: 'inline-flex [&>*]:pointer-events-none',
+                  tabIndex: 0
+                })}
+                ref={wrapperRef}
+              >
+                {child}
+              </span>
+            )
+          }
+
+          const mergedRef = mergeRefs(
+            triggerRef as React.Ref<HTMLElement> | undefined,
+            childProps.ref as React.Ref<HTMLElement> | undefined,
+            ref ?? undefined
+          )
           // React Aria's anchor ref, the button's own handlers and the caller's
           // ref all have to survive. `mergeProps` composes event handlers,
           // classNames and refs; the child wins for plain values such as its
           // roving `tabIndex`, so a tab pill stays out of the normal tab order.
-          return React.cloneElement(
-            child,
-            mergeProps(triggerProps, child.props, ref ? { ref } : undefined, {
-              'data-app-tooltip-trigger': ''
-            })
-          )
+          return React.cloneElement(child, {
+            ...mergeProps(triggerProps, childProps, tooltipDataProps),
+            ref: mergedRef
+          })
         }}
       />
     )
@@ -171,9 +229,24 @@ const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>(functi
     <HeroTooltip.Trigger
       className={cn('inline-flex', className)}
       {...props}
-      render={(domProps) => (
-        <span {...mergeProps(domProps, ref ? { ref } : undefined)} data-app-tooltip-trigger="" />
-      )}
+      render={(domProps) => {
+        const {
+          children: _domChildren,
+          ref: domRef,
+          ...domPropsWithoutRef
+        } = domProps as Record<string, unknown>
+        return (
+          <span
+            {...mergeProps(domPropsWithoutRef, {
+              'data-app-tooltip-trigger': '',
+              ...(tooltipId ? { 'data-app-tooltip-id': tooltipId } : {})
+            })}
+            ref={mergeRefs(domRef as React.Ref<HTMLElement> | undefined, ref ?? undefined)}
+          >
+            {children}
+          </span>
+        )
+      }}
     >
       {children}
     </HeroTooltip.Trigger>
@@ -213,6 +286,36 @@ function isContentElement(node: React.ReactNode): node is React.ReactElement<Too
   return React.isValidElement(node) && node.type === TooltipContent
 }
 
+function findTooltipParts(children: React.ReactNode): {
+  trigger?: React.ReactElement<TooltipTriggerProps>
+  content?: React.ReactElement<TooltipContentProps>
+} {
+  let trigger: React.ReactElement<TooltipTriggerProps> | undefined
+  let content: React.ReactElement<TooltipContentProps> | undefined
+
+  const visit = (nodes: React.ReactNode) => {
+    React.Children.forEach(nodes, (node) => {
+      if (isTriggerElement(node)) {
+        if (!trigger) trigger = node
+        return
+      }
+      if (isContentElement(node)) {
+        if (!content) content = node
+        return
+      }
+      if (
+        React.isValidElement<{ children?: React.ReactNode }>(node) &&
+        node.type === React.Fragment
+      ) {
+        visit(node.props.children)
+      }
+    })
+  }
+
+  visit(children)
+  return { trigger, content }
+}
+
 function resolvePlacement(
   side: TooltipContentProps['side'],
   align: NonNullable<TooltipContentProps['align']>
@@ -236,6 +339,7 @@ function Tooltip({
   onOpenChange
 }: TooltipProps) {
   const providerDelay = React.use(TooltipDelayContext)
+  const tooltipId = React.useId()
   const isControlled = isOpenProp !== undefined
   const [isUncontrolledOpen, setIsUncontrolledOpen] = React.useState(isDefaultOpen ?? false)
   const isRawOpen = isControlled ? isOpenProp : isUncontrolledOpen
@@ -259,19 +363,19 @@ function Tooltip({
   React.useEffect(() => {
     if (!isOpen) return
     const close = () => setOpen(false)
-    openTooltipClosers.add(close)
+    openTooltipClosers.set(tooltipId, close)
     attachGlobalDismiss()
     return () => {
-      openTooltipClosers.delete(close)
+      openTooltipClosers.delete(tooltipId)
       if (openTooltipClosers.size === 0) detachGlobalDismiss()
     }
-  }, [isOpen, setOpen])
+  }, [isOpen, setOpen, tooltipId])
 
-  const items = React.Children.toArray(children)
-  const trigger = items.find(isTriggerElement)
-  const content = items.find(isContentElement)
+  const { trigger, content } = findTooltipParts(children)
 
-  if (!trigger || !content) return null
+  // If the caller wraps trigger/content in a component we cannot inspect, keep
+  // the real children mounted instead of silently dropping the trigger.
+  if (!trigger || !content) return <>{children}</>
 
   const {
     side,
@@ -285,15 +389,16 @@ function Tooltip({
 
   return (
     <HeroTooltip
-      delay={delayDuration ?? providerDelay ?? 0}
+      delay={delayDuration ?? providerDelay ?? DEFAULT_TOOLTIP_DELAY_MS}
       isDisabled={isDisabled}
       isOpen={isOpen}
       onOpenChange={setOpen}
     >
-      {trigger}
+      {React.cloneElement(trigger, { tooltipId })}
       <HeroTooltip.Content
         {...contentProps}
         data-app-tooltip-content=""
+        data-app-tooltip-id={tooltipId}
         // React Aria supports cross-axis alignment in the placement string,
         // which keeps a toolbar bubble from spilling onto the native
         // WebContentsView on the AI side.
@@ -312,17 +417,37 @@ function Tooltip({
 function WithTooltip({
   label,
   children,
-  contentClassName
+  contentClassName,
+  side,
+  align,
+  sideOffset,
+  shouldFlip,
+  delayDuration,
+  disabled
 }: {
   label?: string
   children: React.ReactElement
   contentClassName?: string
+  side?: TooltipContentProps['side']
+  align?: TooltipContentProps['align']
+  sideOffset?: number
+  shouldFlip?: boolean
+  delayDuration?: number
+  disabled?: boolean
 }) {
   if (!label) return children
   return (
-    <Tooltip>
+    <Tooltip delayDuration={delayDuration} disabled={disabled}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent className={contentClassName}>{label}</TooltipContent>
+      <TooltipContent
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        shouldFlip={shouldFlip}
+        className={contentClassName}
+      >
+        {label}
+      </TooltipContent>
     </Tooltip>
   )
 }
