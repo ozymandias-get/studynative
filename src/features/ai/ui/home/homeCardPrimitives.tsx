@@ -5,6 +5,18 @@ import { type CSSProperties, type ReactNode, Suspense } from 'react'
 export { syncTruncatedTitle }
 
 /**
+ * Grid recipe for the pinned and recent-work sections inside the accordion.
+ *
+ * One or two cards stretch as full-width list rows so the right side does not
+ * sit empty. Three or more use the same 2/3-column rhythm as the outer
+ * platform grid once the accordion container has room for it.
+ */
+export function getHomeCardGridClass(count: number): string {
+  if (count <= 2) return 'grid grid-cols-1 gap-2.5'
+  return 'grid grid-cols-1 gap-2.5 @min-[540px]:grid-cols-2 @min-[880px]:grid-cols-3'
+}
+
+/**
  * Shared class fragment for interactive card-body Buttons nested inside a
  * `MagicCard`. Keeps the outer `MagicCard` as the single hover/border owner by
  * neutralising HeroUI's ghost hover/pressed grey fill and active scale shrink.

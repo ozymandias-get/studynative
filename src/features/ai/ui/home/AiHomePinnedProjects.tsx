@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import type { PinnedAiProject } from '../../lib/pinnedProjects'
 import type { AiSiteMap } from '../../model/home'
 import { safeAiAccentColor } from '../../model/home'
+import { getHomeCardGridClass } from './homeCardPrimitives'
 import HomeCardShell from './HomeCardShell'
 import { useHomeCardRemove } from './useHomeCardRemove'
 
@@ -36,7 +37,7 @@ const AiHomePinnedProjects = memo(function AiHomePinnedProjects({
   const handleRemove = useHomeCardRemove(gridRef, 'data-pinned-open', onRemove)
 
   return (
-    <div ref={gridRef} className="grid grid-cols-1 gap-2.5 @min-[640px]:grid-cols-2">
+    <div ref={gridRef} className={getHomeCardGridClass(projects.length)}>
       {projects.map((project, index) => {
         const site = aiSites[project.modelId]
         const accent = safeAiAccentColor(site?.color)

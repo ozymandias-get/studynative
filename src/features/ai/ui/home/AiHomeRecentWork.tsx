@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { isValidLastUsedAt, type RecentAiWorkEntry } from '../../lib/recentWork'
 import type { AiSiteMap } from '../../model/home'
 import { safeAiAccentColor } from '../../model/home'
+import { getHomeCardGridClass } from './homeCardPrimitives'
 import HomeCardShell from './HomeCardShell'
 import { useHomeCardRemove } from './useHomeCardRemove'
 
@@ -134,7 +135,7 @@ const AiHomeRecentWork = memo(function AiHomeRecentWork({
   const handleRemove = useHomeCardRemove(gridRef, 'data-recent-open', onRemove)
 
   return (
-    <div ref={gridRef} className="grid grid-cols-1 gap-2.5 @min-[640px]:grid-cols-2">
+    <div ref={gridRef} className={getHomeCardGridClass(entries.length)}>
       {entries.map((entry, index) => {
         const site = aiSites[entry.modelId]
         const accent = safeAiAccentColor(site?.color)

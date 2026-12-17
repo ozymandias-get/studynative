@@ -22,14 +22,14 @@ describe('useAiHomeLayout - getLayoutState pure function (via hook)', () => {
     return ref
   }
 
-  // The breakpoint table IS the contract: below 760 one column, 760-1179 two,
-  // 1180+ three; compact flips at 960.
+  // The breakpoint table IS the contract: below 620 one column, 620-959 two,
+  // 960+ three; compact flips at 960.
   it.each([
     [0, false, 'minmax(0, 1fr)'],
     [500, true, 'minmax(0, 1fr)'],
-    [700, true, 'minmax(0, 1fr)'],
+    [700, true, 'repeat(2, minmax(0, 1fr))'],
     [900, true, 'repeat(2, minmax(0, 1fr))'],
-    [1000, false, 'repeat(2, minmax(0, 1fr))'],
+    [1000, false, 'repeat(3, minmax(0, 1fr))'],
     [1200, false, 'repeat(3, minmax(0, 1fr))'],
     [1400, false, 'repeat(3, minmax(0, 1fr))']
   ])('at width %i: isCompact=%s, columns=%s', (width, isCompact, cardColumns) => {

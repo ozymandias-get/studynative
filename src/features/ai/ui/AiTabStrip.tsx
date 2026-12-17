@@ -176,7 +176,7 @@ function AiTabStrip({
           onClick={handleOpenPin}
         />
 
-        <div className={TAB_STRIP_DIVIDER_CLASS} aria-hidden />
+        {state.visibleTabs.length > 0 && <div className={TAB_STRIP_DIVIDER_CLASS} aria-hidden />}
 
         <div
           role="tablist"

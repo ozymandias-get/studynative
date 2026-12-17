@@ -74,9 +74,9 @@ const HomeCardShell = memo(function HomeCardShell({
               <HomeCardIconTile accent={accent} icon={icon} fallback={fallback} />
 
               <div className="relative min-w-0 flex-1">
-                <div className="flex min-w-0 items-center gap-1.5">
+                <div className="flex min-w-0 items-center justify-between gap-1.5">
                   <h3
-                    className="text-sn-13 text-foreground truncate font-semibold"
+                    className="text-sn-13 text-foreground min-w-0 flex-1 truncate font-semibold"
                     onMouseEnter={(event) => syncTruncatedTitle(event.currentTarget, title)}
                   >
                     {title}

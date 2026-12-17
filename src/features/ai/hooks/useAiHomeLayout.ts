@@ -16,9 +16,9 @@ const getLayoutState = (width: number): AiHomeLayoutState => {
   return {
     isCompact,
     cardColumns:
-      width >= 1180
+      width >= 960
         ? 'repeat(3, minmax(0, 1fr))'
-        : width >= 760
+        : width >= 620
           ? 'repeat(2, minmax(0, 1fr))'
           : 'minmax(0, 1fr)'
   }
