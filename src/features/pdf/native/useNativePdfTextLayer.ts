@@ -276,8 +276,10 @@ export function useNativePdfTextLayer({
     void (async () => {
       try {
         const page = await engineInstance.manager.getPage(live.pageNumber)
-        if (isCancelled || liveLayerRef.current !== live) return
-        live.layer.update({ viewport: page.getViewport({ scale }) })
+        if (isCancelled || liveLayerRef.current !== live || scaleRef.current !== scale) {
+          return
+        }
+        live.layer.update({ viewport: page.getViewport({ scale: scaleRef.current }) })
       } catch {
         // A layer torn down between the lookup and the update is a normal
         // supersession outcome; the rebuild path owns what comes next.

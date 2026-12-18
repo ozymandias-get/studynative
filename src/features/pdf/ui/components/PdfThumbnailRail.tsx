@@ -248,6 +248,7 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({ controller, t }: PdfTh
   const pageLabel = t('page')
   const errorLabel = t('page_load_failed')
   const retryLabel = t('try_again')
+  const safeTotalPages = Number.isFinite(totalPages) ? Math.max(0, Math.trunc(totalPages)) : 0
 
   return (
     <aside
@@ -264,7 +265,7 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({ controller, t }: PdfTh
       >
         <div
           className="relative w-full"
-          style={{ height: `${totalPages * THUMBNAIL_ROW_HEIGHT}px` }}
+          style={{ height: `${safeTotalPages * THUMBNAIL_ROW_HEIGHT}px` }}
           data-testid="pdf-thumbnail-virtual-list"
         >
           {visiblePageNumbers.map((pageNumber) => (

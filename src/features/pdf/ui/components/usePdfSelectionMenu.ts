@@ -3,6 +3,7 @@ import type { PdfFile, SelectionPosition } from '@shared-core/types'
 import { buildPdfSourceMeta, type PdfSourceMeta } from '@app/providers/ai/pdfSource'
 import { decorateTextWithSource } from '@app/providers/ai/pdfSource'
 import { useAppToolActions } from '@app/providers/AppToolContext'
+import { Logger } from '@shared/lib/logger'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -210,7 +211,8 @@ export function usePdfSelectionMenu({
           typeof window !== 'undefined' ? window.getSelection() : null,
           currentPage
         )
-      } catch {
+      } catch (error) {
+        Logger.warn('[PdfSelectionMenu] Could not resolve selection page range:', error)
         range = { page: currentPage }
       }
       const page = range?.page ?? currentPage

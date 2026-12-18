@@ -72,12 +72,25 @@ export function useNativePdfScaleState({
 
   const fitScaleRef = useRef(fitScale)
   fitScaleRef.current = fitScale
+  // Latest target queued in the coalesced channel. Two zoomIn/zoomOut calls in
+  // the same animation frame must stack on this target, not on the last
+  // committed state value (which is still the old scale until the frame flush).
+  const pendingScaleRef = useRef<number | null>(null)
 
   const applyScale = useCallback((next: number) => {
+    pendingScaleRef.current = null
     setScale(clampPdfScale(next))
   }, [])
 
-  const zoomTo = useNativeCoalescedScale(applyScale)
+  const coalescedZoomTo = useNativeCoalescedScale(applyScale)
+  const zoomTo = useCallback(
+    (next: number) => {
+      const clamped = clampPdfScale(next)
+      pendingScaleRef.current = clamped
+      coalescedZoomTo(clamped)
+    },
+    [coalescedZoomTo]
+  )
 
   const identity = `${pdfUrl}:${reloadKey}`
   const appliedFitIdentityRef = useRef<string | null>(null)
@@ -91,11 +104,13 @@ export function useNativePdfScaleState({
   }, [isEnabled, identity, fitScale, zoomTo])
 
   const zoomIn = useCallback(() => {
-    zoomTo(clampPdfScale(scaleRef.current + PDF_ZOOM_STEP))
+    const baseScale = pendingScaleRef.current ?? scaleRef.current
+    zoomTo(clampPdfScale(baseScale + PDF_ZOOM_STEP))
   }, [zoomTo])
 
   const zoomOut = useCallback(() => {
-    zoomTo(clampPdfScale(scaleRef.current - PDF_ZOOM_STEP))
+    const baseScale = pendingScaleRef.current ?? scaleRef.current
+    zoomTo(clampPdfScale(baseScale - PDF_ZOOM_STEP))
   }, [zoomTo])
 
   const fit = useCallback(() => {

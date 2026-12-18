@@ -318,7 +318,7 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
     const pageBox = findNativeSearchPageBox(layer)
     const textLayer = findNativeSearchTextLayer(layer)
     if (!pageBox || !textLayer) {
-      layer.replaceChildren()
+      clearLayer(true)
       return
     }
 
@@ -419,13 +419,24 @@ function NativePdfContinuousFlow({
   const isProgrammaticScrollRef = useRef(false)
   const programmaticTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const estimatedWidth = Math.max(1, Math.round(pageWidth * scale))
-  const estimatedHeight = Math.max(1, Math.round(pageHeight * scale))
+  const estimatePageSize = (size: number): number => {
+    const scaled = size * scale
+    if (!Number.isFinite(scaled) || scaled <= 0) return 1
+    return Math.max(1, Math.round(scaled))
+  }
+  const estimatedWidth = estimatePageSize(pageWidth)
+  const estimatedHeight = estimatePageSize(pageHeight)
 
   const pageNumbers = useMemo(
     () => Array.from({ length: Math.max(0, totalPages) }, (_, index) => index + 1),
     [totalPages]
   )
+
+  // A new document may start on the same page number as the previous one; its
+  // first scroll must still run, so forget the old reported page.
+  useEffect(() => {
+    lastReportedPageRef.current = null
+  }, [documentKey])
 
   // Sync external page jumps (toolbar, thumbnail rail, keyboard shortcuts) into scroll position.
   useEffect(() => {
@@ -445,7 +456,7 @@ function NativePdfContinuousFlow({
       isProgrammaticScrollRef.current = false
       programmaticTimerRef.current = null
     }, 180)
-  }, [currentPage])
+  }, [currentPage, documentKey])
 
   useEffect(() => {
     return () => {

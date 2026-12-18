@@ -45,7 +45,7 @@ export function useShellOpenPdf(): void {
           if (!electronApi) return
           const result = await electronApi.registerPdfPath(filePath)
           if (!result) {
-            showError('error_pdf_moved', undefined, {
+            showError(t('error_pdf_moved'), undefined, {
               fileName: filePath.split(/[\\/]/).pop() || filePath
             })
             return

@@ -184,7 +184,11 @@ export function useNativePdfPageTransition({
     if (previousPage === null) return
 
     // Overwrites rather than queues, so a burst of turns collapses into the newest one.
-    pendingDirectionRef.current = deriveNativePdfPageTransitionDirection(previousPage, currentPage)
+    // A rerun with no page delta must not erase a turn that is still pending commit.
+    const nextDirection = deriveNativePdfPageTransitionDirection(previousPage, currentPage)
+    if (nextDirection !== null) {
+      pendingDirectionRef.current = nextDirection
+    }
   }, [currentPage, documentKey, isEnabled, isReady])
 
   const onRenderCommitted = useCallback(

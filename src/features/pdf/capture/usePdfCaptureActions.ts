@@ -166,6 +166,7 @@ export function usePdfCaptureActions({
   // cancel the in-flight render rather than letting it burn CPU/GPU for a result
   // that can no longer be delivered.
   useEffect(() => {
+    captureRequestIdRef.current += 1
     captureAbortRef.current?.abort()
     captureAbortRef.current = null
   }, [pdfUrl])
@@ -324,7 +325,9 @@ export function usePdfCaptureActions({
                 }
                 return
               }
-            } catch {}
+            } catch (error) {
+              Logger.warn('[PdfCapture] Direct PDF render fallback failed:', error)
+            }
           }
           showError('toast_capture_failed')
           return
@@ -368,7 +371,9 @@ export function usePdfCaptureActions({
             onFullPageCapture(dataUrl, buildFullPageMeta(pageAtCaptureTime), actionPoint)
             isQueued = true
           }
-        } catch {}
+        } catch (error) {
+          Logger.warn('[PdfCapture] Canvas data URL path failed; using blob fallback:', error)
+        }
 
         if (!isQueued) {
           let result

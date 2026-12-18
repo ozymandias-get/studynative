@@ -181,7 +181,10 @@ function PdfSearchBar({
               {hasQuery && (
                 <button
                   type="button"
-                  onClick={() => keyword.trim() && onSearch()}
+                  onClick={() => {
+                    if (isComposingRef.current) return
+                    if (keyword.trim()) onSearch()
+                  }}
                   aria-label={t('search')}
                   className="text-muted hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-focus inline-flex size-6 shrink-0 items-center justify-center rounded transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >

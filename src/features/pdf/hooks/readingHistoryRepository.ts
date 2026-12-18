@@ -10,6 +10,7 @@ export const MAX_RECENT_PDFS = 24
 function sanitizeReadingInfo(info: unknown): LastReadingInfo | null {
   if (!info || typeof info !== 'object') return null
   const entry = info as Partial<LastReadingInfo>
+  if (typeof entry.path !== 'string' || typeof entry.name !== 'string') return null
   if (!entry.path || !entry.name) return null
 
   const parsedLastOpenedAt =
@@ -49,8 +50,15 @@ export function migrateReadingHistory(): void {
 
     let hasMigrated = false
     const migratedItems = parsed.map((item) => {
-      if (item && typeof item === 'object' && item.path && item.name) {
-        if (item.mode || item.libraryId) {
+      if (
+        item &&
+        typeof item === 'object' &&
+        typeof item.path === 'string' &&
+        item.path &&
+        typeof item.name === 'string' &&
+        item.name
+      ) {
+        if (item.mode !== undefined || item.libraryId !== undefined) {
           hasMigrated = true
         }
         const { mode, libraryId, ...clean } = item

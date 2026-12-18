@@ -185,6 +185,13 @@ describe('matching', () => {
     expect('İstanbul lupus'.slice(matches[0].start, matches[0].end)).toBe('lupus')
   })
 
+  it('scans code points so a lone surrogate keyword cannot split an emoji', () => {
+    const matches = findNativePdfSearchMatches({ text: 'a😀b', runs: [] }, '\uDE00', 1)
+    expect(matches).toEqual([])
+    const emojiMatches = findNativePdfSearchMatches({ text: 'a😀b', runs: [] }, '😀', 1)
+    expect(emojiMatches).toEqual([{ pageNumber: 1, start: 1, end: 3 }])
+  })
+
   it('does not search for a whitespace-only keyword', () => {
     expect(matchesFor(['lupus'], '   ')).toEqual([])
     expect(matchesFor(['lupus'], '')).toEqual([])

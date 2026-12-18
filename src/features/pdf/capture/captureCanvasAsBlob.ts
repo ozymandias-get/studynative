@@ -11,13 +11,35 @@ export function captureCanvasAsBlob(
   canvas: HTMLCanvasElement,
   options?: CaptureOptions
 ): Promise<CaptureResult> {
-  const maxCanvasArea = options?.maxCanvasArea ?? DEFAULT_MAX_CANVAS_AREA
-  const canvasArea = canvas.width * canvas.height
-  const shouldUseJpeg = canvasArea > maxCanvasArea
-  const mimeType = options?.mimeType ?? (shouldUseJpeg ? 'image/jpeg' : 'image/png')
-  const quality = options?.quality ?? (shouldUseJpeg ? 0.95 : undefined)
-
   return new Promise((resolve, reject) => {
+    if (
+      !canvas ||
+      !Number.isFinite(canvas.width) ||
+      !Number.isFinite(canvas.height) ||
+      canvas.width <= 0 ||
+      canvas.height <= 0
+    ) {
+      reject(new Error('Invalid canvas dimensions'))
+      return
+    }
+
+    const maxCanvasArea = options?.maxCanvasArea ?? DEFAULT_MAX_CANVAS_AREA
+    const canvasArea = canvas.width * canvas.height
+    const shouldUseJpeg = canvasArea > maxCanvasArea
+    const mimeType = options?.mimeType ?? (shouldUseJpeg ? 'image/jpeg' : 'image/png')
+    const rawQuality = options?.quality ?? (shouldUseJpeg ? 0.95 : undefined)
+    if (
+      rawQuality !== undefined &&
+      (typeof rawQuality !== 'number' ||
+        !Number.isFinite(rawQuality) ||
+        rawQuality < 0 ||
+        rawQuality > 1)
+    ) {
+      reject(new Error('Invalid canvas quality'))
+      return
+    }
+    const quality = rawQuality
+
     canvas.toBlob(
       (blob) => {
         if (!blob) {

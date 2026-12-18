@@ -137,9 +137,10 @@ function PdfPageNav({
   }, [cancelPageInput, clearRevertNotice, documentId])
 
   const readPageInput = useCallback((): number | null => {
+    if (!Number.isFinite(totalPages) || totalPages <= 0) return null
     const trimmed = pageInputValue.trim()
     const page = PAGE_INPUT_PATTERN.test(trimmed) ? Number(trimmed) : Number.NaN
-    return isNaN(page) || page < 1 || page > totalPages ? null : page
+    return !Number.isFinite(page) || page < 1 || page > totalPages ? null : page
   }, [pageInputValue, totalPages])
 
   // The page the steppers act on: the typed value while it parses, else the
@@ -153,7 +154,10 @@ function PdfPageNav({
    */
   const stepPage = useCallback(
     (delta: number) => {
-      const next = Math.min(totalPages, Math.max(1, stepBasePage + delta))
+      if (!Number.isFinite(totalPages) || totalPages <= 0) return
+      if (!Number.isFinite(stepBasePage) || !Number.isFinite(delta)) return
+      const next = Math.min(Math.trunc(totalPages), Math.max(1, stepBasePage + delta))
+      if (!Number.isFinite(next)) return
       setIsPageInvalid(false)
       setPageInputValue(String(next))
       onJumpToPage(next)

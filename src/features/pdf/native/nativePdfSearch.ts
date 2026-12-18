@@ -220,6 +220,24 @@ const WORD_CHAR_PATTERN = /[\p{L}\p{N}_]/u
  * diacritic folding and no regex compilation. A whitespace-only keyword is not
  * a search, so it yields no matches instead of matching every run boundary.
  */
+interface CodePointSpan {
+  text: string
+  start: number
+  end: number
+}
+
+function toCodePointSpans(value: string): CodePointSpan[] {
+  const spans: CodePointSpan[] = []
+  let index = 0
+  while (index < value.length) {
+    const codePoint = value.codePointAt(index) as number
+    const width = codePoint > 0xffff ? 2 : 1
+    spans.push({ text: value.slice(index, index + width), start: index, end: index + width })
+    index += width
+  }
+  return spans
+}
+
 export function findNativePdfSearchMatches(
   pageText: NativePdfSearchPageText,
   keyword: string,
@@ -230,36 +248,47 @@ export function findNativePdfSearchMatches(
   const isCaseSensitive = options.caseSensitive === true
   const isWholeWord = options.wholeWord === true
   const haystack = pageText.text
-  const needleLength = keyword.length
+  const haystackPoints = toCodePointSpans(haystack)
+  const needlePoints = toCodePointSpans(keyword)
+  if (needlePoints.length === 0) return []
   const matches: NativePdfSearchMatch[] = []
-  let index = 0
-  scan: while (index + needleLength <= haystack.length) {
-    // Cheap prescreen on the first unit, then verify the rest.
-    if (!unitsMatch(haystack.charAt(index), keyword.charAt(0), isCaseSensitive)) {
-      index += 1
+  let pointIndex = 0
+  scan: while (pointIndex + needlePoints.length <= haystackPoints.length) {
+    // Prescreen on the first code point, then verify the rest by code point so
+    // a surrogate pair is never split into two independent search positions.
+    if (!unitsMatch(haystackPoints[pointIndex].text, needlePoints[0].text, isCaseSensitive)) {
+      pointIndex += 1
       continue
     }
-    for (let offset = 1; offset < needleLength; offset += 1) {
-      if (!unitsMatch(haystack.charAt(index + offset), keyword.charAt(offset), isCaseSensitive)) {
-        index += 1
+    for (let offset = 1; offset < needlePoints.length; offset += 1) {
+      if (
+        !unitsMatch(
+          haystackPoints[pointIndex + offset].text,
+          needlePoints[offset].text,
+          isCaseSensitive
+        )
+      ) {
+        pointIndex += 1
         continue scan
       }
     }
     if (isWholeWord) {
-      const before = index > 0 ? haystack.charAt(index - 1) : ''
-      const after =
-        index + needleLength < haystack.length ? haystack.charAt(index + needleLength) : ''
+      const before = pointIndex > 0 ? haystackPoints[pointIndex - 1].text : ''
+      const afterIndex = pointIndex + needlePoints.length
+      const after = afterIndex < haystackPoints.length ? haystackPoints[afterIndex].text : ''
       const isTouchingWord =
         (before !== '' && WORD_CHAR_PATTERN.test(before)) ||
         (after !== '' && WORD_CHAR_PATTERN.test(after))
       if (isTouchingWord) {
-        index += 1
+        pointIndex += 1
         continue
       }
     }
-    matches.push({ pageNumber, start: index, end: index + needleLength })
+    const start = haystackPoints[pointIndex].start
+    const end = haystackPoints[pointIndex + needlePoints.length - 1].end
+    matches.push({ pageNumber, start, end })
     // Past the whole match, so two occurrences never overlap.
-    index += needleLength
+    pointIndex += needlePoints.length
   }
   return matches
 }

@@ -139,11 +139,10 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
 
   // Sağ tık açıldığında seçim menüsünü kapat (birbirini engellemesin).
   useEffect(() => {
-    if (contextMenu && selectionMenu.menu) {
-      selectionMenu.closeMenu()
+    if (contextMenu && activeSelectionMenu) {
+      closeSelectionMenu()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: only contextMenu transitions close the selection menu
-  }, [contextMenu])
+  }, [contextMenu, activeSelectionMenu, closeSelectionMenu])
 
   useEffect(() => registerPdfPageJump(nativeViewer.jumpToPage), [nativeViewer.jumpToPage])
 

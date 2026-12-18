@@ -46,14 +46,17 @@ export function useContainerSize(
           // Throttle updates during panel drag so the PDF continuously
           // refits without repainting on every single resize frame.
           const now = Date.now()
-          if (now - lastUpdateRef.current < PANEL_RESIZE_THROTTLE_MS) return
+          const elapsed = now - lastUpdateRef.current
+          if (lastUpdateRef.current > 0 && elapsed >= 0 && elapsed < PANEL_RESIZE_THROTTLE_MS) {
+            return
+          }
           lastUpdateRef.current = now
         } else {
           // Suppress resize updates during page navigation to avoid
           // triggering a viewer re-render via fitScale change.
           if (lastNavigationTimeRef && lastNavigationTimeRef.current > 0) {
             const elapsed = Date.now() - lastNavigationTimeRef.current
-            if (elapsed < PDF_NAVIGATION_LOCK_MS) {
+            if (elapsed >= 0 && elapsed < PDF_NAVIGATION_LOCK_MS) {
               return
             }
           }
@@ -108,11 +111,24 @@ export function useFitScale(
   containerSize: { w: number; h: number }
 ) {
   return useMemo(() => {
-    if (!pageDimensions || containerSize.w <= 0 || containerSize.h <= 0) return null
+    if (
+      !pageDimensions ||
+      !Number.isFinite(pageDimensions.width) ||
+      !Number.isFinite(pageDimensions.height) ||
+      pageDimensions.width <= 0 ||
+      pageDimensions.height <= 0 ||
+      !Number.isFinite(containerSize.w) ||
+      !Number.isFinite(containerSize.h) ||
+      containerSize.w <= 0 ||
+      containerSize.h <= 0
+    ) {
+      return null
+    }
     const rawScale = Math.min(
       containerSize.w / pageDimensions.width,
       containerSize.h / pageDimensions.height
     )
+    if (!Number.isFinite(rawScale) || rawScale <= 0) return null
     return quantizeScale(rawScale)
   }, [pageDimensions, containerSize])
 }

@@ -8,7 +8,7 @@ export type LastReadingInfo = {
   lastOpenedAt?: number
 }
 
-export type ResumePdfResult = 'success' | 'not_found' | 'missing' | 'error'
+export type ResumePdfResult = 'success' | 'not_found' | 'missing' | 'error' | 'cancelled'
 
 export interface ReadingProgressUpdate {
   path: string

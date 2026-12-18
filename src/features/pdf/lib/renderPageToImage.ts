@@ -146,15 +146,33 @@ async function cloneCanvasAtScale(
 ): Promise<RenderedPageImage | null> {
   const srcW = source.width
   const srcH = source.height
-  if (srcW === 0 || srcH === 0) return null
+  if (
+    !Number.isFinite(srcW) ||
+    !Number.isFinite(srcH) ||
+    srcW <= 0 ||
+    srcH <= 0 ||
+    !Number.isFinite(scale) ||
+    scale <= 0 ||
+    !Number.isFinite(maxPixels) ||
+    maxPixels <= 0
+  ) {
+    return null
+  }
 
   let targetW = Math.round(srcW * scale)
   let targetH = Math.round(srcH * scale)
+  if (!Number.isFinite(targetW) || !Number.isFinite(targetH) || targetW < 1 || targetH < 1) {
+    return null
+  }
   const area = targetW * targetH
+  if (!Number.isFinite(area)) return null
   if (area > maxPixels) {
     const ratio = Math.sqrt(maxPixels / area)
     targetW = Math.max(1, Math.round(targetW * ratio))
     targetH = Math.max(1, Math.round(targetH * ratio))
+    if (!Number.isFinite(targetW) || !Number.isFinite(targetH) || targetW < 1 || targetH < 1) {
+      return null
+    }
   }
 
   const painted = createWhiteCanvas(targetW, targetH)
@@ -204,15 +222,21 @@ async function renderWithPdfJs(
     const scale = options.scale
     const maxPixels = options.maxPixels
 
+    if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(maxPixels) || maxPixels <= 0) {
+      return null
+    }
     let renderViewport = page.getViewport({ scale })
     let w = Math.round(renderViewport.width)
     let h = Math.round(renderViewport.height)
+    if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1) return null
     const area = w * h
+    if (!Number.isFinite(area)) return null
     if (area > maxPixels) {
       const ratio = Math.sqrt(maxPixels / area)
       renderViewport = page.getViewport({ scale: scale * ratio })
       w = Math.round(renderViewport.width)
       h = Math.round(renderViewport.height)
+      if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1) return null
     }
 
     // High-zoom fast path. When the viewer already rasterized this page at a
@@ -223,7 +247,11 @@ async function renderWithPdfJs(
       const mounted = findPageCanvas(pageNumber)
       if (mounted && mounted.width > 0 && mounted.height > 0) {
         if (mounted.width * mounted.height >= w * h) {
-          const reused = await cloneCanvasAtScale(mounted, w / mounted.width, maxPixels)
+          const reused = await cloneCanvasAtScale(
+            mounted,
+            Math.min(w / mounted.width, h / mounted.height),
+            maxPixels
+          )
           if (reused) {
             Logger.info(
               `[RenderPage] Reused the ${mounted.width}x${mounted.height} mounted canvas for page ${pageNumber}`

@@ -76,6 +76,48 @@ describe('usePdfCaptureActions', () => {
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:stale-render')
     })
 
+    it('drops a stale capture even when the PDF URL switches back to the original', async () => {
+      let resolveRender:
+        | ((value: { blob: Blob; blobUrl: string; width: number; height: number }) => void)
+        | undefined
+      renderPageToImageFallback.mockReturnValue(
+        new Promise((resolve) => {
+          resolveRender = resolve
+        })
+      )
+
+      const { result, rerender } = renderHook(
+        ({ pdfUrl }) =>
+          usePdfCaptureActions({
+            currentPage: 1,
+            onFullPageCapture,
+            startScreenshot: vi.fn(),
+            pdfUrl
+          }),
+        { initialProps: { pdfUrl: 'blob:a-pdf' } }
+      )
+
+      let capturePromise: Promise<void> | undefined
+      act(() => {
+        capturePromise = result.current.handleFullPageScreenshot()
+      })
+      rerender({ pdfUrl: 'blob:b-pdf' })
+      rerender({ pdfUrl: 'blob:a-pdf' })
+
+      await act(async () => {
+        resolveRender?.({
+          blob: new Blob(['stale']),
+          blobUrl: 'blob:stale-render',
+          width: 1,
+          height: 1
+        })
+        await capturePromise
+      })
+
+      expect(onFullPageCapture).not.toHaveBeenCalled()
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:stale-render')
+    })
+
     it('drops and revokes a capture when its tab unmounts', async () => {
       // Closing a PDF tab unmounts its viewer; a render that lands afterwards
       // must not attach to whatever document is active now.

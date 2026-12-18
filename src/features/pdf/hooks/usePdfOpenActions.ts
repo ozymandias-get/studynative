@@ -143,7 +143,7 @@ export function usePdfOpenActions({
         if (currentRequestId !== lastLoadRequestId.current) {
           // The user switched tabs while the file was being registered; do
           // not yank focus back to the resumed document.
-          return 'error'
+          return 'cancelled'
         }
         if (result) {
           handleOpenPdfWithInfo(result, {
@@ -160,7 +160,8 @@ export function usePdfOpenActions({
         }
       } catch (error) {
         Logger.error('[usePdfOpenActions] Resume Error:', error)
-        const code = (error as { code?: string }).code
+        const code =
+          error && typeof error === 'object' ? (error as { code?: string }).code : undefined
         if (code === 'not_found') {
           showError('error_pdf_moved', undefined, { fileName: target.name })
           return 'not_found'

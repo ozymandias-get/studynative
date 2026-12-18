@@ -141,19 +141,27 @@ export const NATIVE_TEXT_SPAN_SELECTOR = `${NATIVE_TEXT_LAYER_SELECTOR} span[rol
  * queries would only be a second place to keep in sync.
  */
 
-/** The page selector narrowed to one page (1-based). */
-function nativePageSelector(pageNumber: number): string {
+function isValidPageNumber(pageNumber: number): boolean {
+  return Number.isInteger(pageNumber) && pageNumber > 0
+}
+
+/** The page selector narrowed to one page (1-based), or `null` for invalid input. */
+function nativePageSelector(pageNumber: number): string | null {
+  if (!isValidPageNumber(pageNumber)) return null
   return `[${NATIVE_PAGE_ATTRIBUTE}="${pageNumber}"]`
 }
 
-/** The text-layer selector narrowed to one page (1-based). */
-function nativeTextLayerSelectorForPage(pageNumber: number): string {
+/** The text-layer selector narrowed to one page (1-based), or `null` for invalid input. */
+function nativeTextLayerSelectorForPage(pageNumber: number): string | null {
+  if (!isValidPageNumber(pageNumber)) return null
   return `${NATIVE_TEXT_LAYER_SELECTOR}[${NATIVE_TEXT_PAGE_ATTRIBUTE}="${pageNumber}"]`
 }
 
 /** The page element for `pageNumber` (1-based), or `null`. */
 export function findNativePageElement(root: ParentNode, pageNumber: number): HTMLElement | null {
-  return root.querySelector<HTMLElement>(nativePageSelector(pageNumber))
+  const selector = nativePageSelector(pageNumber)
+  if (!selector) return null
+  return root.querySelector<HTMLElement>(selector)
 }
 
 /**
@@ -196,7 +204,9 @@ export function findNativeTextLayerForPage(
   root: ParentNode,
   pageNumber: number
 ): HTMLElement | null {
-  return root.querySelector<HTMLElement>(nativeTextLayerSelectorForPage(pageNumber))
+  const selector = nativeTextLayerSelectorForPage(pageNumber)
+  if (!selector) return null
+  return root.querySelector<HTMLElement>(selector)
 }
 
 /**

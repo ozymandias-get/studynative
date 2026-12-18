@@ -98,6 +98,26 @@ describe('captureCanvasAsBlob', () => {
     })
   })
 
+  describe('input validation', () => {
+    it('rejects canvases with invalid dimensions', async () => {
+      await expect(captureCanvasAsBlob(makeCanvas(0, 100))).rejects.toThrow(
+        'Invalid canvas dimensions'
+      )
+      await expect(captureCanvasAsBlob(makeCanvas(Number.NaN, 100))).rejects.toThrow(
+        'Invalid canvas dimensions'
+      )
+    })
+
+    it('rejects an out-of-range or non-finite quality', async () => {
+      await expect(
+        captureCanvasAsBlob(makeCanvas(100, 100), { quality: Number.NaN })
+      ).rejects.toThrow('Invalid canvas quality')
+      await expect(captureCanvasAsBlob(makeCanvas(100, 100), { quality: 1.5 })).rejects.toThrow(
+        'Invalid canvas quality'
+      )
+    })
+  })
+
   describe('serialization failure', () => {
     it('rejects rather than hanging when toBlob yields no blob', async () => {
       stubToBlob('null')

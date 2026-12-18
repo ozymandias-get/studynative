@@ -74,6 +74,36 @@ export function useNativePdfPageState({
   const identity = `${pdfUrl}:${reloadKey}`
   const consumedIdentityRef = useRef<string | null>(null)
 
+  /**
+   * The page report that is scheduled but not delivered yet.
+   *
+   * The path travels with the page: a document that is replaced inside the
+   * debounce window must still write the page of the document it belonged to.
+   */
+  const pendingReportRef = useRef<{ path: string; page: number } | null>(null)
+
+  // The debounce effect runs before the initial-page sync below so a new
+  // document identity cannot schedule its first report with the previous
+  // document's currentPage.
+  useEffect(() => {
+    if (!isEnabled || !pdfPath) return
+    if (consumedIdentityRef.current !== identity) {
+      const initialTargetPage = clampPdfPage(initialPage ?? 1, totalPages)
+      if (currentPage !== initialTargetPage) return
+    }
+    const report = { path: pdfPath, page: currentPage }
+    pendingReportRef.current = report
+    const timer = setTimeout(() => {
+      if (pendingReportRef.current === report) pendingReportRef.current = null
+      onReadingProgressChangeRef.current?.({
+        path: report.path,
+        page: report.page,
+        lastOpenedAt: Date.now()
+      })
+    }, PROGRESS_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [isEnabled, pdfPath, currentPage, identity, initialPage, totalPages])
+
   // Consume `initialPage` once per document identity. The clamp runs here too,
   // so a resume page saved against a shorter revision of the file cannot push
   // the viewer past the end before `numPages` is known and clamped below.
@@ -92,29 +122,6 @@ export function useNativePdfPageState({
       return clamped === page ? page : clamped
     })
   }, [totalPages])
-
-  /**
-   * The page report that is scheduled but not delivered yet.
-   *
-   * The path travels with the page: a document that is replaced inside the
-   * debounce window must still write the page of the document it belonged to.
-   */
-  const pendingReportRef = useRef<{ path: string; page: number } | null>(null)
-
-  useEffect(() => {
-    if (!isEnabled || !pdfPath) return
-    const report = { path: pdfPath, page: currentPage }
-    pendingReportRef.current = report
-    const timer = setTimeout(() => {
-      if (pendingReportRef.current === report) pendingReportRef.current = null
-      onReadingProgressChangeRef.current?.({
-        path: report.path,
-        page: report.page,
-        lastOpenedAt: Date.now()
-      })
-    }, PROGRESS_DEBOUNCE_MS)
-    return () => clearTimeout(timer)
-  }, [isEnabled, pdfPath, currentPage])
 
   /**
    * Delivers the report that is still waiting, if any.

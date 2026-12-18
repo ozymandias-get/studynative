@@ -106,7 +106,11 @@ function PdfToolbarCompactMenu({
       const spaceAbove = triggerRect.top
       const spaceBelow = window.innerHeight - triggerRect.bottom
       const nextVertical: MenuVertical =
-        spaceAbove >= menuRect.height + MENU_GAP || spaceAbove > spaceBelow ? 'top' : 'bottom'
+        menuRect.height <= 0
+          ? 'top'
+          : spaceAbove >= menuRect.height + MENU_GAP || spaceAbove > spaceBelow
+            ? 'top'
+            : 'bottom'
 
       // The menu is left-aligned by default. Flip it to the right edge of the
       // trigger only when the left-aligned box would cross the right edge of

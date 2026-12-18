@@ -63,6 +63,16 @@ describe('useFitScale', () => {
     expect(r2.current).toBeNull()
   })
 
+  it('returns null for non-finite or non-positive page dimensions', () => {
+    const { result } = renderHook(() => useFitScale({ width: 0, height: 792 }, { w: 1200, h: 900 }))
+    expect(result.current).toBeNull()
+
+    const { result: r2 } = renderHook(() =>
+      useFitScale({ width: Number.NaN, height: 792 }, { w: 1200, h: 900 })
+    )
+    expect(r2.current).toBeNull()
+  })
+
   it('computes fitScale as the smaller axis ratio', () => {
     const { result } = renderHook(() => useFitScale(pageDimensions, { w: 306, h: 792 }))
     // w-ratio: 306/612 = 0.5, h-ratio: 792/792 = 1.0 → min = 0.5

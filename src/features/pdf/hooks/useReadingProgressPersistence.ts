@@ -1,3 +1,4 @@
+import { Logger } from '@shared/lib/logger'
 import { useToastStore } from '@shared/stores/toastStore'
 
 import { create } from 'zustand'
@@ -17,6 +18,16 @@ import type {
 } from './types'
 
 const READING_PROGRESS_DEBOUNCE_MS = 400
+
+function normalizeReadingPage(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.max(1, Math.trunc(value))
+}
+
+function normalizeTotalPages(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.max(0, Math.trunc(value))
+}
 
 interface PendingReadingProgress {
   apply: () => void
@@ -94,8 +105,9 @@ const flushPendingReadingProgress = (): void => {
     let pending: ReadingProgressUpdate | null = null
     try {
       pending = source()
-    } catch {
+    } catch (error) {
       // A viewer that cannot answer must not stop the others from flushing.
+      Logger.warn('[ReadingProgress] Pending progress source failed:', error)
       pending = null
     }
     if (pending) updateReadingProgress(pending)
@@ -143,8 +155,8 @@ const updateReadingProgress = (update: ReadingProgressUpdate): void => {
       const newEntry: LastReadingInfo = {
         path,
         name: path.replace(/^.*[/\\]/, '') || path,
-        page: typeof page === 'number' ? Math.max(1, page) : 1,
-        totalPages: typeof totalPages === 'number' ? Math.max(0, totalPages) : 0,
+        page: normalizeReadingPage(page, 1),
+        totalPages: normalizeTotalPages(totalPages, 0),
         lastOpenedAt: lastOpenedAt ?? Date.now()
       }
       persistRecentReadingInfo(upsertRecentHistory(state, newEntry))
@@ -152,8 +164,10 @@ const updateReadingProgress = (update: ReadingProgressUpdate): void => {
     }
     const nextInfo: LastReadingInfo = {
       ...existing,
-      ...(typeof page === 'number' ? { page: Math.max(1, page) } : {}),
-      ...(typeof totalPages === 'number' ? { totalPages: Math.max(0, totalPages) } : {}),
+      ...(typeof page === 'number' ? { page: normalizeReadingPage(page, existing.page) } : {}),
+      ...(typeof totalPages === 'number'
+        ? { totalPages: normalizeTotalPages(totalPages, existing.totalPages) }
+        : {}),
       lastOpenedAt: lastOpenedAt ?? Date.now()
     }
     persistRecentReadingInfo(upsertRecentHistory(state, nextInfo))
@@ -240,8 +254,8 @@ const restoreRecentReading = (info: LastReadingInfo, index = 0): void => {
   const safeIndex = Math.max(0, Math.min(index, history.length))
   const restored: LastReadingInfo = {
     ...info,
-    page: info.page || 1,
-    totalPages: info.totalPages || 0,
+    page: normalizeReadingPage(info.page, 1),
+    totalPages: normalizeTotalPages(info.totalPages, 0),
     lastOpenedAt: info.lastOpenedAt ?? Date.now()
   }
 
