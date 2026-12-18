@@ -4,11 +4,21 @@ import { useLocalStorage, useLocalStorageString } from '@shared/hooks/useLocalSt
 
 import { useCallback, useEffect, useMemo } from 'react'
 
+let promptIdCounter = 0
+
+function createCustomPromptId(): string {
+  const randomPart =
+    typeof globalThis.crypto?.randomUUID === 'function'
+      ? globalThis.crypto.randomUUID()
+      : `${Date.now().toString(36)}-${(promptIdCounter += 1).toString(36)}`
+  return `custom_${randomPart}`
+}
+
 interface UsePromptsReturn {
   allPrompts: Prompt[]
   activePromptText: string | null
   selectedPromptId: string | null
-  addPrompt: (text: string) => Prompt
+  addPrompt: (text: string) => Prompt | null
   deletePrompt: (id: string) => void
   selectPrompt: (id: string) => void
   clearSelection: () => void
@@ -53,9 +63,11 @@ export function usePrompts(): UsePromptsReturn {
 
   const addPrompt = useCallback(
     (text: string) => {
+      const trimmed = text.trim()
+      if (!trimmed) return null
       const newPrompt: Prompt = {
-        id: `custom_${Date.now()}`,
-        text: text.trim()
+        id: createCustomPromptId(),
+        text: trimmed
       }
       setCustomPrompts((prev) => [newPrompt, ...prev])
       setSelectedPromptId(newPrompt.id)
@@ -93,10 +105,16 @@ export function usePrompts(): UsePromptsReturn {
     (orderedIds: string[]) => {
       setCustomPrompts((previous) => {
         const byId = new Map(previous.map((prompt) => [prompt.id, prompt]))
-        const ordered = orderedIds
-          .map((id) => byId.get(id))
-          .filter((prompt): prompt is Prompt => Boolean(prompt))
-        const missing = previous.filter((prompt) => !orderedIds.includes(prompt.id))
+        const ordered: Prompt[] = []
+        const placedIds = new Set<string>()
+        for (const id of orderedIds) {
+          if (placedIds.has(id)) continue
+          const prompt = byId.get(id)
+          if (!prompt) continue
+          placedIds.add(id)
+          ordered.push(prompt)
+        }
+        const missing = previous.filter((prompt) => !placedIds.has(prompt.id))
         return [...ordered, ...missing]
       })
     },

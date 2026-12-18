@@ -58,12 +58,19 @@ function toSleepTimeoutMs(raw: unknown): number {
   return DEFAULT_SLEEP_TIMEOUT_MS
 }
 
+function toStoredSleepTimeoutMs(value: number): number {
+  if (value === Infinity) return -1
+  return typeof value === 'number' && VALID_SLEEP_TIMEOUTS.has(value)
+    ? value
+    : DEFAULT_SLEEP_TIMEOUT_MS
+}
+
 interface AiLifecycleSettingsReturn {
   maxAliveTabs: number
   sleepTimeoutMs: number
   neverSleepSiteIds: string[]
   setMaxAliveTabs: (value: number) => void
-  setSleepTimeoutMs: (value: number) => void
+  setSleepTimeoutMs: (value: number | ((prev: number) => number)) => void
   setNeverSleepSiteIds: (value: string[]) => void
   toggleNeverSleepSite: (siteId: string) => void
   isNeverSleepSite: (siteId: string) => boolean
@@ -93,21 +100,16 @@ export function useAiLifecycleSettings(): AiLifecycleSettingsReturn {
 
   const setSleepTimeoutMs = useCallback(
     (value: number | ((prev: number) => number)) => {
-      const resolved = typeof value === 'function' ? value(rawSleepTimeoutMs) : value
-      // `Infinity` is the UI's "never sleep"; it is stored as -1. A `NaN` or any
-      // other non-finite number is a caller bug, not a request to disable sleep,
-      // so it falls back to the safe default instead of becoming -1.
-      if (resolved === Infinity) {
-        setRawSleepTimeoutMs(-1)
-        return
-      }
-      setRawSleepTimeoutMs(
-        typeof resolved === 'number' && VALID_SLEEP_TIMEOUTS.has(resolved)
-          ? resolved
-          : DEFAULT_SLEEP_TIMEOUT_MS
-      )
+      setRawSleepTimeoutMs((previousRaw) => {
+        const previous = toSleepTimeoutMs(previousRaw)
+        const resolved = typeof value === 'function' ? value(previous) : value
+        // `Infinity` is the UI's "never sleep"; it is stored as -1. A `NaN` or
+        // any other non-finite number is a caller bug, not a request to disable
+        // sleep, so it falls back to the safe default instead of becoming -1.
+        return toStoredSleepTimeoutMs(resolved)
+      })
     },
-    [rawSleepTimeoutMs, setRawSleepTimeoutMs]
+    [setRawSleepTimeoutMs]
   )
 
   const [neverSleepSiteIds, setNeverSleepSiteIds] = useLocalStorage<string[]>(

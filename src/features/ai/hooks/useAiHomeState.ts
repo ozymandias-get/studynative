@@ -21,22 +21,26 @@ export function useAiHomeState() {
   const favoriteModelsRef = useRef(favoriteModels)
   favoriteModelsRef.current = favoriteModels
 
+  const enabledModelsSet = useMemo(() => new Set(enabledModels), [enabledModels])
+
   const modelIds = useMemo(
     () =>
       mergeOrderedIds(
-        enabledModels.filter((id) => Boolean(aiSites[id])),
+        [...enabledModelsSet].filter((id) => Boolean(aiSites[id])),
         Object.keys(aiSites)
       ),
-    [aiSites, enabledModels]
+    [aiSites, enabledModelsSet]
   )
 
   const [modelOrder, setModelOrder] = useState<string[]>(modelIds)
 
   const modelIdsKey = useMemo(() => modelIds.join('|'), [modelIds])
+  const modelIdsRef = useRef(modelIds)
+  modelIdsRef.current = modelIds
 
   useEffect(() => {
-    setModelOrder((previous) => mergeOrderedIds(previous, modelIds))
-  }, [modelIdsKey, modelIds])
+    setModelOrder((previous) => mergeOrderedIds(previous, modelIdsRef.current))
+  }, [modelIdsKey])
 
   const resolvedModelOrder = useMemo(
     () => mergeOrderedIds(modelOrder, modelIds),
@@ -53,10 +57,12 @@ export function useAiHomeState() {
     (newOrder: string[]) => {
       setModelOrder(newOrder)
       const current = enabledModelsRef.current
+      const currentSet = new Set(current)
+      const newOrderSet = new Set(newOrder)
       // Reordering the catalogue must never switch on its disabled entries.
       setEnabledModels([
-        ...newOrder.filter((id) => current.includes(id)),
-        ...current.filter((id) => !newOrder.includes(id))
+        ...newOrder.filter((id) => currentSet.has(id)),
+        ...current.filter((id) => !newOrderSet.has(id))
       ])
     },
     [setEnabledModels]
@@ -64,18 +70,20 @@ export function useAiHomeState() {
 
   const modelDrag = useGridDragReorder(resolvedModelOrder, handleModelReorder)
   const favoriteOrder = useMemo(
-    () => favoriteModels.filter((id) => enabledModels.includes(id) && aiSites[id]),
-    [favoriteModels, enabledModels, aiSites]
+    () => favoriteModels.filter((id) => enabledModelsSet.has(id) && Boolean(aiSites[id])),
+    [favoriteModels, enabledModelsSet, aiSites]
   )
   const favoriteModelIds = useMemo(() => new Set(favoriteModels), [favoriteModels])
   const enabledModelOrder = useMemo(
-    () => resolvedModelOrder.filter((id) => enabledModels.includes(id) && Boolean(aiSites[id])),
-    [resolvedModelOrder, enabledModels, aiSites]
+    () => resolvedModelOrder.filter((id) => enabledModelsSet.has(id) && Boolean(aiSites[id])),
+    [resolvedModelOrder, enabledModelsSet, aiSites]
   )
   const handleFavoriteReorder = useCallback(
     (order: string[]) => {
       const current = favoriteModelsRef.current
-      setFavoriteModels([...order, ...current.filter((id) => !order.includes(id))])
+      const uniqueOrder = [...new Set(order)]
+      const orderedSet = new Set(uniqueOrder)
+      setFavoriteModels([...uniqueOrder, ...current.filter((id) => !orderedSet.has(id))])
     },
     [setFavoriteModels]
   )

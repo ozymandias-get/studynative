@@ -115,9 +115,15 @@ export async function executeImageSubmitPhase(
       )
       // Submit-ready beklemesi ayrı ölçülür: süre + ilk hazır-olma anı.
       if (res?.diagnostics) {
-        diagnostics.timings.submitReadyMs = roundMs(res.diagnostics.submitMs)
+        const submitMs = res.diagnostics.submitMs
+        diagnostics.timings.submitReadyMs = roundMs(
+          typeof submitMs === 'number' && Number.isFinite(submitMs) ? submitMs : 0
+        )
+        const elementLookupMs = res.diagnostics.elementLookupMs
         diagnostics.timings.submitReadyElementLookupMs = roundMs(
-          res.diagnostics.elementLookupMs ?? 0
+          typeof elementLookupMs === 'number' && Number.isFinite(elementLookupMs)
+            ? elementLookupMs
+            : 0
         )
       }
       diagnostics.timings.submitReadyFirstReadyMs = res?.firstReadyAtMs ?? null

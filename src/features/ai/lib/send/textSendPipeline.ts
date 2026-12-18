@@ -206,7 +206,10 @@ export async function executeTextSendPipeline(
           }
         }
         const currentUrlAfterFocus = content.getURL?.()
-        if (currentUrlAfterFocus && !isSameDocumentUrl(currentUrlAfterFocus, resolved.currentUrl)) {
+        if (
+          !currentUrlAfterFocus ||
+          !isSameDocumentUrl(currentUrlAfterFocus, resolved.currentUrl)
+        ) {
           diagnostics.classification = await classifyAiSendError('target_changed')
           return {
             ...attachDiagnostics(
@@ -411,7 +414,7 @@ export async function executeTextSendPipeline(
             }
           }
           const fallbackUrl = content.getURL?.()
-          if (fallbackUrl && !isSameDocumentUrl(fallbackUrl, resolved.currentUrl)) {
+          if (!fallbackUrl || !isSameDocumentUrl(fallbackUrl, resolved.currentUrl)) {
             diagnostics.classification = await classifyAiSendError('target_changed')
             return {
               ...attachDiagnostics(

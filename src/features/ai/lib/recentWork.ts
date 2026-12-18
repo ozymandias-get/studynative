@@ -5,6 +5,7 @@ import {
   removeStorageItem,
   writeStorageItem
 } from '@shared/hooks/localStorageUtils'
+import { Logger } from '@shared/lib/logger'
 import { useToastStore } from '@shared/stores/toastStore'
 
 import i18next from 'i18next'
@@ -160,7 +161,8 @@ export function readRecentAiWork(): RecentAiWorkEntry[] {
   if (!raw) return []
   try {
     return sanitizeRecentAiWork(JSON.parse(raw))
-  } catch {
+  } catch (error) {
+    Logger.warn('[RecentWork] Failed to parse saved recent AI work:', error)
     return []
   }
 }
@@ -179,8 +181,9 @@ function reportRecentWorkWriteFailure(): void {
         undefined,
         TOAST_DURATION.LONG
       )
-  } catch {
+  } catch (error) {
     // A toast failure must never break the write path.
+    Logger.warn('[RecentWork] Could not show the save failure toast:', error)
   }
 }
 
@@ -190,6 +193,7 @@ function writeRecentAiWork(entries: RecentAiWorkEntry[]): boolean {
     hasRecentWorkWriteFailureBeenNotified = false
     return true
   }
+  Logger.warn('[RecentWork] Failed to save recent AI work:', result.error)
   reportRecentWorkWriteFailure()
   return false
 }
@@ -227,5 +231,6 @@ export function clearRecentAiWork(): void {
     hasRecentWorkWriteFailureBeenNotified = false
     return
   }
+  Logger.warn('[RecentWork] Failed to clear recent AI work')
   reportRecentWorkWriteFailure()
 }

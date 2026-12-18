@@ -23,11 +23,23 @@ export interface PinnedAiProject {
 }
 
 const MAX_NAME_LENGTH = 80
+const MAX_VALID_TIMESTAMP = 8_640_000_000_000_000
+
+/** Storage is user-writable; reject dates no formatter/sort can represent. */
+export function isValidPinnedCreatedAt(value: number): boolean {
+  return Number.isFinite(value) && value >= 0 && value <= MAX_VALID_TIMESTAMP
+}
 
 function normalizeName(rawName: string): string | null {
   const name = rawName.replaceAll(/\s+/g, ' ').trim()
   if (!name) return null
   return name.length > MAX_NAME_LENGTH ? name.slice(0, MAX_NAME_LENGTH - 1) + '…' : name
+}
+
+function createPinnedProjectId(modelId: string, url: string): string {
+  // Encode modelId so a crafted id cannot contain the `::` separator and shadow
+  // another model's pin for the same URL.
+  return `${encodeURIComponent(modelId)}::${url}`
 }
 
 export function createPinnedAiProject(
@@ -36,16 +48,17 @@ export function createPinnedAiProject(
   rawUrl: string,
   createdAt: number = Date.now()
 ): PinnedAiProject | null {
-  if (!modelId) return null
+  if (typeof modelId !== 'string' || !modelId) return null
   const name = normalizeName(rawName)
   const url = normalizeConversationUrl(rawUrl)
   if (!name || !url) return null
+  const safeCreatedAt = isValidPinnedCreatedAt(createdAt) ? createdAt : Date.now()
   return {
-    id: `${modelId}::${url}`,
+    id: createPinnedProjectId(modelId, url),
     modelId,
     name,
     url,
-    createdAt
+    createdAt: safeCreatedAt
   }
 }
 
@@ -59,7 +72,7 @@ export function sanitizePinnedAiProjects(value: unknown): PinnedAiProject[] {
     if (typeof row.modelId !== 'string' || typeof row.name !== 'string') continue
     if (typeof row.url !== 'string') continue
     const createdAt =
-      typeof row.createdAt === 'number' && Number.isFinite(row.createdAt)
+      typeof row.createdAt === 'number' && isValidPinnedCreatedAt(row.createdAt)
         ? row.createdAt
         : Date.now()
     const project = createPinnedAiProject(row.modelId, row.name, row.url, createdAt)
@@ -80,7 +93,8 @@ export function readPinnedAiProjects(): PinnedAiProject[] {
   if (!raw) return []
   try {
     return sanitizePinnedAiProjects(JSON.parse(raw))
-  } catch {
+  } catch (error) {
+    Logger.warn('[PinnedProjects] Failed to parse saved pinned AI projects:', error)
     return []
   }
 }
@@ -99,8 +113,9 @@ function reportPinnedProjectsWriteFailure(): void {
         undefined,
         TOAST_DURATION.LONG
       )
-  } catch {
+  } catch (error) {
     // A toast failure must never break the write path.
+    Logger.warn('[PinnedProjects] Could not show the save failure toast:', error)
   }
 }
 

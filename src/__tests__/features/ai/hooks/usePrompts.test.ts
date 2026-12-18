@@ -5,7 +5,7 @@
 import { useLanguage } from '@shared/stores/languageStore'
 
 import { act, renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { usePrompts } from '../../../../features/ai/hooks/usePrompts'
 import { STORAGE_KEYS } from '../../../../shared/constants/storageKeys'
@@ -68,6 +68,31 @@ describe('usePrompts', () => {
       const customs = result.current.allPrompts
       expect(customs[0].id).not.toBe(firstId)
       expect(customs[0].text).toBe('Second')
+    })
+
+    it('rejects an empty prompt and generates unique ids without a millisecond gap', () => {
+      const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(123456)
+      try {
+        const { result } = renderHook(() => usePrompts())
+
+        let empty: any
+        act(() => {
+          empty = result.current.addPrompt('   ')
+        })
+        expect(empty).toBeNull()
+        expect(result.current.allPrompts).toEqual([])
+        expect(result.current.selectedPromptId).toBeNull()
+
+        let first: any
+        let second: any
+        act(() => {
+          first = result.current.addPrompt('First')
+          second = result.current.addPrompt('Second')
+        })
+        expect(first.id).not.toBe(second.id)
+      } finally {
+        nowSpy.mockRestore()
+      }
     })
 
     it('persists custom prompts to localStorage', () => {
@@ -133,6 +158,24 @@ describe('usePrompts', () => {
         result.current.deletePrompt(a.id)
       })
       expect(result.current.selectedPromptId).toBe(secondId)
+    })
+  })
+
+  describe('when prompts are reordered', () => {
+    it('deduplicates repeated ids without duplicating prompts', () => {
+      const { result } = renderHook(() => usePrompts())
+      act(() => {
+        result.current.addPrompt('A')
+        result.current.addPrompt('B')
+        result.current.addPrompt('C')
+      })
+      const [cId, bId, aId] = result.current.allPrompts.map((prompt) => prompt.id)
+
+      act(() => {
+        result.current.reorderPrompts([bId, bId, aId])
+      })
+
+      expect(result.current.allPrompts.map((prompt) => prompt.id)).toEqual([bId, aId, cId])
     })
   })
 

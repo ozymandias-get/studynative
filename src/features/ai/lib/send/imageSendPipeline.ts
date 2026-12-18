@@ -360,7 +360,8 @@ export async function executeImageSendPipeline(
           const currentUrlAfterCdp = content.getURL?.()
           if (
             isTerminalCdpReason(cdpResult.reason) ||
-            (currentUrlAfterCdp && !isSameDocumentUrl(currentUrlAfterCdp, resolved.currentUrl))
+            !currentUrlAfterCdp ||
+            !isSameDocumentUrl(currentUrlAfterCdp, resolved.currentUrl)
           ) {
             diagnostics.classification = await classifyAiSendError('target_changed')
             return fail('target_changed')
@@ -680,7 +681,7 @@ export async function executeImageSendPipeline(
       diagnostics.timings.clipboardRestoreWaitMs = 0
     }
     if (cdpUploadTokens.length > 0) {
-      await Promise.all(
+      await Promise.allSettled(
         cdpUploadTokens.map((token) => releaseCdpUpload(token, cdpUploadDisposition))
       )
     }

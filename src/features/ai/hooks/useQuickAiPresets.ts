@@ -146,11 +146,20 @@ export function useQuickAiPresets() {
   const updatePreset = useCallback(
     (key: QuickPresetKey, updates: { label?: string; value?: string }) => {
       setCustomPresets((prev) => {
-        const next = { ...prev }
+        const next: CustomPresetsRecord = { ...prev }
         const existing = next[key] || {}
-        next[key] = {
-          label: updates.label !== undefined ? updates.label : existing.label,
-          value: updates.value !== undefined ? updates.value : existing.value
+        const rawLabel =
+          updates.label !== undefined ? updates.label.trim() : (existing.label?.trim() ?? '')
+        const rawValue =
+          updates.value !== undefined ? updates.value.trim() : (existing.value?.trim() ?? '')
+        const entry: { label?: string; value?: string } = {}
+        if (rawLabel) entry.label = rawLabel
+        if (rawValue) entry.value = rawValue
+
+        if (!entry.label && !entry.value) {
+          delete next[key]
+        } else {
+          next[key] = entry
         }
         return next
       })

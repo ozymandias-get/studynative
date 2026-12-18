@@ -1,5 +1,6 @@
 import {
   createPinnedAiProject,
+  isValidPinnedCreatedAt,
   PINNED_AI_PROJECT_LIMIT,
   readPinnedAiProjects,
   removePinnedAiProject,
@@ -95,6 +96,32 @@ describe('pinned AI projects', () => {
     const stored = readPinnedAiProjects()
     expect(stored).toHaveLength(1)
     expect(stored[0].name).toBe('Sohbet 2')
+  })
+
+  it('encodes the model id in the identity so it cannot forge the separator', () => {
+    const created = createPinnedAiProject('custom::provider', 'Proje', 'https://chatgpt.com/c/1')
+    expect(created?.id).toBe('custom%3A%3Aprovider::https://chatgpt.com/c/1')
+  })
+
+  it('replaces an out-of-range creation time with a valid timestamp', () => {
+    const created = createPinnedAiProject(
+      'chatgpt',
+      'Proje',
+      'https://chatgpt.com/c/1',
+      Number.MAX_VALUE
+    )
+    expect(created).not.toBeNull()
+    expect(isValidPinnedCreatedAt(created!.createdAt)).toBe(true)
+
+    const [stored] = sanitizePinnedAiProjects([
+      {
+        modelId: 'chatgpt',
+        name: 'Proje',
+        url: 'https://chatgpt.com/c/1',
+        createdAt: Number.MAX_VALUE
+      }
+    ])
+    expect(isValidPinnedCreatedAt(stored.createdAt)).toBe(true)
   })
 
   it('removes only the requested pin', () => {

@@ -98,5 +98,9 @@ export function cloneScriptDiagnostics(
       // Fall back to the JSON round-trip for non-cloneable values.
     }
   }
-  return JSON.parse(JSON.stringify(diagnostics)) as AutomationExecutionDiagnostics
+  try {
+    return JSON.parse(JSON.stringify(diagnostics)) as AutomationExecutionDiagnostics
+  } catch {
+    return null
+  }
 }

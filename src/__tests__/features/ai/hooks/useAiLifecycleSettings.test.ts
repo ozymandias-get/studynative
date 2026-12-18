@@ -75,6 +75,18 @@ describe('useAiLifecycleSettings', () => {
     expect(result.current.sleepTimeoutMs).toBe(10 * 60_000)
   })
 
+  it('passes the normalized Infinity value to a functional setter', () => {
+    const { result } = renderHook(() => useAiLifecycleSettings())
+    act(() => result.current.setSleepTimeoutMs(Infinity))
+
+    act(() => {
+      result.current.setSleepTimeoutMs((previous) => (previous === Infinity ? 30_000 : 60_000))
+    })
+
+    expect(result.current.sleepTimeoutMs).toBe(30_000)
+    expect(window.localStorage.getItem(STORAGE_KEYS.AI_SLEEP_TIMEOUT_MS)).toBe('30000')
+  })
+
   it('toggleNeverSleepSite adds and removes site ids', () => {
     const { result } = renderHook(() => useAiLifecycleSettings())
 

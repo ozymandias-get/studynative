@@ -99,6 +99,29 @@ function asSingleSelectorConfig(
  * invalidates stale evidence when its fingerprint or candidates changed.
  * An unavailable send-time snapshot fails open (previous behavior).
  */
+function isStableDeepEqual(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true
+  if (typeof left !== 'object' || left === null || typeof right !== 'object' || right === null) {
+    return false
+  }
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false
+    return left.every((item, index) => isStableDeepEqual(item, right[index]))
+  }
+  const leftRecord = left as Record<string, unknown>
+  const rightRecord = right as Record<string, unknown>
+  const leftKeys = Object.keys(leftRecord)
+    .filter((key) => leftRecord[key] !== undefined)
+    .sort()
+  const rightKeys = Object.keys(rightRecord)
+    .filter((key) => rightRecord[key] !== undefined)
+    .sort()
+  if (leftKeys.length !== rightKeys.length) return false
+  return leftKeys.every(
+    (key, index) => key === rightKeys[index] && isStableDeepEqual(leftRecord[key], rightRecord[key])
+  )
+}
+
 function hasFieldLocatorMoved(
   sendTime: AiSelectorConfig | null,
   latest: AiSelectorConfig,
@@ -114,14 +137,11 @@ function hasFieldLocatorMoved(
   // raw made every auto-discovered config look like it had been re-picked.
   if ((sendTime[kind] ?? null) !== (latest[kind] ?? null)) return true
   const candidatesKey = kind === 'input' ? 'inputCandidates' : 'buttonCandidates'
-  if (
-    JSON.stringify(sendTime[candidatesKey] ?? null) !==
-    JSON.stringify(latest[candidatesKey] ?? null)
-  ) {
+  if (!isStableDeepEqual(sendTime[candidatesKey] ?? null, latest[candidatesKey] ?? null)) {
     return true
   }
   const fpKey = kind === 'input' ? 'inputFingerprint' : 'buttonFingerprint'
-  return JSON.stringify(sendTime[fpKey] ?? null) !== JSON.stringify(latest[fpKey] ?? null)
+  return !isStableDeepEqual(sendTime[fpKey] ?? null, latest[fpKey] ?? null)
 }
 
 /**

@@ -99,7 +99,8 @@ export function createSendDiagnostics({
  * nesnesi aynı referansı taşıdığı için tüketiciler doğru değeri görür.
  */
 export function finalizeTotalMs(diagnostics: AiSendDiagnostics, requestStartedAt: number): void {
-  diagnostics.timings.totalMs = roundMs(nowMs() - requestStartedAt)
+  const elapsed = nowMs() - requestStartedAt
+  diagnostics.timings.totalMs = roundMs(Math.max(0, Number.isFinite(elapsed) ? elapsed : 0))
 }
 
 export function attachDiagnostics<T extends SendTextResult | SendImageResult>(

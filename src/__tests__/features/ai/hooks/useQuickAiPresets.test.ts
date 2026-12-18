@@ -1,3 +1,5 @@
+import { STORAGE_KEYS } from '@shared/constants/storageKeys'
+
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -56,6 +58,27 @@ describe('useQuickAiPresets', () => {
 
     expect(result.current.presets.find((p) => p.key === 'quiz')?.isCustomized).toBe(false)
     expect(result.current.hasAnyCustomized).toBe(false)
+  })
+
+  it('trims saved values and removes the empty entry from storage', () => {
+    const { result } = renderHook(() => useQuickAiPresets())
+
+    act(() => {
+      result.current.updatePreset('explain', { label: '  Kısa  ', value: '  Özet  ' })
+    })
+    const storedAfterTrim = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.QUICK_AI_PRESETS) ?? 'null'
+    ) as Record<string, { label?: string; value?: string }> | null
+    expect(storedAfterTrim?.explain?.label).toBe('Kısa')
+    expect(storedAfterTrim?.explain?.value).toBe('Özet')
+
+    act(() => {
+      result.current.updatePreset('explain', { label: '   ', value: '' })
+    })
+    const storedAfterClear = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.QUICK_AI_PRESETS) ?? '{}'
+    ) as Record<string, unknown>
+    expect(storedAfterClear.explain).toBeUndefined()
   })
 
   it('resets all presets with resetAllPresets', () => {
