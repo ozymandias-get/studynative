@@ -101,4 +101,47 @@ describe('window/permissionConsent', () => {
     expect(res1).toBe(true)
     expect(res2).toBe(true)
   })
+
+  it('records consent under the normalized hostname when requestingUrl is empty', async () => {
+    const showMessageBoxMock = vi.mocked(dialog.showMessageBox)
+    showMessageBoxMock.mockResolvedValueOnce({ response: 1, checkboxChecked: false })
+
+    const request = {
+      partition: 'persist:ai_chatgpt',
+      permission: 'media',
+      requestingUrl: '',
+      requestingOrigin: 'https://chatgpt.com',
+      isMainFrame: true
+    }
+    const decision = evaluateWebPermission(request)
+    expect(decision).toMatchObject({ requiresConsent: true })
+
+    await expect(resolveWebPermission(request, decision, () => null)).resolves.toBe(true)
+    expect(evaluateWebPermission(request)).toMatchObject({
+      granted: true,
+      requiresConsent: false
+    })
+  })
+
+  it('refuses a consent request without a usable hostname', async () => {
+    const showMessageBoxMock = vi.mocked(dialog.showMessageBox)
+    showMessageBoxMock.mockClear()
+
+    const request = {
+      partition: 'persist:ai_chatgpt',
+      permission: 'media',
+      requestingUrl: '',
+      requestingOrigin: 'not-a-url',
+      isMainFrame: true
+    }
+
+    await expect(
+      resolveWebPermission(
+        request,
+        { granted: false, reason: 'consent_required', requiresConsent: true },
+        () => null
+      )
+    ).resolves.toBe(false)
+    expect(showMessageBoxMock).not.toHaveBeenCalled()
+  })
 })

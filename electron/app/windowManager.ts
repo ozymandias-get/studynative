@@ -1,5 +1,6 @@
 import { type BrowserWindow } from 'electron'
 
+import { Logger } from '../core/logger.js'
 import { APP_CONFIG } from './constants.js'
 import { isReloadShortcut } from './reloadShortcut.js'
 import {
@@ -56,6 +57,8 @@ export async function createWindow() {
     if (mainWindow === window) mainWindow = null
   })
 
+  setupSessions(getMainWindow)
+
   try {
     await loadRenderer(window)
   } catch (error) {
@@ -80,12 +83,21 @@ export async function createWindow() {
   // bounds. The renderer's own pending writes are synchronous localStorage
   // writes flushed on `beforeunload`, which fires on the closing call below.
   let isCloseInProgress = false
+  let canCloseWithoutSaving = false
   window.on('close', (event) => {
+    if (canCloseWithoutSaving) return
     if (isCloseInProgress) return
     isCloseInProgress = true
     event.preventDefault()
     void (async () => {
-      await saveWindowState(window)
+      try {
+        await saveWindowState(window)
+      } catch (error) {
+        Logger.warn('[Window] Failed to save the window state before close:', error)
+      } finally {
+        isCloseInProgress = false
+        canCloseWithoutSaving = true
+      }
       if (!window.isDestroyed()) window.close()
     })()
   })
@@ -98,8 +110,6 @@ export async function createWindow() {
     if (input.shift === true) window.webContents.reloadIgnoringCache()
     else window.webContents.reload()
   })
-
-  setupSessions(getMainWindow)
 
   return window
 }

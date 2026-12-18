@@ -244,15 +244,11 @@ async function enforceSizeLimits(
   }
 
   if (bytesToFree > 0) {
-    const rootDirs = SAFE_CACHE_DIRS.map((dir) => ({
+    const rootSizes = [breakdown.chromiumCache, breakdown.codeCache, breakdown.gpuCache]
+    const rootDirs = SAFE_CACHE_DIRS.map((dir, index) => ({
       dir,
-      size:
-        dir === 'Cache'
-          ? breakdown.chromiumCache
-          : dir === 'Code Cache'
-            ? breakdown.codeCache
-            : breakdown.gpuCache
-    })).sort((a, b) => a.size - b.size)
+      size: rootSizes[index] ?? 0
+    })).sort((a, b) => b.size - a.size)
 
     for (const { dir } of rootDirs) {
       if (bytesToFree <= 0) break

@@ -46,9 +46,14 @@ export const APP_SESSION_PARTITION = 'app'
  * callers cannot accidentally trust an arbitrary `file:` path.
  */
 let appDocumentRoot: string | null = null
+let appDevServerOrigin: string | null = null
 
-export function configureAppDocumentRoot(root: string | null): void {
+export function configureAppDocumentRoot(
+  root: string | null,
+  devServerOrigin: string | null = null
+): void {
   appDocumentRoot = root && root.length > 0 ? path.resolve(root) : null
+  appDevServerOrigin = devServerOrigin && devServerOrigin.length > 0 ? devServerOrigin : null
 }
 
 function isPathWithinRoot(targetPath: string, rootPath: string): boolean {
@@ -148,7 +153,7 @@ const PARTITION_AMBIENT_ALLOWLIST: Readonly<Record<string, ReadonlySet<string>>>
 }
 
 /** Extracts a comparable hostname, or null if the URL is not a usable https origin. */
-function hostnameOf(rawUrl: string | undefined): string | null {
+export function hostnameOf(rawUrl: string | undefined): string | null {
   if (!rawUrl) return null
   let parsed: URL
   try {
@@ -286,8 +291,7 @@ function isAppDocumentUrl(rawUrl: string | undefined): boolean {
     return normalized.startsWith('/') && normalized.includes('/dist/')
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
-  const host = parsed.hostname.toLowerCase()
-  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1'
+  return appDevServerOrigin !== null && parsed.origin === appDevServerOrigin
 }
 
 /** Session-lifetime consent decisions, keyed by partition + origin + permission. */

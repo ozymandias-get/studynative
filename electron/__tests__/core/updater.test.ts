@@ -74,6 +74,94 @@ describe('updater handlers', () => {
     }
   })
 
+  it('does not start the native fallback for an invalid JSON response', async () => {
+    hasTrustedIpcSender.mockReturnValue(true)
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: async () => {
+        throw new Error('bad json')
+      }
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { net } = await import('electron')
+
+    try {
+      const { initUpdater } = await import('../../core/updater.js')
+      initUpdater()
+      const checkHandler = getHandler(APP_CONFIG.IPC_CHANNELS.CHECK_FOR_UPDATES)
+
+      await expect(checkHandler?.({ sender: {} })).resolves.toEqual({
+        ok: true,
+        data: { available: false, error: 'Parse error' }
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(net.request).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('rejects a release payload with a non-https html_url', async () => {
+    hasTrustedIpcSender.mockReturnValue(true)
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: async () => ({
+        tag_name: 'v1.1.0',
+        body: 'Release notes',
+        html_url: 'javascript:alert(1)'
+      })
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    try {
+      const { initUpdater } = await import('../../core/updater.js')
+      initUpdater()
+      const checkHandler = getHandler(APP_CONFIG.IPC_CHANNELS.CHECK_FOR_UPDATES)
+
+      await expect(checkHandler?.({ sender: {} })).resolves.toEqual({
+        ok: true,
+        data: { available: false, error: 'Invalid release data' }
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('debounces repeated checks even when the last check found no update', async () => {
+    hasTrustedIpcSender.mockReturnValue(true)
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: async () => ({ tag_name: 'v1.0.0', body: 'Current' })
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+
+    try {
+      const { initUpdater } = await import('../../core/updater.js')
+      initUpdater()
+      const checkHandler = getHandler(APP_CONFIG.IPC_CHANNELS.CHECK_FOR_UPDATES)
+
+      await expect(checkHandler?.({ sender: {} })).resolves.toEqual({
+        ok: true,
+        data: { available: false }
+      })
+      await expect(checkHandler?.({ sender: {} })).resolves.toEqual({
+        ok: true,
+        data: { available: false, cached: true }
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    } finally {
+      nowSpy.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('returns unauthorized for untrusted check/update channels', async () => {
     hasTrustedIpcSender.mockReturnValue(false)
     const { initUpdater } = await import('../../core/updater.js')

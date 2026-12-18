@@ -122,7 +122,8 @@ async function readTextFlavour(
   try {
     const value = await (await item.getType(type)).text()
     return { ok: true, value: value || undefined }
-  } catch {
+  } catch (error) {
+    Logger.warn('[Clipboard] Failed to read text flavour:', type, error)
     return { ok: false, value: undefined }
   }
 }
@@ -146,7 +147,8 @@ async function readBytesFlavour(
     }
     const bytes = Buffer.from(buffer)
     return { ok: true, bytes: bytes.length > 0 ? bytes : undefined }
-  } catch {
+  } catch (error) {
+    Logger.warn('[Clipboard] Failed to read clipboard flavour:', type, error)
     return { ok: false, bytes: undefined }
   }
 }
@@ -217,7 +219,6 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
         const result = await readTextFlavour(item, TEXT_PLAIN)
         if (result.ok) {
           text = result.value
-          hasTextFailed = false
         } else {
           hasTextFailed = true
         }
@@ -226,7 +227,6 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
         const result = await readTextFlavour(item, TEXT_HTML)
         if (result.ok) {
           html = result.value
-          hasHtmlFailed = false
         } else {
           hasHtmlFailed = true
         }
@@ -236,7 +236,6 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
         const result = await readImageFlavour(item, imageType)
         if (result.ok) {
           image = result.value
-          hasImageFailed = false
         } else {
           hasImageFailed = true
         }
@@ -281,7 +280,8 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
       ...(unsupportedTypes.size > 0 ? { unsupportedTypes: [...unsupportedTypes] } : {}),
       ...(hasMultipleValues ? { ambiguousMultipleValues: true } : {})
     }
-  } catch {
+  } catch (error) {
+    Logger.warn('[Clipboard] Failed to read clipboard snapshot:', error)
     return { ok: false, data: {} }
   }
 }

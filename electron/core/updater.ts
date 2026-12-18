@@ -100,27 +100,48 @@ type ReleasePayload = {
 }
 
 function parseReleasePayload(raw: unknown): LatestReleaseResult {
-  const release = raw as ReleasePayload
-  if (!release || !release.tag_name) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { error: 'Invalid release data' }
+  }
+  const release = raw as ReleasePayload
+  if (typeof release.tag_name !== 'string' || !release.tag_name.trim()) {
+    return { error: 'Invalid release data' }
+  }
+  if (release.name !== undefined && typeof release.name !== 'string') {
+    return { error: 'Invalid release data' }
+  }
+  if (release.body !== undefined && typeof release.body !== 'string') {
+    return { error: 'Invalid release data' }
+  }
+  let parsedHtmlUrl: string | undefined
+  if (release.html_url !== undefined) {
+    if (typeof release.html_url !== 'string') return { error: 'Invalid release data' }
+    try {
+      if (new URL(release.html_url).protocol !== 'https:') {
+        return { error: 'Invalid release data' }
+      }
+      parsedHtmlUrl = release.html_url
+    } catch {
+      return { error: 'Invalid release data' }
+    }
   }
   return {
     version: release.tag_name,
     releaseName: release.name || release.tag_name,
     body: release.body || 'New version available.',
-    htmlUrl: release.html_url
+    ...(parsedHtmlUrl ? { htmlUrl: parsedHtmlUrl } : {})
   }
 }
 
 async function getLatestRelease(): Promise<LatestReleaseResult> {
   const { OWNER, REPO } = APP_CONFIG.GITHUB
   const url = `https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`
+  const MAX_RELEASE_RESPONSE_BYTES = 2 * 1024 * 1024
 
+  let response: globalThis.Response
   try {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 12000)
-
-    let response: globalThis.Response
     try {
       response = await globalThis.fetch(url, {
         headers: {
@@ -132,13 +153,6 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
     } finally {
       clearTimeout(timeoutId)
     }
-
-    if (!response.ok) {
-      Logger.warn(`[Updater] Fetch failed: ${response.status} ${response.statusText}`)
-      return { error: `HTTP ${response.status}` }
-    }
-
-    return parseReleasePayload(await response.json())
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     Logger.warn(`[Updater] Network error:`, message)
@@ -168,8 +182,24 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
       request.setHeader('User-Agent', `Electron-App/${app.getVersion()}`)
       request.on('response', (response) => {
         const chunks: Buffer[] = []
+        let receivedBytes = 0
+        let isBodyTooLarge = false
         response.on('data', (chunk: Buffer | Uint8Array | string) => {
-          chunks.push(typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : Buffer.from(chunk))
+          if (isSettled || isBodyTooLarge) return
+          const bytes = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : Buffer.from(chunk)
+          receivedBytes += bytes.length
+          if (receivedBytes > MAX_RELEASE_RESPONSE_BYTES) {
+            isBodyTooLarge = true
+            chunks.length = 0
+            try {
+              request.abort()
+            } catch {
+              // Request may already be destroyed.
+            }
+            settle({ error: 'Fallback response too large' })
+            return
+          }
+          chunks.push(bytes)
         })
         response.on('error', (error) => {
           settle({ error: error.message })
@@ -178,6 +208,7 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
           settle({ error: 'Fallback response aborted' })
         })
         response.on('end', () => {
+          if (isSettled) return
           try {
             if (response.statusCode !== 200) {
               settle({ error: `HTTP ${response.statusCode}` })
@@ -197,6 +228,19 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
       })
       request.end()
     })
+  }
+
+  if (!response.ok) {
+    Logger.warn(`[Updater] Fetch failed: ${response.status} ${response.statusText}`)
+    return { error: `HTTP ${response.status}` }
+  }
+
+  try {
+    return parseReleasePayload(await response.json())
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    Logger.warn('[Updater] Invalid release JSON:', message)
+    return { error: 'Parse error' }
   }
 }
 
@@ -236,13 +280,17 @@ export function initUpdater() {
     IPC_CHANNELS.CHECK_FOR_UPDATES,
     async (_event) => {
       const now = Date.now()
-      if (!pendingCheck && now - lastCheckTime < CHECK_DEBOUNCE_MS && updateInfo) {
-        return success({
-          available: true,
-          version: updateInfo.version,
-          releaseNotes: updateInfo.body,
-          cached: true
-        })
+      if (!pendingCheck && now - lastCheckTime < CHECK_DEBOUNCE_MS) {
+        return success(
+          updateInfo
+            ? {
+                available: true,
+                version: updateInfo.version,
+                releaseNotes: updateInfo.body,
+                cached: true
+              }
+            : { available: false, cached: true }
+        )
       }
 
       if (!pendingCheck) {

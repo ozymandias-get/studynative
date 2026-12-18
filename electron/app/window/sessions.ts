@@ -153,7 +153,12 @@ function applyPermissionPolicy(
       callback(decision.granted)
       return
     }
-    void resolveWebPermission(request, decision, getMainWindow).then(callback)
+    void resolveWebPermission(request, decision, getMainWindow)
+      .then(callback)
+      .catch((error: unknown) => {
+        Logger.error('[Sessions] The permission consent request failed:', error)
+        callback(false)
+      })
   })
 
   targetSession.setPermissionCheckHandler((_webContents, permission, requestingOrigin, details) => {

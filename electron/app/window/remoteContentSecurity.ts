@@ -187,8 +187,8 @@ export function applyRemoteContentSecurity({
     if (!isGoogleWebSessionPartition) return
     const decision = resolveExternalLink(url)
     if (decision.allowed) {
-      void shell.openExternal(decision.url).catch(() => {
-        // Navigation is already prevented; a missing default browser is not fatal.
+      void shell.openExternal(decision.url).catch((error) => {
+        Logger.warn('[Security] Failed to open auth navigation in the browser:', error)
       })
     }
   }
@@ -229,17 +229,17 @@ export function applyRemoteContentSecurity({
     if (frames && frames.length > 0) {
       for (const frame of frames) {
         try {
-          void frame.executeJavaScript(script).catch(() => {
-            // A frame may disappear between enumeration and execution.
+          void frame.executeJavaScript(script).catch((error) => {
+            Logger.warn('[Security] Clipboard guard injection failed for frame:', error)
           })
-        } catch {
-          // Ignore a disposed frame; the next load injects again.
+        } catch (error) {
+          Logger.warn('[Security] Clipboard guard frame was disposed before injection:', error)
         }
       }
       return
     }
-    void webContents.executeJavaScript(script).catch(() => {
-      // Injection failure is non-fatal — the next load retries.
+    void webContents.executeJavaScript(script).catch((error) => {
+      Logger.warn('[Security] Clipboard guard injection failed:', error)
     })
   }
 

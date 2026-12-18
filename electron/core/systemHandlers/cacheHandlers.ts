@@ -202,13 +202,20 @@ export function registerCacheHandlers(): void {
           const targetPartitions = new Set<string>([partition])
 
           await clearPartitionCaches(targetPartitions, MODEL_STORAGE_TYPES)
-          await clearSafeCacheDirectories(
+          const directories = await clearSafeCacheDirectories(
             userDataPath,
             targetPartitions,
             false,
             new Set([normalizePartitionKey(partition)])
           )
           invalidateCacheInfoWithGeneration()
+
+          if (directories.errors > 0 || directories.blocked > 0) {
+            Logger.warn(
+              `[IPC] CLEAR_AI_MODEL_DATA could not remove every cache directory for "${partition}": ${directories.errors} errors, ${directories.blocked} blocked`
+            )
+            return success(false)
+          }
 
           return success(true)
         } finally {

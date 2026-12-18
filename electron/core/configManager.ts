@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { promises as fs } from 'fs'
 import path from 'path'
 
@@ -141,13 +142,20 @@ export class ConfigManager<T extends object> {
    */
   private async persist(config: T): Promise<void> {
     const content = JSON.stringify(config, null, 2)
-    const suffix = `${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`
+    const suffix = `${process.pid}.${Date.now()}.${crypto.randomUUID()}`
     const tempPath = `${this.filePath}.${suffix}.tmp`
     try {
       await fs.writeFile(tempPath, content, 'utf8')
       await fs.rename(tempPath, this.filePath)
     } catch (error) {
-      await fs.unlink(tempPath).catch(() => undefined)
+      await fs.unlink(tempPath).catch((cleanupError) => {
+        if ((cleanupError as NodeJS.ErrnoException).code !== 'ENOENT') {
+          Logger.warn(
+            '[ConfigManager] The temporary config file could not be removed:',
+            cleanupError
+          )
+        }
+      })
       throw error
     }
     this.cache = cloneConfig(config)

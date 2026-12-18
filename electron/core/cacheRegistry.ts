@@ -146,15 +146,9 @@ const protectedDirs = buildProtectedDirs()
  * proportional to the number of files removed.
  */
 const PROTECTED_PARTITION_STORAGE = new Set(
-  [
-    'cookies',
-    'localstorage',
-    'indexdb',
-    'databases',
-    'Session Storage',
-    'IndexedDB',
-    'Local Storage'
-  ].map((name) => name.toLowerCase())
+  ['cookies', 'localstorage', 'databases', 'Session Storage', 'IndexedDB', 'Local Storage'].map(
+    (name) => name.toLowerCase()
+  )
 )
 
 const BASE_RULES: CacheRule[] = SAFE_CACHE_DIRS.map((dir) => ({

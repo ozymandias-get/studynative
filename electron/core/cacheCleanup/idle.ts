@@ -14,6 +14,10 @@ function setIdleState(shouldBeIdle: boolean): void {
 }
 
 export function startIdleDetection(onIdle: () => void, onActive?: () => void): void {
+  if (idleTimer) {
+    clearTimeout(idleTimer)
+    idleTimer = null
+  }
   // Prevent duplicate listeners on repeated start
   if (onBlur) app.off('browser-window-blur', onBlur)
   if (onFocus) app.off('browser-window-focus', onFocus)

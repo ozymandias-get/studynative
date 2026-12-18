@@ -67,4 +67,24 @@ describe('window/state', () => {
       isMaximized: false
     })
   })
+
+  it('logs a warning when the state write reports failure', async () => {
+    const module = await import('../../../app/window/state.js')
+    const { Logger } = await import('../../../core/logger.js')
+    const warnSpy = vi.spyOn(Logger, 'warn').mockImplementation(() => {})
+    writeMock.mockResolvedValue(false)
+    const mockWindow = {
+      isDestroyed: () => false,
+      isMaximized: () => false,
+      getBounds: () => ({ width: 1111, height: 777, x: 20, y: 30 }),
+      getNormalBounds: () => ({ width: 1, height: 1, x: 1, y: 1 })
+    } as never
+
+    try {
+      await module.saveWindowState(mockWindow)
+      expect(warnSpy).toHaveBeenCalledWith('[WindowState] The window state could not be saved.')
+    } finally {
+      warnSpy.mockRestore()
+    }
+  })
 })

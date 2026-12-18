@@ -166,7 +166,7 @@ export function shouldTriggerAutoClean(
   if (!pressure.shouldAutoClean) return false
   if (config.lastAutoCleanAt !== null) {
     const elapsed = now - config.lastAutoCleanAt
-    if (elapsed < config.cooldownMs) return false
+    if (elapsed >= 0 && elapsed < config.cooldownMs) return false
   }
   return true
 }

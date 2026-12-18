@@ -2,6 +2,8 @@ import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 
+import { APP_CONFIG } from '../app/constants.js'
+
 export interface DirectorySizeResult {
   totalBytes: number
   fileCount: number
@@ -166,11 +168,10 @@ async function collectCacheFiles(
 export async function measureCacheBreakdown(): Promise<CacheBreakdown> {
   const userDataPath = app.getPath('userData')
 
-  const [rootCache, rootCodeCache, rootGpuCache] = await Promise.all([
-    getDirectorySize(path.join(userDataPath, 'Cache')),
-    getDirectorySize(path.join(userDataPath, 'Code Cache')),
-    getDirectorySize(path.join(userDataPath, 'GPUCache'))
-  ])
+  const safeCacheDirs = APP_CONFIG.CLEANUP.SAFE_CACHE_DIRS
+  const [rootCache, rootCodeCache, rootGpuCache] = await Promise.all(
+    safeCacheDirs.map((dir) => getDirectorySize(path.join(userDataPath, dir)))
+  )
 
   const partitionCaches: Record<string, number> = {}
   let tempFiles = 0
@@ -183,13 +184,10 @@ export async function measureCacheBreakdown(): Promise<CacheBreakdown> {
     )
     await mapWithConcurrency(partitionDirs, DISK_SCAN_CONCURRENCY, async (entry) => {
       const partitionPath = path.join(partitionsDir, entry.name)
-      const [cacheSize, codeCacheSize, gpuCacheSize] = await Promise.all([
-        getDirectorySize(path.join(partitionPath, 'Cache')),
-        getDirectorySize(path.join(partitionPath, 'Code Cache')),
-        getDirectorySize(path.join(partitionPath, 'GPUCache'))
-      ])
-      partitionCaches[entry.name] =
-        cacheSize.totalBytes + codeCacheSize.totalBytes + gpuCacheSize.totalBytes
+      const sizes = await Promise.all(
+        safeCacheDirs.map((dir) => getDirectorySize(path.join(partitionPath, dir)))
+      )
+      partitionCaches[entry.name] = sizes.reduce((sum, size) => sum + size.totalBytes, 0)
     })
   } catch {
     // Partitions dir not accessible

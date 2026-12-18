@@ -18,4 +18,4 @@ export {
   redactSensitive,
   reportSuppressedError
 } from '../../src/shared/lib/logger.js'
-export { flushToDisk, initLogger } from './diskLogger.js'
+export { flushToDisk, initLogger, stopDiskLogger } from './diskLogger.js'

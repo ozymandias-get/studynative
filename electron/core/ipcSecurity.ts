@@ -15,9 +15,8 @@ function isTrustedMainWindowSender(sender: WebContents): boolean {
   // still pass the WebContents identity check above, granting the attacker
   // full access to privileged IPC handlers.
   //
-  // NOTE: Use guarded access for getURL() — it is always available on
-  // real Electron WebContents but may be absent on mock objects in tests.
-  const currentUrl = typeof sender.getURL === 'function' ? sender.getURL() : 'file://'
+  if (typeof sender.getURL !== 'function') return false
+  const currentUrl = sender.getURL()
   if (!isAllowedMainFrameUrl(currentUrl)) {
     Logger.warn('[IPC] Blocked sender from untrusted origin', {
       url: currentUrl

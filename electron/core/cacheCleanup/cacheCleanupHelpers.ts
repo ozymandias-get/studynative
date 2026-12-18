@@ -4,6 +4,7 @@ import path from 'path'
 import { APP_CONFIG } from '../../app/constants.js'
 import type { CacheFileEntry } from '../cacheMonitor.js'
 import { isProtectedPath, isSymlinkSafe } from '../cacheRegistry.js'
+import { Logger } from '../logger.js'
 
 const { BATCH_DELETE_SIZE, TEMP_FILE_TTL_MS } = APP_CONFIG.CLEANUP
 
@@ -35,7 +36,10 @@ export async function safeDeleteFile(filePath: string, userDataPath: string): Pr
 
     await fs.rm(filePath, { recursive: true, force: true })
     return true
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      Logger.warn('[CacheCleanup] A cache file could not be deleted:', filePath, error)
+    }
     return false
   }
 }
@@ -85,7 +89,8 @@ export async function cleanupOrphanedTempFiles(
         const stat = await fs.lstat(tmpPath)
         if (stat.isSymbolicLink()) continue
 
-        if (now - stat.mtimeMs > TEMP_FILE_TTL_MS) {
+        const age = now - stat.mtimeMs
+        if (age < 0 || age > TEMP_FILE_TTL_MS) {
           const isDeleted = await safeDeleteFile(tmpPath, userDataPath)
           if (isDeleted) {
             totalDeleted++
@@ -94,12 +99,17 @@ export async function cleanupOrphanedTempFiles(
             totalErrors++
           }
         }
-      } catch {
+      } catch (error) {
         totalErrors++
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          Logger.warn('[CacheCleanup] A temporary file could not be inspected:', tmpPath, error)
+        }
       }
     }
-  } catch {
-    // Not accessible
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      Logger.warn('[CacheCleanup] The user data directory could not be read for cleanup:', error)
+    }
   }
 
   return { deleted: totalDeleted, freed: totalFreed, errors: totalErrors }

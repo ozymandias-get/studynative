@@ -85,13 +85,16 @@ export async function saveWindowState(window: BrowserWindow | null) {
     const bounds = isMaximized ? window.getNormalBounds() : window.getBounds()
 
     const manager = getWindowStateManager()
-    await manager.write({
+    const hasSaved = await manager.write({
       width: bounds.width,
       height: bounds.height,
       x: bounds.x,
       y: bounds.y,
       isMaximized
     })
+    if (!hasSaved) {
+      Logger.warn('[WindowState] The window state could not be saved.')
+    }
   } catch (error) {
     Logger.warn('[WindowState] Save error:', error)
   }

@@ -33,7 +33,9 @@ export function initLogger(options?: { userDataPath?: string; logToDisk?: boolea
 function startFlushInterval(): void {
   stopFlushInterval()
   flushIntervalTimer = setInterval(() => {
-    flushToDisk().catch(() => {})
+    flushToDisk().catch((error) => {
+      console.warn('[DiskLogger] Scheduled log flush failed:', error)
+    })
   }, FLUSH_INTERVAL_MS)
   if (
     flushIntervalTimer &&
@@ -70,6 +72,11 @@ function stopCleanupInterval(): void {
     clearInterval(cleanupIntervalTimer)
     cleanupIntervalTimer = null
   }
+}
+
+export function stopDiskLogger(): void {
+  stopFlushInterval()
+  stopCleanupInterval()
 }
 
 let isFlushPending = false
@@ -116,9 +123,13 @@ async function flushOnce(): Promise<void> {
         // If truncation is unavailable, still bound this write below.
       }
       if (payloadBytes > MAX_LOG_FILE_BYTES) {
-        payload = Buffer.from(payload, 'utf-8')
-          .subarray(payloadBytes - MAX_LOG_FILE_BYTES)
-          .toString('utf-8')
+        const buffer = Buffer.from(payload, 'utf-8')
+        let start = payloadBytes - MAX_LOG_FILE_BYTES
+        // Do not start in the middle of a UTF-8 code point.
+        while (start < buffer.length && (buffer[start] & 0xc0) === 0x80) {
+          start += 1
+        }
+        payload = buffer.subarray(start).toString('utf-8')
         payloadBytes = Buffer.byteLength(payload, 'utf-8')
       }
     }

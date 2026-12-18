@@ -88,10 +88,16 @@ async function runSmartForegroundCheck(): Promise<void> {
     await runQuickCheck(breakdown.total)
   } catch (error) {
     Logger.error('[CacheScheduler] Smart foreground check failed:', error)
-    // Fallback to legacy quick check
-    await runQuickCheck().catch((e) =>
-      Logger.error('[CacheScheduler] Fallback quick check failed:', e)
-    )
+    // Fallback to legacy quick check under the same cleanup lock.
+    if (isAutoCleaning) return
+    isAutoCleaning = true
+    try {
+      await runQuickCheck()
+    } catch (fallbackError) {
+      Logger.error('[CacheScheduler] Fallback quick check failed:', fallbackError)
+    } finally {
+      isAutoCleaning = false
+    }
   }
 }
 

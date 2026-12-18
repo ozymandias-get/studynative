@@ -11,6 +11,7 @@ import { type BrowserWindow, dialog } from 'electron'
 import { Logger } from '../../core/logger.js'
 import {
   describePermission,
+  hostnameOf,
   recordConsentDecision,
   type WebPermissionDecision,
   type WebPermissionRequest
@@ -89,12 +90,10 @@ export async function resolveWebPermission(
   if (decision.granted) return true
   if (!decision.requiresConsent) return false
 
-  let host = request.requestingOrigin ?? ''
-  try {
-    host = new URL(request.requestingUrl ?? request.requestingOrigin ?? '').hostname
-  } catch {
-    // Keep the raw string; the policy already validated it, so this is
-    // only a display concern.
+  const host = hostnameOf(request.requestingUrl) ?? hostnameOf(request.requestingOrigin)
+  if (!host) {
+    Logger.warn('[Permissions] Consent request refused: malformed origin')
+    return false
   }
 
   const isGranted = await askForConsent(

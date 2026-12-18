@@ -250,12 +250,12 @@ export async function showDisplayMediaPicker(
           win.webContents.send(sourcesCh, serialized)
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         // SECURITY: If loadURL fails (e.g. data URL exceeds length limits,
         // renderer crashes, or CSP blocks the page), the Promise from
         // loadURL rejects and the outer Promise (showDisplayMediaPicker)
         // would hang forever.  Catch the error and settle the promise.
-        Logger.error('[DisplayMediaPicker] Failed to load picker HTML')
+        Logger.error('[DisplayMediaPicker] Failed to load picker HTML:', error)
         detachListeners()
         if (!win.isDestroyed()) win.close()
         finish(null)

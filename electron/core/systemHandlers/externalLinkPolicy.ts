@@ -39,19 +39,11 @@ export function resolveExternalLink(rawUrl: unknown): ExternalLinkDecision {
   if (trimmedUrl.startsWith('//')) return REJECTED
   const normalizedPrefix = trimmedUrl.toLowerCase()
 
-  if (!normalizedPrefix.startsWith('mailto:')) {
-    try {
-      const parsedForCredCheck = new URL(trimmedUrl)
-      if (parsedForCredCheck.username || parsedForCredCheck.password) return REJECTED
-    } catch {
-      if (trimmedUrl.includes('@')) return REJECTED
-    }
-  }
-
   let parsedUrl: URL
   try {
     parsedUrl = new URL(trimmedUrl)
   } catch (error) {
+    if (!normalizedPrefix.startsWith('mailto:') && trimmedUrl.includes('@')) return REJECTED
     return {
       allowed: false,
       reason: 'unparsable',
@@ -59,6 +51,9 @@ export function resolveExternalLink(rawUrl: unknown): ExternalLinkDecision {
     }
   }
 
+  if (parsedUrl.protocol !== 'mailto:' && (parsedUrl.username || parsedUrl.password)) {
+    return REJECTED
+  }
   if (!(ALLOWED_PROTOCOLS as readonly string[]).includes(parsedUrl.protocol)) return REJECTED
 
   // The parsed protocol is authoritative for `HTTP:`-style casing; the raw prefix
@@ -76,7 +71,7 @@ export function resolveExternalLink(rawUrl: unknown): ExternalLinkDecision {
     // URL.hostname keeps brackets for IPv6 literals ("[::1]", "[::ffff:127.0.0.1]").
     if (host.startsWith('[')) return REJECTED
     if (IPV4_LITERAL.test(host)) return REJECTED
-    if (host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1') {
+    if (host === 'localhost' || host.endsWith('.localhost')) {
       return REJECTED
     }
     if (!host.includes('.')) return REJECTED

@@ -276,6 +276,28 @@ describe('cacheHandlers', () => {
     await fs.rm(root, { recursive: true, force: true })
   })
 
+  it.each([
+    ['blocked', { removed: 0, missing: 0, blocked: 1, errors: 0, skippedPartitions: new Set() }],
+    ['errored', { removed: 0, missing: 0, blocked: 0, errors: 1, skippedPartitions: new Set() }]
+  ])('reports failure when a platform cache directory is %s', async (_label, directories) => {
+    const root = await makeProfile()
+    state.userData = root
+    const cacheModule = await import('../../../core/systemHandlers/cache.js')
+    const directorySpy = vi
+      .spyOn(cacheModule, 'clearSafeCacheDirectories')
+      .mockResolvedValueOnce(
+        directories as Awaited<ReturnType<typeof cacheModule.clearSafeCacheDirectories>>
+      )
+    const handler = handlerFor(CLEAR_AI_MODEL_DATA)
+
+    try {
+      await expect(handler?.({}, { id: 'chatgpt' })).resolves.toEqual({ ok: true, data: false })
+    } finally {
+      directorySpy.mockRestore()
+      await fs.rm(root, { recursive: true, force: true })
+    }
+  })
+
   it('refuses a platform data reset while a guest owns the partition', async () => {
     const root = await makeProfile()
     state.userData = root

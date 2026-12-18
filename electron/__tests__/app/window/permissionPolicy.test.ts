@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
   APP_SESSION_PARTITION,
+  configureAppDocumentRoot,
   evaluateWebPermission,
   isAllowedManagedViewPartition,
   isCustomPartition,
@@ -26,6 +27,7 @@ const ask = (over: Partial<Parameters<typeof evaluateWebPermission>[0]> = {}) =>
 
 describe('window/permissionPolicy', () => {
   beforeEach(() => {
+    configureAppDocumentRoot(null, 'http://localhost:5173')
     resetConsentDecisions()
     resetCustomPlatformOrigins()
   })
@@ -342,7 +344,7 @@ describe('window/permissionPolicy', () => {
   })
 
   describe('app session', () => {
-    it.each(['file:///C:/app/dist/index.html', 'http://localhost:5173/', 'http://127.0.0.1:5173/'])(
+    it.each(['file:///C:/app/dist/index.html', 'http://localhost:5173/'])(
       'allows media for the app document %s',
       (requestingUrl) => {
         const d = ask({
@@ -354,6 +356,30 @@ describe('window/permissionPolicy', () => {
         expect(d.reason).toBe('allowed_app_session')
       }
     )
+
+    it.each(['http://127.0.0.1:5173/', 'http://localhost:9999/'])(
+      'denies an unrelated loopback origin %s outside the configured dev server',
+      (requestingUrl) => {
+        const d = ask({
+          partition: APP_SESSION_PARTITION,
+          permission: 'media',
+          requestingUrl
+        })
+        expect(d.granted).toBe(false)
+        expect(d.reason).toBe('origin_not_registered')
+      }
+    )
+
+    it('denies loopback origins when no dev server origin is configured', () => {
+      configureAppDocumentRoot(null, null)
+      const d = ask({
+        partition: APP_SESSION_PARTITION,
+        permission: 'media',
+        requestingUrl: 'http://localhost:5173/'
+      })
+      expect(d.granted).toBe(false)
+      expect(d.reason).toBe('origin_not_registered')
+    })
 
     it('denies a remote page that reaches the default session', () => {
       const d = ask({

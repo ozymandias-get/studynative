@@ -30,7 +30,7 @@ export function registerClipboardHandlers(): void {
         if (typeof text !== 'string' || text.length === 0) return success(false)
 
         if (text.length > CLIPBOARD_MAX_LENGTH) {
-          Logger.warn(`[Clipboard] Rejected oversized clipboard write: ${text.length} bytes`)
+          Logger.warn(`[Clipboard] Rejected oversized clipboard write: ${text.length} chars`)
           return success(false)
         }
 

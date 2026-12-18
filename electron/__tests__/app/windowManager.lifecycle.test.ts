@@ -248,6 +248,8 @@ describe('windowManager shutdown lifecycle', () => {
     expect(firstInputListeners).toHaveLength(0)
     expect(closeListeners).toHaveLength(1)
     expect(inputListeners).toHaveLength(1)
-    expect(setupSessions).toHaveBeenCalledTimes(1)
+    // Each created window installs the session policy before its renderer
+    // starts loading; the abandoned first window counts as well.
+    expect(setupSessions).toHaveBeenCalledTimes(2)
   })
 })

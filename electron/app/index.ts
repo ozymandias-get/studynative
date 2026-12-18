@@ -11,7 +11,8 @@ import {
   getRecentElectronLogs,
   initLogger,
   Logger,
-  redactSensitive
+  redactSensitive,
+  stopDiskLogger
 } from '../core/logger.js'
 import { initUpdater } from '../core/updater.js'
 import { disposeAiViewHandlers } from '../features/ai-view/aiViewHandlers.js'
@@ -31,6 +32,7 @@ import { APP_CONFIG } from './constants.js'
 import { registerGeneralHandlers } from './ipcHandlers.js'
 import { initializeNativeMessaging, shutdownNativeMessaging } from './ipcHandlers.js'
 import { getProfileName, resolveUserDataProfile } from './userDataProfile.js'
+import { DEV_SERVER_ORIGIN, isDev } from './window/environment.js'
 import { configureAppDocumentRoot } from './window/permissionPolicy.js'
 import { createWindow, getMainWindow } from './windowManager.js'
 
@@ -232,7 +234,7 @@ let isQuitRequested = false
 
 async function initializeApp() {
   initLogger({ userDataPath: app.getPath('userData'), logToDisk: true })
-  configureAppDocumentRoot(app.getAppPath())
+  configureAppDocumentRoot(app.getAppPath(), isDev ? DEV_SERVER_ORIGIN : null)
 
   // StudyNative is dark-only. The native source stays `system` so external AI sites
   // keep their own `prefers-color-scheme`, while the app window and renderer are
@@ -244,6 +246,7 @@ async function initializeApp() {
   // Register the shared cleanup function so the `before-quit` path runs
   // the orderly shutdown sequence before the process terminates.
   registerCleanup(async () => {
+    stopDiskLogger()
     stopPdfCleanupInterval()
     stopCacheScheduler()
     clearAllPdfPaths()
