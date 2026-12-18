@@ -215,7 +215,10 @@ export function registerAiRegistryHandlers() {
         }
 
         try {
-          await manager.setItem(id, newPlatform)
+          const isSaved = await manager.setItem(id, newPlatform)
+          if (!isSaved) {
+            throw new Error('The custom AI platform could not be saved.')
+          }
         } catch (error) {
           if (hasConfiguredOrigin && newPlatform.partition) {
             unregisterCustomPlatformOrigin(newPlatform.partition)
@@ -281,6 +284,12 @@ export function registerAiRegistryHandlers() {
             )
           }
 
+          // The session-import switch is keyed by the custom site id the older
+          // builds used. Forget it before the platform record is deleted: a
+          // failed write then leaves the record and the retry path intact,
+          // instead of reporting a failure after the platform is already gone.
+          await forgetDeletedPlatformSession(`custom:${id}`)
+
           const isDeleted = await manager.deleteItem(id)
           if (!isDeleted) {
             return failure('internal_error', 'The AI platform could not be removed.')
@@ -293,12 +302,6 @@ export function registerAiRegistryHandlers() {
           // after the first destroy. Close it too, so it cannot keep writing into
           // the partition after the wipe.
           await destroyAiViewsForPlatform(id)
-
-          // The session-import switch is keyed by the custom site id the older
-          // builds used. Forget it only after the partition wipe and record
-          // deletion succeeded, so a failed attempt keeps the switch (and its
-          // retry path) intact instead of half-clearing state.
-          await forgetDeletedPlatformSession(`custom:${id}`)
 
           // The credentials are already gone and flushed. The directory removal is
           // therefore only a best-effort disk cleanup: Windows may keep the files

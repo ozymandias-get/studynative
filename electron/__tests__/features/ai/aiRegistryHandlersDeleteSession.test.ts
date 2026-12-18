@@ -7,6 +7,10 @@ const KEPT_PARTITION = `persist:ai_custom_${KEPT_ID}`
 
 const ipcHandle = vi.fn()
 const forget = vi.fn()
+const setItem = vi.hoisted(() => vi.fn(async () => true))
+const registerCustomPlatformOrigin = vi.hoisted(() => vi.fn())
+const unregisterCustomPlatformOrigin = vi.hoisted(() => vi.fn())
+const setupAiSession = vi.hoisted(() => vi.fn())
 const deleteItem = vi.fn(async (_id: string) => true)
 const destroyAiViewsForPlatform = vi.fn(async (_id: string) => undefined)
 const events = vi.hoisted(() => [] as string[])
@@ -111,8 +115,17 @@ vi.mock('../../../features/ai/customPlatformStore.js', () => ({
       return deleteItem(id)
     },
     read: vi.fn(async () => ({})),
-    setItem: vi.fn(async () => true)
+    setItem
   })
+}))
+
+vi.mock('../../../app/window/permissionPolicy.js', () => ({
+  registerCustomPlatformOrigin,
+  unregisterCustomPlatformOrigin
+}))
+
+vi.mock('../../../app/window/sessions.js', () => ({
+  setupAiSession
 }))
 
 vi.mock('../../../features/ai-view/aiWebContentsViewManager.js', () => ({
@@ -148,6 +161,10 @@ describe('deleting a custom AI platform', () => {
   beforeEach(() => {
     ipcHandle.mockReset()
     forget.mockReset().mockResolvedValue(undefined)
+    setItem.mockReset().mockResolvedValue(true)
+    registerCustomPlatformOrigin.mockReset()
+    unregisterCustomPlatformOrigin.mockReset()
+    setupAiSession.mockReset()
     deleteItem.mockReset().mockResolvedValue(true)
     destroyAiViewsForPlatform.mockReset().mockResolvedValue(undefined)
     sessions.clear()
@@ -156,7 +173,7 @@ describe('deleting a custom AI platform', () => {
     destroyControl.blockNext = false
   })
 
-  async function deletePlatform(id: string) {
+  async function captureHandler(channel: string) {
     // The handler registers itself once per module instance, and every test
     // needs its own registration.
     vi.resetModules()
@@ -165,10 +182,14 @@ describe('deleting a custom AI platform', () => {
     registerAiRegistryHandlers()
 
     const handler = ipcHandle.mock.calls.find(
-      ([channel]) => channel === APP_CONFIG.IPC_CHANNELS.DELETE_CUSTOM_AI
+      ([registeredChannel]) => registeredChannel === channel
     )?.[1]
-    if (!handler) throw new Error('the delete handler was not registered')
+    if (!handler) throw new Error(`the handler was not registered: ${channel}`)
+    return handler
+  }
 
+  async function deletePlatform(id: string) {
+    const handler = await captureHandler(APP_CONFIG.IPC_CHANNELS.DELETE_CUSTOM_AI)
     return handler({ sender: trustedSender, type: 'invoke' }, id)
   }
 
@@ -263,13 +284,13 @@ describe('deleting a custom AI platform', () => {
     expect(forget).not.toHaveBeenCalled()
   })
 
-  it('reports a failure when the session switch cannot be forgotten after deletion', async () => {
+  it('keeps the platform when the session switch cannot be forgotten', async () => {
     forget.mockRejectedValueOnce(new Error('the state file is locked'))
 
     const result = await deletePlatform(DELETED_ID)
 
     expect(result).toMatchObject({ ok: false, error: { code: 'internal_error' } })
-    expect(deleteItem).toHaveBeenCalledWith(DELETED_ID)
+    expect(deleteItem).not.toHaveBeenCalled()
   })
 
   it('removes the state of the deleted platform', async () => {
@@ -285,5 +306,60 @@ describe('deleting a custom AI platform', () => {
     const result = await deletePlatform(DELETED_ID)
 
     expect(result).toMatchObject({ ok: false, error: { code: 'internal_error' } })
+  })
+})
+
+describe('adding a custom AI platform', () => {
+  beforeEach(() => {
+    ipcHandle.mockReset()
+    setItem.mockReset().mockResolvedValue(true)
+    registerCustomPlatformOrigin.mockReset()
+    unregisterCustomPlatformOrigin.mockReset()
+    setupAiSession.mockReset()
+  })
+
+  async function addPlatform(input: { name: string; url: string }) {
+    vi.resetModules()
+    const { registerAiRegistryHandlers } =
+      await import('../../../features/ai/aiRegistryHandlers.js')
+    registerAiRegistryHandlers()
+
+    const handler = ipcHandle.mock.calls.find(
+      ([channel]) => channel === APP_CONFIG.IPC_CHANNELS.ADD_CUSTOM_AI
+    )?.[1]
+    if (!handler) throw new Error('the add handler was not registered')
+
+    return handler({ sender: trustedSender, type: 'invoke' }, input)
+  }
+
+  it('saves the platform and registers its origin', async () => {
+    const result = await addPlatform({ name: 'Example', url: 'https://example.com/chat' })
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        ok: true,
+        data: { platform: { name: 'Example', url: 'https://example.com/chat' } }
+      }
+    })
+    expect(setItem).toHaveBeenCalledTimes(1)
+    expect(registerCustomPlatformOrigin).toHaveBeenCalledTimes(1)
+    expect(setupAiSession).toHaveBeenCalledTimes(1)
+    expect(unregisterCustomPlatformOrigin).not.toHaveBeenCalled()
+  })
+
+  it('rolls back the origin and reports a failure when the platform cannot be saved', async () => {
+    setItem.mockResolvedValueOnce(false)
+
+    const result = await addPlatform({ name: 'Example', url: 'https://example.com/chat' })
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { ok: false, error: { code: 'internal_error' } }
+    })
+    expect(registerCustomPlatformOrigin).toHaveBeenCalledTimes(1)
+    expect(unregisterCustomPlatformOrigin).toHaveBeenCalledWith(
+      expect.stringContaining('persist:ai_custom_')
+    )
   })
 })

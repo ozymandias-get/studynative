@@ -11,10 +11,12 @@ import type { AutomationElementFingerprint, AutomationHostDescriptor } from '@sh
 import {
   MAX_CLASS_TOKEN_LENGTH,
   MAX_CLASS_TOKENS,
+  MAX_HOST_NTH_CHILD,
   MAX_PATH_SEGMENTS,
   MAX_SEGMENT_LENGTH
 } from './aiConfigConstants.js'
 import {
+  sanitizeBoundedNumber,
   sanitizeSelector,
   sanitizeString,
   sanitizeStringList,
@@ -49,8 +51,8 @@ function sanitizeHostDescriptor(value: unknown): AutomationHostDescriptor | null
   const dataTestId = sanitizeString(raw.dataTestId, 256)
   const classTokens = sanitizeClassTokens(raw.classTokens)
   const nthChild =
-    typeof raw.nthChild === 'number' && Number.isInteger(raw.nthChild) && raw.nthChild > 0
-      ? raw.nthChild
+    typeof raw.nthChild === 'number' && Number.isInteger(raw.nthChild)
+      ? sanitizeBoundedNumber(raw.nthChild, MAX_HOST_NTH_CHILD, 1)
       : undefined
 
   return {

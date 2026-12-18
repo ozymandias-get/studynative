@@ -15,7 +15,7 @@ import {
 
 export function normalizeHostname(hostname: unknown): string | null {
   if (typeof hostname !== 'string') return null
-  const normalized = hostname.trim().toLowerCase().replace(/\.$/, '')
+  const normalized = hostname.trim().toLowerCase().replace(/\.+$/, '')
   if (!normalized || normalized.includes('/') || !HOSTNAME_REGEX.test(normalized)) {
     return null
   }

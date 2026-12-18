@@ -165,12 +165,25 @@ export function sanitizeRepairState(value: unknown): SelectorRepairState | null 
   return next
 }
 
+const LAST_REPAIR_KEYS = new Set([
+  'repairedAt',
+  'inputSelector',
+  'buttonSelector',
+  'baseInputSelector',
+  'baseButtonSelector',
+  'inputStrategy',
+  'buttonStrategy'
+])
+
 export function sanitizeLastRepair(value: unknown): SelectorLastRepair | null | undefined {
   if (value === undefined) return undefined
   if (value === null) return null
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
 
   const raw = value as Partial<SelectorLastRepair>
+  for (const key of Object.keys(raw)) {
+    if (!LAST_REPAIR_KEYS.has(key)) return undefined
+  }
   const repairedAt = sanitizeBoundedNumber(raw.repairedAt, MAX_REPAIR_TIMESTAMP, 0)
   if (repairedAt === undefined) return undefined
 

@@ -183,7 +183,7 @@ export function verifyPick(
     return { ok: false, reason: 'identity_insufficient' }
   }
 
-  const candidates = bundle.candidates.map((candidate) => candidate.trim())
+  const candidates = bundle.candidates.map((candidate) => candidate.trim()).filter(Boolean)
   /** Candidates that resolved to a *different* element in the app's DOM. */
   const conflicting = new Set<string>()
   const verifiedSelectors: string[] = []
@@ -235,9 +235,9 @@ export function verifyPick(
       verifiedSelectors.push(matched)
     }
     if (typeof attempt.elementKey === 'number') {
-      verifiedElements.add(String(attempt.elementKey))
+      verifiedElements.add(`element:${attempt.elementKey}`)
     } else {
-      verifiedElements.add(matched)
+      verifiedElements.add(`selector:${matched}`)
     }
   }
 

@@ -234,6 +234,12 @@ describe('sanitizeConfig repair metadata', () => {
       })
     ).toBeNull()
     expect(sanitizeConfig({ input: '#ask', repair: { messageBox: VALID_CANDIDATE } })).toBeNull()
+    expect(
+      sanitizeConfig({
+        input: '#ask',
+        lastRepair: { repairedAt: 1, inputSelector: '#ask', snapshot: { html: '<html>' } }
+      })
+    ).toBeNull()
   })
 
   it('rejects non-object and array repair payloads', () => {

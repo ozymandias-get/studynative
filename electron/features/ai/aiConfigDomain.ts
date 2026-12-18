@@ -195,7 +195,10 @@ export function migrateConfigMap(map: AiConfigMap): { data: AiConfigMap; changed
         },
         {
           defaultHealth: 'needs_repick',
-          timestamp: typeof rawConfig?.timestamp === 'number' ? rawConfig.timestamp : Date.now()
+          timestamp:
+            typeof rawConfig?.timestamp === 'number' && Number.isFinite(rawConfig.timestamp)
+              ? rawConfig.timestamp
+              : Date.now()
         }
       )
       hasChanged = true
@@ -206,7 +209,10 @@ export function migrateConfigMap(map: AiConfigMap): { data: AiConfigMap; changed
       sanitized.version === CONFIG_VERSION && sanitized.health === 'ready' ? 'ready' : 'migrated'
     const migrated = finalizeStoredConfig(normalizedHostname, sanitized, {
       defaultHealth,
-      timestamp: typeof rawConfig?.timestamp === 'number' ? rawConfig.timestamp : Date.now(),
+      timestamp:
+        typeof rawConfig?.timestamp === 'number' && Number.isFinite(rawConfig.timestamp)
+          ? rawConfig.timestamp
+          : Date.now(),
       // Current-version configs may legitimately omit an inherited locator.
       // Legacy configs keep the historical null materialization.
       preserveAbsentLocators: sanitized.version === CONFIG_VERSION

@@ -9,6 +9,7 @@ export const MAX_CLASS_TOKENS = 4
 export const MAX_CLASS_TOKEN_LENGTH = 64
 export const MAX_PATH_SEGMENTS = 8
 export const MAX_SEGMENT_LENGTH = 256
+export const MAX_HOST_NTH_CHILD = 100_000
 
 /**
  * Self-healing repair metadata limits. The repair blob is attacker-reachable

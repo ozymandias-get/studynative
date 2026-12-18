@@ -581,7 +581,11 @@ async function runDiscovery(
     // snapshot. If a manual selection now covers the pair, that is the expected
     // outcome; anything else is a real save failure.
     const after = resolveConfigForHostname(await readAiConfigMap(), hostname) ?? null
-    if (after && isLocatorCovered(after, 'input') && isLocatorCovered(after, 'button')) {
+    if (
+      after &&
+      isLocatorCovered(after, 'input') &&
+      (submitMode === 'enter_key' || isLocatorCovered(after, 'button'))
+    ) {
       return { status: 'existing_ok', hostname, verdict }
     }
     return { status: 'save_failed', hostname, verdict }

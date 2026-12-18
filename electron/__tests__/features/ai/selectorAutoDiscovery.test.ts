@@ -19,7 +19,9 @@ const state = vi.hoisted(() => ({
   executed: [] as string[],
   staticInputOnly: false,
   buttonPair: true,
-  bareInputDescriptor: false
+  bareInputDescriptor: false,
+  refuseNextSave: false,
+  concurrentConfigOnRefusedSave: null as null | Record<string, unknown>
 }))
 
 vi.mock('../../../features/ai-view/aiViewState.js', () => ({
@@ -42,6 +44,16 @@ vi.mock('../../../features/ai/aiConfigHandlers.js', () => ({
   readAiConfigMap: vi.fn(async () => structuredClone(state.configs)),
   saveAiConfigPatch: vi.fn(async (hostname: string, patch: Record<string, unknown>) => {
     state.saves.push({ hostname, patch })
+    if (state.refuseNextSave) {
+      state.refuseNextSave = false
+      if (state.concurrentConfigOnRefusedSave) {
+        state.configs[hostname] = {
+          ...(state.configs[hostname] ?? {}),
+          ...state.concurrentConfigOnRefusedSave
+        }
+      }
+      return false
+    }
     state.configs[hostname] = { ...(state.configs[hostname] ?? {}), ...patch }
     return true
   })
@@ -207,6 +219,8 @@ beforeEach(() => {
   state.staticInputOnly = false
   state.buttonPair = true
   state.bareInputDescriptor = false
+  state.refuseNextSave = false
+  state.concurrentConfigOnRefusedSave = null
   installExecutor()
 })
 
@@ -392,6 +406,24 @@ describe('discoverSelectorsForHost', () => {
     // The effective platform mode is recorded with the first config so the
     // finalized record does not fall back to mixed and start requiring a button.
     expect(patch.submitMode).toBe('enter_key')
+  })
+
+  it('treats a refused save as existing_ok when an enter-only config gained its input', async () => {
+    state.refuseNextSave = true
+    state.concurrentConfigOnRefusedSave = {
+      version: 2,
+      submitMode: 'enter_key',
+      input: '#manual-input',
+      inputCandidates: ['#manual-input']
+    }
+
+    const outcome = await discoverSelectorsForHost('chatgpt.com', {
+      submitMode: 'enter_key',
+      force: true
+    })
+
+    expect(outcome.status).toBe('existing_ok')
+    expect(state.saves).toHaveLength(1)
   })
 
   it('discovers only the fields the renderer reports missing and pairs with the preserved input', async () => {
