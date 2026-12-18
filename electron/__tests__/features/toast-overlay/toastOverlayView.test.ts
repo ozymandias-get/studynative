@@ -283,6 +283,35 @@ describe('toast overlay view', () => {
     })
   })
 
+  it('ignores an ERR_ABORTED did-fail-load notification', () => {
+    manager.syncToastOverlayState(STATE)
+    const view = createdViews[0]
+
+    view.webContents.emit(
+      'did-fail-load',
+      {},
+      -3,
+      'ERR_ABORTED',
+      'file:///app/dist/index.html',
+      true
+    )
+
+    expect(view.webContents.close).not.toHaveBeenCalled()
+    expect(removeChildView).not.toHaveBeenCalled()
+  })
+
+  it('ignores an aborted load rejection instead of destroying the overlay', async () => {
+    loadFileImpl = () =>
+      Promise.reject(Object.assign(new Error('ERR_ABORTED'), { code: 'ERR_ABORTED' }))
+
+    manager.syncToastOverlayState(STATE)
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(createdViews[0].webContents.close).not.toHaveBeenCalled()
+    expect(removeChildView).not.toHaveBeenCalled()
+  })
+
   it('ignores a late load rejection from a replaced overlay instance', async () => {
     const rejects: Array<(error: Error) => void> = []
     loadFileImpl = () =>

@@ -129,7 +129,7 @@ describe('local-pdf:// protocol handler', () => {
       .mockImplementation((name: string) =>
         name === 'documents' ? '/home/u/Documents' : '/app/userData'
       )
-    setItemMock.mockReset().mockResolvedValue(undefined)
+    setItemMock.mockReset().mockResolvedValue(true)
     readMock.mockReset().mockResolvedValue({})
     existsSyncMock.mockReset().mockReturnValue(true)
     statMock

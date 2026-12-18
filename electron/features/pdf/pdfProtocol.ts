@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url'
 
 import { failure, success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
+import { DEV_SERVER_ORIGIN, isDev } from '../../app/window/environment.js'
 import { ConfigManager } from '../../core/configManager.js'
 import { getDefaultDialogDirectory, rememberDialogDirectory } from '../../core/dialogDirectory.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
@@ -121,7 +122,9 @@ async function hasPdfSignature(filePath: string): Promise<boolean> {
   } catch {
     return false
   } finally {
-    await handle?.close().catch(() => undefined)
+    await handle?.close().catch((error) => {
+      Logger.warn('[PDFProtocol] Failed to close PDF file handle:', error)
+    })
   }
 }
 
@@ -190,6 +193,10 @@ function isPathInside(directory: string, target: string): boolean {
  * documents can produce it too. A `file:` referer under the app directory is
  * the additional boundary.
  */
+function isDevServerOrigin(parsed: URL): boolean {
+  return isDev && DEV_SERVER_ORIGIN !== null && parsed.origin === DEV_SERVER_ORIGIN
+}
+
 function isTrustedLocalReferer(referer: string | null): boolean {
   if (!referer) return false
   try {
@@ -199,15 +206,10 @@ function isTrustedLocalReferer(referer: string | null): boolean {
       // `app.getAppPath()`. `fileURLToPath` returns the real platform path.
       return isPathInside(app.getAppPath(), fileURLToPath(parsed))
     }
-    // The Vite dev server can issue an opaque-origin request with a localhost
+    // The Vite dev server can issue an opaque-origin request with a dev-server
     // referer. It is still the local app, never a remote page.
     if (parsed.protocol === 'local-pdf:') return pdfRegistry.has(parsed.hostname)
-    return (
-      parsed.hostname === 'localhost' ||
-      parsed.hostname === '127.0.0.1' ||
-      parsed.hostname === '::1' ||
-      parsed.hostname === '[::1]'
-    )
+    return isDevServerOrigin(parsed)
   } catch {
     return false
   }
@@ -237,14 +239,7 @@ function isAllowedPdfOrigin(origin: string, referer: string | null = null): bool
     return Boolean(referer) && isTrustedLocalReferer(referer)
   }
   if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-    // Dev server (any port) and nothing else. `::1` is how Windows can report
-    // an IPv6 localhost origin.
-    return (
-      parsed.hostname === 'localhost' ||
-      parsed.hostname === '127.0.0.1' ||
-      parsed.hostname === '::1' ||
-      parsed.hostname === '[::1]'
-    )
+    return isDevServerOrigin(parsed)
   }
   return false
 }
@@ -403,12 +398,12 @@ function normalizeAllowlistKey(filePath: string): string {
 export function registerPdfProtocolHandlers() {
   const { IPC_CHANNELS } = APP_CONFIG
 
-  const addToAllowlist = async (filePath: string) => {
+  const addToAllowlist = async (filePath: string): Promise<boolean> => {
     const normalized = path.normalize(filePath)
     const allowlistKey = normalizeAllowlistKey(filePath)
     const stats = await fs.promises.stat(normalized)
     const manager = getAllowListManager()
-    await manager.setItem(allowlistKey, {
+    return manager.setItem(allowlistKey, {
       allowed: true,
       size: stats.size,
       mtimeMs: stats.mtimeMs
@@ -479,7 +474,9 @@ export function registerPdfProtocolHandlers() {
         }
 
         // SECURITY: Persist allowlist only for explicit file-picker selection
-        await addToAllowlist(filePath)
+        if (!(await addToAllowlist(filePath))) {
+          return failure('internal_error', 'The PDF permission could not be saved.')
+        }
         const normalized = path.normalize(filePath)
         sessionAllowedPdfPaths.add(normalizeAllowlistKey(filePath))
 
@@ -537,7 +534,6 @@ export function registerPdfProtocolHandlers() {
         Logger.error('[PDFProtocol] Resolve Error:', err)
         return failure('internal_error', err instanceof Error ? err.message : String(err))
       }
-      return failure('invalid_input', 'Not a PDF file')
     },
     hasTrustedIpcSender,
     failure('unauthorized', 'Not authorized')

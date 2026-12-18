@@ -72,7 +72,7 @@ describe('pdfProtocol handlers', () => {
       .mockImplementation((name: string) =>
         name === 'documents' ? '/home/u/Documents' : '/app/userData'
       )
-    setItem.mockReset().mockResolvedValue(undefined)
+    setItem.mockReset().mockResolvedValue(true)
     read.mockReset().mockResolvedValue({})
     existsSync.mockReset().mockReturnValue(true)
     stat.mockReset().mockResolvedValue({ size: 512, mtimeMs: 1700000000000 })
@@ -134,6 +134,30 @@ describe('pdfProtocol handlers', () => {
     })
     expect(result?.data.path).toBe('/outside/document.pdf')
     expect(result?.data.streamUrl).toContain('local-pdf://')
+  })
+
+  it('fails SELECT_PDF when the allowlist cannot be persisted', async () => {
+    showOpenDialog.mockResolvedValue({
+      canceled: false,
+      filePaths: ['/outside/document.pdf']
+    })
+    setItem.mockResolvedValueOnce(false)
+    const { registerPdfProtocolHandlers } = await import('../../../features/pdf/pdfProtocol.js')
+    registerPdfProtocolHandlers()
+
+    const selectHandler = getHandler(APP_CONFIG.IPC_CHANNELS.SELECT_PDF)
+    const result = await selectHandler?.({ sender: {} }, {})
+
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'internal_error', message: 'The PDF permission could not be saved.' }
+    })
+
+    const streamHandler = getHandler(APP_CONFIG.IPC_CHANNELS.GET_PDF_STREAM_URL)
+    expect(await streamHandler?.({ sender: {} }, '/outside/document.pdf')).toEqual({
+      ok: false,
+      error: { code: 'unauthorized', message: 'Pdf not in allowlist' }
+    })
   })
 
   it('keeps the permission of a live PDF when an idle entry expires', async () => {

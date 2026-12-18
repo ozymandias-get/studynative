@@ -1,5 +1,7 @@
 import fs from 'fs'
 
+import { Logger } from '../../core/logger.js'
+
 const PDF_STREAM_HEADERS = {
   'Content-Type': 'application/pdf',
   'Cache-Control': 'private, max-age=0, must-revalidate',
@@ -123,12 +125,16 @@ function fileStreamToWebStream(fileStream: fs.ReadStream): ReadableStream<Uint8A
  * Shared with the protocol handler, which opens the descriptor before it knows
  * whether the request will be streamed, served as 304 or refused: every path
  * that does not hand the descriptor to `createPdfStreamResponse` has to close it
- * itself, and a failed close has nothing left to report.
+ * itself. A failed close is logged; callers still treat the descriptor as
+ * released so cleanup paths never reject.
  */
 export function closeFileDescriptor(fd: number | undefined): Promise<void> {
   if (fd === undefined) return Promise.resolve()
   return new Promise((resolve) => {
-    fs.close(fd, () => resolve())
+    fs.close(fd, (error) => {
+      if (error) Logger.warn('[PdfStream] Could not close file descriptor:', error)
+      resolve()
+    })
   })
 }
 

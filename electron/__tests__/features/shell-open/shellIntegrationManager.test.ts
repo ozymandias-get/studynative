@@ -178,6 +178,14 @@ describe('extractRegistryValue', () => {
   it('returns null when the response has no REG_SZ value', () => {
     expect(extractRegistryValue('HKEY_CURRENT_USER\\...\\StudyNativeReader\n')).toBeNull()
   })
+
+  it('keeps a real label that is entirely wrapped in parentheses', () => {
+    expect(
+      extractRegistryValue(
+        'HKEY_CURRENT_USER\\...\\StudyNativeReader\n    (Default)    REG_SZ    (StudyNative)\n'
+      )
+    ).toBe('(StudyNative)')
+  })
 })
 
 describe('normalizeWindowsPath', () => {
@@ -188,6 +196,15 @@ describe('normalizeWindowsPath', () => {
 
   it('does not conflate a different installation directory', () => {
     expect(normalizeWindowsPath(EXE)).not.toBe(normalizeWindowsPath(OLD_EXE))
+  })
+
+  it('preserves the UNC prefix while normalizing separators', () => {
+    expect(normalizeWindowsPath('//Server/Share/StudyNative.exe')).toBe(
+      '\\\\server\\share\\studynative.exe'
+    )
+    expect(normalizeWindowsPath('\\\\Server\\\\Share\\\\StudyNative.exe\\')).toBe(
+      '\\\\server\\share\\studynative.exe'
+    )
   })
 })
 

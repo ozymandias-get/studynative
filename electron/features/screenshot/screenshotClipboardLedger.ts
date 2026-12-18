@@ -231,6 +231,12 @@ export async function reserveClipboardSnapshot(scope?: string): Promise<Snapshot
 export function discardClipboardSnapshot(entry: ClipboardSnapshot): void {
   const index = clipboardSnapshots.indexOf(entry)
   if (index !== -1) clipboardSnapshots.splice(index, 1)
+  if (clipboardSnapshots.length === 0) resetBorrowCycle()
+}
+
+/** True while the exact reservation object is still held by the ledger. */
+export function isClipboardSnapshotReserved(entry: ClipboardSnapshot): boolean {
+  return clipboardSnapshots.includes(entry)
 }
 
 /**

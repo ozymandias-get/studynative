@@ -61,7 +61,11 @@ export function registerToastOverlayHandlers(): void {
 
   ipcMain.on(IPC_CHANNELS.TOAST_OVERLAY_INTERACTION, (event, paused: unknown) => {
     if (!hasTrustedToastOverlaySender(event)) return
-    forwardToastOverlayInteraction(paused === true)
+    if (typeof paused !== 'boolean') {
+      Logger.warn('[ToastOverlay] Ignored a non-boolean interaction payload')
+      return
+    }
+    forwardToastOverlayInteraction(paused)
   })
 
   ipcMain.on(IPC_CHANNELS.TOAST_OVERLAY_INTENT, (event, intent: unknown) => {

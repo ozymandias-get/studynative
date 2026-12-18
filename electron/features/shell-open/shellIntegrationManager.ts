@@ -93,7 +93,8 @@ export function getShellMenuLabel(locale?: string): string {
 function currentExePath(): string {
   try {
     return app.getPath('exe')
-  } catch {
+  } catch (error) {
+    Logger.warn('[ShellIntegration] Could not resolve the application executable path:', error)
     return process.execPath
   }
 }
@@ -119,11 +120,15 @@ export interface RegRunner {
  * returned by `/ve`, which matters because a key's `Icon` value is also
  * `REG_SZ` and would otherwise be read as the menu label.
  */
+const REGISTRY_PLACEHOLDER_PATTERN = /^\((?:value not set|değer ayarlanmadı)\)$/i
+
 export function extractRegistryValue(stdout: string): string | null {
   const match = /REG_(?:EXPAND_)?SZ\s+(.*)$/m.exec(stdout)
   if (!match) return null
   const value = match[1].trim()
-  if (!value || /^\(.*\)$/.test(value)) return null
+  // Only the OS placeholder text means "no default value"; a real label that
+  // happens to be wrapped in parentheses must stay readable.
+  if (!value || REGISTRY_PLACEHOLDER_PATTERN.test(value)) return null
   return value
 }
 
@@ -217,13 +222,14 @@ const defaultAdapter: ShellIntegrationAdapter = {
 
 /** Normalises a Windows path only for comparison; never writes it back. */
 export function normalizeWindowsPath(filePath: string): string {
-  return filePath
-    .trim()
-    .replaceAll('"', '')
-    .replaceAll('/', '\\')
+  const cleaned = filePath.trim().replaceAll('"', '').replaceAll('/', '\\')
+  // Preserve the double leading separator of a UNC path (`\\server\share`);
+  // collapsing it to one backslash would turn the share into a drive-less path.
+  const isUnc = cleaned.startsWith('\\\\')
+  const body = (isUnc ? cleaned.slice(2) : cleaned)
     .replaceAll(/\\{2,}/g, '\\')
     .replaceAll(/\\+$/g, '')
-    .toLowerCase()
+  return `${isUnc ? '\\\\' : ''}${body}`.toLowerCase()
 }
 
 function isSameExecutable(left: string, right: string): boolean {

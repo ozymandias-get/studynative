@@ -99,12 +99,21 @@ function overlayHeight(): number {
   return Math.min(max, Math.max(1, desired))
 }
 
+function isAbortedLoadError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const { code, errno } = error as { code?: unknown; errno?: unknown }
+  return code === 'ERR_ABORTED' || code === -3 || errno === -3
+}
+
 function applyOverlayBounds(isVisible: boolean): void {
   const window = getMainWindow()
   if (!entry) return
   if (!window || window.isDestroyed()) return
 
-  const [windowWidth] = window.getContentSize()
+  const [windowWidth, windowHeight] = window.getContentSize()
+  // A minimized or not-yet-sized window can report zero content bounds; do not
+  // write an invalid rectangle to the native view in that state.
+  if (windowWidth <= 0 || windowHeight <= 0) return
   const width = Math.min(windowWidth, OVERLAY_CONTENT_WIDTH + OVERLAY_HORIZONTAL_PADDING * 2)
   const height = overlayHeight()
   const bounds = {
@@ -197,6 +206,7 @@ function scheduleHide(): void {
     if (!target || entry !== target) return
     hideOverlay()
   }, OVERLAY_EXIT_GRACE_MS)
+  hideTimer.unref?.()
 }
 
 function showOverlay(): void {
@@ -237,8 +247,9 @@ function destroyEntry(shouldNotify: boolean): void {
   for (const dispose of current.disposers) {
     try {
       dispose()
-    } catch {
+    } catch (error) {
       // Teardown is best-effort; the window may already be gone.
+      Logger.warn('[ToastOverlay] Overlay listener teardown failed:', error)
     }
   }
 
@@ -252,8 +263,9 @@ function destroyEntry(shouldNotify: boolean): void {
   }
   try {
     current.view.setVisible(false)
-  } catch {
+  } catch (error) {
     // The view may already be detached.
+    Logger.warn('[ToastOverlay] Could not hide the overlay during teardown:', error)
   }
   if (!current.webContents.isDestroyed()) {
     try {
@@ -306,13 +318,16 @@ function createEntry(): ToastOverlayEntry | null {
   }
   const handleDidFailLoad = (
     _event: unknown,
-    _errorCode: number,
-    _errorDescription: string,
+    errorCode: number,
+    errorDescription: string,
     _url: string,
     isMainFrame: boolean
   ) => {
     if (!isMainFrame || entry !== created) return
-    Logger.warn('[ToastOverlay] The overlay page failed to load')
+    // A superseded navigation reports ERR_ABORTED; it is not a load failure
+    // and must not tear down the overlay that is still current.
+    if (errorCode === -3 || errorDescription === 'ERR_ABORTED') return
+    Logger.warn('[ToastOverlay] The overlay page failed to load:', errorCode, errorDescription)
     destroyEntry(true)
   }
   const handleDidStartNavigation = (
@@ -330,8 +345,9 @@ function createEntry(): ToastOverlayEntry | null {
     try {
       created.view.setVisible(false)
       created.visible = false
-    } catch {
+    } catch (error) {
       // Detached view: the destroy path will finish it.
+      Logger.warn('[ToastOverlay] Could not hide the overlay during navigation:', error)
     }
     notifyReady(false)
     sendToRenderer(IPC_CHANNELS.TOAST_OVERLAY_INTERACTION, false)
@@ -397,6 +413,7 @@ function createEntry(): ToastOverlayEntry | null {
     if (isDev) {
       void webContents.loadURL(overlayUrl()).catch((error: unknown) => {
         if (entry !== created) return
+        if (isAbortedLoadError(error)) return
         Logger.warn('[ToastOverlay] Could not load the dev overlay page:', error)
         destroyEntry(true)
       })
@@ -407,6 +424,7 @@ function createEntry(): ToastOverlayEntry | null {
         })
         .catch((error: unknown) => {
           if (entry !== created) return
+          if (isAbortedLoadError(error)) return
           Logger.warn('[ToastOverlay] Could not load the overlay page:', error)
           destroyEntry(true)
         })
@@ -417,19 +435,25 @@ function createEntry(): ToastOverlayEntry | null {
     for (const dispose of created.disposers) {
       try {
         dispose()
-      } catch {
+      } catch (disposeError) {
         // Best-effort teardown.
+        Logger.warn(
+          '[ToastOverlay] Partially created overlay listener teardown failed:',
+          disposeError
+        )
       }
     }
     try {
       window.contentView.removeChildView(view)
-    } catch {
+    } catch (detachError) {
       // The child may not have been attached.
+      Logger.warn('[ToastOverlay] Could not detach the partially created overlay:', detachError)
     }
     try {
       if (!webContents.isDestroyed()) webContents.close()
-    } catch {
+    } catch (closeError) {
       // Best-effort teardown.
+      Logger.warn('[ToastOverlay] Could not close the partially created overlay:', closeError)
     }
     throw error
   }
@@ -585,8 +609,9 @@ export function resetToastOverlayForRendererReload(): void {
     try {
       entry.view.setVisible(false)
       entry.visible = false
-    } catch {
+    } catch (error) {
       // The native child may already be gone; the reload path will recreate it.
+      Logger.warn('[ToastOverlay] Could not hide the overlay after renderer reload:', error)
     }
   }
   // The overlay renderer survives a main-renderer reload, so its own readiness

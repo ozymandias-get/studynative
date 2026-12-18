@@ -16,9 +16,11 @@ import {
   clipboardStillMatches,
   discardClipboardSnapshot,
   hasBorrowCycleWrittenImage,
+  isClipboardSnapshotReserved,
   markBorrowCycleWroteImage,
   reserveClipboardSnapshot,
-  restoreClipboard
+  restoreClipboard,
+  type SnapshotReservation
 } from './screenshotClipboardLedger.js'
 
 const MAX_CAPTURE_DIMENSION = 16384
@@ -41,10 +43,14 @@ export function registerScreenshotHandlers() {
     async (event, rect?) => {
       try {
         const now = Date.now()
-        if (
-          now - lastCaptureTime < CAPTURE_THROTTLE_MS ||
-          activeCaptures >= MAX_CONCURRENT_CAPTURES
-        ) {
+        const elapsedSinceLastCapture = now - lastCaptureTime
+        // A backward wall-clock jump must not lock capture out indefinitely;
+        // treat a negative elapsed interval as no recent capture and re-stamp.
+        const isThrottled =
+          lastCaptureTime > 0 &&
+          elapsedSinceLastCapture >= 0 &&
+          elapsedSinceLastCapture < CAPTURE_THROTTLE_MS
+        if (isThrottled || activeCaptures >= MAX_CONCURRENT_CAPTURES) {
           Logger.warn('[Screenshot] Capture rejected: rate-limited')
           return failure('internal_error', 'Capture rejected: rate-limited')
         }
@@ -173,25 +179,24 @@ export function registerScreenshotHandlers() {
 
         // PNG dönüşümü pano sahipliğine bağlı değil; FIFO dışında hazırlanır.
         const png = image.toPNG()
+        type ClipboardWriteAttempt = {
+          ok: boolean
+          reservation: SnapshotReservation
+          lastError?: unknown
+          ownershipLost?: boolean
+        }
 
-        const writeResult = await enqueueClipboardWrite(async () => {
-          const reservation = await reserveClipboardSnapshot(scope)
-          if (!reservation.entry) return { ok: false, reservation }
-
-          // Windows clipboard locks can be transiently held by other apps
-          // (Clipboard history, Office, etc.). Retry with short backoff, but
-          // only while the clipboard still belongs to this borrow cycle.
-          let lastError: unknown = null
-          for (let attempt = 0; attempt < 3; attempt++) {
-            if (attempt > 0) {
-              const isStillOwned = hasBorrowCycleWrittenImage()
-                ? await clipboardStillHoldsAppImage()
-                : await clipboardStillMatches(reservation.entry)
-              if (!isStillOwned) {
-                Logger.warn('[Clipboard] Copy retry stopped: clipboard ownership changed')
-                return { ok: false, reservation, ownershipLost: true }
-              }
+        // The reservation and first write attempt share one FIFO slice so no
+        // other clipboard operation can land between reading the snapshot and
+        // writing the image. Retry backoff sleeps outside the queue; each retry
+        // re-enters the queue and re-verifies ownership before touching the OS.
+        let writeResult: ClipboardWriteAttempt = await enqueueClipboardWrite(
+          async (): Promise<ClipboardWriteAttempt> => {
+            const reservation = await reserveClipboardSnapshot(scope)
+            if (reservation.pushed && reservation.entry) {
+              pushedEntry = reservation.entry
             }
+            if (!reservation.entry) return { ok: false, reservation }
             try {
               await writeClipboardImageUnlocked({ mimeType: 'image/png', bytes: png })
               // State, yazımla aynı FIFO diliminde güncellenir; araya giren bir
@@ -199,16 +204,45 @@ export function registerScreenshotHandlers() {
               markBorrowCycleWroteImage(png)
               return { ok: true, reservation }
             } catch (err) {
-              lastError = err
-              if (attempt < 2) {
-                await new Promise<void>((resolve) => setTimeout(resolve, 50 * (attempt + 1)))
-              }
+              return { ok: false, reservation, lastError: err }
             }
           }
-          return { ok: false, reservation, lastError }
-        })
+        )
 
-        pushedEntry = writeResult.reservation.pushed ? writeResult.reservation.entry : null
+        if (!writeResult.ok && writeResult.reservation.entry) {
+          const reservation = writeResult.reservation
+          const entry = reservation.entry
+          if (entry) {
+            for (let attempt = 1; attempt < 3; attempt++) {
+              await new Promise<void>((resolve) => setTimeout(resolve, 50 * attempt))
+              const retryResult: ClipboardWriteAttempt = await enqueueClipboardWrite(
+                async (): Promise<ClipboardWriteAttempt> => {
+                  if (!isClipboardSnapshotReserved(entry)) {
+                    Logger.warn('[Clipboard] Copy retry stopped: snapshot is no longer reserved')
+                    return { ok: false, reservation, ownershipLost: true }
+                  }
+                  const isStillOwned = hasBorrowCycleWrittenImage()
+                    ? await clipboardStillHoldsAppImage()
+                    : await clipboardStillMatches(entry)
+                  if (!isStillOwned) {
+                    Logger.warn('[Clipboard] Copy retry stopped: clipboard ownership changed')
+                    return { ok: false, reservation, ownershipLost: true }
+                  }
+                  try {
+                    await writeClipboardImageUnlocked({ mimeType: 'image/png', bytes: png })
+                    markBorrowCycleWroteImage(png)
+                    return { ok: true, reservation }
+                  } catch (err) {
+                    return { ok: false, reservation, lastError: err }
+                  }
+                }
+              )
+              writeResult = retryResult
+              if (writeResult.ok || writeResult.ownershipLost) break
+            }
+          }
+        }
+
         hasWriteSucceeded = writeResult.ok
         if (!writeResult.ok) {
           if ('lastError' in writeResult && writeResult.lastError) {
