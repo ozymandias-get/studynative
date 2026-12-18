@@ -85,7 +85,11 @@ function isDuplicate(
 
   const now = Date.now()
   return existing.some(
-    (t) => t.message === message && t.type === type && now - t.createdAt < DEDUPE_WINDOW_MS
+    (t) =>
+      t.message === message &&
+      t.type === type &&
+      now >= t.createdAt &&
+      now - t.createdAt < DEDUPE_WINDOW_MS
   )
 }
 

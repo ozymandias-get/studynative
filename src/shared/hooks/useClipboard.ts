@@ -22,13 +22,18 @@ export function useClipboard(timeoutMs: number = COPY_FEEDBACK_MS): UseClipboard
   const { showError } = useToastActions()
   const [isCopied, setIsCopied] = useState(false)
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isMountedRef = useRef(true)
 
-  useEffect(
-    () => () => {
-      if (timeoutRef.current !== null) clearTimeout(timeoutRef.current)
-    },
-    []
-  )
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      if (timeoutRef.current !== null) {
+        clearTimeout(timeoutRef.current)
+        timeoutRef.current = null
+      }
+    }
+  }, [])
 
   /** Shows the success feedback and restarts its timeout. */
   const markCopied = useCallback(() => {
@@ -41,10 +46,10 @@ export function useClipboard(timeoutMs: number = COPY_FEEDBACK_MS): UseClipboard
     async (text: string): Promise<boolean> => {
       const isCopySuccessful = await writeClipboardText(text)
       if (isCopySuccessful) {
-        markCopied()
+        if (isMountedRef.current) markCopied()
         return true
       }
-      showError('toast_clipboard_failed')
+      if (isMountedRef.current) showError('toast_clipboard_failed')
       return false
     },
     [markCopied, showError]

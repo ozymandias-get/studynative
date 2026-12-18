@@ -244,7 +244,7 @@ export function usePanelResize({
   const endResize = useCallback(() => {
     if (!isResizingRef.current) return
     isResizingRef.current = false
-    if (rafIdRef.current) {
+    if (rafIdRef.current !== null) {
       cancelAnimationFrame(rafIdRef.current)
       rafIdRef.current = null
     }
@@ -313,10 +313,11 @@ export function usePanelResize({
       const percentage = container.width > 0 ? (clampedWidthPxVal / container.width) * 100 : 50
       pendingWidthRef.current = percentage
 
-      if (rafIdRef.current) {
+      if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current)
       }
       rafIdRef.current = requestAnimationFrame(() => {
+        rafIdRef.current = null
         if (leftPanelRef.current) {
           leftPanelRef.current.style.width = `${percentage}%`
         }
@@ -366,12 +367,14 @@ export function usePanelResize({
 
   useEffect(() => {
     return () => {
-      if (rafIdRef.current) {
+      if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current)
+        rafIdRef.current = null
       }
       if (isResizingRef.current) {
         endResizeRef.current()
       }
+      setBodyResizingState(false)
     }
   }, [])
 

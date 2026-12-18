@@ -46,6 +46,19 @@ describe('toMapRecord', () => {
   it('returns an empty object for an empty map', () => {
     expect(toMapRecord(new Map())).toEqual({})
   })
+
+  it('filters prototype-polluting keys and keeps safe own properties', () => {
+    const map = new Map<string, number>([
+      ['__proto__', 1],
+      ['constructor', 2],
+      ['prototype', 3],
+      ['safe', 4]
+    ])
+    const record = toMapRecord(map)
+    expect(record).toEqual({ safe: 4 })
+    expect(Object.hasOwn(record, '__proto__')).toBe(false)
+    expect(Object.getPrototypeOf(record)).toBe(Object.prototype)
+  })
 })
 
 describe('registerBeforeUnloadCleanup', () => {

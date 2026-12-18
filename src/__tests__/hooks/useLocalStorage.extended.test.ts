@@ -227,15 +227,18 @@ describe('useLocalStorageString - Extended Tests', () => {
   })
 
   it.each([
-    ['a stored value outside validValues', 'invalid-value', 'default', ['valid'], 'default'],
-    ['empty storage', null, 'default', ['valid'], 'default']
-  ])('resets to the initial value for %s', (_label, stored, initial, valid, expected) => {
-    const key = `str-reset-${_label.replaceAll(/\s+/g, '-')}`
-    if (stored !== null) window.localStorage.setItem(key, stored)
-    const { result } = renderHook(() => useLocalStorageString(key, initial, valid as string[]))
+    ['a stored value outside validValues', 'invalid-value', 'default', ['valid'], 'valid'],
+    ['empty storage', null, 'default', ['valid'], 'valid']
+  ])(
+    'falls back to the first valid value for %s when the initial value is not valid',
+    (_label, stored, initial, valid, expected) => {
+      const key = `str-reset-${_label.replaceAll(/\s+/g, '-')}`
+      if (stored !== null) window.localStorage.setItem(key, stored)
+      const { result } = renderHook(() => useLocalStorageString(key, initial, valid as string[]))
 
-    expect(result.current[0]).toBe(expected)
-  })
+      expect(result.current[0]).toBe(expected)
+    }
+  )
 })
 
 describe('useLocalStorageBoolean - Extended Tests', () => {

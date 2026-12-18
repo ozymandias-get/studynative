@@ -71,4 +71,20 @@ describe('createDebouncedStorageAdapter', () => {
     vi.advanceTimersByTime(250)
     expect(JSON.parse(store.get('k') ?? 'null')).toBe('v2')
   })
+
+  it('reports the failure when removing a stored value is refused', () => {
+    const storage = storageOf(createDebouncedStorageAdapter(250))
+    const removeSpy = vi.spyOn(Storage.prototype, 'removeItem').mockImplementationOnce(() => {
+      throw new Error('SecurityError')
+    })
+
+    try {
+      storage.removeItem('k')
+      expect(reportSuppressedError).toHaveBeenCalledWith('storage.debouncedRemove', {
+        cause: expect.any(Error)
+      })
+    } finally {
+      removeSpy.mockRestore()
+    }
+  })
 })

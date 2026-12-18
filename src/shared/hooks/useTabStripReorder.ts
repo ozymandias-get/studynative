@@ -1,4 +1,4 @@
-import { type DragEvent, useCallback, useRef, useState } from 'react'
+import { type DragEvent, useCallback, useMemo, useRef, useState } from 'react'
 
 interface TabStripDropTarget {
   tabId: string
@@ -93,11 +93,12 @@ export function useTabStripReorder({ onReorder }: UseTabStripReorderOptions) {
 
   const handleDrop = useCallback(
     (event: DragEvent<HTMLElement>) => {
+      const active = draggedIdRef.current
+      if (!active) return
       event.preventDefault()
       event.stopPropagation()
-      const active = draggedIdRef.current
       const target = dropTargetRef.current
-      if (active && target && active !== target.tabId) {
+      if (target && active !== target.tabId) {
         onReorder(active, target.tabId, target.placeAfter)
       }
       handleDragEnd()
@@ -113,13 +114,16 @@ export function useTabStripReorder({ onReorder }: UseTabStripReorderOptions) {
     setDropTarget(null)
   }, [])
 
-  const rowDragHandlers = {
-    onDragStart: handleDragStart,
-    onDragOver: handleDragOver,
-    onDrop: handleDrop,
-    onDragLeave: handleDragLeave,
-    onDragEnd: handleDragEnd
-  }
+  const rowDragHandlers = useMemo(
+    () => ({
+      onDragStart: handleDragStart,
+      onDragOver: handleDragOver,
+      onDrop: handleDrop,
+      onDragLeave: handleDragLeave,
+      onDragEnd: handleDragEnd
+    }),
+    [handleDragStart, handleDragOver, handleDrop, handleDragLeave, handleDragEnd]
+  )
 
   return { draggedId, dropTarget, rowDragHandlers }
 }

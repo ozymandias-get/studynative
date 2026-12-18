@@ -64,9 +64,13 @@ export function syncTruncatedTitle(element: HTMLElement, fullText: string) {
  * @returns {string} rgba(r, g, b, alpha)
  */
 export function hexToRgba(hex: string, alpha: number = 1): string {
-  if (!hex) return `rgba(0, 0, 0, ${alpha})`
+  const safeAlpha =
+    typeof alpha === 'number' && Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 1
+  if (!hex) return `rgba(0, 0, 0, ${safeAlpha})`
 
-  const cleanHex = hex.replace('#', '')
+  const prefixedHex = hex.startsWith('#') ? hex : `#${hex}`
+  if (!isValidHexColor(prefixedHex)) return `rgba(0, 0, 0, ${safeAlpha})`
+  const cleanHex = prefixedHex.slice(1)
 
   const fullHex =
     cleanHex.length === 3 ? [...cleanHex].map((char) => char + char).join('') : cleanHex
@@ -75,5 +79,5 @@ export function hexToRgba(hex: string, alpha: number = 1): string {
   const g = parseInt(fullHex.substring(2, 4), 16)
   const b = parseInt(fullHex.substring(4, 6), 16)
 
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+  return `rgba(${r}, ${g}, ${b}, ${safeAlpha})`
 }

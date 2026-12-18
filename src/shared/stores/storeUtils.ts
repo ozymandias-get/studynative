@@ -90,7 +90,9 @@ export const createDebouncedStorageAdapter = <T>(delayMs = 250) => {
       pending.delete(key)
       try {
         localStorage.removeItem(key)
-      } catch {}
+      } catch (error) {
+        reportSuppressedError('storage.debouncedRemove', { cause: error })
+      }
     }
   }
 

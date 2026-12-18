@@ -1,3 +1,5 @@
+import { Logger } from './logger'
+
 /**
  * The renderer's clipboard write ladder.
  *
@@ -13,8 +15,8 @@ export async function writeClipboardText(text: string): Promise<boolean> {
     if (typeof electronCopy === 'function') {
       try {
         if (await electronCopy(text)) return true
-      } catch {
-        // Fall through to the browser APIs.
+      } catch (error) {
+        Logger.warn('[Clipboard] Electron clipboard write failed; trying browser APIs:', error)
       }
     }
   }
@@ -22,8 +24,8 @@ export async function writeClipboardText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)
     return true
-  } catch {
-    // Fall through to execCommand.
+  } catch (error) {
+    Logger.warn('[Clipboard] Browser clipboard write failed; trying execCommand:', error)
   }
 
   if (typeof document === 'undefined') return false
@@ -40,7 +42,8 @@ export async function writeClipboardText(text: string): Promise<boolean> {
     textarea.select()
     textarea.setSelectionRange(0, textarea.value.length)
     return document.execCommand('copy')
-  } catch {
+  } catch (error) {
+    Logger.warn('[Clipboard] execCommand copy failed:', error)
     return false
   } finally {
     textarea?.remove()

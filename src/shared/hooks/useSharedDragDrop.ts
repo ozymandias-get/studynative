@@ -22,26 +22,38 @@ export function useSharedDragDrop(onFileReceived: (file: File) => void): DragDro
   const dragCounterRef = useRef(0)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  const handleDragEnter = useCallback((e: DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-
-    if (!e.dataTransfer.types.includes('Files')) return
-
-    dragCounterRef.current++
-    setIsDragOver(true)
+  const hasFileType = useCallback((e: DragEvent) => {
+    const types = e.dataTransfer?.types
+    return Boolean(types && [...types].includes('Files'))
   }, [])
 
-  const handleDragOver = useCallback((e: DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
+  const handleDragEnter = useCallback(
+    (e: DragEvent) => {
+      if (!hasFileType(e)) return
+      e.preventDefault()
+      e.stopPropagation()
 
-    if (e.dataTransfer.types.includes('Files')) {
-      e.dataTransfer.dropEffect = 'copy'
-    }
-  }, [])
+      dragCounterRef.current++
+      setIsDragOver(true)
+    },
+    [hasFileType]
+  )
+
+  const handleDragOver = useCallback(
+    (e: DragEvent) => {
+      if (!hasFileType(e)) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+    },
+    [hasFileType]
+  )
 
   const handleDragLeave = useCallback((e: DragEvent) => {
+    const types = e.dataTransfer?.types
+    // A non-file drag can still fire dragleave between file dragenter/leave
+    // events. It never incremented the counter, so it must not decrement it.
+    if (types && types.length > 0 && ![...types].includes('Files')) return
     e.preventDefault()
     e.stopPropagation()
 
@@ -49,11 +61,6 @@ export function useSharedDragDrop(onFileReceived: (file: File) => void): DragDro
     if (related instanceof Node && containerRef.current?.contains(related)) {
       return
     }
-
-    const types = e.dataTransfer?.types
-    // A non-file drag can still fire dragleave between file dragenter/leave
-    // events. It never incremented the counter, so it must not decrement it.
-    if (types && types.length > 0 && !types.includes('Files')) return
 
     if (dragCounterRef.current <= 0) return
     dragCounterRef.current--
@@ -66,6 +73,7 @@ export function useSharedDragDrop(onFileReceived: (file: File) => void): DragDro
 
   const handleDrop = useCallback(
     (e: DragEvent) => {
+      if (!hasFileType(e)) return
       e.preventDefault()
       e.stopPropagation()
 
@@ -87,7 +95,7 @@ export function useSharedDragDrop(onFileReceived: (file: File) => void): DragDro
         Logger.error('[DragDrop] Error processing drop:', error)
       }
     },
-    [onFileReceived]
+    [hasFileType, onFileReceived]
   )
 
   const dragHandlers = useMemo(

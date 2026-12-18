@@ -71,8 +71,11 @@ const REDACT_PATTERNS: Array<{ pattern: RegExp; replacement: string }> = [
   }
 ]
 
+declare const __STUDYNATIVE_DEV__: boolean | undefined
+
 function isDev(): boolean {
-  return process.env.NODE_ENV === 'development'
+  if (typeof __STUDYNATIVE_DEV__ === 'boolean') return __STUDYNATIVE_DEV__
+  return typeof process !== 'undefined' && process.env?.NODE_ENV === 'development'
 }
 
 const DEFAULT_LOG_LEVEL: LogLevel = isDev() ? 'debug' : 'info'
@@ -109,7 +112,7 @@ function normalizeArgs(args: unknown[]): string {
       try {
         return redactSensitive(JSON.stringify(arg))
       } catch {
-        return String(arg)
+        return redactSensitive(String(arg))
       }
     })
     .join(' ')

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 /**
  * The prop contract this hook produces, declared here rather than imported
@@ -31,6 +31,15 @@ export function useConfirmDialog() {
   // The resolver is not rendered; a ref avoids a second render and keeps the
   // callbacks stable.
   const resolveRef = useRef<((isConfirmed: boolean) => void) | null>(null)
+
+  useEffect(
+    () => () => {
+      const resolve = resolveRef.current
+      resolveRef.current = null
+      resolve?.(false)
+    },
+    []
+  )
 
   const confirm = useCallback((newOptions: ConfirmOptions) => {
     // A second confirm() supersedes the still-open one. Settle the previous

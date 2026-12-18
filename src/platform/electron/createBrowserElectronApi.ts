@@ -23,6 +23,19 @@ const stubReturn =
   async () =>
     val
 
+const MAX_CUSTOM_AI_NAME = 80
+const MAX_CUSTOM_AI_URL = 2048
+
+function normalizeBrowserCustomAiUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  let candidate = raw.trim()
+  if (!candidate || candidate.length > MAX_CUSTOM_AI_URL) return null
+  if (!/^https?:\/\//i.test(candidate)) candidate = `https://${candidate}`
+  const parsed = parseUrlWithAllowedProtocols(candidate, ['https:'])
+  if (!parsed || !parsed.hostname || parsed.username || parsed.password) return null
+  return parsed.toString()
+}
+
 const writeToClipboard = async (text: string): Promise<boolean> => {
   try {
     if (!navigator.clipboard?.writeText) return false
@@ -43,11 +56,12 @@ const writeImageToClipboard = async (dataUrl: string): Promise<boolean> => {
     if (!navigator.clipboard?.write) return writeToClipboard(dataUrl)
 
     const response = await fetch(dataUrl)
+    if (!response.ok) throw new Error(`Could not read image data URL: ${response.status}`)
     const blob = await response.blob()
 
     // Browsers (Chromium, Firefox) only reliably support image/png for Async Clipboard write
     let pngBlob = blob
-    if (blob.type !== 'image/png' && typeof document !== 'undefined') {
+    if ((!pngBlob.type || pngBlob.type !== 'image/png') && typeof document !== 'undefined') {
       try {
         const img = new Image()
         img.src = dataUrl
@@ -68,7 +82,9 @@ const writeImageToClipboard = async (dataUrl: string): Promise<boolean> => {
       }
     }
 
-    const clipboardItem = new ClipboardItem({ [pngBlob.type]: pngBlob })
+    const mimeType =
+      typeof pngBlob.type === 'string' && pngBlob.type.trim() ? pngBlob.type : 'image/png'
+    const clipboardItem = new ClipboardItem({ [mimeType]: pngBlob })
     await navigator.clipboard.write([clipboardItem])
     return true
   } catch {
@@ -130,8 +146,9 @@ export function createBrowserElectronApi(): Window['electronAPI'] {
     openExternal: async (url: string) => {
       const parsedUrl = parseUrlWithAllowedProtocols(url, ['http:', 'https:', 'mailto:'])
       if (!parsedUrl) return false
-      window.open(parsedUrl.toString(), '_blank', 'noopener,noreferrer')
-      return true
+      // A popup blocker returns null; report that failure instead of claiming
+      // the external URL was opened.
+      return window.open(parsedUrl.toString(), '_blank', 'noopener,noreferrer') !== null
     },
 
     platform: getPlatform(),
@@ -171,11 +188,34 @@ export function createBrowserElectronApi(): Window['electronAPI'] {
     deleteAiConfig: async (hostname) => aiConfigs.delete(hostname),
     onAiConfigChanged: () => () => {},
     addCustomAi: async (input: CustomAiInput): Promise<CustomAiResult> => {
-      const name = input?.name?.trim()
-      const url = input?.url?.trim()
-      const parsedUrl = url ? parseUrlWithAllowedProtocols(url, ['http:', 'https:']) : null
-      if (!name || !parsedUrl) {
+      const name = typeof input?.name === 'string' ? input.name.trim() : ''
+      if (!name || name.length > MAX_CUSTOM_AI_NAME) {
         return { ok: false, error: { code: 'invalid_input', message: 'invalid_input' } }
+      }
+      const url = normalizeBrowserCustomAiUrl(input?.url)
+      if (!url) {
+        return { ok: false, error: { code: 'invalid_input', message: 'invalid_input' } }
+      }
+
+      const normalizedName = name.toLowerCase()
+      const isDuplicate =
+        Object.values(WEB_AI_REGISTRY).some(
+          (platform) =>
+            platform.name?.toLowerCase() === normalizedName ||
+            platform.displayName?.toLowerCase() === normalizedName ||
+            platform.url === url
+        ) ||
+        [...customPlatforms.values()].some(
+          (platform) =>
+            platform.name.toLowerCase() === normalizedName ||
+            platform.displayName?.toLowerCase() === normalizedName ||
+            platform.url === url
+        )
+      if (isDuplicate) {
+        return {
+          ok: false,
+          error: { code: 'invalid_input', message: 'Custom AI already exists' }
+        }
       }
 
       const id = `custom_${self.crypto.randomUUID()}`
@@ -183,7 +223,7 @@ export function createBrowserElectronApi(): Window['electronAPI'] {
         id,
         name,
         displayName: name,
-        url: parsedUrl.toString(),
+        url,
         isCustom: true,
         submitMode: 'enter_key'
       }

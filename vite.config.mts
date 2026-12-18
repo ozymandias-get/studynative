@@ -169,7 +169,10 @@ const VENDOR_CHUNKS = [
   { test: /(?:clsx|tailwind-merge)/, name: 'vendor-ui-utils' }
 ] as const
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  define: {
+    __STUDYNATIVE_DEV__: JSON.stringify(mode !== 'production')
+  },
   plugins: [tailwindcss(), react(), pdfjsAssets()],
   root: './src',
   publicDir: 'public',
@@ -205,4 +208,4 @@ export default defineConfig({
     port: 5173,
     strictPort: true
   }
-})
+}))

@@ -225,7 +225,8 @@ export function useLocalStorageString(
       if (storedRawValue && validValues.includes(storedRawValue)) {
         setValue(storedRawValue)
       } else {
-        setValue(initialValue)
+        const fallbackValue = validValues.includes(initialValue) ? initialValue : validValues[0]
+        if (fallbackValue !== undefined) setValue(fallbackValue)
       }
     }
   }, [validValues, key, initialValue, storedValue, setValue])
