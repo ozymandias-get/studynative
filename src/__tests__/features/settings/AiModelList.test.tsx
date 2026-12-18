@@ -2,6 +2,7 @@ import type { AiPlatform } from '@shared-core/types'
 import { WEB_AI_REGISTRY } from '@platform/electron/webAiRegistry'
 
 import AiModelList from '@features/settings/ui/models/AiModelList'
+import { highlightMatch } from '@features/settings/ui/models/AiModelRow'
 import { TooltipProvider } from '@shared/ui/components/primitives'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -27,6 +28,14 @@ vi.mock('@ui/components/Icons', () => ({
   GridIcon: ({ className }: { className?: string }) => <span className={className}>GridIcon</span>,
   getAiIcon: vi.fn((icon: string) => (icon === 'chatgpt' ? <span>ChatGptIcon</span> : null))
 }))
+
+describe('highlightMatch', () => {
+  it('keeps later match indexes aligned after a Turkish dotted uppercase İ', () => {
+    const { container } = render(<>{highlightMatch('İstanbul ChatGPT', 'chatgpt')}</>)
+    expect(container.textContent).toBe('İstanbul ChatGPT')
+    expect(container.querySelector('mark')?.textContent).toBe('ChatGPT')
+  })
+})
 
 describe('AiModelList', () => {
   beforeEach(() => {

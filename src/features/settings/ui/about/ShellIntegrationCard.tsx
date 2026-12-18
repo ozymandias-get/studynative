@@ -5,6 +5,7 @@ import {
 } from '@platform/electron/api/useShellIntegrationApi'
 
 import { getElectronApi } from '@shared/lib/electronApi'
+import { Logger } from '@shared/lib/logger'
 import { useToastActions } from '@shared/stores/toastStore'
 import { Button, InlineSpinner } from '@shared/ui/components/primitives'
 
@@ -42,7 +43,8 @@ const ShellIntegrationCard = memo(() => {
         } else {
           showError(t('shell_integration_failed'), t('toast_error_title'))
         }
-      } catch {
+      } catch (error) {
+        Logger.warn('[ShellIntegrationCard] Shell integration action failed:', error)
         showError(t('shell_integration_failed'), t('toast_error_title'))
       }
     },

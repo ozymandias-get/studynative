@@ -7,6 +7,7 @@
  * into a full success.
  */
 import StorageSettingsSection from '@features/settings/ui/about/StorageSettingsSection'
+import { formatTimeAgo } from '@features/settings/ui/storage/storageUtils'
 
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -64,6 +65,16 @@ function setCacheInfo(overrides: Record<string, unknown> = {}) {
     ...overrides
   }
 }
+
+describe('formatTimeAgo', () => {
+  it('returns the just-now label for invalid or future timestamps', () => {
+    const now = Date.now()
+    const justNow = formatTimeAgo(now, 'en')
+    expect(formatTimeAgo(Number.NaN, 'en')).toBe(justNow)
+    expect(formatTimeAgo(Number.MAX_VALUE, 'en')).toBe(justNow)
+    expect(formatTimeAgo(now + 60_000, 'en')).toBe(justNow)
+  })
+})
 
 describe('StorageSettingsSection', () => {
   beforeEach(() => {

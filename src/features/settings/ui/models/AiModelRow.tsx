@@ -9,12 +9,30 @@ import { memo, type ReactNode } from 'react'
 import { getAiPlatformIcon, getAiPlatformLabel } from '../shared/aiPlatformPresentation'
 import SettingsToggleSwitch from '../shared/SettingsToggleSwitch'
 
+/**
+ * Lowercases without changing UTF-16 length, so match indices stay aligned
+ * with the original text. `İ` lowercases to `i` + combining dot (2 units);
+ * keeping it as `i` avoids shifting every later highlight.
+ */
+function foldSearchText(value: string): string {
+  let folded = ''
+  for (const char of value) {
+    if (char === '\u0130') {
+      folded += 'i'
+      continue
+    }
+    const lower = char.toLowerCase()
+    folded += lower.length === char.length ? lower : char
+  }
+  return folded
+}
+
 /** Wraps every case-insensitive occurrence of `query` in a highlight mark. */
-function highlightMatch(text: string, query: string): ReactNode {
+export function highlightMatch(text: string, query: string): ReactNode {
   const needle = query.trim()
   if (!needle) return text
-  const haystack = text.toLowerCase()
-  const target = needle.toLowerCase()
+  const haystack = foldSearchText(text)
+  const target = foldSearchText(needle)
   let cursor = 0
   let index = haystack.indexOf(target)
   if (index === -1) return text

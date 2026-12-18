@@ -9,6 +9,7 @@ import { useSelectExtensionProfileMutation } from '@platform/electron/api/useSit
 
 import { ConfirmDialog } from '@app/components/ui/confirm-dialog'
 import { useConfirmDialog } from '@shared/hooks/useConfirmDialog'
+import { Logger } from '@shared/lib/logger'
 import { useToastActions } from '@shared/stores/toastStore'
 import { SettingsSection } from '@shared/ui/components/primitives'
 import { SettingsIcon } from '@ui/components/Icons'
@@ -203,7 +204,8 @@ function ExtensionProfileSelector({
         }
         setRenameTargetId(null)
         showSuccess(t('ws_profile_remove_success'))
-      } catch {
+      } catch (error) {
+        Logger.warn('[ExtensionProfileSelector] Could not remove extension profile:', error)
         showError(t('ws_profile_remove_error'))
       } finally {
         endAction()

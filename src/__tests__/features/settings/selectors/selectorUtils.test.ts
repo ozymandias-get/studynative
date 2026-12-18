@@ -20,6 +20,10 @@ describe('normalizeSelectorsData', () => {
     expect(normalizeSelectorsData(undefined)).toEqual({})
     // A bare config (it has an `input` key) is the legacy shape and is not a map.
     expect(normalizeSelectorsData({ input: '#prompt' } as AiSelectorConfig)).toEqual({})
+    // A staged/discovered config may not have a primary locator yet; its other
+    // config fields still identify it as a single config, not a hostname map.
+    expect(normalizeSelectorsData({ repair: null } as AiSelectorConfig)).toEqual({})
+    expect(normalizeSelectorsData({ version: 2, health: 'ready' } as AiSelectorConfig)).toEqual({})
   })
 
   it('passes a hostname-keyed record through by reference', () => {

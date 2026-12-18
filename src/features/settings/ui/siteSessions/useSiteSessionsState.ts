@@ -107,6 +107,9 @@ export function useSiteSessionsState() {
       setIsBulkClearing(true)
       setClearingSiteIds([])
       setClearProgress({ done: 0, total: siteIds.length })
+      const siteLabelsAtStart = new Map(
+        viewsRef.current.map((view) => [view.siteId, t(view.labelKey)])
+      )
       const results: Array<{ siteId: string; ok: boolean }> = []
       try {
         for (let index = 0; index < siteIds.length; index += 1) {
@@ -135,19 +138,18 @@ export function useSiteSessionsState() {
       setFailedClearSiteIds(failedIds)
 
       if (failedIds.length === 0) {
-        showSuccess(t('ws_clear_all_result_success'), undefined, {
+        showSuccess('ws_clear_all_result_success', undefined, {
           count: String(successCount)
         })
         return
       }
 
-      const failedNames = viewsRef.current
-        .filter((view) => failedIds.includes(view.siteId))
-        .map((view) => t(view.labelKey))
+      const failedNames = failedIds
+        .map((siteId) => siteLabelsAtStart.get(siteId) ?? siteId)
         .join(', ')
 
       showWarning(
-        successCount > 0 ? t('ws_clear_all_result_partial') : t('ws_clear_all_result_failed'),
+        successCount > 0 ? 'ws_clear_all_result_partial' : 'ws_clear_all_result_failed',
         undefined,
         {
           success: String(successCount),

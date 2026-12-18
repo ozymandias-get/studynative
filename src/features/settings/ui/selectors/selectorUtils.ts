@@ -43,10 +43,29 @@ export function isValidationCurrent(
   return validation.configSignature === getSelectorConfigSignature(config)
 }
 
+const SINGLE_SELECTOR_CONFIG_KEYS = [
+  'version',
+  'input',
+  'button',
+  'waitFor',
+  'submitMode',
+  'inputCandidates',
+  'buttonCandidates',
+  'inputFingerprint',
+  'buttonFingerprint',
+  'sourceUrl',
+  'sourceHostname',
+  'canonicalHostname',
+  'health',
+  'repair',
+  'repairIntent',
+  'lastRepair'
+] as const
+
 export function normalizeSelectorsData(
   selectorsData: AiSelectorConfig | Record<string, AiSelectorConfig> | null | undefined
 ) {
-  if (!selectorsData || 'input' in selectorsData) {
+  if (!selectorsData || SINGLE_SELECTOR_CONFIG_KEYS.some((key) => key in selectorsData)) {
     return {}
   }
 

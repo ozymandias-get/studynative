@@ -2,9 +2,9 @@ import { getRelativeTimeFormat } from '@shared/lib/relativeTimeFormat'
 
 import i18next from 'i18next'
 
+const MAX_VALID_TIMESTAMP = 8_640_000_000_000_000
+
 export function formatTimeAgo(timestamp: number, language = 'en'): string {
-  const diff = Date.now() - timestamp
-  const minutes = Math.floor(diff / 60000)
   // Use i18n-like buckets but delegate pluralization to Intl when possible;
   // we keep simple {count} interpolation for consistency with common.json keys.
   // For Turkish 'az önce' etc, caller passes language to pick correct string via Intl or manual.
@@ -13,6 +13,12 @@ export function formatTimeAgo(timestamp: number, language = 'en'): string {
     lng: language,
     defaultValue: language === 'tr' ? 'az önce' : 'just now'
   })
+  if (!Number.isFinite(timestamp) || timestamp < 0 || timestamp > MAX_VALID_TIMESTAMP) {
+    return justNow
+  }
+  const diff = Date.now() - timestamp
+  if (!Number.isFinite(diff) || diff <= 0) return justNow
+  const minutes = Math.floor(diff / 60000)
   try {
     const rtf = getRelativeTimeFormat(locale)
     if (minutes < 1) {
