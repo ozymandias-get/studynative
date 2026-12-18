@@ -33,6 +33,7 @@ export const MAX_VIEW_RECT_EDGE = 32_768
 export const MAX_VIEW_BORDER_RADIUS = 512
 
 const INPUT_EVENT_TYPES = new Set<AiContentInputEvent['type']>(['keyDown', 'keyUp', 'char'])
+const KNOWN_MODIFIERS = new Set(['shift', 'control', 'ctrl', 'alt', 'meta', 'command', 'cmd'])
 
 export function isValidViewId(value: unknown): value is string {
   return (
@@ -274,9 +275,13 @@ export function parseInputEvent(value: unknown): AiContentInputEvent | null {
   let modifiers: string[] | undefined
   if (Array.isArray(rawModifiers)) {
     const accepted = rawModifiers
-      .filter((modifier): modifier is string => typeof modifier === 'string')
+      .filter(
+        (modifier): modifier is string =>
+          typeof modifier === 'string' && KNOWN_MODIFIERS.has(modifier.toLowerCase())
+      )
+      .map((modifier) => modifier.toLowerCase())
       .slice(0, MAX_MODIFIERS)
-    modifiers = accepted
+    if (accepted.length > 0) modifiers = accepted
   }
 
   return {

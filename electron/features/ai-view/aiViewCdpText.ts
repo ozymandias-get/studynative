@@ -132,7 +132,8 @@ async function evaluateFocusMoved(
       focusCheckExpression(composerToken, composerNodeId, expectation)
     )) as { focused?: unknown; selectionOk?: unknown } | undefined
     return focusState?.focused !== true || focusState?.selectionOk === false
-  } catch {
+  } catch (error) {
+    Logger.warn('[AiViewCdp] Focus check failed:', error)
     return true
   }
 }
@@ -245,13 +246,18 @@ async function cleanupComposerTag(
   try {
     await session.evaluate(
       `(() => {
-        const el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="${composerToken}"]');
+        const token = ${JSON.stringify(composerToken)};
+        const escapedToken = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+          ? CSS.escape(token)
+          : token.replace(/["\\\\]/g, '\\\\$&');
+        const el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + escapedToken + '"]');
         if (el) el.removeAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}');
         return true;
       })()`
     )
-  } catch {
+  } catch (error) {
     // Belge değiştiyse etiket zaten yok olmuştur; temizlik en iyi çabadır.
+    Logger.warn('[AiViewCdp] Composer tag cleanup failed:', error)
   }
 }
 
@@ -368,6 +374,9 @@ async function applyTextViaCdpUnlocked(
     } catch (error) {
       hasInsertFailed = true
       Logger.warn('[AiViewCdp] Input.insertText failed:', error)
+      if (isSessionUnverified(request.viewId, error)) {
+        return { status: 'uncertain', reason: 'session_unverified' }
+      }
     }
 
     // Yerleşme kanıtı aynı kilit ve aynı öğe kimliği altında aranır.

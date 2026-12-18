@@ -171,11 +171,23 @@ export function enqueueLifecycle<T>(viewId: string, run: () => Promise<T> | T): 
 
 type EventListener = (event: AiViewEvent) => void
 const listeners = new Set<EventListener>()
+let activeEventSink: EventListener | null = null
 
 /** Registered once at startup by the IPC layer; fans events out to the renderer. */
-export function setAiViewEventSink(sink: EventListener | null): void {
-  if (sink) listeners.add(sink)
-  else listeners.clear()
+export function setAiViewEventSink(sink: EventListener | null): () => void {
+  if (!sink) {
+    if (activeEventSink) {
+      listeners.delete(activeEventSink)
+      activeEventSink = null
+    }
+    return () => undefined
+  }
+  activeEventSink = sink
+  listeners.add(sink)
+  return () => {
+    listeners.delete(sink)
+    if (activeEventSink === sink) activeEventSink = null
+  }
 }
 
 export function emit(event: AiViewEvent): void {

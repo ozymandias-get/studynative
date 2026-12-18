@@ -308,12 +308,14 @@ describe('ai view IPC - input validation', () => {
     expect(manager.executeAiViewScript).not.toHaveBeenCalled()
   })
 
-  it('rejects a non-https load url', async () => {
-    await invoke(CHANNELS.loadUrl)(trustedEvent, {
-      viewId: 'tab-1',
-      url: 'file:///etc/passwd'
-    })
-    expect(manager.loadAiViewUrl).toHaveBeenCalledWith('tab-1', null)
+  it('rejects a non-https load url without forwarding it to the manager', async () => {
+    await expect(
+      invoke(CHANNELS.loadUrl)(trustedEvent, {
+        viewId: 'tab-1',
+        url: 'file:///etc/passwd'
+      })
+    ).resolves.toEqual({ ok: true, data: false })
+    expect(manager.loadAiViewUrl).not.toHaveBeenCalled()
   })
 
   it('rejects a multi-step navigation delta', async () => {
@@ -437,6 +439,12 @@ describe('ai view IPC - renderer reload', () => {
 
   beforeEach(() => {
     releaseAllAiViewHosts.mockClear()
+  })
+
+  it('watches a main window that already exists when handlers register', () => {
+    navigate(mainWindow, 'http://localhost:5173/', false, true)
+
+    expect(releaseAllAiViewHosts).toHaveBeenCalledTimes(1)
   })
 
   it('releases every host claim when the main frame navigates', () => {

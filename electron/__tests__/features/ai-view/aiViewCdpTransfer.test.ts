@@ -520,6 +520,22 @@ describe('applyTextViaCdp', () => {
     expect(result.status).toBe('uncertain')
   })
 
+  it('stops verifying once the insert timeout quarantines the session', async () => {
+    const control: FakeDebuggerControl = { fieldText: '' }
+    const { fakeDebugger } = installEntry({ control })
+    wireTextTransport(fakeDebugger, control, () => {
+      throw new Error('cdp_command_timeout')
+    })
+
+    const result = await applyTextViaCdp({ viewId: 'tab-1', text: 'metin', append: true })
+
+    expect(result).toEqual({ status: 'uncertain', reason: 'session_unverified' })
+    const calls = fakeDebugger.sendCommand.mock.calls
+    const insertIndex = calls.findIndex(([method]) => method === 'Input.insertText')
+    expect(insertIndex).toBeGreaterThanOrEqual(0)
+    expect(calls.slice(insertIndex + 1).map(([method]) => method)).toEqual([])
+  })
+
   it('does not open fallback when focus moved during an unchanged transfer', async () => {
     // İki aktarım-öncesi odak kontrolü de geçer; ekleme sonrası alan
     // değişmediği için sonuç yine fallback açmayan `uncertain` olmalıdır.

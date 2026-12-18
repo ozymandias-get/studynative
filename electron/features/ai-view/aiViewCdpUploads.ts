@@ -49,7 +49,8 @@ function uploadBaseDirectory(): string {
   let flavor = 'dev'
   try {
     flavor = (app as { isPackaged?: boolean } | undefined)?.isPackaged ? 'prod' : 'dev'
-  } catch {
+  } catch (error) {
+    Logger.warn('[AiViewCdp] Could not resolve packaged state for the upload directory:', error)
     flavor = 'dev'
   }
   return join(tmpdir(), `studynative-cdp-uploads-${flavor}`)
@@ -75,13 +76,15 @@ export function sweepCdpUploadLeases(nowMs: number = Date.now()): void {
     const entry = getManagedAiView(lease.viewId)
     const isOwnerGone = !entry
     const isDocumentReplaced = entry !== null && documentTokenOf(entry) !== lease.documentToken
-    const isPastHardCap = nowMs - lease.createdAt > CDP_UPLOAD_HARD_CAP_MS
+    const hardCapAge = nowMs - lease.createdAt
+    const isPastHardCap = hardCapAge < 0 || hardCapAge > CDP_UPLOAD_HARD_CAP_MS
     // Yalnızca tüketimi kanıtlanmış kira erken silinebilir; bekleyen taslak
     // ve belirsiz sonuçların dosyası belge/view/sert sınır kurallarına tabidir.
+    const releasedAge = lease.releasedAt === null ? 0 : nowMs - lease.releasedAt
     const isConsumedAndSettled =
       lease.disposition === 'consumed' &&
       lease.releasedAt !== null &&
-      nowMs - lease.releasedAt > CDP_UPLOAD_CONSUMED_GRACE_MS
+      (releasedAge < 0 || releasedAge > CDP_UPLOAD_CONSUMED_GRACE_MS)
     if (isOwnerGone || isDocumentReplaced || isPastHardCap || isConsumedAndSettled) {
       void deleteLease(lease)
     }
@@ -104,7 +107,10 @@ export async function sweepStaleCdpUploadDirectories(): Promise<void> {
   let entries: string[]
   try {
     entries = await readdir(base)
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      Logger.warn('[AiViewCdp] Could not read the upload directory:', error)
+    }
     return
   }
   const activeDirectories = new Set([...uploads.values()].map((lease) => lease.directory))
@@ -113,11 +119,14 @@ export async function sweepStaleCdpUploadDirectories(): Promise<void> {
     if (activeDirectories.has(directory)) continue
     try {
       const info = await stat(directory)
-      if (Date.now() - info.mtimeMs > CDP_UPLOAD_HARD_CAP_MS) {
+      const age = Date.now() - info.mtimeMs
+      if (age < 0 || age > CDP_UPLOAD_HARD_CAP_MS) {
         await rm(directory, { recursive: true, force: true })
       }
-    } catch {
-      // Yarışan silme/okuma: bir sonraki açılışta yeniden denenir.
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        Logger.warn('[AiViewCdp] Could not clean up a stale upload directory:', error)
+      }
     }
   }
 }
@@ -140,6 +149,13 @@ export function registerUploadLease(params: {
   documentToken: string
 }): UploadLease {
   sweepOrphanUploadDirectoriesOnce()
+  const existing = uploads.get(params.token)
+  if (existing) {
+    uploads.delete(existing.token)
+    void rm(existing.directory, { recursive: true, force: true }).catch((error) => {
+      Logger.warn('[AiViewCdp] Replaced upload lease directory cleanup failed:', error)
+    })
+  }
   const lease: UploadLease = {
     token: params.token,
     viewId: params.viewId,

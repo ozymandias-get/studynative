@@ -1,3 +1,8 @@
+import {
+  isAllowedAttachmentCheckScript,
+  isAllowedClearComposerTagScript
+} from '../../../shared/constants/cdpScripts.js'
+import { STALE_CONTENT_DETECTION_SCRIPT } from '../../../shared/constants/staleContentScript.js'
 import { Logger } from '../../core/logger.js'
 
 /**
@@ -16,7 +21,9 @@ const trustedScripts = new Map<string, number>()
 
 function pruneTrustedScripts(now: number): void {
   for (const [script, expiresAt] of trustedScripts) {
-    if (expiresAt <= now) trustedScripts.delete(script)
+    if (expiresAt <= now || expiresAt - now > TRUSTED_SCRIPT_TTL_MS) {
+      trustedScripts.delete(script)
+    }
   }
   while (trustedScripts.size >= MAX_TRUSTED_SCRIPTS) {
     const oldest = trustedScripts.keys().next().value
@@ -37,36 +44,17 @@ export function registerTrustedAiViewScript<T extends string>(script: T): T {
 const ABORT_PENDING_AUTOMATION_SCRIPT =
   'try{if(!window.__studynativeSubmitAttempted){window.__studynativeAbortController&&window.__studynativeAbortController.abort()}}catch(e){}'
 
-const CLEAR_COMPOSER_TAG_SCRIPT =
-  /^\(\(\) => \{\n    const attribute = "data-studynative-cdp-composer";\n[\s\S]*\n  \}\)\(\)$/
-
 const CONTINUITY_CHECK_SCRIPT =
   /^\(\(\) => \{ const __studynativeContinuityCheck = true; void __studynativeContinuityCheck; const el = document\.querySelector\('\[data-studynative-cdp-node="' \+ "[A-Za-z0-9-]{8,64}" \+ '"\]'\); return Boolean\(el && el\.isConnected\); \}\)\(\)$/
-
-const ATTACHMENT_CHECK_SCRIPT =
-  /^\(\(\) => \{\n    const __studynativeAttachmentCheck = true;[\s\S]*\n  \}\)\(\)$/
-
-function hasNoDangerousTokens(script: string): boolean {
-  return !/\b(?:fetch|eval|Function|require|import|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB)\b/.test(
-    script
-  )
-}
 
 function isKnownLifecycleOrCdpScript(script: string): boolean {
   const trimmed = script.trim()
   if (trimmed === 'document.readyState') return true
   if (trimmed === ABORT_PENDING_AUTOMATION_SCRIPT) return true
-  if (
-    trimmed.startsWith('new Promise((resolve) => {') &&
-    trimmed.includes('if (document.hidden) return resolve(false);') &&
-    trimmed.includes("t.includes('conversation not found')") &&
-    trimmed.endsWith('}, 4000);\n})')
-  ) {
-    return true
-  }
-  if (CLEAR_COMPOSER_TAG_SCRIPT.test(script) && hasNoDangerousTokens(script)) return true
+  if (trimmed === STALE_CONTENT_DETECTION_SCRIPT.trim()) return true
+  if (isAllowedClearComposerTagScript(script)) return true
   if (CONTINUITY_CHECK_SCRIPT.test(trimmed)) return true
-  if (ATTACHMENT_CHECK_SCRIPT.test(script) && hasNoDangerousTokens(script)) return true
+  if (isAllowedAttachmentCheckScript(script)) return true
   return false
 }
 
@@ -75,7 +63,7 @@ export function isAllowedAiViewScript(script: string): boolean {
   const now = Date.now()
   const expiresAt = trustedScripts.get(script)
   if (expiresAt !== undefined) {
-    if (expiresAt > now) return true
+    if (expiresAt > now && expiresAt - now <= TRUSTED_SCRIPT_TTL_MS) return true
     trustedScripts.delete(script)
   }
   return isKnownLifecycleOrCdpScript(script)

@@ -193,7 +193,9 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
       timer = setTimeout(() => reject(new Error('cdp_command_timeout')), timeoutMs)
       timer.unref?.()
     })
-    return Promise.race([webContentsDebugger.sendCommand(method, params), timeout]).finally(() => {
+    const command = webContentsDebugger.sendCommand(method, params)
+    void Promise.resolve(command).catch(() => undefined)
+    return Promise.race([command, timeout]).finally(() => {
       if (timer) clearTimeout(timer)
     })
   }

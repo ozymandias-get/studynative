@@ -1,6 +1,8 @@
-import { app, BrowserWindow, clipboard, Menu, type WebContents } from 'electron'
+import { app, BrowserWindow, Menu, type WebContents } from 'electron'
 
 import { getMainWindow } from '../../app/windowManager.js'
+import { Logger } from '../../core/logger.js'
+import { writeClipboardText } from '../../core/systemHandlers/clipboardApi.js'
 
 /**
  * Native clipboard menu for a managed remote view.
@@ -77,7 +79,11 @@ export function installAiViewContextMenu(webContents: WebContents): () => void {
     if (params.linkURL) {
       template.push({
         label: labels.copyLinkAddress,
-        click: () => clipboard.writeText(params.linkURL)
+        click: () => {
+          void writeClipboardText(params.linkURL).catch((error) => {
+            Logger.warn('[AiView] Copy link address failed:', error)
+          })
+        }
       })
     }
 

@@ -99,8 +99,8 @@ function cleanupPartialAttach(viewId: string, entry: ManagedAiView): void {
   }
   try {
     entry.view.setVisible(false)
-  } catch {
-    // The view was never registered with the window.
+  } catch (error) {
+    Logger.warn('[AiView] Failed to hide a partially attached view:', error)
   }
   try {
     if (!entry.webContents.isDestroyed()) {
@@ -281,8 +281,8 @@ function attachResolved(
     if (!webContents.isDestroyed()) {
       try {
         webContents.setAudioMuted(true)
-      } catch {
-        // Older Electron builds may not expose muting; degrade gracefully.
+      } catch (error) {
+        Logger.warn('[AiView] Could not mute a newly attached view:', error)
       }
     }
 
@@ -328,6 +328,7 @@ function isDeletionBlocked(source: AiViewAttachRequest['source']): boolean {
 export function attachAiView(request: AiViewAttachRequest): Promise<AiViewAttachResponse> {
   const viewId = parseViewId(request?.viewId)
   if (!viewId) return Promise.reject(new Error('invalid_view_id'))
+  if (!request || !request.source) return Promise.reject(new Error('invalid_source'))
   if (isDeletionBlocked(request.source)) {
     return Promise.reject(new Error('platform_deletion_in_progress'))
   }
@@ -480,6 +481,7 @@ function closeWebContentsForPlatformDeletion(entry: ManagedAiView): Promise<bool
 
     webContents.once('destroyed', handleDestroyed)
     timeout = setTimeout(() => finish(false), PLATFORM_VIEW_CLOSE_TIMEOUT_MS)
+    timeout.unref?.()
 
     try {
       webContents.close()

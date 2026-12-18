@@ -133,6 +133,7 @@ export function loadAiViewUrl(viewId: string, rawUrl: unknown): boolean {
   const now = Date.now()
   if (
     entry.pendingNavigationUrl === normalized &&
+    now >= entry.pendingNavigationStartedAt &&
     now - entry.pendingNavigationStartedAt < PENDING_NAVIGATION_MAX_AGE_MS
   ) {
     // The same document is already on its way into this view. A second
@@ -158,8 +159,14 @@ export function loadAiViewUrl(viewId: string, rawUrl: unknown): boolean {
 export function navigateAiView(viewId: string, delta: -1 | 1): boolean {
   const entry = getManagedAiView(viewId)
   if (!entry) return false
-  if (delta === -1) entry.webContents.navigationHistory.goBack()
-  else entry.webContents.navigationHistory.goForward()
+  const history = entry.webContents.navigationHistory
+  if (delta === -1) {
+    if (!history.canGoBack()) return false
+    history.goBack()
+  } else {
+    if (!history.canGoForward()) return false
+    history.goForward()
+  }
   return true
 }
 
@@ -207,10 +214,15 @@ function toElectronModifiers(modifiers: string[] | undefined): Modifier[] | unde
 }
 
 export function sendAiViewInputEvent(viewId: string, inputEvent: AiContentInputEvent): boolean {
+  if (!inputEvent || typeof inputEvent !== 'object') return false
+  const { type, keyCode } = inputEvent
+  if (type !== 'keyDown' && type !== 'keyUp' && type !== 'char') return false
+  if (typeof keyCode !== 'string' || !keyCode || keyCode.length > 64) return false
   const entry = getManagedAiView(viewId)
   if (!entry) return false
-  const { type, keyCode } = inputEvent
-  const modifiers = toElectronModifiers(inputEvent.modifiers)
+  const modifiers = toElectronModifiers(
+    Array.isArray(inputEvent.modifiers) ? inputEvent.modifiers : undefined
+  )
   entry.webContents.sendInputEvent({
     type,
     keyCode,

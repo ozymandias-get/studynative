@@ -61,9 +61,8 @@ function trackPendingGuestClose(entry: ManagedAiView): PendingGuestClose {
     waiters: new Set()
   }
 
-  if (!record.destroyed) {
-    entry.webContents.once('destroyed', () => settlePendingGuestClose(record))
-  }
+  if (record.destroyed) return record
+  entry.webContents.once('destroyed', () => settlePendingGuestClose(record))
   pendingGuestCloses.set(entry.webContents, record)
   return record
 }
@@ -102,6 +101,7 @@ function waitForPendingGuestClose(record: PendingGuestClose): Promise<boolean> {
 
     record.waiters.add(finish)
     timeout = setTimeout(() => finish(false), PLATFORM_VIEW_CLOSE_TIMEOUT_MS)
+    timeout.unref?.()
   })
 }
 

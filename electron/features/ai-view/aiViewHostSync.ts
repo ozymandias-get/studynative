@@ -183,8 +183,8 @@ function applyVisibility(entry: ManagedAiView): void {
   if (!entry.webContents.isDestroyed()) {
     try {
       entry.webContents.setAudioMuted(!shouldShow)
-    } catch {
-      // Degrades gracefully if unavailable
+    } catch (error) {
+      Logger.warn('[AiView] Could not update audio mute state:', error)
     }
   }
 }

@@ -1,6 +1,7 @@
 import type { WebContents } from 'electron'
 
 import type { AiViewEvent } from '../../../shared/types/aiView.js'
+import { Logger } from '../../core/logger.js'
 
 /**
  * Translates `WebContents` lifecycle events into the typed payload the
@@ -83,7 +84,10 @@ export function bridgeWebContentsEvents(context: AiViewEventBridgeContext): () =
   const currentUrl = (): string => {
     try {
       return webContents.isDestroyed() ? '' : webContents.getURL()
-    } catch {
+    } catch (error) {
+      if (!webContents.isDestroyed()) {
+        Logger.warn('[AiView] Could not read the guest URL:', error)
+      }
       return ''
     }
   }

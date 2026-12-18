@@ -719,6 +719,15 @@ describe('AiWebContentsViewManager - commands', () => {
     expect(manager.navigateAiView('tab-1', 1)).toBe(true)
     expect(entry.webContents.navigationHistory.goForward).toHaveBeenCalledWith()
 
+    ;(
+      entry.webContents.navigationHistory.canGoBack as unknown as ReturnType<typeof vi.fn>
+    ).mockReturnValueOnce(false)
+    ;(
+      entry.webContents.navigationHistory.canGoForward as unknown as ReturnType<typeof vi.fn>
+    ).mockReturnValueOnce(false)
+    expect(manager.navigateAiView('tab-1', -1)).toBe(false)
+    expect(manager.navigateAiView('tab-1', 1)).toBe(false)
+
     expect(manager.insertAiViewText('tab-1', 'hello')).toBe(true)
     expect(entry.webContents.insertText).toHaveBeenCalledWith('hello')
 

@@ -1,4 +1,4 @@
-import { app, ipcMain } from 'electron'
+import { app, type BrowserWindow, ipcMain } from 'electron'
 
 import { failure, success } from '../../../shared/lib/typedIpc.js'
 import type { AiViewAttachRequest, AiViewEvent } from '../../../shared/types/aiView.js'
@@ -25,7 +25,8 @@ import {
   parseScript,
   parseSource,
   parseTabRequest,
-  parseText
+  parseText,
+  parseViewId
 } from './aiViewContract.js'
 import { isAllowedAiViewScript } from './aiViewScriptAllowlist.js'
 import {
@@ -50,8 +51,10 @@ import {
 const { IPC_CHANNELS } = APP_CONFIG
 
 const DENIED = success(false)
+const VALID_SUBMIT_MODES = new Set(['click', 'enter_key', 'mixed'])
 
 let isHandlersRegistered = false
+let detachAiViewEventSink: (() => void) | null = null
 
 function sendEvent(event: AiViewEvent): void {
   const window = getMainWindow()
@@ -62,15 +65,20 @@ function sendEvent(event: AiViewEvent): void {
 export function registerAiViewHandlers(): void {
   if (isHandlersRegistered) return
   isHandlersRegistered = true
-  setAiViewEventSink(sendEvent)
+  detachAiViewEventSink = setAiViewEventSink(sendEvent) ?? null
 
   registerIpcHandler(
     IPC_CHANNELS.AI_VIEW_ATTACH,
     async (_event, request: AiViewAttachRequest) => {
       const viewId = parseTabRequest(request)?.viewId
       const source = parseSource(request?.source)
-      const restoredUrl = parseRestoredUrl(request?.restoredUrl)
+      const rawRestoredUrl = request?.restoredUrl
+      const restoredUrl = parseRestoredUrl(rawRestoredUrl)
       if (!viewId || !source) return failure('invalid_input', 'Invalid attach request')
+      if (rawRestoredUrl !== undefined && restoredUrl === null) {
+        Logger.warn('[AiView] Rejected an invalid restored URL in an attach request')
+        return failure('invalid_input', 'Invalid attach request')
+      }
 
       try {
         return success(
@@ -127,7 +135,9 @@ export function registerAiViewHandlers(): void {
       const parsed = parseTabRequest(request)
       if (!parsed) return success(false)
       const rawUrl = (request as { url?: unknown } | null)?.url
-      return success(loadAiViewUrl(parsed.viewId, parseRestoredUrl(rawUrl)))
+      const restoredUrl = parseRestoredUrl(rawUrl)
+      if (restoredUrl === null) return success(false)
+      return success(loadAiViewUrl(parsed.viewId, restoredUrl))
     },
     hasTrustedIpcSender,
     DENIED
@@ -285,12 +295,16 @@ export function registerAiViewHandlers(): void {
         const parsedOptions =
           options && typeof options === 'object' && !Array.isArray(options)
             ? {
-                ...(typeof (options as { viewId?: unknown }).viewId === 'string'
-                  ? { viewId: (options as { viewId: string }).viewId }
-                  : {}),
-                ...(typeof (options as { submitMode?: unknown }).submitMode === 'string'
-                  ? { submitMode: (options as { submitMode: string }).submitMode }
-                  : {}),
+                ...(() => {
+                  const viewId = parseViewId((options as { viewId?: unknown }).viewId)
+                  return viewId ? { viewId } : {}
+                })(),
+                ...(() => {
+                  const submitMode = (options as { submitMode?: unknown }).submitMode
+                  return typeof submitMode === 'string' && VALID_SUBMIT_MODES.has(submitMode)
+                    ? { submitMode }
+                    : {}
+                })(),
                 ...(Array.isArray((options as { missingFields?: unknown }).missingFields)
                   ? {
                       missingFields: (
@@ -321,7 +335,9 @@ export function registerAiViewHandlers(): void {
                     return {
                       selector: selector.slice(0, 2000),
                       ...(candidates ? { candidates } : {}),
-                      ...(fingerprint && typeof fingerprint === 'object'
+                      ...(fingerprint &&
+                      typeof fingerprint === 'object' &&
+                      !Array.isArray(fingerprint)
                         ? { fingerprint: fingerprint as AutomationElementFingerprint }
                         : {})
                     }
@@ -371,27 +387,43 @@ export function registerAiViewHandlers(): void {
  * the `BrowserWindow` class and would otherwise be treated as the renderer that
  * owns the AI panels.
  */
+const watchedRendererWindows = new WeakSet<BrowserWindow>()
+
+function watchWindowForRendererReloads(window: BrowserWindow): void {
+  if (watchedRendererWindows.has(window)) return
+  watchedRendererWindows.add(window)
+  window.webContents.on('did-start-navigation', (_navigation, _url, isInPlace, isMainFrame) => {
+    // In-place navigations (`#hash` changes) keep the same document, so the
+    // React tree and its hosts survive them.
+    if (!isMainFrame || isInPlace) return
+    // `browser-window-created` fires from inside the constructor, before
+    // `createWindow` has published the instance — but by the time anything
+    // navigates it has, so this comparison is only meaningful here.
+    if (getMainWindow() !== window) return
+    releaseAllAiViewHosts()
+    // The toast mirror belongs to the document that owned the store. The
+    // replacement renderer starts empty, so the old stack must not stay on
+    // top of the AI page.
+    resetToastOverlayForRendererReload()
+  })
+}
+
 function watchForRendererReloads(): void {
   app.on('browser-window-created', (_event, window) => {
-    window.webContents.on('did-start-navigation', (_navigation, _url, isInPlace, isMainFrame) => {
-      // In-place navigations (`#hash` changes) keep the same document, so the
-      // React tree and its hosts survive them.
-      if (!isMainFrame || isInPlace) return
-      // `browser-window-created` fires from inside the constructor, before
-      // `createWindow` has published the instance — but by the time anything
-      // navigates it has, so this comparison is only meaningful here.
-      if (getMainWindow() !== window) return
-      releaseAllAiViewHosts()
-      // The toast mirror belongs to the document that owned the store. The
-      // replacement renderer starts empty, so the old stack must not stay on
-      // top of the AI page.
-      resetToastOverlayForRendererReload()
-    })
+    watchWindowForRendererReloads(window)
   })
+  // A window created before this registration (for example in a future
+  // startup order or a reused module instance) must still be watched.
+  const existingWindow = getMainWindow()
+  if (existingWindow && !existingWindow.isDestroyed()) {
+    watchWindowForRendererReloads(existingWindow)
+  }
 }
 
 /** Called from the app cleanup chain so no managed WebContents outlives the window. */
 export async function disposeAiViewHandlers(): Promise<void> {
+  detachAiViewEventSink?.()
+  detachAiViewEventSink = null
   setAiViewEventSink(null)
   await destroyAllAiViews()
   await cleanupAllCdpUploads()

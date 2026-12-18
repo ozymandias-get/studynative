@@ -4,16 +4,16 @@ const menu = vi.hoisted(() => ({
   buildFromTemplate: vi.fn(),
   popup: vi.fn()
 }))
-const writeText = vi.hoisted(() => vi.fn())
+const writeClipboardText = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 const getLocale = vi.hoisted(() => vi.fn(() => 'en'))
 
 vi.mock('electron', () => ({
   app: { getLocale },
-  clipboard: { writeText },
   BrowserWindow: { fromWebContents: () => null },
   Menu: { buildFromTemplate: menu.buildFromTemplate }
 }))
 
+vi.mock('../../../core/systemHandlers/clipboardApi.js', () => ({ writeClipboardText }))
 vi.mock('../../../app/windowManager.js', () => ({ getMainWindow: () => null }))
 
 import { installAiViewContextMenu } from '../../../features/ai-view/aiViewContextMenu.js'
@@ -77,7 +77,7 @@ describe('installAiViewContextMenu', () => {
   beforeEach(() => {
     menu.buildFromTemplate.mockReset().mockReturnValue({ popup: menu.popup })
     menu.popup.mockReset()
-    writeText.mockReset()
+    writeClipboardText.mockReset().mockResolvedValue(undefined)
     getLocale.mockReset().mockReturnValue('en')
   })
 
@@ -128,7 +128,7 @@ describe('installAiViewContextMenu', () => {
     expect(labelsOf(template)[0]).toBe('Copy link address')
 
     click(template[0])
-    expect(writeText).toHaveBeenCalledWith('https://example.com/a')
+    expect(writeClipboardText).toHaveBeenCalledWith('https://example.com/a')
   })
 
   it('uses the Turkish labels when the app locale is Turkish', () => {

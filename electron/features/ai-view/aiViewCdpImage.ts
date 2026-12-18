@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 import type {
   AiViewCdpImageRequest,
@@ -56,7 +57,7 @@ import {
 const MAX_IMAGE_BYTES = 32 * 1024 * 1024
 
 const IMAGE_DATA_URL_PATTERN =
-  /^data:(image\/(?:png|jpeg|gif|webp|bmp|avif|x-icon|vnd\.microsoft\.icon));base64,([A-Za-z0-9+/=\s]+)$/
+  /^data:(image\/(?:png|jpeg|gif|webp|bmp|avif|x-icon|vnd\.microsoft\.icon));base64,([A-Za-z0-9+/=\s]+)$/i
 
 const MIME_TO_EXTENSION: Readonly<Record<string, string>> = {
   'image/png': 'png',
@@ -171,7 +172,7 @@ async function applyImageViaCdpUnlocked(
     const fileName = `studynative-${uploadToken.replaceAll('-', '').slice(0, 12)}.${MIME_TO_EXTENSION[decoded.mimeType] ?? 'bin'}`
     const fileExtension = (fileName.split('.').at(-1) || '').toLowerCase()
     directory = cdpUploadDirectory(randomUUID())
-    const filePath = `${directory}/${fileName}`
+    const filePath = join(directory, fileName)
     try {
       await mkdir(directory, { mode: 0o700, recursive: true })
       await writeFile(filePath, decoded.bytes, { mode: 0o600 })

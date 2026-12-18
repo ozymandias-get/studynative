@@ -223,4 +223,18 @@ describe('hasAttachmentsPersisted', () => {
       hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [], 2)
     ).resolves.toBe(false)
   })
+
+  it('rejects attachment proof when the composer node id is missing', async () => {
+    installScope(`
+      <div class="composer-attachment-surface" aria-label="studynative-abc123def456.webp"></div>
+    `)
+
+    await expect(
+      hasAttachmentsPersisted(contentExecutingInPage(), null, ['studynative-abc123def456.png'])
+    ).resolves.toBe(false)
+  })
+
+  it('accepts an empty attachment check even when the composer node id is missing', async () => {
+    await expect(hasAttachmentsPersisted(contentExecutingInPage(), null, [])).resolves.toBe(true)
+  })
 })
