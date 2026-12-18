@@ -313,7 +313,9 @@ class NativeMessagingManager {
     return this.runSelectionWrite(async () => {
       if (!isProfileId(profileId)) return { success: false, error: 'unknown_profile' }
       const id = profileId.trim()
-      if (!this._repairChallenges.isValid(id, challenge)) {
+      // The challenge is consumed only after the repair snapshot is durable,
+      // so a failed write can be retried with the same challenge.
+      if (!this._repairChallenges.isValid(id, challenge, false)) {
         return { success: false, error: 'invalid_challenge' }
       }
       if (!this._revokedProfiles.has(id)) {

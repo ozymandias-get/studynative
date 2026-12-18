@@ -49,7 +49,11 @@ function selectedProfileState(view: ExtensionStateView): ExtensionProfileState |
 
 /** Whether a protocol-2 extension is currently talking to the app. */
 function isLegacyConnected(view: ExtensionStateView, now = Date.now()): boolean {
-  return view.legacyConnectedAt > 0 && now - view.legacyConnectedAt <= 120000
+  return (
+    view.legacyConnectedAt > 0 &&
+    now >= view.legacyConnectedAt &&
+    now - view.legacyConnectedAt <= 120000
+  )
 }
 
 /** The status of the selected profile, or the legacy single-extension state. */
@@ -78,7 +82,7 @@ function computeUserHint(
   if (status !== 'connecting') return null
   if (!waitingSince) return 'waiting'
 
-  const elapsed = now - waitingSince
+  const elapsed = Math.max(0, now - waitingSince)
   if (elapsed > 30000) {
     return 'waiting_long'
   }

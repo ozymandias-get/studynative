@@ -8,7 +8,7 @@
  * bridge back.
  */
 
-import { BrowserWindow } from 'electron'
+import type { BrowserWindow } from 'electron'
 
 import type { SiteSessionListResult } from '../../../shared/types/siteSession.js'
 import { APP_CONFIG } from '../../app/constants.js'
@@ -17,7 +17,16 @@ import { Logger } from '../../core/logger.js'
 /** Reads the current state of the sites. */
 export type SiteSessionListReader = () => Promise<SiteSessionListResult>
 
+/** Resolves the trusted main window that owns the renderer. */
+export type SiteSessionMainWindowReader = () => BrowserWindow | null
+
 let listReader: SiteSessionListReader | null = null
+let mainWindowReader: SiteSessionMainWindowReader | null = null
+
+/** Registers how the broadcast finds the trusted main window. */
+export function setSiteSessionMainWindowReader(reader: SiteSessionMainWindowReader): void {
+  mainWindowReader = reader
+}
 
 /**
  * Registers the reader that builds the fresh list.
@@ -30,7 +39,7 @@ export function setSiteSessionListReader(reader: SiteSessionListReader): void {
 }
 
 /**
- * Sends the fresh list to every window.
+ * Sends the fresh list to the trusted main window.
  *
  * The list is built again instead of being patched: the state of a site can
  * have changed in more than one way — the switch, the last import or the
@@ -44,10 +53,9 @@ export async function broadcastSiteSessionsChanged(): Promise<void> {
 
   try {
     const result = await listReader()
-    for (const win of BrowserWindow.getAllWindows()) {
-      if (win.isDestroyed() || win.webContents.isDestroyed()) continue
-      win.webContents.send(APP_CONFIG.IPC_CHANNELS.SITE_SESSION_CHANGED, result)
-    }
+    const win = mainWindowReader?.() ?? null
+    if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return
+    win.webContents.send(APP_CONFIG.IPC_CHANNELS.SITE_SESSION_CHANGED, result)
   } catch (error) {
     Logger.warn('[SiteSession] The changed list could not be sent:', error)
   }

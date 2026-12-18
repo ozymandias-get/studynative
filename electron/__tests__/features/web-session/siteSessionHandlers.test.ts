@@ -3,9 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { APP_CONFIG } from '../../../app/constants.js'
 
 const ipcHandle = vi.fn()
-const trustedSender = { id: 1, getURL: vi.fn(() => 'http://localhost:5173') }
-const trustedEvent = { sender: trustedSender, type: 'invoke' }
 const send = vi.fn()
+const trustedSender = {
+  id: 1,
+  getURL: vi.fn(() => 'http://localhost:5173'),
+  isDestroyed: () => false,
+  send
+}
+const trustedEvent = { sender: trustedSender, type: 'invoke' }
 const list = vi.fn()
 const setEnabled = vi.fn()
 const clear = vi.fn()
@@ -34,6 +39,7 @@ vi.mock('../../../features/web-session/siteSessionService.js', () => ({
 
 vi.mock('../../../app/windowManager', () => ({
   getMainWindow: vi.fn(() => ({
+    isDestroyed: () => false,
     webContents: trustedSender
   }))
 }))

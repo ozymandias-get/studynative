@@ -19,10 +19,10 @@ export function sendJson(res: ServerResponse, status: number, body: unknown): vo
 /** Whether a signature digest matches the value the extension sent. */
 export function doesSignatureMatch(expected: string, signature: string | undefined): boolean {
   if (!signature || !/^[0-9a-f]{64}$/i.test(signature)) return false
-  return crypto.timingSafeEqual(
-    Buffer.from(expected.toLowerCase()),
-    Buffer.from(signature.toLowerCase())
-  )
+  const expectedBytes = Buffer.from(expected.toLowerCase(), 'utf8')
+  const signatureBytes = Buffer.from(signature.toLowerCase(), 'utf8')
+  if (expectedBytes.length !== signatureBytes.length) return false
+  return crypto.timingSafeEqual(expectedBytes, signatureBytes)
 }
 
 /** Whether a signature matches the payload it is supposed to cover. */

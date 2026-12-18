@@ -12,6 +12,7 @@
  * anything. The bridge falls back to wiping the unverified session when even
  * this write fails, and keeps the in-process set for the current run.
  */
+import crypto from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
@@ -36,7 +37,7 @@ export async function writeQuarantineMarker(siteId: string, reason: string): Pro
     const directory = markerDirectory()
     await fs.mkdir(directory, { recursive: true })
     const target = markerFile(siteId)
-    const temporary = `${target}.tmp`
+    const temporary = `${target}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`
     await fs.writeFile(
       temporary,
       JSON.stringify({ siteId, reason, createdAt: new Date().toISOString() }),

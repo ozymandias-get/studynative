@@ -22,6 +22,7 @@ import type {
   CookiePacketStatus,
   SiteSessionStoragePacket
 } from './siteSessionCookieRouter.js'
+import { normalizeCookieDomain } from './siteSessionCookies.js'
 import type { ExternalBrowserCookie } from './siteSessionImporter.js'
 
 /**
@@ -107,7 +108,9 @@ function isBrowserCookie(value: unknown): value is ChromeExtensionCookie {
   if (typeof value !== 'object' || value === null) return false
   const cookie = value as Partial<ChromeExtensionCookie>
   if (typeof cookie.name !== 'string' || typeof cookie.value !== 'string') return false
-  if (typeof cookie.domain !== 'string' || cookie.domain.trim().length === 0) return false
+  if (typeof cookie.domain !== 'string' || normalizeCookieDomain(cookie.domain) === null) {
+    return false
+  }
   if (
     cookie.path !== undefined &&
     (typeof cookie.path !== 'string' || !cookie.path.startsWith('/'))
@@ -118,7 +121,7 @@ function isBrowserCookie(value: unknown): value is ChromeExtensionCookie {
   if (cookie.httpOnly !== undefined && typeof cookie.httpOnly !== 'boolean') return false
   if (
     cookie.expires !== undefined &&
-    (typeof cookie.expires !== 'number' || !Number.isFinite(cookie.expires))
+    (typeof cookie.expires !== 'number' || !Number.isFinite(cookie.expires) || cookie.expires < 0)
   ) {
     return false
   }

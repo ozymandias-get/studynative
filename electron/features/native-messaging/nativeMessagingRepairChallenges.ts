@@ -38,14 +38,19 @@ export class NativeMessagingRepairChallenges {
     return nonce
   }
 
-  isValid(profileId: string, nonce: string): boolean {
+  isValid(profileId: string, nonce: string, shouldConsume = true): boolean {
     const pending = this.challenges.get(profileId)
-    if (!pending || pending.expiresAt < Date.now()) return false
+    if (!pending || pending.expiresAt <= Date.now()) {
+      if (pending) this.challenges.delete(profileId)
+      return false
+    }
     if (typeof nonce !== 'string') return false
     const expected = Buffer.from(pending.nonce, 'utf8')
     const actual = Buffer.from(nonce, 'utf8')
     if (expected.length !== actual.length) return false
-    return crypto.timingSafeEqual(expected, actual)
+    const isValid = crypto.timingSafeEqual(expected, actual)
+    if (isValid && shouldConsume) this.challenges.delete(profileId)
+    return isValid
   }
 
   delete(profileId: string): void {

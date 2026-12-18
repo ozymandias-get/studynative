@@ -193,11 +193,11 @@ function isPairingCode(value) {
 async function requestProfileName(name, port, secret) {
   const body = JSON.stringify({ name })
   const headers = { ...baseHeaders(), 'Content-Type': 'application/json' }
-  headers['x-hmac-signature'] = await computeHmac(
-    `${profileId || ''}\n${PROFILE_NAME_PATH}\n${body}`,
-    secret
-  )
   try {
+    headers['x-hmac-signature'] = await computeHmac(
+      `${profileId || ''}\n${PROFILE_NAME_PATH}\n${body}`,
+      secret
+    )
     const response = await fetch(`http://${BRIDGE_HOST}:${port}${PROFILE_NAME_PATH}`, {
       method: 'POST',
       headers,
@@ -253,11 +253,11 @@ async function repairRevokedProfile(secret) {
 
     const body = JSON.stringify({ challenge })
     const headers = { ...baseHeaders(), 'Content-Type': 'application/json' }
-    headers['x-hmac-signature'] = await computeHmac(
-      `${profileId || ''}\n${PROFILE_REPAIR_PATH}\n${challenge}\n${body}`,
-      secret
-    )
     try {
+      headers['x-hmac-signature'] = await computeHmac(
+        `${profileId || ''}\n${PROFILE_REPAIR_PATH}\n${challenge}\n${body}`,
+        secret
+      )
       const response = await fetch(`http://${BRIDGE_HOST}:${port}${PROFILE_REPAIR_PATH}`, {
         method: 'POST',
         headers,

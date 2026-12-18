@@ -31,6 +31,7 @@ export function normalizeCookieDomain(domain: string | null | undefined): string
   if (typeof domain !== 'string') return null
   const normalized = domain.trim().toLowerCase()
   if (!normalized || INVALID_COOKIE_DOMAIN_PATTERN.test(normalized)) return null
+  if (normalized.endsWith('.') || normalized.includes('..')) return null
   return normalized
 }
 

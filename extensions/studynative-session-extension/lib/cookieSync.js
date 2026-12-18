@@ -244,6 +244,11 @@ function statePushedTo(list, fingerprint, instanceId) {
  * bridge that keeps answering the same way is polled less and less.
  */
 function queueRetry(siteId, summary) {
+  if (retryTimer) {
+    pendingSiteIds.add(siteId)
+    summary.retry += 1
+    return
+  }
   const attempts = (siteRetryAttempts.get(siteId) ?? 0) + 1
   if (attempts > MAX_PACKET_RETRIES) {
     siteRetryAttempts.delete(siteId)
@@ -285,7 +290,13 @@ async function pushTargets(targets, port, secret, options = {}) {
     let packet
     try {
       packet = await collectTargetPacket(target, options)
-    } catch {
+    } catch (error) {
+      console.warn(
+        '[StudyNative Bridge] The packet of',
+        target.siteId,
+        'could not be collected:',
+        errorMessage(error)
+      )
       queueRetry(target.siteId, summary)
       continue
     }

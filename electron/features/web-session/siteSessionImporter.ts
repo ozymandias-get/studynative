@@ -31,7 +31,7 @@ import {
 } from './siteSessionCookieIdentity.js'
 import { domainHost, isCookieDomainAllowed, normalizeCookieDomain } from './siteSessionCookies.js'
 import {
-  flushStorage,
+  didFlushStorageFail,
   type IncomingCookieIdentity,
   removeCookiesByKeys,
   removeStaleCookies,
@@ -166,7 +166,7 @@ async function restoreSnapshot(
     snapshot,
     allowedDomains
   )
-  const hasFlushFailed = await flushStorage(targetSession, ' after a rollback')
+  const hasFlushFailed = await didFlushStorageFail(targetSession, ' after a rollback')
   return {
     failed:
       restoredImport.failed > 0 ||
@@ -384,7 +384,7 @@ export async function importExternalCookies(
     )
   }
 
-  const hasFlushFailed = await flushStorage(targetSession, '')
+  const hasFlushFailed = await didFlushStorageFail(targetSession, '')
   if (hasFlushFailed && options.rollbackOnPartialFailure && snapshot !== null) {
     // The cookies reached the store but could not be written to disk. A
     // restart may therefore load the old state while the user was told that

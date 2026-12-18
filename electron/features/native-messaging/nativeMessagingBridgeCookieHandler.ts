@@ -251,9 +251,12 @@ export function handleCookiePost(
     Logger.warn(`[NativeMessaging] A cookie upload was cut off: ${error.message}`)
   }
 
-  // The response can fail when the client is already gone. The answer is lost
-  // either way, and the request cleans itself up in its own handlers.
-  res.on('error', () => undefined)
+  // The response can fail when the client is already gone. Log it and stop
+  // reading the request so the failure does not go unnoticed.
+  res.on('error', (error) => {
+    Logger.warn(`[NativeMessaging] The cookie upload response failed: ${error.message}`)
+    cleanup()
+  })
 
   const onEnd = async () => {
     cleanup()

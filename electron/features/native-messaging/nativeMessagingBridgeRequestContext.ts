@@ -196,6 +196,7 @@ export async function markSignedProfileSeen(
 
 /** How often one revoked profile may write a warning to the log. */
 const REVOKED_WARNING_INTERVAL_MS = 10 * 60 * 1000
+const MAX_REVOKED_WARNING_ENTRIES = 128
 const revokedWarningAt = new Map<string, number>()
 
 /**
@@ -217,7 +218,12 @@ export function rejectRevokedProfile(
   if (!profile.id || mgr.isProfileRevoked?.(profile.id) !== true) return false
   const now = Date.now()
   const lastWarned = revokedWarningAt.get(profile.id) ?? 0
-  if (now - lastWarned >= REVOKED_WARNING_INTERVAL_MS) {
+  if (now < lastWarned || now - lastWarned >= REVOKED_WARNING_INTERVAL_MS) {
+    if (!revokedWarningAt.has(profile.id) && revokedWarningAt.size >= MAX_REVOKED_WARNING_ENTRIES) {
+      const oldest = revokedWarningAt.entries().next().value
+      if (oldest) revokedWarningAt.delete(oldest[0])
+    }
+    revokedWarningAt.delete(profile.id)
     revokedWarningAt.set(profile.id, now)
     Logger.warn('[NativeMessaging] Refused a request from a revoked Chrome profile')
   }

@@ -501,7 +501,12 @@ async function readPersistedState() {
     ) {
       bridgeSecret = preferences.bridgeSecret
     }
-  } catch {}
+  } catch (error) {
+    console.warn(
+      '[StudyNative Bridge] The saved preferences could not be read:',
+      errorMessage(error)
+    )
+  }
   // The wake-up listens for the sites of the saved list until the app names
   // its own list.
   applyWakeUpFilter()

@@ -139,8 +139,19 @@ import {
   parseSiteSessionPacket,
   recordOversizedSiteSessionPacket
 } from '../../../features/web-session/siteSessionBridge.js'
-import { setSiteSessionListReader } from '../../../features/web-session/siteSessionBroadcast.js'
+import {
+  setSiteSessionListReader,
+  setSiteSessionMainWindowReader
+} from '../../../features/web-session/siteSessionBroadcast.js'
 import { buildElectronCookiePayload } from '../../../features/web-session/siteSessionCookieIdentity.js'
+
+setSiteSessionMainWindowReader(
+  () =>
+    ({
+      isDestroyed: () => false,
+      webContents: { isDestroyed: () => false, send }
+    }) as never
+)
 
 function stateWith(enabled: boolean, targetId = 'chatgpt', configVersion = 3) {
   return {

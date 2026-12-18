@@ -22,6 +22,7 @@ export class NativeMessagingProfileSnapshotWriter {
 
   markLoadSucceeded(): void {
     this.loadFailed = false
+    this.persistenceError = null
   }
 
   enqueue(build: () => Omit<PersistedExtensionProfiles, 'version'>): Promise<void> {

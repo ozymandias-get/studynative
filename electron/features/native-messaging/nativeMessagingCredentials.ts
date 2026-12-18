@@ -3,6 +3,8 @@ import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 
+import { Logger } from '../../core/logger.js'
+
 /**
  * The persistent credentials of the bridge.
  *
@@ -78,7 +80,11 @@ export class NativeMessagingCredentials {
         }
       }
     } finally {
-      await fs.unlink(temporary).catch(() => {})
+      await fs.unlink(temporary).catch((error) => {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          Logger.warn('[NativeMessaging] The temporary secret file could not be removed:', error)
+        }
+      })
     }
 
     // Another instance created the file between our read and our link. Its

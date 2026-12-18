@@ -168,16 +168,24 @@ async function waitForDomReady(window: BrowserWindow, origin: string): Promise<v
     const removeListeners = (): void => {
       try {
         window.webContents.removeListener('dom-ready', handleReady)
-      } catch {}
+      } catch (error) {
+        Logger.debug('[SiteSessionStorage] dom-ready listener cleanup failed:', error)
+      }
       try {
         window.webContents.removeListener('did-fail-load', handleFail)
-      } catch {}
+      } catch (error) {
+        Logger.debug('[SiteSessionStorage] did-fail-load listener cleanup failed:', error)
+      }
       try {
         window.webContents.removeListener('render-process-gone', handleGone)
-      } catch {}
+      } catch (error) {
+        Logger.debug('[SiteSessionStorage] render-process-gone listener cleanup failed:', error)
+      }
       try {
         window.webContents.removeListener('destroyed', handleDestroyed)
-      } catch {}
+      } catch (error) {
+        Logger.debug('[SiteSessionStorage] destroyed listener cleanup failed:', error)
+      }
     }
     const finish = (error?: Error): void => {
       if (isSettled) return

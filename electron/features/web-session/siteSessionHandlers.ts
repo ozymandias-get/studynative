@@ -15,9 +15,14 @@
  */
 import { failure, success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
+import { getMainWindow } from '../../app/windowManager.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
-import { broadcastSiteSessionsChanged, setSiteSessionListReader } from './siteSessionBroadcast.js'
+import {
+  broadcastSiteSessionsChanged,
+  setSiteSessionListReader,
+  setSiteSessionMainWindowReader
+} from './siteSessionBroadcast.js'
 import { siteSessionService } from './siteSessionService.js'
 
 const { IPC_CHANNELS } = APP_CONFIG
@@ -32,6 +37,7 @@ export function registerSiteSessionHandlers(): void {
   // know how the list is built: the service owns the state of the sites, so
   // the service is the one that reads it.
   setSiteSessionListReader(() => siteSessionService.list())
+  setSiteSessionMainWindowReader(getMainWindow)
 
   registerIpcHandler(
     IPC_CHANNELS.SITE_SESSION_LIST,
@@ -43,7 +49,8 @@ export function registerSiteSessionHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.SITE_SESSION_SET_ENABLED,
     async (_event, siteId: unknown, enabled: unknown) => {
-      if (typeof siteId !== 'string' || siteId.length === 0) {
+      const normalizedSiteId = typeof siteId === 'string' ? siteId.trim() : ''
+      if (!normalizedSiteId) {
         return success({ success: false, error: 'invalid_site_id' })
       }
       // Only a real boolean may turn a site on or off. A malformed payload
@@ -53,7 +60,7 @@ export function registerSiteSessionHandlers(): void {
         return success({ success: false, error: 'invalid_enabled' })
       }
 
-      const result = await siteSessionService.setEnabled(siteId, enabled)
+      const result = await siteSessionService.setEnabled(normalizedSiteId, enabled)
       // The list is sent even when the action failed: the switch may have been
       // written before the session could be cleared, and the row has to show
       // what the app really holds.
@@ -67,11 +74,12 @@ export function registerSiteSessionHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.SITE_SESSION_CLEAR,
     async (_event, siteId: unknown) => {
-      if (typeof siteId !== 'string' || siteId.length === 0) {
+      const normalizedSiteId = typeof siteId === 'string' ? siteId.trim() : ''
+      if (!normalizedSiteId) {
         return success({ success: false, error: 'invalid_site_id' })
       }
 
-      const result = await siteSessionService.clear(siteId)
+      const result = await siteSessionService.clear(normalizedSiteId)
       await broadcastSiteSessionsChanged()
       return success(result)
     },
@@ -82,11 +90,12 @@ export function registerSiteSessionHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.SITE_SESSION_SELECT_EXTENSION_PROFILE,
     async (_event, profileId: unknown) => {
-      if (typeof profileId !== 'string' || profileId.length === 0) {
+      const normalizedProfileId = typeof profileId === 'string' ? profileId.trim() : ''
+      if (!normalizedProfileId) {
         return success({ success: false, error: 'unknown_profile' })
       }
 
-      const result = await siteSessionService.selectExtensionProfile(profileId)
+      const result = await siteSessionService.selectExtensionProfile(normalizedProfileId)
       await broadcastSiteSessionsChanged()
       return success(result)
     },

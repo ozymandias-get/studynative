@@ -1288,6 +1288,12 @@ describe('NativeMessagingManager', () => {
       expect(manager.getExtensionProtocolVersion()).toBe(2)
     })
 
+    it('does not record an unknown profile id in the legacy version slot', () => {
+      manager.recordExtensionProtocolVersion('ghost-profile-1234', 2)
+      expect(manager.getExtensionProtocolVersion()).toBeNull()
+      expect(manager.getExtensionInfo().profiles).toEqual([])
+    })
+
     it('forgets the version when the bridge stops', () => {
       manager.recordExtensionProtocolVersion(undefined, 2)
       expect(manager.getExtensionProtocolVersion()).toBe(2)

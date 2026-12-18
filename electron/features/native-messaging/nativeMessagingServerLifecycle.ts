@@ -39,12 +39,18 @@ export interface BridgeServerHost {
 export class NativeMessagingBridgeServer {
   private server: http.Server | null = null
   private healthCheckInterval: ReturnType<typeof setInterval> | null = null
+  private isStopped = false
 
   constructor(private readonly host: BridgeServerHost) {}
 
   start(): Promise<void> {
+    this.isStopped = false
+    return this.listenAttempt()
+  }
+
+  private listenAttempt(): Promise<void> {
     return new Promise<void>((resolve) => {
-      if (this.server?.listening) {
+      if (this.isStopped || this.server?.listening) {
         resolve()
         return
       }
@@ -53,6 +59,11 @@ export class NativeMessagingBridgeServer {
       this.server = server
 
       server.listen(this.host.getBridgePort(), '127.0.0.1', () => {
+        if (this.isStopped) {
+          this.disposeFailedServer(server)
+          resolve()
+          return
+        }
         const addr = server.address() as AddressInfo
         this.host.setBridgePort(addr?.port || this.host.getBridgePort())
         this.host.onBridgeListening()
@@ -61,6 +72,11 @@ export class NativeMessagingBridgeServer {
       })
 
       server.on('error', (error: NodeJS.ErrnoException) => {
+        if (this.isStopped) {
+          this.disposeFailedServer(server)
+          resolve()
+          return
+        }
         if (error.code === 'EADDRINUSE') {
           // The failed instance is no longer usable: close it and drop its
           // listeners before trying the next port. A callback is passed to
@@ -74,8 +90,12 @@ export class NativeMessagingBridgeServer {
             return
           }
 
+          if (this.isStopped) {
+            resolve()
+            return
+          }
           this.host.setBridgePort(this.host.getBridgePort() + 1)
-          this.start().then(resolve)
+          this.listenAttempt().then(resolve)
           return
         }
 
@@ -107,6 +127,7 @@ export class NativeMessagingBridgeServer {
   }
 
   stop(): void {
+    this.isStopped = true
     if (this.healthCheckInterval) {
       clearInterval(this.healthCheckInterval)
       this.healthCheckInterval = null

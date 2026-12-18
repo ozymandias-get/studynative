@@ -73,8 +73,9 @@ export async function wipeSiteSession(
   // A cookie store that cannot be read must not stop the wipe: the storage of
   // the origin has to go as well, otherwise the site keeps its session.
   let hasCookieReadFailed = false
-  const existingCookies = await targetSession.cookies.get({}).catch(() => {
+  const existingCookies = await targetSession.cookies.get({}).catch((error) => {
     hasCookieReadFailed = true
+    Logger.warn('[SiteSessionWipe] Existing cookies could not be read:', error)
     return []
   })
   const removals: { domain: string; removal: Promise<unknown> }[] = []
@@ -111,9 +112,9 @@ export async function wipeSiteSession(
         origin,
         storages: ['localstorage', 'indexdb', 'serviceworkers', 'cachestorage']
       })
-    } catch {
+    } catch (error) {
       hasStorageFailed = true
-      Logger.warn(`[SiteSessionWipe] Storage of "${origin}" could not be cleared.`)
+      Logger.warn(`[SiteSessionWipe] Storage of "${origin}" could not be cleared.`, error)
     }
   }
 

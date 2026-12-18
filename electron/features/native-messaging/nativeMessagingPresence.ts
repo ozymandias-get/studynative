@@ -220,8 +220,8 @@ export function recordExtensionProtocolVersion(
     const profile = host._profiles.get(id)
     if (profile) {
       profile.protocolVersion = version
-      return
     }
+    return
   }
   host._extensionProtocolVersion = version
 }

@@ -182,7 +182,7 @@ export function buildBuiltinSiteSessionTargets(): SiteSessionTargetRow[] {
     }
   ]
 
-  for (const platform of Object.values({ ...AI_REGISTRY, ...INACTIVE_PLATFORMS })) {
+  for (const platform of Object.values({ ...INACTIVE_PLATFORMS, ...AI_REGISTRY })) {
     const target = buildPlatformTarget(platform)
     if (target) targets.push(target)
   }

@@ -165,6 +165,9 @@ async function initSelectorControls() {
   if (!chrome.tabs || typeof chrome.tabs.query !== 'function') {
     pickInputBtn.disabled = true
     pickButtonBtn.disabled = true
+    if (pickPairBtn) pickPairBtn.disabled = true
+    if (autoDetectBtn) autoDetectBtn.disabled = true
+    if (learnNormalBtn) learnNormalBtn.disabled = true
     setConnection(SELECTOR_TEXTS.unreachable, 'error')
     showEmptyState('StudyNative kapalı', SELECTOR_TEXTS.emptyUnreachable, null, null)
     return

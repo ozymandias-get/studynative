@@ -627,18 +627,6 @@ async function startSelectorLearning(tabId) {
   const target = await resolveSelectorTarget(tabId, 'pair')
   if (target.error) return { success: false, error: target.error }
 
-  const previous = selectorSessions.filter((session) => session.tabId === tabId)
-  let hasCancelledPrevious = false
-  for (const session of previous) {
-    if (session.state !== 'saved' && session.state !== 'cancelled') {
-      session.state = 'cancelled'
-      hasCancelledPrevious = true
-    }
-  }
-  if (hasCancelledPrevious) {
-    await persistSelectorSessions()
-  }
-
   let injection = null
   try {
     injection = await chrome.scripting.executeScript({
@@ -651,6 +639,19 @@ async function startSelectorLearning(tabId) {
 
   const result = Array.isArray(injection) ? injection[0] : null
   if (!result) return { success: false, error: 'cannot_inject', detail: 'no_injection_result' }
+
+  // Only a successful injection may replace the previous session of this tab.
+  const previous = selectorSessions.filter((session) => session.tabId === tabId)
+  let hasCancelledPrevious = false
+  for (const session of previous) {
+    if (session.state !== 'saved' && session.state !== 'cancelled') {
+      session.state = 'cancelled'
+      hasCancelledPrevious = true
+    }
+  }
+  if (hasCancelledPrevious) {
+    await persistSelectorSessions()
+  }
 
   const sessionId = crypto.randomUUID()
   const requestId = crypto.randomUUID()

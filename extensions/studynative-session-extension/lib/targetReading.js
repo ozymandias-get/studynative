@@ -211,7 +211,9 @@ async function readTargetLocalStorage(target, allowTemporaryTab = false) {
   try {
     const patterns = origins.map((origin) => `${origin}/*`)
     const tabs = await chrome.tabs.query({ url: patterns })
-    tab = Array.isArray(tabs) ? tabs.find((candidate) => candidate && candidate.id) : null
+    tab = Array.isArray(tabs)
+      ? tabs.find((candidate) => candidate && typeof candidate.id === 'number')
+      : null
     if (!tab) {
       // A temporary tab is only opened for an explicit transfer. The automatic
       // cookie poll must not open the site behind the user's back; an already

@@ -40,7 +40,7 @@ const inFlightRequests = new Map<string, InFlightEntry>()
 
 function pruneRequestIds(now: number): void {
   for (const [key, entry] of answeredRequests) {
-    if (now - entry.at <= SELECTOR_REQUEST_TTL_MS) continue
+    if (now >= entry.at && now - entry.at <= SELECTOR_REQUEST_TTL_MS) continue
     answeredRequests.delete(key)
   }
   // A long-running app must not grow this map without a bound.

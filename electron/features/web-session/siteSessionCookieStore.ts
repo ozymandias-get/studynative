@@ -55,7 +55,10 @@ export async function writeCookie(
  * so a restart shortly after an import could load the previous session while
  * the app reported the import as saved.
  */
-export async function flushStorage(targetSession: Session, context: string): Promise<boolean> {
+export async function didFlushStorageFail(
+  targetSession: Session,
+  context: string
+): Promise<boolean> {
   try {
     await targetSession.cookies.flushStore()
     return false
@@ -127,6 +130,12 @@ export interface IncomingCookieIdentity {
  * namesake shares the host and an overlapping path, the removal is skipped:
  * deleting a freshly written cookie would be worse than leaving a stale one.
  */
+function isCookiePathPrefix(basePath: string, otherPath: string): boolean {
+  if (basePath === otherPath) return true
+  const normalizedBase = basePath.endsWith('/') ? basePath : `${basePath}/`
+  return otherPath.startsWith(normalizedBase)
+}
+
 function doesRemovalConflictWithIncoming(
   existing: Electron.Cookie,
   host: string,
@@ -135,7 +144,9 @@ function doesRemovalConflictWithIncoming(
   const existingPath = existing.path || '/'
   return incoming.some((cookie) => {
     if (cookie.name !== existing.name || cookie.host !== host) return false
-    return cookie.path.startsWith(existingPath) || existingPath.startsWith(cookie.path)
+    return (
+      isCookiePathPrefix(cookie.path, existingPath) || isCookiePathPrefix(existingPath, cookie.path)
+    )
   })
 }
 

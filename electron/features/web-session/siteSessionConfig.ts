@@ -129,9 +129,19 @@ function normalizeConfigVersion(value: unknown): number {
  * format it does not know. An older or broken one becomes this build's.
  */
 function normalizeFormatVersion(value: unknown): number {
-  const parsed = typeof value === 'number' ? value : Number.NaN
+  const parsed =
+    typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN
   if (!Number.isFinite(parsed)) return CONFIG_VERSION
   return Math.max(CONFIG_VERSION, Math.floor(parsed))
+}
+
+function copyAllowedRecord(raw: unknown): Record<string, unknown> {
+  const source = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
+  const sanitized: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(source)) {
+    if (!PROHIBITED_KEYS.has(key)) sanitized[key] = value
+  }
+  return sanitized
 }
 
 /**
@@ -143,7 +153,7 @@ function normalizeFormatVersion(value: unknown): number {
  * by a newer build does not lose them on the next write.
  */
 function normalizeTargetState(raw: unknown): SiteSessionTargetState {
-  const source = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
+  const source = copyAllowedRecord(raw) as Partial<SiteSessionTargetState> & Record<string, unknown>
   return {
     ...source,
     enabled: source.enabled === true,
@@ -156,7 +166,7 @@ function normalizeTargetState(raw: unknown): SiteSessionTargetState {
 
 /** The whole file, normalized. An empty or missing file is an empty state. */
 function normalizeConfigFile(raw: unknown): SiteSessionConfigFile {
-  const source = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
+  const source = copyAllowedRecord(raw)
   const targets: Record<string, SiteSessionTargetState> = {}
 
   const rawTargets = source.targets

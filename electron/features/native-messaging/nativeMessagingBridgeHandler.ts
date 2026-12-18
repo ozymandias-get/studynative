@@ -11,6 +11,7 @@ import {
   SITE_SESSION_PROTOCOL_VERSION,
   type SiteSessionRound
 } from '../web-session/siteSessionBridge.js'
+import { SITE_SESSION_ROUND_MAX_AGE_MS } from '../web-session/siteSessionRoundGuard.js'
 import { handleCookiePost } from './nativeMessagingBridgeCookieHandler.js'
 import {
   ENVIRONMENT_HEADER,
@@ -56,12 +57,30 @@ export function createBridgeRequestHandler(manager: unknown) {
   const rounds = new Map<string, SiteSessionRound>()
   const roundOpenings = new Map<string, Promise<SiteSessionRound>>()
 
+  function isProfileUnavailable(profileId: string): boolean {
+    const mgr = manager as unknown as {
+      isProfileRevoked?: (id?: string) => boolean
+      hasProfile?: (id: string) => boolean
+    }
+    if (mgr.isProfileRevoked?.(profileId) === true) return true
+    return typeof mgr.hasProfile === 'function' && !mgr.hasProfile(profileId)
+  }
+
+  function pruneRounds(now: number): void {
+    for (const [profileId, round] of rounds) {
+      const age = now - round.openedAt
+      if (age < 0 || age > SITE_SESSION_ROUND_MAX_AGE_MS || isProfileUnavailable(profileId)) {
+        rounds.delete(profileId)
+      }
+    }
+  }
+
   function openRoundFor(profileId: string): Promise<SiteSessionRound> {
     const opening = roundOpenings.get(profileId)
     if (opening) return opening
     const next = openSiteSessionRound()
       .then((round) => {
-        rounds.set(profileId, round)
+        if (!isProfileUnavailable(profileId)) rounds.set(profileId, round)
         return round
       })
       .finally(() => {
@@ -79,6 +98,7 @@ export function createBridgeRequestHandler(manager: unknown) {
   }
 
   return (req: IncomingMessage, res: ServerResponse): void => {
+    pruneRounds(Date.now())
     const requestOrigin = req.headers.origin as string | undefined
     const isOriginAllowed = isAllowedBridgeOrigin(requestOrigin, getOriginPolicy(manager))
     const profile = readRequestProfile(req)

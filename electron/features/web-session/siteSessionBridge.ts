@@ -238,7 +238,10 @@ export async function hasLocalCookieDataForTarget(
   if (!(await partitionExistsOnDisk(target.partition))) return false
 
   const targetSession = resolveSession(target.partition)
-  const cookies = await targetSession.cookies.get({}).catch(() => [])
+  const cookies = await targetSession.cookies.get({}).catch((error) => {
+    Logger.warn('[SiteSessionBridge] Cookies could not be read for the target:', error)
+    return []
+  })
   return cookies.some((cookie) => {
     const cookieHost = (cookie.domain ?? '').replace(/^\.+/, '').toLowerCase()
     if (!cookieHost) return false
