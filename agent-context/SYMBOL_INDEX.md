@@ -2,19 +2,19 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3143** (public: **2245**, internal: **898**)
+Toplam sembol: **3175** (public: **2262**, internal: **913**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1675 |
+| Function      | 1700 |
 | Component     | 269  |
 | Interface     | 239  |
-| Constant      | 222  |
-| ReExport      | 195  |
+| Constant      | 226  |
+| ReExport      | 197  |
 | Hook          | 162  |
-| Type          | 125  |
+| Type          | 126  |
 | Method        | 71   |
 | TypeReExport  | 67   |
 | DefaultExport | 62   |
@@ -29,7 +29,7 @@ Toplam sembol: **3143** (public: **2245**, internal: **898**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3143   |
+| `undefined` | 3175   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -38,15 +38,15 @@ Toplam sembol: **3143** (public: **2245**, internal: **898**)
 - `MAX_ALIVE_TABS_MAX` — ReExport (line 10) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:29`
 - `MAX_ALIVE_TABS_MIN` — ReExport (line 11) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:28`
 - `SLEEP_TIMEOUT_OPTIONS` — ReExport (line 12) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:18`
-- `useAiLifecycleSettings` — ReExport (line 13) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:72`
+- `useAiLifecycleSettings` — ReExport (line 13) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:79`
 - `useAiSender` — ReExport (line 15) -> `src/features/ai/hooks/useAiSender.ts:58`
-- `usePrompts` — ReExport (line 16) -> `src/features/ai/hooks/usePrompts.ts:25`
+- `usePrompts` — ReExport (line 16) -> `src/features/ai/hooks/usePrompts.ts:35`
 - `QuickPresetItem` — TypeReExport (line 18, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:98`
 - `QuickPresetKey` — TypeReExport (line 19, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:18`
 - `useQuickAiPresets` — ReExport (line 20) -> `src/features/ai/hooks/useQuickAiPresets.ts:109`
-- `createRecentAiWorkEntry` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:52`
-- `recordRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:197`
-- `replaceRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:206`
+- `createRecentAiWorkEntry` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:53`
+- `recordRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:201`
+- `replaceRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:210`
 - `normalizeExecutionResult` — ReExport (line 23) -> `src/features/ai/lib/send/scriptExecution.ts:54`
 - `canConsumeDraftForSendResult` — ReExport (line 25) -> `src/features/ai/lib/send/sendResultSemantics.ts:55`
 - `isUnsafeSendStage` — ReExport (line 26) -> `src/features/ai/lib/send/sendResultSemantics.ts:32`
@@ -76,8 +76,8 @@ Toplam sembol: **3143** (public: **2245**, internal: **898**)
 - `useDriveViewRetirement` — ReExport (line 51) -> `src/features/pdf/hooks/useDriveViewRetirement.ts:19`
 - `usePdfOpenActions` — ReExport (line 52) -> `src/features/pdf/hooks/usePdfOpenActions.ts:29`
 - `usePdfSelection` — ReExport (line 53) -> `src/features/pdf/hooks/usePdfSelection.ts:10`
-- `resetReadingProgressStore` — ReExport (line 55) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:274`
-- `useReadingProgressPersistence` — ReExport (line 56) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:308`
+- `resetReadingProgressStore` — ReExport (line 55) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:288`
+- `useReadingProgressPersistence` — ReExport (line 56) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:322`
 - `useShellOpenPdf` — ReExport (line 58) -> `src/features/pdf/hooks/useShellOpenPdf.ts:19`
 - `jumpToActivePdfPage` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:24`
 - `registerPdfPageJump` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:15`
@@ -145,7 +145,7 @@ Toplam sembol: **3143** (public: **2245**, internal: **898**)
 - `useIsAnyPdfViewOccluded` — ReExport (line 20) -> `src/shared/hooks/useDialogBehavior.ts:185`
 - `useNativeViewOcclusion` — ReExport (line 21) -> `src/shared/hooks/useDialogBehavior.ts:201`
 - `useLocalStorage` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:190`
-- `useLocalStorageBoolean` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:236`
+- `useLocalStorageBoolean` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:237`
 - `useLocalStorageString` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:200`
 - `usePanelResize` — ReExport (line 24) -> `src/shared/hooks/usePanelResize.ts:148`
 - `useTabOverflowMenu` — ReExport (line 25) -> `src/shared/hooks/useTabOverflowMenu.ts:12`
@@ -232,14 +232,14 @@ Toplam sembol: **3143** (public: **2245**, internal: **898**)
 - `REPAIR_SCORE_BONUS_MAX` — ReExport (line 38) -> `shared/selectorRepair/policyThresholds.ts:63`
 - `REPAIR_SCORE_BONUS_STABLE_SELECTOR` — ReExport (line 39) -> `shared/selectorRepair/policyThresholds.ts:61`
 - `SELF_HEAL_PROMOTION_SUCCESS_THRESHOLD` — ReExport (line 40) -> `shared/selectorRepair/policyThresholds.ts:17`
-- `advanceRepairCandidate` — ReExport (line 43) -> `shared/selectorRepair/repairCandidate.ts:100`
+- `advanceRepairCandidate` — ReExport (line 43) -> `shared/selectorRepair/repairCandidate.ts:99`
 - `buildRepairCandidateId` — ReExport (line 44) -> `shared/selectorRepair/repairCandidate.ts:24`
-- `getRepairCandidate` — ReExport (line 45) -> `shared/selectorRepair/repairCandidate.ts:141`
-- `isSameRepairCandidate` — ReExport (line 46) -> `shared/selectorRepair/repairCandidate.ts:52`
+- `getRepairCandidate` — ReExport (line 45) -> `shared/selectorRepair/repairCandidate.ts:140`
+- `isSameRepairCandidate` — ReExport (line 46) -> `shared/selectorRepair/repairCandidate.ts:51`
 - `classifyRepairEligibility` — ReExport (line 49) -> `shared/selectorRepair/repairEvidence.ts:22`
 - `compareRepairEvidence` — ReExport (line 50) -> `shared/selectorRepair/repairEvidence.ts:85`
 - `isUsableRepairEvidence` — ReExport (line 51) -> `shared/selectorRepair/repairEvidence.ts:64`
-- `buildPromotedSelectors` — ReExport (line 54) -> `shared/selectorRepair/selectorPromotion.ts:73`
+- `buildPromotedSelectors` — ReExport (line 54) -> `shared/selectorRepair/selectorPromotion.ts:74`
 - `isPromotionEligible` — ReExport (line 55) -> `shared/selectorRepair/selectorPromotion.ts:22`
 - `isRepairFlapping` — ReExport (line 56) -> `shared/selectorRepair/selectorPromotion.ts:39`
 - `getLocatorSelectorKeys` — ReExport (line 59) -> `shared/selectorRepair/selectorValidation.ts:51`

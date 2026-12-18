@@ -126,3 +126,6 @@ uploads/
 # Artifacts
 artifacts/
 reports/
+
+# Local bug audit tracker
+bugs.json

@@ -15,8 +15,8 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | Production source     | 252   |
 | Renderer              | 298   |
 | Scripts               | 15    |
-| Shared contracts      | 43    |
-| Tests                 | 441   |
+| Shared contracts      | 45    |
+| Tests                 | 443   |
 
 ## Aciklama kaniti
 
@@ -24,7 +24,7 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | -------------------- | ----- |
 | verified             | 116   |
 | source-documentation | 208   |
-| structural           | 999   |
+| structural           | 1003  |
 | unverified           | 0     |
 
 ## Bolunmus dosya listeleri
@@ -35,9 +35,9 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | [Renderer app shell, shared layer and platform bridge](files/renderer-shell-shared.md)  | 298   |
 | [Electron main process](files/electron-main.md)                                         | 191   |
 | [Electron preload](files/electron-preload.md)                                           | 3     |
-| [Shared contracts](files/shared-contracts.md)                                           | 43    |
+| [Shared contracts](files/shared-contracts.md)                                           | 45    |
 | [Browser extensions](files/extensions.md)                                               | 23    |
-| [Tests](files/tests.md)                                                                 | 441   |
+| [Tests](files/tests.md)                                                                 | 443   |
 | [Scripts, configuration, documentation and assets](files/tooling-config-docs-assets.md) | 72    |
 
 ## Dosya aciklama kanitlari

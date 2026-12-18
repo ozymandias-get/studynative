@@ -72,5 +72,5 @@
 - `security/audit-exceptions.json` — `project-config` — Allowlisted dependency audit exceptions with reasons (verified) — exports: — — tests: — — 27 lines
 - `src/public/icon.png` — `project-config` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
 - `tsconfig.json` — `project-config` — Root TypeScript solution configuration with path aliases and project references (verified) — exports: — — tests: — — 27 lines
-- `vite.config.mts` — `project-config` — Vite renderer build/dev configuration and PDF.js asset staging (verified) — exports: `default` — tests: — — 209 lines
+- `vite.config.mts` — `project-config` — Vite renderer build/dev configuration and PDF.js asset staging (verified) — exports: `default` — tests: — — 212 lines
 - `vitest.config.mts` — `project-config` — Vitest renderer/main test projects, aliases and coverage thresholds (verified) — exports: `default` — tests: — — 122 lines
