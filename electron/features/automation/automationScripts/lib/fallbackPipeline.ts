@@ -22,7 +22,6 @@ export const fallbackPipeline = `    /**
     const runFallbackPipeline = (kind, config, diagnostics, depth) => {
         const strategies = [
             { name: 'semantic', fn: trySemanticFallback },
-            { name: 'provider', fn: tryProviderStrategy },
             { name: 'siteStrategy', fn: trySiteStrategy },
             { name: 'heuristic', fn: tryLastResortHeuristic }
         ];
@@ -35,18 +34,6 @@ export const fallbackPipeline = `    /**
             try {
                 const candidate = strategy.fn(kind, config);
                 if (candidate && candidate.element) {
-                    const minGap = (typeof REPAIR_MIN_AUTO_REPAIR_SCORE_GAP === 'number')
-                        ? REPAIR_MIN_AUTO_REPAIR_SCORE_GAP
-                        : 15;
-                    if (typeof candidate.scoreGap === 'number' && candidate.scoreGap < minGap) {
-                        return {
-                            element: candidate.element,
-                            matchedSelector: candidate.matchedSelector || strategy.name + ':auto',
-                            strategy: strategy.name,
-                            scoreGap: candidate.scoreGap
-                        };
-                    }
-
                     const confidence = computeConfidenceScore(candidate, kind, config);
                     const isRejected =
                         confidence.level === 'low' ||
@@ -92,7 +79,7 @@ export const fallbackPipeline = `    /**
     };
 
     /**
-     * Yeni site strategy registry'sini çağırır. tryProviderStrategy sabit
+     * Yeni site strategy registry'sini çağırır. Eski provider stratejisi sabit
      * hostname listesine bağlıydı; siteStrategyRegistry dinamik kayıt alır.
      */
     const trySiteStrategy = (kind, config) => {
@@ -198,10 +185,6 @@ export const fallbackPipeline = `    /**
             strategy: 'semantic',
             scoreGap: scoreGap
         };
-    };
-
-    const tryProviderStrategy = (kind, config) => {
-        return trySiteStrategy(kind, config);
     };
 
     const tryLastResortHeuristic = (kind, config) => {

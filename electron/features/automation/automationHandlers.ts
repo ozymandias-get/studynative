@@ -51,7 +51,10 @@ const actionGuard: {
   generateAutoSendScript: (
     args
   ): args is [config: AutomationConfig, text: string, submit: boolean, append?: boolean] =>
-    isObject(args[0]) && typeof args[1] === 'string' && typeof args[2] === 'boolean',
+    isObject(args[0]) &&
+    typeof args[1] === 'string' &&
+    typeof args[2] === 'boolean' &&
+    (args[3] === undefined || typeof args[3] === 'boolean'),
   generateValidateSelectorsScript: (args): args is [config: Record<string, unknown>] =>
     isObject(args[0]),
   generateWaitForSubmitReadyScript: (

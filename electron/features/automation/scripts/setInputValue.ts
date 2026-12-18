@@ -268,9 +268,12 @@ export function buildSetInputValueScript(): string {
 
             const resolveValueSetter = () => {
                 const prototype = Object.getPrototypeOf(element);
-                return Object.getOwnPropertyDescriptor(prototype, 'value') && Object.getOwnPropertyDescriptor(prototype, 'value').set
-                    || (Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value') && Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set)
-                    || (Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value') && Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set);
+                const ownDescriptor = prototype ? Object.getOwnPropertyDescriptor(prototype, 'value') : null;
+                if (ownDescriptor && ownDescriptor.set) return ownDescriptor.set;
+                const textareaDescriptor = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value');
+                if (textareaDescriptor && textareaDescriptor.set) return textareaDescriptor.set;
+                const inputDescriptor = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+                return inputDescriptor && inputDescriptor.set;
             };
 
             const dispatchBeforeInput = (data) => {

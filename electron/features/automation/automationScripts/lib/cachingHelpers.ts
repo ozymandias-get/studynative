@@ -268,21 +268,24 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
                 } catch (_) {
                     recheckRoots = [document];
                 }
+                let matchCount = 0;
                 let isFoundOnRecheck = false;
                 let isRecheckAmbiguous = false;
                 for (const root of recheckRoots) {
                     const recheck = root.querySelectorAll(entry.matchedSelector);
-                    if (recheck.length > 1) {
+                    if (recheck.length === 0) continue;
+                    matchCount += recheck.length;
+                    if (matchCount > 1) {
                         // The selector used to be unique but now matches
                         // several elements (twin composer mounted, list
-                        // re-rendered). Keeping the warm entry would pin the
-                        // old twin while the resolver would fail safe.
+                        // re-rendered, or a twin in another root). Keeping the
+                        // warm entry would pin the old twin while the resolver
+                        // would fail safe.
                         isRecheckAmbiguous = true;
                         break;
                     }
-                    if (recheck.length > 0 && recheck[0] === element) {
+                    if (recheck[0] === element) {
                         isFoundOnRecheck = true;
-                        break;
                     }
                 }
                 if (isRecheckAmbiguous || !isFoundOnRecheck) {

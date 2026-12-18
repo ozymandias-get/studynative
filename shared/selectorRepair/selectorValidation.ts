@@ -29,7 +29,7 @@ const UNSAFE_SELECTOR_CHARS = /[{};<>\\`\n\r]/
 export function isInternalMarkerSelector(selector: unknown): boolean {
   if (typeof selector !== 'string') return false
   const trimmed = selector.trim()
-  if (!trimmed) return true
+  if (!trimmed) return false
   return INTERNAL_SELECTOR_MARKER.test(trimmed)
 }
 

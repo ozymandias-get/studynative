@@ -102,7 +102,7 @@ export const fingerprintSearchHelpers = `    // Cross-root twin guards. A select
                 const text = normalizeText(candidate.innerText || candidate.textContent || candidate.getAttribute('aria-label') || candidate.getAttribute('title'));
                 return text === normalizedText && matchesClassTokens(candidate, fingerprint.classTokens);
             };
-            const element = findElementByPredicate(root, tag, textPredicate, fingerprint);
+            const element = findUniqueElementByPredicate(root, tag, textPredicate);
 
             if (element) {
                 if (__countPredicateMatchesAcrossRoots(allRoots, tag, textPredicate) !== 1) {
@@ -140,7 +140,7 @@ export const fingerprintSearchHelpers = `    // Cross-root twin guards. A select
             if (!matchesClassTokens(candidate, fingerprint.classTokens)) return false;
             return true;
         };
-        const descriptorElement = findElementByPredicate(root, tag, descriptorPredicate, fingerprint);
+        const descriptorElement = findUniqueElementByPredicate(root, tag, descriptorPredicate);
 
         if (descriptorElement) {
             if (__countPredicateMatchesAcrossRoots(allRoots, tag, descriptorPredicate) !== 1) {

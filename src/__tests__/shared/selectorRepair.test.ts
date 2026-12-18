@@ -137,6 +137,11 @@ describe('persistable selectors', () => {
     }
   })
 
+  it('does not treat an empty string as an internal marker selector', () => {
+    expect(isInternalMarkerSelector('')).toBe(false)
+    expect(isInternalMarkerSelector('   ')).toBe(false)
+  })
+
   it('rejects empty, oversized and code-smuggling selectors', () => {
     expect(isPersistableSelector('')).toBe(false)
     expect(isPersistableSelector('   ')).toBe(false)
@@ -311,6 +316,20 @@ describe('candidate identity', () => {
     // The identity ignores localPath so a layout change alone does not look
     // like a brand new recovery.
     expect(withPath).toBe(withOtherPath)
+  })
+
+  it('does not collide when fingerprint values contain delimiter characters', () => {
+    const first = buildRepairCandidateId({
+      selector: '#ask',
+      strategy: 'semantic',
+      fingerprint: { tag: 'button', ariaLabel: 'x|y', name: 'z' }
+    })
+    const second = buildRepairCandidateId({
+      selector: '#ask',
+      strategy: 'semantic',
+      fingerprint: { tag: 'button', ariaLabel: 'x', name: 'y|z' }
+    })
+    expect(first).not.toBe(second)
   })
 
   it('isSameRepairCandidate compares against a stored candidate', () => {
@@ -492,6 +511,17 @@ describe('isRepairFlapping', () => {
   it('does not block the other locator kind', () => {
     expect(
       isRepairFlapping({ lastRepair, kind: 'button', candidateSelector: '#x', now: NOW })
+    ).toBe(false)
+  })
+
+  it('does not block when the clock moved before the last repair', () => {
+    expect(
+      isRepairFlapping({
+        lastRepair,
+        kind: 'input',
+        candidateSelector: '#another',
+        now: NOW - 1000
+      })
     ).toBe(false)
   })
 

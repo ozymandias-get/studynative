@@ -27,7 +27,7 @@ export function buildRepairCandidateId(params: {
   fingerprint?: AutomationElementFingerprint | null
 }): string {
   const { selector, strategy, fingerprint } = params
-  const fingerprintKey = fingerprint
+  const fingerprintParts = fingerprint
     ? [
         fingerprint.tag,
         fingerprint.role,
@@ -41,11 +41,10 @@ export function buildRepairCandidateId(params: {
           ? String(fingerprint.contentEditable)
           : null
       ]
-        .filter((part) => typeof part === 'string' && part.length > 0)
-        .join('|')
-        .toLowerCase()
-    : ''
-  return `${selector ?? ''}::${strategy}::${fingerprintKey}`
+        .filter((part): part is string => typeof part === 'string' && part.length > 0)
+        .map((part) => part.toLowerCase())
+    : null
+  return JSON.stringify([selector ?? null, strategy, fingerprintParts])
 }
 
 /** Alias kept short for call sites inside the repair loop. */

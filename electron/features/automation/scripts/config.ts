@@ -116,6 +116,9 @@ export function serializeAutomationConfig(config: AutomationConfig): SerializedA
     },
     submitMode: normalizeSubmitMode(config.submitMode) || 'mixed',
     health: config.health || null,
-    version: config.version || 1
+    version:
+      typeof config.version === 'number' && Number.isInteger(config.version) && config.version > 0
+        ? config.version
+        : 1
   }
 }

@@ -35,7 +35,7 @@ export function canonicalizeHostname(hostname: unknown): string | null {
     return null
   }
 
-  const normalized = hostname.trim().toLowerCase().replace(/\.$/, '')
+  const normalized = hostname.trim().toLowerCase().replace(/\.+$/, '')
   if (!normalized) {
     return null
   }

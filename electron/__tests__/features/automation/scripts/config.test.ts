@@ -37,6 +37,16 @@ describe('serializeAutomationConfig', () => {
     ])
   })
 
+  it('only keeps positive integer versions', () => {
+    expect(serializeAutomationConfig({ input: '#prompt', version: 0 as never }).version).toBe(1)
+    expect(serializeAutomationConfig({ input: '#prompt', version: -2 as never }).version).toBe(1)
+    expect(serializeAutomationConfig({ input: '#prompt', version: 1.5 as never }).version).toBe(1)
+    expect(
+      serializeAutomationConfig({ input: '#prompt', version: Number.NaN as never }).version
+    ).toBe(1)
+    expect(serializeAutomationConfig({ input: '#prompt', version: 2 }).version).toBe(2)
+  })
+
   it('normalizes submit mode and keeps health/fingerprint defaults stable', () => {
     const serialized = serializeAutomationConfig({
       input: '#prompt',

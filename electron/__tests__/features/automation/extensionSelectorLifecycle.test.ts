@@ -570,6 +570,28 @@ describe('extension selector transfer lifecycle', () => {
     })
   })
 
+  it('keeps the previous tab session when the learning injection fails', async () => {
+    let injections = 0
+    const context = createWorkerSandbox({
+      injectionError: () => {
+        injections += 1
+        return injections > 1
+          ? 'Cannot access contents of the page. Extension manifest must request permission.'
+          : null
+      }
+    })
+    const first = await context.send({ type: 'selector_start', tabId: 7, field: 'input' })
+    expect(first.success).toBe(true)
+
+    const second = await context.send({ type: 'selector_learn', tabId: 7 })
+    expect(second).toMatchObject({ success: false, error: 'permission_missing' })
+
+    const sessions = context.storage.session.selectorSessions as Array<Record<string, unknown>>
+    expect(sessions.find((entry) => entry.sessionId === first.sessionId)).toMatchObject({
+      state: 'active'
+    })
+  })
+
   it('marks the profile revoked when a selector pick answers profile_revoked', async () => {
     const context = createWorkerSandbox({
       answerSelector: () => ({ status: 403, body: { error: 'profile_revoked', retryable: false } })

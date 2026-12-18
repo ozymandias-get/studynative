@@ -23,6 +23,13 @@ interface HarnessOptions {
   semanticMatch?: boolean
   /** Whether the last-resort heuristic resolves an element. */
   heuristicMatch?: boolean
+  /** Strategy cursor passed to the direct pipeline call. */
+  depth?: number
+  /** Confidence returned by the stubbed scorer. */
+  confidenceLevel?: 'low' | 'medium' | 'high'
+  confidenceScore?: number
+  /** Adds a same-scoring rival textarea to make the semantic candidate ambiguous. */
+  ambiguousMatch?: boolean
 }
 
 /**
@@ -33,22 +40,36 @@ interface HarnessOptions {
 function buildHarness({
   semanticCostMs = 0,
   semanticMatch = true,
-  heuristicMatch = false
+  heuristicMatch = false,
+  depth = 0,
+  confidenceLevel = 'high',
+  confidenceScore = 85,
+  ambiguousMatch = false
 }: HarnessOptions): string {
   // A <textarea> is one of the candidates trySemanticFallback collects; a bare
   // <div> is not, which forces the pipeline past the semantic strategy.
-  const stubElement = semanticMatch
-    ? "const target = document.createElement('textarea');"
-    : "const target = document.createElement('div');"
+  const stubElement = ambiguousMatch
+    ? `const target = document.createElement('textarea');
+       const rival = document.createElement('textarea');
+       target.id = 'stub-target';
+       rival.id = 'stub-rival';
+       document.body.appendChild(target);
+       document.body.appendChild(rival);`
+    : semanticMatch
+      ? `const target = document.createElement('textarea');
+         target.id = 'stub-target';
+         document.body.appendChild(target);`
+      : `const target = document.createElement('div');
+         target.id = 'stub-target';
+         document.body.appendChild(target);`
 
   return `
     (async function () {
       const clock = { t: 0 };
       const heuristicCalls = { count: 0 };
+      const siteStrategyCalls = { count: 0 };
 
       ${stubElement}
-      target.id = 'stub-target';
-      document.body.appendChild(target);
 
       const now = () => clock.t;
       const roundMs = (v) => Math.round(v);
@@ -68,10 +89,16 @@ function buildHarness({
       // anything below the medium threshold, and the hardened pipeline treats
       // a lone candidate scoring below the ambiguity gap as untrustworthy.
       // A stub score of 1 would describe a state the production code cannot
-      // produce, so the stub reports a realistic high score here.
-      const computeConfidenceScore = () => ({ level: 'high', score: 85 });
+      // produce, so the stub reports a realistic high score by default.
+      const computeConfidenceScore = () => ({
+        level: ${JSON.stringify(confidenceLevel)},
+        score: ${confidenceScore}
+      });
       const __isLikelySendButton = () => true;
-      const __listApplicableStrategies = () => [];
+      const __listApplicableStrategies = () => {
+        siteStrategyCalls.count += 1;
+        return [];
+      };
 
       const heuristic = () => {
         heuristicCalls.count += 1;
@@ -96,7 +123,8 @@ function buildHarness({
       const diagnostics = {};
       const lookup = { selectors: ['#stub-missing'], fingerprint: null };
 
-      const direct = runFallbackPipeline('input', null, diagnostics, 0);
+      const direct = runFallbackPipeline('input', null, diagnostics, ${depth});
+      const directSiteStrategyCalls = siteStrategyCalls.count;
 
       const resolveDiagnostics = {};
       const viaResolve = await resolveWithFallback(
@@ -106,6 +134,10 @@ function buildHarness({
       return {
         directStrategy: direct ? direct.strategy : null,
         directElementId: direct && direct.element ? direct.element.id : null,
+        directScoreGap: direct && typeof direct.scoreGap === 'number' ? direct.scoreGap : null,
+        directConfidenceScore: diagnostics.confidenceScore ?? null,
+        directConfidenceLevel: diagnostics.confidenceLevel ?? null,
+        directSiteStrategyCalls: directSiteStrategyCalls,
         viaResolveStrategy: viaResolve.element ? viaResolve.strategy : null,
         viaResolveElementId: viaResolve.element ? viaResolve.element.id : null,
         fallbackAttempts: resolveDiagnostics.fallbackAttempts,
@@ -149,15 +181,46 @@ describe('injected fallback pipeline', () => {
   })
 
   it('reaches the last-resort heuristic late in the retry window', async () => {
-    // The heuristic is strategy index 3, so it only runs once the depth cursor
-    // saturates at __MAX_FALLBACK_ATTEMPTS. An early "depth >= max" bail-out
-    // made it unreachable for the whole 10s window.
+    // The heuristic is strategy index 2, so it runs once the depth cursor
+    // reaches it. An early "depth >= max" bail-out made it unreachable for the
+    // whole 10s window.
     const result = await window.eval(buildHarness({ semanticMatch: false, heuristicMatch: true }))
 
     expect(result.viaResolveStrategy).toBe('heuristic')
     expect(result.viaResolveElementId).toBe('stub-target')
-    // Depth saturates after three 250ms retries.
-    expect(result.fallbackAttempts).toBe(3)
+    // The first two passes stop at semantic and siteStrategy; heuristic runs
+    // on the third pass after two 250ms waits.
+    expect(result.fallbackAttempts).toBe(2)
+  })
+
+  it('runs the site strategy once per pipeline pass', async () => {
+    const result = await window.eval(buildHarness({ semanticMatch: false, depth: 2 }))
+
+    expect(result.directSiteStrategyCalls).toBe(1)
+  })
+
+  it('applies the confidence gate to an ambiguous candidate', async () => {
+    const result = await window.eval(
+      buildHarness({
+        ambiguousMatch: true,
+        confidenceLevel: 'low',
+        confidenceScore: 20
+      })
+    )
+
+    expect(result.directStrategy).toBeNull()
+    expect(result.directElementId).toBeNull()
+  })
+
+  it('propagates score gap and confidence diagnostics for an accepted candidate', async () => {
+    const result = await window.eval(
+      buildHarness({ ambiguousMatch: true, confidenceLevel: 'high', confidenceScore: 85 })
+    )
+
+    expect(result.directStrategy).toBe('semantic')
+    expect(result.directScoreGap).toBe(0)
+    expect(result.directConfidenceScore).toBe(85)
+    expect(result.directConfidenceLevel).toBe('high')
   })
 })
 

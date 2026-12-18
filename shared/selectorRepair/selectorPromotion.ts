@@ -46,7 +46,8 @@ export function isRepairFlapping(params: {
   if (!lastRepair) return false
   const previousSelector = kind === 'input' ? lastRepair.inputSelector : lastRepair.buttonSelector
   if (!previousSelector) return false
-  if (now - lastRepair.repairedAt > REPAIR_FLAP_WINDOW_MS) return false
+  const age = now - lastRepair.repairedAt
+  if (age < 0 || age > REPAIR_FLAP_WINDOW_MS) return false
   return previousSelector !== candidateSelector
 }
 

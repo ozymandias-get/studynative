@@ -62,6 +62,7 @@ describe('canonicalizeHostname', () => {
 
   it('strips trailing dot', () => {
     expect(canonicalizeHostname('example.com.')).toBe('example.com')
+    expect(canonicalizeHostname('example.com..')).toBe('example.com')
   })
 
   it('returns simple 2-label hostnames as-is', () => {

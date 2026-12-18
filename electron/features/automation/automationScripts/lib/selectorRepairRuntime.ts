@@ -115,17 +115,6 @@ export const selectorRepairRuntime =
 
         if (text && __isBlockedSendLabel(text)) return false;
         if (/\\b(send|g(ö|o)nder|submit|env(í|i)ar|envoyer|senden)\\b/i.test(text)) return true;
-        if (!text) {
-            try {
-                const inForm = el.closest && el.closest('form, [role="form"]');
-                const hasHostChain = Boolean(
-                    fingerprint && fingerprint.hostChain && fingerprint.hostChain.length
-                );
-                return Boolean(inForm && hasHostChain);
-            } catch (_) {
-                return false;
-            }
-        }
         try {
             const inForm = el.closest && el.closest('form, [role="form"]');
             const hasHostChain = Boolean(

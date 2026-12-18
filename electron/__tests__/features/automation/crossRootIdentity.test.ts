@@ -151,4 +151,43 @@ describe('cross-root target identity', () => {
     expect(inputB.value).toContain('shadow hello')
     expect(inputA.value).not.toContain('shadow hello')
   }, 20000)
+
+  it('invalidates a warm cache entry when a twin appears in another root', async () => {
+    document.body.innerHTML = `<textarea id="composer" placeholder="Main"></textarea>`
+    document.body.appendChild(makeInteractiveButton())
+
+    const script = generateAutoSendScript(
+      {
+        input: '#composer',
+        button: 'button[aria-label="Send message"]',
+        submitMode: 'enter_key',
+        inputFingerprint: { tag: 'textarea', placeholder: 'Main' }
+      },
+      'hello',
+      false
+    )
+    const first = await window.eval(script)
+    expect(first.success).toBe(true)
+    expect(first.diagnostics.input.strategy).toBe('direct')
+
+    const host = document.createElement('div')
+    const shadowRoot = host.attachShadow({ mode: 'open' })
+    shadowRoot.innerHTML = `<textarea id="composer"></textarea>`
+    document.body.appendChild(host)
+
+    const cache = (
+      window as typeof window & {
+        __studynativeAutomationCache?: {
+          elements: Record<string, { lastConnectedAt: number }>
+        }
+      }
+    ).__studynativeAutomationCache
+    for (const entry of Object.values(cache?.elements ?? {})) {
+      entry.lastConnectedAt = 0
+    }
+
+    const second = await window.eval(script)
+    expect(second.diagnostics.input.strategy).not.toBe('cache')
+    expect(second.diagnostics.input.cacheInvalidations).toBeGreaterThan(0)
+  }, 20000)
 })

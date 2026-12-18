@@ -160,6 +160,29 @@ describe('automationHandlers', () => {
     })
   })
 
+  it('rejects a non-boolean append flag', async () => {
+    generateAutoSendScript.mockReturnValue('auto-script')
+    const { registerAutomationHandlers } =
+      await import('../../../features/automation/automationHandlers.js')
+    registerAutomationHandlers()
+
+    const handler = getHandler(APP_CONFIG.IPC_CHANNELS.GET_AUTOMATION_SCRIPTS)
+    const result = await handler?.(
+      trustedEvent,
+      'generateAutoSendScript',
+      { input: '#prompt' },
+      'hello',
+      true,
+      'yes'
+    )
+
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'invalid_input', message: 'Invalid action or arguments' }
+    })
+    expect(generateAutoSendScript).not.toHaveBeenCalled()
+  })
+
   it('returns null when action args are malformed', async () => {
     generateAutoSendScript.mockReturnValue('auto-script')
     const { registerAutomationHandlers } =

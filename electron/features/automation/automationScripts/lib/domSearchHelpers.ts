@@ -307,28 +307,10 @@ export const domSearchHelpers =
         return currentRoot;
     };
 
-    const findElementByPredicate = (root, tag, predicate, fingerprint) => {
+    const findUniqueElementByPredicate = (root, tag, predicate) => {
         const selector = tag && tag !== '*' ? tag : '*';
         const matches = uniqueElements(Array.from(root.querySelectorAll(selector)).filter(predicate));
-        if (matches.length === 1) return matches[0];
-        if (matches.length > 1 && fingerprint) {
-            let best = null;
-            let bestScore = 0;
-            let runnerUpScore = 0;
-            for (const m of matches) {
-                const score = __fingerprintMatchScore(m, fingerprint);
-                if (score > bestScore) {
-                    runnerUpScore = bestScore;
-                    bestScore = score;
-                    best = m;
-                } else if (score > runnerUpScore) {
-                    runnerUpScore = score;
-                }
-            }
-            // Same gap policy as the selector path: near-tied twins fail safe.
-            if (best && bestScore > 10 && (bestScore - runnerUpScore) >= __FINGERPRINT_MIN_GAP) return best;
-        }
-        return null;
+        return matches.length === 1 ? matches[0] : null;
     };
 
 ` +
