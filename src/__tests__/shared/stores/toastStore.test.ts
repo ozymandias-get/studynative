@@ -101,6 +101,27 @@ describe('toastStore', () => {
       expect(matching).toHaveLength(2)
     })
 
+    it('does not suppress a repeated toast when the clock moves backward', () => {
+      vi.useFakeTimers()
+      try {
+        vi.setSystemTime(10_000)
+        const msg = uniqueMessage('clock-rollback')
+        const { actions, list } = renderToastHooks()
+
+        act(() => {
+          actions.current.addToast({ message: msg, type: 'info' })
+        })
+        vi.setSystemTime(9_000)
+        act(() => {
+          actions.current.addToast({ message: msg, type: 'info' })
+        })
+
+        expect(list.current.toasts.filter((t) => t.message === msg)).toHaveLength(2)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     // A toast whose text never changes and never goes away is worse than one
     // that is repeated: the dedup window is the only thing that lets a genuinely
     // new failure surface after the first one.
