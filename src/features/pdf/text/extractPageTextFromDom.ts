@@ -25,6 +25,7 @@ import {
   findTextLayerSourceForPage,
   type TextLayerSource
 } from './pdfTextLayerSource'
+import { analyzePdfTextLayoutQuality, type PdfLayoutQualityReport } from './pdfTextLayoutQuality'
 import { extractStructuredPdfText } from './pdfTextPipeline'
 import type { PdfTextItem } from './types'
 
@@ -139,9 +140,17 @@ function collectTextFromElement(el: HTMLElement): string {
   return fastText || renderedText
 }
 
-export function extractPageTextFromDom(pageNumber: number): string | null {
+export interface PageTextExtractionResult {
+  text: string | null
+  quality: PdfLayoutQualityReport | null
+}
+
+function extractPageTextCore(pageNumber: number): {
+  text: string | null
+  items: PdfTextItem[] | null
+} {
   const pageLayer = getPageLayer(pageNumber)
-  if (!pageLayer) return null
+  if (!pageLayer) return { text: null, items: null }
 
   const source: TextLayerSource | null = findTextLayerSourceForPage(document, pageNumber)
 
@@ -150,24 +159,43 @@ export function extractPageTextFromDom(pageNumber: number): string | null {
     // lists and tables instead of the content-stream order PDF.js wrote.
     const items = collectTextItems(source.layer, source.spanSelector, pageNumber)
     if (items.length > 0) {
-      const structuredText = extractStructuredPdfText(items, { mode: 'page' })
+      const structuredText = extractStructuredPdfText(items, { mode: 'page', pageNumber })
       // Geometry-backed text is real even when the page is short. Applying the
       // old >5-character threshold here made a one-word note page report
       // "nothing found"; the threshold still guards the text-less fallbacks
       // below, where a page number or a stray glyph is not a document.
       if (structuredText) {
-        return normalizePdfText(structuredText)
+        return { text: normalizePdfText(structuredText), items }
       }
     }
 
     const text = collectTextFromElement(source.layer)
-    if (text && text.length > 5) return normalizePdfText(text)
+    if (text && text.length > 5) return { text: normalizePdfText(text), items: null }
   }
 
   const text = collectTextFromElement(pageLayer)
-  if (text && text.length > 5) return normalizePdfText(text)
+  if (text && text.length > 5) return { text: normalizePdfText(text), items: null }
 
-  return null
+  return { text: null, items: null }
+}
+
+export function extractPageTextFromDom(pageNumber: number): string | null {
+  return extractPageTextCore(pageNumber).text
+}
+
+/**
+ * Same extraction as `extractPageTextFromDom`, plus a deterministic layout
+ * quality report for callers that may later offer a visual-capture fallback.
+ * The plain string API stays unchanged for existing callers.
+ */
+export function extractPageTextFromDomWithDiagnostics(
+  pageNumber: number
+): PageTextExtractionResult {
+  const result = extractPageTextCore(pageNumber)
+  return {
+    text: result.text,
+    quality: result.items ? analyzePdfTextLayoutQuality(result.items) : null
+  }
 }
 
 export function invalidatePageCache(pageNumber: number): void {

@@ -292,6 +292,12 @@ export function buildPromptText(text: string, prompt?: string | null) {
   if (!normalizedPrompt) {
     return text
   }
+  // Kullanıcı isteği metin gövdesinden boş satırla ayrılır; böylece prompt ile
+  // PDF'ten gelen içerik (ör. `📄 Sayfa 13` başlığı ve paragrafları) AI'ya tek
+  // metin gibi yapışmaz. Boş/whitespace gövdede gereksiz sonda ayırıcı bırakma.
+  if (!text || !text.trim()) {
+    return normalizedPrompt
+  }
 
   return `${normalizedPrompt}\n\n${text}`
 }

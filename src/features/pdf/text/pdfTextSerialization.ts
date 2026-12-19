@@ -19,6 +19,10 @@ import type { PdfFlowBlock, PdfTableBlock, PdfTextLine } from './types'
 interface SerializePdfFlowOptions {
   /** Emit Markdown heading markers for measurably larger lines. */
   inferHeadings?: boolean
+  /** Extraction mode; repeated page-number cleanup runs only for `page`. */
+  mode?: 'page' | 'selection'
+  /** 1-based current page number, used only to remove a repeated footer/header number. */
+  pageNumber?: number
 }
 
 interface ListMarker {
@@ -33,12 +37,21 @@ interface ParagraphContext {
   groupRight: number
 }
 
-const BULLET_MARKER = /^([•·▪◦‣∙*+\-–—])\s+(.*)$/u
+/**
+ * Unicode bullet glyphs are often emitted by PDF.js without a following space
+ * (`•Altın`); ASCII punctuation needs whitespace so values like `-5` or `a-b`
+ * are never mistaken for a list marker.
+ */
+const UNICODE_BULLET_MARKER = /^([•·▪◦‣∙])\s*(.+)$/u
+const ASCII_BULLET_MARKER = /^([*+\-–—])\s+(.*)$/u
 const NUMBERED_MARKER = /^(\d{1,3}[.)]|[a-zA-ZçğıöşüÇĞİÖŞÜ][.)]|[IVXLC]{1,5}[.)])\s+(.*)$/u
 
 function matchListMarker(text: string): ListMarker | null {
-  const bullet = BULLET_MARKER.exec(text)
-  if (bullet) return { marker: bullet[1], content: bullet[2].trim() }
+  const unicodeBullet = UNICODE_BULLET_MARKER.exec(text)
+  if (unicodeBullet) return { marker: unicodeBullet[1], content: unicodeBullet[2].trim() }
+
+  const asciiBullet = ASCII_BULLET_MARKER.exec(text)
+  if (asciiBullet) return { marker: asciiBullet[1], content: asciiBullet[2].trim() }
 
   const numbered = NUMBERED_MARKER.exec(text)
   if (numbered) return { marker: numbered[1], content: numbered[2].trim() }
@@ -159,6 +172,9 @@ function headingRatio(line: PdfTextLine, bodySize: number, groupWidth: number): 
   if (line.text.split(/\s+/).length > 14) return null
   if (matchListMarker(line.text)) return null
   if (/^\d+(?:[.,]\d+)?$/.test(line.text)) return null
+  // A wrapped word fragment (`art` continuing `stand-`) or a line that starts
+  // lowercase is continuation text, never a heading, regardless of its font.
+  if (startsLowercase(line.text)) return null
 
   const width = line.right - line.left
   // A large-font full-width line with a lot of text is more likely a lead
@@ -168,6 +184,34 @@ function headingRatio(line: PdfTextLine, bodySize: number, groupWidth: number): 
   }
 
   return ratio
+}
+
+/**
+ * Same as `headingRatio`, plus a consistency check inside the block: if a
+ * same-size neighbouring line is clearly continuation text (lowercase or a
+ * list marker), a broken fragment with that display font is not promoted to a
+ * heading just because it happens to start uppercase.
+ */
+function headingRatioAt(
+  lines: PdfTextLine[],
+  index: number,
+  options: SerializePdfFlowOptions,
+  bodySize: number,
+  groupWidth: number
+): number | null {
+  if (options.inferHeadings !== true) return null
+  const line = lines[index]
+  if (!line) return null
+  const ratio = headingRatio(line, bodySize, groupWidth)
+  if (ratio === null) return null
+  const hasBrokenSibling = [lines[index - 1], lines[index + 1]].some((neighbour) => {
+    if (!neighbour) return false
+    const sameDisplayFont =
+      Math.abs(neighbour.fontSize - line.fontSize) <= Math.max(1, line.fontSize * 0.08)
+    if (!sameDisplayFont) return false
+    return startsLowercase(neighbour.text) || matchListMarker(neighbour.text) !== null
+  })
+  return hasBrokenSibling ? null : ratio
 }
 
 function headingPrefix(ratio: number): string {
@@ -323,7 +367,17 @@ function shouldContinueListItem(
   if (topDelta > maxLinePitch) return false
 
   const minimumContinuationLeft = itemStart.left + Math.max(3, context.bodySize * 0.35)
-  return next.left >= minimumContinuationLeft - Math.min(2, context.bodySize * 0.15)
+  const indentTolerance = Math.min(2, context.bodySize * 0.15)
+  if (next.left >= minimumContinuationLeft - indentTolerance) return true
+
+  // A left-aligned narrow block can wrap an item without indenting the
+  // continuation (`stand`, `art` under `• Altın`). Lowercase + unterminated
+  // current line is the continuation signal; uppercase starts a new paragraph.
+  const alignmentTolerance = Math.max(2, Math.min(6, context.bodySize * 0.15))
+  const startsAtOrRightOfItem = next.left >= itemStart.left - alignmentTolerance
+  return (
+    startsAtOrRightOfItem && startsLowercase(next.text) && !endsTerminalPunctuation(current.text)
+  )
 }
 
 function indentLevel(line: PdfTextLine, baseLeft: number, bodySize: number): number {
@@ -383,13 +437,15 @@ function formatTable(block: PdfTableBlock): string {
  * it. Keeping the rule in one place keeps the two loops from drifting apart.
  */
 function continuesBlock(
-  next: PdfTextLine,
+  lines: PdfTextLine[],
+  index: number,
   options: SerializePdfFlowOptions,
   bodySize: number,
   groupWidth: number
 ): boolean {
-  if (matchListMarker(next.text)) return false
-  return !(options.inferHeadings === true && headingRatio(next, bodySize, groupWidth) !== null)
+  const next = lines[index]
+  if (!next || matchListMarker(next.text)) return false
+  return headingRatioAt(lines, index, options, bodySize, groupWidth) === null
 }
 
 /**
@@ -407,14 +463,19 @@ function serializeLineGroup(
   const sorted = [...lines].sort((a, b) => a.top - b.top || a.left - b.left)
   if (sorted.length === 0) return ''
 
-  const bodySize = documentBodySize > 0 ? documentBodySize : estimateBodyFontSize(sorted)
-  const pitch = estimateLinePitch(sorted, bodySize)
+  // Heading ratio still compares against the document baseline, but line
+  // spacing, alignment and paragraph/list continuation belong to this block's
+  // own type scale. A 64px display block would otherwise be measured with the
+  // ~16px body scale and read every one of its lines as a separate paragraph.
+  const localBodySize = estimateBodyFontSize(sorted)
+  const bodySize = documentBodySize > 0 ? documentBodySize : localBodySize
+  const pitch = estimateLinePitch(sorted, localBodySize)
   const baseLeft = Math.min(...sorted.map((line) => line.left))
-  const paragraphBaseLeft = estimateParagraphBaseLeft(sorted, bodySize)
+  const paragraphBaseLeft = estimateParagraphBaseLeft(sorted, localBodySize)
   const groupRight = Math.max(...sorted.map((line) => line.right))
   const groupWidth = groupRight - baseLeft
   const context: ParagraphContext = {
-    bodySize,
+    bodySize: localBodySize,
     pitch,
     baseLeft: paragraphBaseLeft,
     groupRight
@@ -424,9 +485,9 @@ function serializeLineGroup(
   let index = 0
   while (index < sorted.length) {
     const line = sorted[index]
-    const ratio = headingRatio(line, bodySize, groupWidth)
+    const ratio = headingRatioAt(sorted, index, options, bodySize, groupWidth)
 
-    if (options.inferHeadings === true && ratio !== null) {
+    if (ratio !== null) {
       blocks.push({ text: `${headingPrefix(ratio)} ${line.text}`, isListItem: false })
       index += 1
       continue
@@ -441,7 +502,7 @@ function serializeLineGroup(
 
       while (index < sorted.length) {
         const next = sorted[index]
-        if (!continuesBlock(next, options, bodySize, groupWidth)) break
+        if (!continuesBlock(sorted, index, options, bodySize, groupWidth)) break
         if (!shouldContinueListItem(line, last, next, context)) break
         content = joinParagraphLines(content, next.text)
         last = next
@@ -461,7 +522,7 @@ function serializeLineGroup(
 
     while (index < sorted.length) {
       const next = sorted[index]
-      if (!continuesBlock(next, options, bodySize, groupWidth)) break
+      if (!continuesBlock(sorted, index, options, bodySize, groupWidth)) break
       if (!shouldMergeParagraph(last, next, context)) break
       text = joinParagraphLines(text, next.text)
       last = next
@@ -481,13 +542,68 @@ function serializeLineGroup(
     .join('')
 }
 
+function isRepeatedPageNumberLine(
+  line: PdfTextLine,
+  pageNumber: number | undefined,
+  pageTop: number,
+  pageBottom: number
+): boolean {
+  // Without a known current page number an isolated edge integer could be
+  // legitimate content (a year, a value, a list label); never drop it.
+  if (pageNumber === undefined || !Number.isFinite(pageNumber) || pageNumber < 1) return false
+  const trimmed = line.text.trim()
+  // A page number is a standalone integer that matches the printed page
+  // exactly; `34a`, `3.4` or another integer is content.
+  if (!/^\d+$/u.test(trimmed)) return false
+  if (trimmed !== String(Math.floor(pageNumber))) return false
+  const height = Math.max(pageBottom - pageTop, 1)
+  const margin = height * 0.1
+  return line.top <= pageTop + margin || line.bottom >= pageBottom - margin
+}
+
+function stripRepeatedPageNumberLines(
+  blocks: PdfFlowBlock[],
+  pageNumber: number | undefined,
+  mode: 'page' | 'selection'
+): PdfFlowBlock[] {
+  if (mode !== 'page' || pageNumber === undefined) return blocks
+  const allLines = blocks.flatMap((block) =>
+    block.kind === 'lines' ? block.lines : block.kind === 'spanner' ? [block.line] : []
+  )
+  if (allLines.length === 0) return blocks
+  const pageTop = Math.min(...allLines.map((line) => line.top))
+  const pageBottom = Math.max(...allLines.map((line) => line.bottom))
+
+  const filtered: PdfFlowBlock[] = []
+  for (const block of blocks) {
+    if (block.kind === 'lines') {
+      const lines = block.lines.filter(
+        (line) => !isRepeatedPageNumberLine(line, pageNumber, pageTop, pageBottom)
+      )
+      if (lines.length > 0) filtered.push({ kind: 'lines', lines })
+    } else if (block.kind === 'spanner') {
+      if (!isRepeatedPageNumberLine(block.line, pageNumber, pageTop, pageBottom)) {
+        filtered.push(block)
+      }
+    } else {
+      filtered.push(block)
+    }
+  }
+  return filtered
+}
+
 /** Serializes the ordered flow into a document-shaped string. */
 export function serializePdfFlow(
   blocks: PdfFlowBlock[],
   options: SerializePdfFlowOptions = {}
 ): string {
+  const effectiveBlocks = stripRepeatedPageNumberLines(
+    blocks,
+    options.pageNumber,
+    options.mode ?? 'page'
+  )
   const parts: string[] = []
-  const allLines = blocks.flatMap((block) => {
+  const allLines = effectiveBlocks.flatMap((block) => {
     if (block.kind === 'lines') return block.lines
     if (block.kind === 'spanner') return [block.line]
     return []
@@ -496,7 +612,7 @@ export function serializePdfFlow(
   // lines. Leaving it out made a page whose only other line is a heading
   // estimate the heading's own size as body size, so `## Adjuvan Analjezikler`
   // was emitted as plain text.
-  const tableBody = blocks.flatMap((block) =>
+  const tableBody = effectiveBlocks.flatMap((block) =>
     block.kind === 'table'
       ? [
           {
@@ -508,7 +624,7 @@ export function serializePdfFlow(
   )
   const documentBodySize = estimateBodyFontSize([...allLines, ...tableBody])
 
-  for (const block of blocks) {
+  for (const block of effectiveBlocks) {
     if (block.kind === 'table') {
       const table = formatTable(block)
       if (table) parts.push(table)

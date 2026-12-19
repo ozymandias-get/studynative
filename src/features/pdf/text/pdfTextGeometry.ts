@@ -3,6 +3,18 @@ import type { PdfTextFragment } from './types'
 /** The one geometry tolerance (px) shared by column, layout and table rules. */
 export const EPSILON = 0.5
 
+/**
+ * A run's effective font size: PDF.js's measured `--font-height` when present,
+ * otherwise its measured box height. A missing size is never replaced with a
+ * fabricated default; height is the only geometry already measured for the run.
+ */
+export function itemFontSize(item: { fontSize?: number; height: number }): number {
+  if (item.fontSize !== undefined && Number.isFinite(item.fontSize) && item.fontSize > 0) {
+    return item.fontSize
+  }
+  return Math.max(item.height, 1)
+}
+
 /** The axis-aligned box a set of positioned runs/fragment/lines occupies. */
 export interface PdfTextBounds {
   left: number

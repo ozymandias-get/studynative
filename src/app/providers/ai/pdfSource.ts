@@ -102,6 +102,8 @@ export function buildImageSourceHeader(source: PdfSourceMeta | null | undefined)
 /**
  * Metni kaynak başlığıyla süsle. Kaynak yoksa metni olduğu gibi döndür.
  * Kullanıcının prompt/notundan ayrı bir meta satırı olarak başa eklenir.
+ * Zaten aynı başlıkla başlayan metni ikinci kez süslemeyiz; böylece taslağı
+ * tekrar gönderime hazırlarken `📄 Sayfa X` satırı iki kez oluşmaz.
  */
 export function decorateTextWithSource(
   text: string,
@@ -111,5 +113,8 @@ export function decorateTextWithSource(
   const header = buildSourceHeader(source, kind)
   if (!header) return text
   if (!text) return header
+  if (text === header || text.startsWith(`${header}\n`) || text.startsWith(`${header}\r\n`)) {
+    return text
+  }
   return `${header}\n${text}`
 }

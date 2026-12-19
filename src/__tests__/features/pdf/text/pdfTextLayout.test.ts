@@ -8,6 +8,11 @@
  */
 import type { PdfTextItem } from '@features/pdf/text/types'
 
+import {
+  extractStructuredPdfText,
+  extractStructuredPdfTextWithDiagnostics
+} from '@features/pdf/text/pdfTextPipeline'
+
 import { describe, expect, it } from 'vitest'
 
 import { page, run, selection } from './pdfTextTestUtils'
@@ -304,6 +309,24 @@ describe('pdfTextLayout', () => {
 
       expect(text).toBe('• Liste maddesi\n\nListeden sonra gelen paragraf')
     })
+
+    it('joins left-aligned lowercase wrapped lines into one large-font bullet item', () => {
+      const text = page([
+        run('•Altın', 50, 100, 240, 64, 64),
+        run('stand', 50, 190, 200, 64, 64),
+        run('art', 50, 280, 120, 64, 64)
+      ])
+
+      expect(text).toBe('• Altın stand art')
+    })
+
+    it('keeps ASCII dashes and signs intact when they are not list markers', () => {
+      const text = page([run('-5 değeri azaldı', 50, 100, 220), run('a-b geçişi', 50, 114, 200)])
+
+      expect(text).toContain('-5 değeri azaldı')
+      expect(text).toContain('a-b geçişi')
+      expect(text).not.toContain('•')
+    })
   })
 
   describe('tables', () => {
@@ -505,6 +528,139 @@ describe('pdfTextLayout', () => {
     it('keeps Turkish characters unchanged', () => {
       const input = 'İstanbul’da öğrenciler için ölçüm değerleri: ışık, çözüm, şube.'
       expect(page([run(input, 50, 100, 320)])).toBe(input)
+    })
+  })
+
+  describe('asymmetric slides', () => {
+    const ASYMMETRIC_SLIDE: PdfTextItem[] = [
+      // Full-width heading above the two-column body.
+      run('İntraabdominal Başınç Ölçümü', 50, 24, 360, 24, 24),
+      // Left: very large display text wrapped across three lines. The bullet
+      // arrives without a space, as PDF.js often emits it.
+      run('•Altın', 50, 100, 240, 64, 64),
+      run('stand', 80, 190, 200, 64, 64),
+      run('art', 100, 280, 120, 64, 64),
+      // Right: small numbered list with wrapped continuation lines.
+      run('1. İAB ölçümünde WSACS önerileri:', 480, 110, 300, 14, 16),
+      run('H₂O) ölçülmeli', 496, 128, 170, 14, 16),
+      run('olarak değerlendirilir.', 496, 146, 180, 14, 16),
+      run('2. Ekspiriyum kas gücü azalırsa', 480, 164, 250, 14, 16),
+      run('30-60 şemesi kullanılmalı', 496, 182, 220, 14, 16),
+      run('3. Mesane içi basınç ölçülür', 480, 200, 240, 14, 16),
+      run('geç sıvı miktarı izlenir', 496, 218, 210, 14, 16),
+      run('4. Batın duvarı yumuşak olmalı', 480, 236, 240, 14, 16),
+      run('5. İdrar çıkışı takip edilmeli', 480, 254, 240, 14, 16),
+      run('6. Hemodinamik durum izlenmeli', 480, 272, 250, 14, 16),
+      // Repeated page number in the bottom-right corner.
+      run('34', 900, 500, 20, 14, 14)
+    ]
+
+    it('separates the asymmetric columns, keeps list items in order and drops the page number', () => {
+      const text = extractStructuredPdfText(ASYMMETRIC_SLIDE, {
+        mode: 'page',
+        pageNumber: 34
+      })
+
+      // Heading and left display block come before the right list; neither
+      // column's lines are folded into the other.
+      expect(text).toContain('## İntraabdominal Başınç Ölçümü')
+      expect(text.indexOf('İntraabdominal Başınç Ölçümü')).toBeLessThan(text.indexOf('• Altın'))
+      expect(text.indexOf('• Altın')).toBeLessThan(text.indexOf('1. İAB ölçümünde'))
+      expect(text.indexOf('• Altın')).toBeLessThan(text.indexOf('stand'))
+      expect(text.indexOf('stand')).toBeLessThan(text.indexOf('art'))
+      expect(text.indexOf('art')).toBeLessThan(text.indexOf('1. İAB ölçümünde'))
+
+      // The left display block must not absorb any right-column list content.
+      const leftPart = text.slice(0, text.indexOf('• Altın'))
+      expect(leftPart).not.toContain('1.')
+      expect(text).not.toContain('• Altın 1.')
+
+      // Broken lowercase display fragments are never promoted to headings,
+      // and the spacious 64px lines still form one bullet item rather than
+      // three paragraphs separated by blank lines.
+      expect(text).not.toContain('## art')
+      expect(text).not.toContain('## stand')
+      expect(text).toContain('• Altın stand art')
+      expect(text).not.toContain('•Altın')
+      expect(text).not.toContain('• Altın\n\nstand')
+      expect(text).not.toContain('\n\nstand\n\nart')
+
+      // Numbered list items keep their own continuations in order with spaces.
+      expect(text).toContain(
+        '1. İAB ölçümünde WSACS önerileri: H₂O) ölçülmeli olarak değerlendirilir.'
+      )
+      expect(text).toContain('2. Ekspiriyum kas gücü azalırsa 30-60 şemesi kullanılmalı')
+      expect(text).toContain('3. Mesane içi basınç ölçülür geç sıvı miktarı izlenir')
+      expect(text).toContain('4. Batın duvarı yumuşak olmalı')
+      expect(text).toContain('5. İdrar çıkışı takip edilmeli')
+      expect(text).toContain('6. Hemodinamik durum izlenmeli')
+      expect(text.indexOf('1. İAB ölçümünde')).toBeLessThan(text.indexOf('2. Ekspiriyum'))
+      expect(text.indexOf('2. Ekspiriyum')).toBeLessThan(text.indexOf('3. Mesane'))
+      expect(text.indexOf('3. Mesane')).toBeLessThan(text.indexOf('4. Batın'))
+      expect(text.indexOf('4. Batın')).toBeLessThan(text.indexOf('5. İdrar'))
+      expect(text.indexOf('5. İdrar')).toBeLessThan(text.indexOf('6. Hemodinamik'))
+
+      // No words glued together by negative horizontal gaps.
+      expect(text).not.toContain('H₂O)2.')
+      expect(text).not.toContain('ölçülmeliolarak')
+      expect(text).not.toContain('gevsıvı')
+      expect(text).not.toContain('30-60şemesi')
+      expect(text).not.toMatch(/\n34$/u)
+      expect(text.trim().split(/\s+/u)).not.toContain('34')
+    })
+
+    it('keeps a heading emitted as adjacent same-line Turkish runs as one block', () => {
+      const splitHeadingSlide: PdfTextItem[] = [
+        ...ASYMMETRIC_SLIDE.filter((item) => item.text !== 'İntraabdominal Başınç Ölçümü'),
+        run('İ', 150, 24, 14, 24, 24),
+        run('ntraabdominal Ba', 164, 24, 260, 24, 24),
+        run('şınç Ölçümü', 424, 24, 160, 24, 24)
+      ]
+
+      const text = extractStructuredPdfText(splitHeadingSlide, {
+        mode: 'page',
+        pageNumber: 34
+      })
+
+      // The three adjacent runs form one merged heading box; gutter analysis
+      // must not split its left/middle/right pieces into side columns.
+      expect(text.startsWith('## İntraabdominal Başınç Ölçümü\n')).toBe(true)
+      expect(text).not.toMatch(/^## İ$/mu)
+      expect((text.match(/şınç Ölçümü/gu) ?? []).length).toBe(1)
+      expect(text.split('\n').slice(1)).not.toContain('İ')
+      expect(text).not.toContain('İntraabdominal Başınç Ölçümü 1.')
+      expect(text).toContain('• Altın')
+      expect(text).toContain('1. İAB ölçümünde WSACS önerileri:')
+    })
+
+    it('keeps a repeated edge page number in selection mode', () => {
+      const items: PdfTextItem[] = [
+        run('Not metni', 50, 100, 120, 14, 16),
+        run('34', 900, 500, 20, 14, 14)
+      ]
+
+      expect(extractStructuredPdfText(items, { mode: 'page', pageNumber: 34 })).not.toContain('34')
+      expect(extractStructuredPdfText(items, { mode: 'selection' })).toContain('34')
+    })
+
+    it('does not remove an isolated number when the page number differs or is unknown', () => {
+      expect(
+        extractStructuredPdfText(ASYMMETRIC_SLIDE, { mode: 'page', pageNumber: 35 })
+      ).toContain('34')
+      // No page number known → an edge integer could be real content; keep it.
+      expect(extractStructuredPdfText(ASYMMETRIC_SLIDE, { mode: 'page' })).toContain('34')
+    })
+
+    it('reports deterministic layout quality without changing the extracted text', () => {
+      const options = { mode: 'page' as const, pageNumber: 34 }
+      const detailed = extractStructuredPdfTextWithDiagnostics(ASYMMETRIC_SLIDE, options)
+
+      expect(detailed.text).toBe(extractStructuredPdfText(ASYMMETRIC_SLIDE, options))
+      expect(detailed.quality.warnings).toContain('extreme-font-variance')
+      expect(detailed.quality.metrics.fontSizeRatio).toBeGreaterThan(3)
+      expect(detailed.quality.score).toBeLessThanOrEqual(1)
+      expect(detailed.quality.score).toBeGreaterThanOrEqual(0)
+      expect(detailed.quality.suggestVisualSend).toBe(true)
     })
   })
 

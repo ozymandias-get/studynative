@@ -17,10 +17,10 @@
  * order is kept. A wrong column split reorders whole paragraphs, which is far
  * worse than leaving a two-column page in its original order.
  */
-import { groupByColumns, isNarrowFragment, segmentFragmentsByVerticalGaps } from './pdfTextColumns'
+import { segmentTextItemsIntoBlocks, type SpatialFragmentEntry } from './pdfTextColumns'
 import {
   boundsOf,
-  EPSILON,
+  itemFontSize,
   median,
   sortedRowEntries,
   verticalOverlapLength
@@ -38,13 +38,12 @@ const ROW_TOLERANCE_FACTOR = 0.55
 const ROW_OVERLAP_FACTOR = 0.3
 /** A horizontal gap wider than this many font sizes starts a new fragment. */
 const FRAGMENT_GAP_FACTOR = 0.8
+/** A font-size jump this large with a visible gap always starts a new fragment. */
+const FRAGMENT_FONT_JUMP_RATIO = 1.6
+/** Two runs this different in size are different visual rows when separated. */
+const ROW_FONT_COMPATIBILITY_RATIO = 1.5
 /** Superscript and subscript characters from Unicode's dedicated blocks. */
 const SUPER_SUBSCRIPT = /[\u00B2\u00B3\u00B9\u2070-\u209F]/u
-
-interface FlowAnchor {
-  top: number
-  block: PdfFlowBlock
-}
 
 interface BuildPdfFlowOptions {
   /** Turn reliable row/cell geometry into table blocks. Defaults to true. */
@@ -54,13 +53,6 @@ interface BuildPdfFlowOptions {
    * row is not proof that the selection starts at a table header.
    */
   mode?: 'page' | 'selection'
-}
-
-function itemFontSize(item: PdfTextItem): number {
-  if (item.fontSize !== undefined && Number.isFinite(item.fontSize) && item.fontSize > 0) {
-    return item.fontSize
-  }
-  return Math.max(item.height, 1)
 }
 
 function isWhitespaceOnly(text: string): boolean {
@@ -139,14 +131,95 @@ function makeFragment(items: PdfTextItem[], row: number): PdfTextFragment {
   }
 }
 
+function rowVerticalProfile(row: PdfTextItem[]) {
+  const tops = row.map((item) => item.top)
+  const heights = row.map((item) => Math.max(item.height, 1))
+  return {
+    top: median(tops),
+    height: median(heights),
+    centre: median(row.map((item) => item.top + Math.max(item.height, 1) / 2)),
+    fontSize: median(row.map(itemFontSize))
+  }
+}
+
+function horizontalGapToItems(item: PdfTextItem, row: readonly PdfTextItem[]): number {
+  let rowLeft = Number.POSITIVE_INFINITY
+  let rowRight = Number.NEGATIVE_INFINITY
+  for (const member of row) {
+    if (member.left < rowLeft) rowLeft = member.left
+    const memberRight = member.left + member.width
+    if (memberRight > rowRight) rowRight = memberRight
+  }
+  const itemRight = item.left + item.width
+  if (item.left > rowRight) return item.left - rowRight
+  if (itemRight < rowLeft) return rowLeft - itemRight
+  return 0
+}
+
+/**
+ * Superscript/subscript characters and tiny attached runs (a raised marker,
+ * an equation index) may join a line with a different font size. Everything
+ * else with a large size jump and a real horizontal gap belongs to a different
+ * line/column, even when its box vertically overlaps the line's box.
+ */
+function isScriptOrAttachedRun(item: PdfTextItem, rowFontSize: number): boolean {
+  if (SUPER_SUBSCRIPT.test(item.text)) return true
+  const font = itemFontSize(item)
+  return (
+    item.height <= rowFontSize * 0.75 && item.width <= font * 1.25 && item.text.trim().length <= 3
+  )
+}
+
+function belongsToSameRow(item: PdfTextItem, row: PdfTextItem[]): boolean {
+  const profile = rowVerticalProfile(row)
+  const itemFont = itemFontSize(item)
+  const rowFont = profile.fontSize
+  const minFont = Math.min(itemFont, rowFont)
+  const maxFont = Math.max(itemFont, rowFont)
+  const gap = horizontalGapToItems(item, row)
+  const hasRealGap = gap > Math.max(1, minFont * 0.2)
+  const fontRatio = maxFont / Math.max(minFont, 0.001)
+  if (
+    fontRatio > ROW_FONT_COMPATIBILITY_RATIO &&
+    hasRealGap &&
+    !isScriptOrAttachedRun(item, rowFont) &&
+    !row.some((member) => SUPER_SUBSCRIPT.test(member.text))
+  ) {
+    return false
+  }
+
+  // Compare against the row's median band, never its accumulated min/max
+  // envelope: the envelope grows every time an item joins and a tall display
+  // line would otherwise swallow every smaller line below it.
+  const itemHeight = Math.max(item.height, 1)
+  const minHeight = Math.min(profile.height, itemHeight)
+  const tolerance = Math.max(2, minHeight * ROW_TOLERANCE_FACTOR)
+  const overlapTolerance = Math.max(2, minHeight * ROW_OVERLAP_FACTOR)
+  const itemCentre = item.top + itemHeight / 2
+  const verticalOverlap = verticalOverlapLength(
+    profile.top,
+    profile.top + profile.height,
+    item.top,
+    item.top + itemHeight
+  )
+  const centreTolerance = Math.max(tolerance, minHeight * 0.7)
+  return (
+    Math.abs(item.top - profile.top) <= tolerance ||
+    (verticalOverlap >= overlapTolerance &&
+      Math.abs(itemCentre - profile.centre) <= centreTolerance)
+  )
+}
+
 /**
  * Groups positioned runs into visual rows, then splits each row on large gaps.
  *
- * Row membership is decided by top proximity, not by DOM order: PDF.js emits
- * runs in content-stream order, which on a two-column page is top-left block then
- * top-right block, not line by line.
+ * Row membership is decided by top proximity and median vertical band, not by
+ * DOM order or a growing union box: PDF.js emits runs in content-stream order,
+ * which on a two-column page is top-left block then top-right block, and an
+ * asymmetric slide mixes large display text with small body lines on overlapping
+ * vertical coordinates.
  */
-function buildTextFragments(items: PdfTextItem[]): PdfTextFragment[] {
+function buildTextFragmentEntries(items: PdfTextItem[]): SpatialFragmentEntry[] {
   const usable = items.filter(
     (item) =>
       item.text.length > 0 && item.width > 0 && item.height > 0 && item.text.trim().length > 0
@@ -155,53 +228,27 @@ function buildTextFragments(items: PdfTextItem[]): PdfTextFragment[] {
 
   const sorted = usable.sort((a, b) => a.top - b.top || a.left - b.left)
   const rows: PdfTextItem[][] = []
-  const rowTops: number[] = []
-  const rowBottoms: number[] = []
 
   for (const item of sorted) {
     const row = rows.at(-1)
-    if (!row) {
+    if (!row || !belongsToSameRow(item, row)) {
       rows.push([item])
-      rowTops.push(item.top)
-      rowBottoms.push(item.top + item.height)
-      continue
-    }
-    const rowIndex = rows.length - 1
-    const anchor = row[0]
-    const rowTop = rowTops[rowIndex]
-    const rowBottom = rowBottoms[rowIndex]
-    const rowHeight = rowBottom - rowTop
-    const minimumHeight = Math.min(rowHeight, item.height)
-    const verticalOverlap = verticalOverlapLength(
-      rowTop,
-      rowBottom,
-      item.top,
-      item.top + item.height
-    )
-    const overlapTolerance = Math.max(2, minimumHeight * ROW_OVERLAP_FACTOR)
-    const tolerance = Math.max(2, Math.min(anchor.height, item.height) * ROW_TOLERANCE_FACTOR)
-
-    if (Math.abs(item.top - anchor.top) <= tolerance || verticalOverlap >= overlapTolerance) {
-      row.push(item)
-      if (item.top < rowTop) rowTops[rowIndex] = item.top
-      const itemBottom = item.top + item.height
-      if (itemBottom > rowBottom) rowBottoms[rowIndex] = itemBottom
     } else {
-      rows.push([item])
-      rowTops.push(item.top)
-      rowBottoms.push(item.top + item.height)
+      row.push(item)
     }
   }
 
-  const fragments: PdfTextFragment[] = []
+  const entries: SpatialFragmentEntry[] = []
   for (const [rowIndex, rowItems] of rows.entries()) {
     const rowSorted = rowItems.sort((a, b) => a.left - b.left)
     let bucket: PdfTextItem[] = []
     let bucketRight = -Infinity
+    let bucketRow = rowIndex
+    let subRowCount = 0
 
     const flush = () => {
       if (bucket.length === 0) return
-      fragments.push(makeFragment(bucket, rowIndex))
+      entries.push({ fragment: makeFragment(bucket, bucketRow), items: bucket })
       bucket = []
     }
 
@@ -212,15 +259,37 @@ function buildTextFragments(items: PdfTextItem[]): PdfTextFragment[] {
         continue
       }
 
-      const previous = bucket.at(-1)
-      const fontSize = Math.max(itemFontSize(item), previous ? itemFontSize(previous) : 0)
-      const gapBreak = Math.max(8, fontSize * FRAGMENT_GAP_FACTOR)
+      const previous = bucket.at(-1) as PdfTextItem
+      const itemFont = itemFontSize(item)
+      const previousFont = itemFontSize(previous)
+      const splitBaseFont = Math.min(itemFont, previousFont)
+      const gapBreak = Math.max(8, splitBaseFont * FRAGMENT_GAP_FACTOR)
       const gap = item.left - bucketRight
-      const shouldSplit =
-        gap > gapBreak && !isWhitespaceOnly(item.text) && !isWhitespaceOnly(previous?.text ?? '')
+      const isScriptRun = SUPER_SUBSCRIPT.test(item.text) || SUPER_SUBSCRIPT.test(previous.text)
+      const fontJump =
+        Math.max(itemFont, previousFont) / Math.max(Math.min(itemFont, previousFont), 0.001)
+      const hasFontJump = fontJump >= FRAGMENT_FONT_JUMP_RATIO && !isScriptRun
+      const noticeableGap = gap > Math.max(2, splitBaseFont * 0.25)
+      const verticalTolerance = Math.max(2, Math.min(item.height, previous.height) * 0.5)
+      const isBelowPrevious = item.top > previous.top + verticalTolerance
+      const backwardTolerance = Math.max(1, Math.min(item.height, previous.height) * 0.25)
+      const isBackwardOverlap = gap < -backwardTolerance
+      const isNonWhitespace = !isWhitespaceOnly(item.text) && !isWhitespaceOnly(previous.text)
 
-      if (shouldSplit) {
+      const splitByGap = gap > gapBreak && isNonWhitespace
+      const splitByFontJump = hasFontJump && noticeableGap && isNonWhitespace
+      // A vertically lower item that starts behind the previous item's right
+      // edge was folded into this row by a loose vertical test. Joining it
+      // would concatenate two different lines without a separator; split and
+      // give it its own row index so line reconstruction keeps the break too.
+      const splitByBackwardOverlap = isBelowPrevious && isBackwardOverlap && isNonWhitespace
+
+      if (splitByGap || splitByFontJump || splitByBackwardOverlap) {
         flush()
+        if (splitByBackwardOverlap) {
+          subRowCount += 1
+          bucketRow = rowIndex + Math.min(subRowCount, 999) / 1000
+        }
         bucket = [item]
         bucketRight = item.left + item.width
       } else {
@@ -231,7 +300,11 @@ function buildTextFragments(items: PdfTextItem[]): PdfTextFragment[] {
     flush()
   }
 
-  return fragments
+  return entries
+}
+
+function buildTextFragments(items: PdfTextItem[]): PdfTextFragment[] {
+  return buildTextFragmentEntries(items).map((entry) => entry.fragment)
 }
 
 /** Rebuilds lines for one column: fragments on the same measured row are joined. */
@@ -268,45 +341,6 @@ function linesFromFragments(fragments: PdfTextFragment[]): PdfTextLine[] {
 }
 
 /**
- * Places column groups and full-width/table anchors into one reading sequence.
- *
- * Anchors are emitted in top order. Each anchor consumes the lines above it from
- * every column first, so a table or heading that interrupts a two-column page
- * does not cause the right column to jump ahead of the left.
- */
-function assembleFlow(groups: PdfTextLine[][], anchors: FlowAnchor[]): PdfFlowBlock[] {
-  const queues = groups
-    .map((lines) => lines.sort((a, b) => a.top - b.top || a.left - b.left))
-    .filter((lines) => lines.length > 0)
-    .map((lines) => ({ lines, cursor: 0 }))
-  const blocks: PdfFlowBlock[] = []
-  const sortedAnchors = anchors.sort((a, b) => a.top - b.top)
-
-  for (const anchor of sortedAnchors) {
-    for (const queue of queues) {
-      const before: PdfTextLine[] = []
-      while (
-        queue.cursor < queue.lines.length &&
-        queue.lines[queue.cursor].top < anchor.top - EPSILON
-      ) {
-        before.push(queue.lines[queue.cursor])
-        queue.cursor += 1
-      }
-      if (before.length > 0) blocks.push({ kind: 'lines', lines: before })
-    }
-    blocks.push(anchor.block)
-  }
-
-  for (const queue of queues) {
-    if (queue.cursor < queue.lines.length) {
-      blocks.push({ kind: 'lines', lines: queue.lines.slice(queue.cursor) })
-    }
-  }
-
-  return blocks
-}
-
-/**
  * Turns measured runs into an ordered flow of line blocks, spanners and tables.
  *
  * Runs are partitioned by `page` first. A selection can span pages, and two
@@ -334,31 +368,37 @@ export function buildPdfFlow(
 }
 
 function buildPdfFlowForItems(items: PdfTextItem[], options: BuildPdfFlowOptions): PdfFlowBlock[] {
-  const fragments = buildTextFragments(items)
-  if (fragments.length === 0) return []
+  const entries = buildTextFragmentEntries(items)
+  if (entries.length === 0) return []
+  const fragments = entries.map((entry) => entry.fragment)
 
-  // Tables are found before the page is cut into regions. A table's rows can be
-  // far apart (banded rows, tall cells), which would otherwise make the region
-  // segmenter treat every row as its own layout. Detection also sees the header
-  // and the body together even when a visible header separator widens the gap.
+  // Tables are detected on the whole page before free text is cut into spatial
+  // blocks. A table's rows can be far apart (banded rows, tall cells), and the
+  // grid itself would otherwise look like a set of page columns. Detection has
+  // to see the header and body together even across a wide separator gap.
   const tables =
     options.detectTables === false
       ? []
       : detectTables(fragments, { requireExplicitHeader: options.mode === 'selection' })
   const tableFragments = new Set(tables.flatMap((table) => table.fragments))
-  const freeFragments = fragments.filter((fragment) => !tableFragments.has(fragment))
+  const freeEntries = entries.filter((entry) => !tableFragments.has(entry.fragment))
 
-  if (freeFragments.length === 0) {
+  if (freeEntries.length === 0) {
     return tables.sort((a, b) => a.top - b.top).map((table) => table.block)
   }
 
-  // A page can change layout more than once: a two-column body, a full-width
-  // section, then three columns. A single global gutter cannot describe that.
-  // Large vertical gaps are the reliable separator between such regions; each
-  // region then gets its own column analysis. Normal paragraph gaps are
-  // smaller than the cut threshold, so prose is not split unnecessarily.
-  const segments = segmentFragmentsByVerticalGaps(freeFragments)
-  const freeBlocks = segments.flatMap((segment) => buildPdfFlowForFragments(segment))
+  // Free text is partitioned into independent 2D blocks first: horizontal
+  // whitespace bands, then vertical column gutters, with full-width spanners
+  // kept between them. Segmentation runs on merged fragment boxes, so a line
+  // emitted as several adjacent runs (e.g. Turkish `İ` + `ntraabdominal Ba`)
+  // cannot be split between a gutter and a side column. Row grouping and line
+  // reconstruction then run per block.
+  const spatialBlocks = segmentTextItemsIntoBlocks(freeEntries)
+  const freeBlocks: PdfFlowBlock[] = []
+  for (const blockItems of spatialBlocks) {
+    const lines = linesFromFragments(buildTextFragments(blockItems))
+    if (lines.length > 0) freeBlocks.push({ kind: 'lines', lines })
+  }
   return mergeTableAnchors(tables, freeBlocks)
 }
 
@@ -390,26 +430,4 @@ function mergeTableAnchors(tables: DetectedTable[], freeBlocks: PdfFlowBlock[]):
   ]
   positioned.sort((a, b) => a.top - b.top)
   return positioned.map((entry) => entry.block)
-}
-
-function buildPdfFlowForFragments(fragments: PdfTextFragment[]): PdfFlowBlock[] {
-  if (fragments.length === 0) return []
-
-  const allBounds = boundsOf(fragments)
-  const overallWidth = Math.max(allBounds.right - allBounds.left, 1)
-  const narrow = fragments.filter((fragment) => isNarrowFragment(fragment, overallWidth))
-  const wide = fragments.filter((fragment) => !isNarrowFragment(fragment, overallWidth))
-
-  const tentativeColumns = groupByColumns(narrow)
-  if (tentativeColumns.length > 1) {
-    const anchors: FlowAnchor[] = []
-    const wideLines = linesFromFragments(wide)
-    for (const line of wideLines) {
-      anchors.push({ top: line.top, block: { kind: 'spanner', line } })
-    }
-    const columns = tentativeColumns.map((group) => linesFromFragments(group.fragments))
-    return assembleFlow(columns, anchors)
-  }
-
-  return assembleFlow([linesFromFragments(fragments)], [])
 }
