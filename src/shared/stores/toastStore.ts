@@ -72,10 +72,21 @@ function generateId(): string {
   return `toast-${Date.now()}-${toastCounter}`
 }
 
+function serializeToastParams(params?: Record<string, string>): string {
+  if (!params) return '[]'
+  return JSON.stringify(
+    Object.keys(params)
+      .sort()
+      .map((key) => [key, params[key]])
+  )
+}
+
 function isDuplicate(
   existing: Toast[],
   message: string,
+  title: string | undefined,
   type: Toast['type'],
+  params: Record<string, string> | undefined,
   hasAction: boolean
 ): boolean {
   // An action toast is a one-shot handle on one specific removal. Collapsing two
@@ -84,10 +95,13 @@ function isDuplicate(
   if (hasAction) return false
 
   const now = Date.now()
+  const paramsKey = serializeToastParams(params)
   return existing.some(
     (t) =>
       t.message === message &&
+      t.title === title &&
       t.type === type &&
+      serializeToastParams(t.params) === paramsKey &&
       now >= t.createdAt &&
       now - t.createdAt < DEDUPE_WINDOW_MS
   )
@@ -121,7 +135,7 @@ export const useToastStore = create<ToastStoreState>((set, get) => {
       onAction,
       onDismiss
     }: ToastInput) => {
-      if (isDuplicate(get().toasts, message, type, Boolean(onAction))) {
+      if (isDuplicate(get().toasts, message, title, type, params, Boolean(onAction))) {
         return ''
       }
 

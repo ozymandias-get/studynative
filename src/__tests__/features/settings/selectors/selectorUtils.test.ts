@@ -88,9 +88,9 @@ describe('selector validation staleness', () => {
     expect(isValidationCurrent(validation, null)).toBe(false)
   })
 
-  it('keeps states that were not produced by a test run', () => {
+  it('keeps idle states and treats signature-less non-idle results as stale', () => {
     expect(isValidationCurrent({ status: 'idle' }, baseConfig)).toBe(true)
-    // Open-tab timeout / parked-test errors carry no signature.
-    expect(isValidationCurrent({ status: 'error', error: 'timeout' }, baseConfig)).toBe(true)
+    // Non-idle results without a config signature cannot be proven current.
+    expect(isValidationCurrent({ status: 'error', error: 'timeout' }, baseConfig)).toBe(false)
   })
 })

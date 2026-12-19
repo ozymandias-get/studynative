@@ -41,30 +41,30 @@ export function canonicalizeHostname(hostname: unknown): string | null {
   }
 
   const labels = normalized.split('.').filter(Boolean)
-  if (labels.length <= 2) {
-    return normalized
-  }
-
-  const [first] = labels
-  if (first && KNOWN_HOST_PREFIXES.has(first) && labels.length > 2) {
-    const withoutPrefix = labels.slice(1)
-    return canonicalizeHostname(withoutPrefix.join('.'))
+  if (labels.length === 0) {
+    return null
   }
 
   const last = labels[labels.length - 1] || ''
   const secondLast = labels[labels.length - 2] || ''
-  const thirdLast = labels[labels.length - 3] || ''
-
-  if (
+  const isThirdLevelSuffix =
     last.length === 2 &&
     secondLast.length <= 3 &&
     REGISTRABLE_THIRD_LEVEL_SUFFIXES.has(secondLast) &&
-    thirdLast
-  ) {
-    return labels.slice(-3).join('.')
+    labels.length >= 3
+  // Keep at least the registrable domain: a public suffix on its own (e.g.
+  // `co.uk`) must never become the canonical host for unrelated sites.
+  const registrableLabelCount = isThirdLevelSuffix ? 3 : 2
+
+  while (labels.length > registrableLabelCount && KNOWN_HOST_PREFIXES.has(labels[0] ?? '')) {
+    labels.shift()
   }
 
-  return labels.slice(-2).join('.')
+  if (labels.length <= registrableLabelCount) {
+    return labels.join('.')
+  }
+
+  return labels.slice(-registrableLabelCount).join('.')
 }
 
 export function normalizeSelectorHealth(value: unknown): SelectorHealth | undefined {

@@ -45,8 +45,9 @@ function normalizeDocumentName(rawName: string | undefined): string | undefined 
   if (!rawName) return undefined
   const name = rawName.replaceAll(/\s+/g, ' ').trim()
   if (!name) return undefined
-  return name.length > MAX_DOCUMENT_NAME_LENGTH
-    ? `${name.slice(0, MAX_DOCUMENT_NAME_LENGTH - 1)}…`
+  const codePoints = [...name]
+  return codePoints.length > MAX_DOCUMENT_NAME_LENGTH
+    ? `${codePoints.slice(0, MAX_DOCUMENT_NAME_LENGTH - 1).join('')}…`
     : name
 }
 
@@ -60,11 +61,12 @@ export function createRecentAiWorkEntry(
   const url = normalizeConversationUrl(rawUrl)
   if (!url) return null
   const normalizedDocument = normalizeDocumentName(documentName)
+  const safeLastUsedAt = isValidLastUsedAt(lastUsedAt) ? lastUsedAt : Date.now()
   return {
-    id: `${modelId}::${url}`,
+    id: `${encodeURIComponent(modelId)}::${url}`,
     modelId,
     url,
-    lastUsedAt,
+    lastUsedAt: safeLastUsedAt,
     ...(normalizedDocument ? { documentName: normalizedDocument } : {})
   }
 }
@@ -82,7 +84,9 @@ export function createRecentAiWorkEntry(
  * card would hide them behind whichever was used last.
  */
 function recentAiWorkCardKey(entry: RecentAiWorkEntry): string {
-  return entry.documentName ? `${entry.modelId}::${entry.documentName}` : entry.id
+  return entry.documentName
+    ? `${encodeURIComponent(entry.modelId)}::${entry.documentName}`
+    : entry.id
 }
 
 /**
@@ -212,8 +216,12 @@ export function replaceRecentAiWork(previous: RecentAiWorkEntry, next: RecentAiW
     recordRecentAiWork(next)
     return
   }
+  const nextWithDocument =
+    next.documentName === undefined && previous.documentName !== undefined
+      ? { ...next, documentName: previous.documentName }
+      : next
   const remaining = readRecentAiWork().filter((entry) => entry.id !== previous.id)
-  writeRecentAiWork(upsertRecentAiWork(remaining, next))
+  writeRecentAiWork(upsertRecentAiWork(remaining, nextWithDocument))
 }
 
 export function removeRecentAiWork(id: string): void {

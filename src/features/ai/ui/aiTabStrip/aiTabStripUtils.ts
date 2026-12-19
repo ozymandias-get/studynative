@@ -41,6 +41,14 @@ export function getAiTabStripChromeWidth({
   hasFocus = false,
   hasOverflow = true
 }: AiTabStripCapacity = {}): number {
+  const renderedControlCount =
+    (hasHome ? 1 : 0) +
+    (hasRefresh ? 1 : 0) +
+    (hasPin ? 1 : 0) +
+    (hasSettings ? 1 : 0) +
+    (hasFocus ? 1 : 0) +
+    (hasOverflow ? 1 : 0)
+
   return (
     (hasHome ? HOME_BUTTON_WIDTH : 0) +
     (hasRefresh ? REFRESH_BUTTON_WIDTH : 0) +
@@ -50,8 +58,9 @@ export function getAiTabStripChromeWidth({
     DIVIDER_WIDTH +
     (hasOverflow ? OVERFLOW_BUTTON_WIDTH : 0) +
     // Home/refresh/pin/divider before the pills; overflow, settings and focus
-    // after them. Every rendered control needs one gap.
-    (4 + (hasPin ? 1 : 0) + (hasSettings ? 1 : 0) + (hasFocus ? 1 : 0)) * ROW_GAP
+    // after them. Every rendered control needs one gap, plus the divider's gap
+    // before the tab list.
+    (renderedControlCount + 1) * ROW_GAP
   )
 }
 

@@ -65,6 +65,11 @@ function toStoredSleepTimeoutMs(value: number): number {
     : DEFAULT_SLEEP_TIMEOUT_MS
 }
 
+function normalizeNeverSleepSiteIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  return raw.filter((siteId): siteId is string => typeof siteId === 'string')
+}
+
 interface AiLifecycleSettingsReturn {
   maxAliveTabs: number
   sleepTimeoutMs: number
@@ -112,21 +117,36 @@ export function useAiLifecycleSettings(): AiLifecycleSettingsReturn {
     [setRawSleepTimeoutMs]
   )
 
-  const [neverSleepSiteIds, setNeverSleepSiteIds] = useLocalStorage<string[]>(
+  const [storedNeverSleepSiteIds, setStoredNeverSleepSiteIds] = useLocalStorage<string[]>(
     STORAGE_KEYS.AI_NEVER_SLEEP_SITES,
     []
+  )
+
+  const neverSleepSiteIds = useMemo(
+    () => normalizeNeverSleepSiteIds(storedNeverSleepSiteIds),
+    [storedNeverSleepSiteIds]
   )
 
   const neverSleepSiteIdsRef = useRef(neverSleepSiteIds)
   neverSleepSiteIdsRef.current = neverSleepSiteIds
 
+  const setNeverSleepSiteIds = useCallback(
+    (value: string[]) => {
+      setStoredNeverSleepSiteIds(normalizeNeverSleepSiteIds(value))
+    },
+    [setStoredNeverSleepSiteIds]
+  )
+
   const toggleNeverSleepSite = useCallback(
     (siteId: string) => {
-      setNeverSleepSiteIds((prev) =>
-        prev.includes(siteId) ? prev.filter((id) => id !== siteId) : [...prev, siteId]
-      )
+      setStoredNeverSleepSiteIds((prev) => {
+        const previous = normalizeNeverSleepSiteIds(prev)
+        return previous.includes(siteId)
+          ? previous.filter((id) => id !== siteId)
+          : [...previous, siteId]
+      })
     },
-    [setNeverSleepSiteIds]
+    [setStoredNeverSleepSiteIds]
   )
 
   // Use a ref inside the callback so the function reference stays stable.

@@ -65,9 +65,9 @@ describe('pipeline error classification integration', () => {
       expect(result.success).toBe(false)
       if (!result.success) {
         expect(result.error.error).toBe('send_script_failed')
-        // 'send_script_failed' is not in the table → unknown category, same-strategy, triggerFallback
+        // 'send_script_failed' is not in the table → safe unknown: no retry/fallback
         expect(result.error.diagnostics?.classification?.category).toBe('unknown')
-        expect(result.error.diagnostics?.classification?.triggerFallback).toBe(true)
+        expect(result.error.diagnostics?.classification?.triggerFallback).toBe(false)
       }
     })
 

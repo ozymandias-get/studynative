@@ -33,7 +33,10 @@ export function isValidPinnedCreatedAt(value: number): boolean {
 function normalizeName(rawName: string): string | null {
   const name = rawName.replaceAll(/\s+/g, ' ').trim()
   if (!name) return null
-  return name.length > MAX_NAME_LENGTH ? name.slice(0, MAX_NAME_LENGTH - 1) + '…' : name
+  const codePoints = [...name]
+  return codePoints.length > MAX_NAME_LENGTH
+    ? `${codePoints.slice(0, MAX_NAME_LENGTH - 1).join('')}…`
+    : name
 }
 
 function createPinnedProjectId(modelId: string, url: string): string {

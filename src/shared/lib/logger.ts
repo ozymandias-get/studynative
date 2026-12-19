@@ -63,6 +63,17 @@ const REDACT_PATTERNS: Array<{ pattern: RegExp; replacement: string }> = [
     pattern: /(api[_-]?key|apikey|secret|password|token|bearer)\s*[:=]\s*["']?[^\s"']+["']?/gi,
     replacement: '$1=[REDACTED]'
   },
+  // Authorization Bearer headers and bare bearer tokens (space-separated)
+  {
+    pattern: /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi,
+    replacement: 'Bearer [REDACTED]'
+  },
+  // Raw API key prefixes and JWTs that appear without a key= prefix
+  {
+    pattern:
+      /\b(?:sk-[A-Za-z0-9_-]+|sk_(?:live|test)_[A-Za-z0-9_-]+|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+|xox[baprs]-[A-Za-z0-9-]+|AIza[0-9A-Za-z_-]+|(?:AKIA|ASIA)[0-9A-Z]+|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g,
+    replacement: '[REDACTED]'
+  },
   // Private IP addresses
   {
     pattern:
@@ -209,6 +220,7 @@ export function getRecentElectronLogs(limit?: number): ReadonlyArray<LogEntry> {
 // ── Buffer access for electron disk logger ─────────────────────
 
 export function getPendingLogEntries(fromIndex: number): LogEntry[] {
+  if (!Number.isFinite(fromIndex) || fromIndex < 0) return []
   if (fromIndex >= totalEntriesLogged) return []
   // Absolute index of the oldest entry still buffered.
   const firstBuffered = totalEntriesLogged - bufferSize
@@ -236,7 +248,7 @@ export function pushToLoggerBuffer(level: LogLevel, message: string, timestamp?:
   appendLogEntry({
     timestamp: timestamp || new Date().toISOString(),
     level,
-    message
+    message: redactSensitive(message)
   })
 }
 

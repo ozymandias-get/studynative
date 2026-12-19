@@ -85,15 +85,26 @@ const QUICK_PRESET_CONFIGS: QuickPresetConfig[] = [
   }
 ]
 
-type CustomPresetsRecord = Partial<
-  Record<
-    QuickPresetKey,
-    {
-      label?: string
-      value?: string
-    }
-  >
->
+type CustomPresetEntry = {
+  label?: string
+  value?: string
+}
+
+type CustomPresetsRecord = Partial<Record<QuickPresetKey, CustomPresetEntry>>
+
+function normalizeCustomPresets(raw: unknown): CustomPresetsRecord {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  return raw as CustomPresetsRecord
+}
+
+function normalizePresetEntry(raw: unknown): CustomPresetEntry {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const entry = raw as { label?: unknown; value?: unknown }
+  return {
+    ...(typeof entry.label === 'string' ? { label: entry.label } : {}),
+    ...(typeof entry.value === 'string' ? { value: entry.value } : {})
+  }
+}
 
 export interface QuickPresetItem {
   key: QuickPresetKey
@@ -114,13 +125,14 @@ export function useQuickAiPresets() {
   )
 
   const presets: QuickPresetItem[] = useMemo(() => {
+    const safeCustomPresets = normalizeCustomPresets(customPresets)
     return QUICK_PRESET_CONFIGS.map((config) => {
       const defaultLabel = t(config.defaultLabelKey)
       const defaultValue = t(config.defaultValueKey)
-      const saved = customPresets[config.key]
+      const saved = normalizePresetEntry(safeCustomPresets[config.key])
 
-      const customLabel = saved?.label?.trim()
-      const customValue = saved?.value?.trim()
+      const customLabel = saved.label?.trim()
+      const customValue = saved.value?.trim()
 
       const isLabelCustomized = Boolean(customLabel && customLabel !== defaultLabel)
       const isValueCustomized = Boolean(customValue && customValue !== defaultValue)
@@ -146,8 +158,8 @@ export function useQuickAiPresets() {
   const updatePreset = useCallback(
     (key: QuickPresetKey, updates: { label?: string; value?: string }) => {
       setCustomPresets((prev) => {
-        const next: CustomPresetsRecord = { ...prev }
-        const existing = next[key] || {}
+        const next: CustomPresetsRecord = { ...normalizeCustomPresets(prev) }
+        const existing = normalizePresetEntry(next[key])
         const rawLabel =
           updates.label !== undefined ? updates.label.trim() : (existing.label?.trim() ?? '')
         const rawValue =
@@ -170,7 +182,7 @@ export function useQuickAiPresets() {
   const resetPreset = useCallback(
     (key: QuickPresetKey) => {
       setCustomPresets((prev) => {
-        const next = { ...prev }
+        const next = { ...normalizeCustomPresets(prev) }
         delete next[key]
         return next
       })

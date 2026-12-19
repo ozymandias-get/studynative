@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { getStorageItem, removeStorageItem, setStorageItem } from '@shared/hooks/localStorageUtils'
+import { ensureErrorMessage } from '@shared/lib/errorUtils'
 import { Logger } from '@shared/lib/logger'
 
 import i18next from 'i18next'
@@ -76,16 +77,21 @@ export const useLanguage = create<LanguageState>((set, get) => ({
     pendingLanguageRequests += 1
     lastRequestedLanguage = newLang
     try {
+      await i18next.changeLanguage(newLang)
+      if (get()._requestSeq !== seq) return
+
       const isPersisted = setStorageItem(STORAGE_KEYS.APP_LANGUAGE, newLang)
       if (!isPersisted) {
         Logger.warn('LocalStorage language save failed')
         set({ lastError: 'Language preference could not be saved persistently' })
       }
-      await i18next.changeLanguage(newLang)
+      // A successful save also clears a stale error from an earlier failure;
+      // a failed save keeps its error visible.
+      set(isPersisted ? { language: newLang, lastError: null } : { language: newLang })
+    } catch (error) {
+      Logger.warn('Language change failed:', error)
       if (get()._requestSeq === seq) {
-        // A successful save also clears a stale error from an earlier failure;
-        // a failed save keeps its error visible.
-        set(isPersisted ? { language: newLang, lastError: null } : { language: newLang })
+        set({ lastError: ensureErrorMessage(error, 'Language change failed') })
       }
     } finally {
       pendingLanguageRequests = Math.max(0, pendingLanguageRequests - 1)
@@ -119,8 +125,9 @@ export function useLanguageInit() {
       ) {
         return
       }
-      if (state.language !== lng) {
-        useLanguage.setState({ language: lng })
+      const nextLanguage = VALID_LANGUAGES.includes(lng) ? lng : DEFAULT_LANGUAGE
+      if (state.language !== nextLanguage) {
+        useLanguage.setState({ language: nextLanguage })
       }
     }
     i18next.on('languageChanged', handleChange)

@@ -11,7 +11,8 @@ type UrlValidationResult = 'ok' | 'invalid_format' | 'protocol_not_allowed'
 /** Longest URL input accepted before parsing starts. */
 const MAX_URL_LENGTH = 8192
 /** Control/whitespace characters that may not appear in the scheme portion. */
-const FORBIDDEN_SCHEME_PATTERN = /[\u0000-\u0020\u007f-\u00a0\u2000-\u200b\u2028\u2029]/
+const FORBIDDEN_SCHEME_PATTERN =
+  /[\u0000-\u0020\u007f-\u00a0\u00ad\u2000-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/
 
 /**
  * Shared input guard for every URL parser here.

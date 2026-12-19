@@ -21,11 +21,13 @@ export async function writeClipboardText(text: string): Promise<boolean> {
     }
   }
 
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch (error) {
-    Logger.warn('[Clipboard] Browser clipboard write failed; trying execCommand:', error)
+  if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch (error) {
+      Logger.warn('[Clipboard] Browser clipboard write failed; trying execCommand:', error)
+    }
   }
 
   if (typeof document === 'undefined') return false

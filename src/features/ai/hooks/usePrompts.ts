@@ -14,6 +14,15 @@ function createCustomPromptId(): string {
   return `custom_${randomPart}`
 }
 
+function normalizeCustomPrompts(raw: unknown): Prompt[] {
+  if (!Array.isArray(raw)) return []
+  return raw.filter((candidate): candidate is Prompt => {
+    if (candidate === null || typeof candidate !== 'object') return false
+    const prompt = candidate as { id?: unknown; text?: unknown }
+    return typeof prompt.id === 'string' && typeof prompt.text === 'string'
+  })
+}
+
 interface UsePromptsReturn {
   allPrompts: Prompt[]
   activePromptText: string | null
@@ -42,7 +51,7 @@ export function usePrompts(): UsePromptsReturn {
     ''
   )
 
-  const allPrompts = useMemo<Prompt[]>(() => customPrompts, [customPrompts])
+  const allPrompts = useMemo<Prompt[]>(() => normalizeCustomPrompts(customPrompts), [customPrompts])
 
   const activePromptText = useMemo<string | null>(() => {
     if (!selectedPromptId) return null
@@ -69,7 +78,7 @@ export function usePrompts(): UsePromptsReturn {
         id: createCustomPromptId(),
         text: trimmed
       }
-      setCustomPrompts((prev) => [newPrompt, ...prev])
+      setCustomPrompts((prev) => [newPrompt, ...normalizeCustomPrompts(prev)])
       setSelectedPromptId(newPrompt.id)
       return newPrompt
     },
@@ -78,7 +87,7 @@ export function usePrompts(): UsePromptsReturn {
 
   const deletePrompt = useCallback(
     (id: string) => {
-      setCustomPrompts((prev) => prev.filter((p) => p.id !== id))
+      setCustomPrompts((prev) => normalizeCustomPrompts(prev).filter((p) => p.id !== id))
       if (selectedPromptId === id) {
         setSelectedPromptId('')
       }
@@ -104,7 +113,8 @@ export function usePrompts(): UsePromptsReturn {
   const reorderPrompts = useCallback(
     (orderedIds: string[]) => {
       setCustomPrompts((previous) => {
-        const byId = new Map(previous.map((prompt) => [prompt.id, prompt]))
+        const previousPrompts = normalizeCustomPrompts(previous)
+        const byId = new Map(previousPrompts.map((prompt) => [prompt.id, prompt]))
         const ordered: Prompt[] = []
         const placedIds = new Set<string>()
         for (const id of orderedIds) {
@@ -114,7 +124,7 @@ export function usePrompts(): UsePromptsReturn {
           placedIds.add(id)
           ordered.push(prompt)
         }
-        const missing = previous.filter((prompt) => !placedIds.has(prompt.id))
+        const missing = previousPrompts.filter((prompt) => !placedIds.has(prompt.id))
         return [...ordered, ...missing]
       })
     },
@@ -124,9 +134,10 @@ export function usePrompts(): UsePromptsReturn {
   const pinPrompt = useCallback(
     (id: string) => {
       setCustomPrompts((previous) => {
-        const target = previous.find((prompt) => prompt.id === id)
-        if (!target) return previous
-        return [target, ...previous.filter((prompt) => prompt.id !== id)]
+        const previousPrompts = normalizeCustomPrompts(previous)
+        const target = previousPrompts.find((prompt) => prompt.id === id)
+        if (!target) return previousPrompts
+        return [target, ...previousPrompts.filter((prompt) => prompt.id !== id)]
       })
     },
     [setCustomPrompts]

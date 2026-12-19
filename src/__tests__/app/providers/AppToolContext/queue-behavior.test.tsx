@@ -85,6 +85,8 @@ describe('AppToolContext - queue behavior', () => {
       const urlStr = typeof url === 'string' ? url : url.toString()
       if (urlStr.startsWith('blob:')) {
         return {
+          ok: true,
+          status: 200,
           blob: async () => new Blob(['mockData'], { type: 'image/png' })
         }
       }

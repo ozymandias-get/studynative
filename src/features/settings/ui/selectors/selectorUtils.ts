@@ -39,7 +39,7 @@ export function isValidationCurrent(
   config?: AiSelectorConfig | null
 ): boolean {
   if (validation.status === 'idle') return true
-  if (!validation.configSignature) return true
+  if (!validation.configSignature) return false
   return validation.configSignature === getSelectorConfigSignature(config)
 }
 
@@ -110,7 +110,9 @@ export function findSelectorEntry(ai: AiPlatform, selectors: Record<string, AiSe
 
     const sourceMatch = Object.entries(selectors).find(([, config]) => {
       const sourceHostname =
-        typeof config.sourceHostname === 'string' ? config.sourceHostname.toLowerCase() : null
+        config && typeof config.sourceHostname === 'string'
+          ? config.sourceHostname.toLowerCase()
+          : null
       return sourceHostname === aiHost
     })
 

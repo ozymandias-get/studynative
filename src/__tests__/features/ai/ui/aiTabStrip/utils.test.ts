@@ -88,12 +88,12 @@ describe('getMaxVisibleAiTabs', () => {
 
   it('reserves the same chrome width that the measurement pass subtracts', () => {
     expect(getAiTabStripChromeWidth({ hasHome: true, hasRefresh: true })).toBe(109)
-    expect(getAiTabStripChromeWidth()).toBe(53)
+    expect(getAiTabStripChromeWidth()).toBe(41)
   })
 
   it('does not reserve the overflow button when no tab is hidden', () => {
     expect(getAiTabStripChromeWidth({ hasHome: true, hasRefresh: true, hasOverflow: false })).toBe(
-      81
+      75
     )
   })
 

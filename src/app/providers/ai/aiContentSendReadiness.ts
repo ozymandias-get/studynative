@@ -45,12 +45,20 @@ export async function waitForContentReadyForSend(
     return true
   }
 
+  const hasTimedOut = () => {
+    const elapsed = Date.now() - startedAt
+    // A wall-clock rollback yields a negative elapsed time; treat it as a
+    // terminal condition instead of looping forever.
+    return !Number.isFinite(elapsed) || elapsed < 0 || elapsed >= timeoutMs
+  }
+
   let attempt = 0
-  while (Date.now() - startedAt < timeoutMs) {
+  while (!hasTimedOut()) {
     const controller = getController()
     if (isControllerCheapReady(controller) && (await isContentReadyForSend(controller))) return true
 
     const elapsed = Date.now() - startedAt
+    if (!Number.isFinite(elapsed) || elapsed < 0) break
     const remaining = timeoutMs - elapsed
     if (remaining <= 0) break
 

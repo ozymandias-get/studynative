@@ -5,6 +5,12 @@ import { createDebouncedStorageAdapter } from './storeUtils'
 
 type FocusMode = 'pdf' | 'ai' | null
 
+const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+
+function isValidSelectionColor(value: unknown): value is string {
+  return typeof value === 'string' && HEX_COLOR_PATTERN.test(value)
+}
+
 interface AppearanceState {
   selectionColor: string
   setSelectionColor: (color: string) => void
@@ -65,10 +71,9 @@ export const useAppearance = create<AppearanceState>()(
           { selectionColor?: unknown; isLayoutSwapped?: unknown } | undefined | null
         return {
           ...currentState,
-          selectionColor:
-            typeof persisted?.selectionColor === 'string'
-              ? persisted.selectionColor
-              : currentState.selectionColor,
+          selectionColor: isValidSelectionColor(persisted?.selectionColor)
+            ? persisted.selectionColor
+            : currentState.selectionColor,
           isLayoutSwapped:
             typeof persisted?.isLayoutSwapped === 'boolean'
               ? persisted.isLayoutSwapped
