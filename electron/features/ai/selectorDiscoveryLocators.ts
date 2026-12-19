@@ -70,12 +70,15 @@ export interface VerifiedField {
 
 export function bundleOf(value: FieldBundle | null): VerifiedField | null {
   if (!value) return null
-  if (!value.selector || !Array.isArray(value.candidates) || !value.fingerprint) return null
-  const candidates = value.candidates.filter(
-    (candidate) => typeof candidate === 'string' && candidate
-  )
+  const selector = typeof value.selector === 'string' ? value.selector.trim() : ''
+  if (!selector || !Array.isArray(value.candidates) || !value.fingerprint) return null
+  const candidates = value.candidates
+    .filter((candidate): candidate is string => typeof candidate === 'string')
+    .map((candidate) => candidate.trim())
+    .filter((candidate) => candidate.length > 0)
   if (candidates.length === 0) return null
-  return { selector: value.selector, candidates, fingerprint: value.fingerprint }
+  if (!candidates.includes(selector)) candidates.unshift(selector)
+  return { selector, candidates, fingerprint: value.fingerprint }
 }
 
 /** Validates one bounded locator the renderer sent for the pair check. */

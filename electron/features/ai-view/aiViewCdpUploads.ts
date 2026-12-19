@@ -152,9 +152,11 @@ export function registerUploadLease(params: {
   const existing = uploads.get(params.token)
   if (existing) {
     uploads.delete(existing.token)
-    void rm(existing.directory, { recursive: true, force: true }).catch((error) => {
-      Logger.warn('[AiViewCdp] Replaced upload lease directory cleanup failed:', error)
-    })
+    if (existing.directory !== params.directory) {
+      void rm(existing.directory, { recursive: true, force: true }).catch((error) => {
+        Logger.warn('[AiViewCdp] Replaced upload lease directory cleanup failed:', error)
+      })
+    }
   }
   const lease: UploadLease = {
     token: params.token,

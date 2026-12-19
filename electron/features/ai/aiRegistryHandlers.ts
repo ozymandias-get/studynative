@@ -37,9 +37,12 @@ const MAX_CUSTOM_AI_URL = 2048
 const CUSTOM_AI_ID_REGEX =
   /^custom_[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
 
+const UNSAFE_NAME_CHARACTERS_REGEX =
+  /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g
+
 const normalizeCustomAiName = (name: unknown): string | null => {
   if (typeof name !== 'string') return null
-  const normalized = name.trim()
+  const normalized = name.replaceAll(UNSAFE_NAME_CHARACTERS_REGEX, '').trim()
   if (!normalized || normalized.length > MAX_CUSTOM_AI_NAME) return null
   return normalized
 }
@@ -180,8 +183,7 @@ export function registerAiRegistryHandlers() {
         }
 
         const customHostname = new URL(normalizedUrl).hostname.toLowerCase()
-        for (const key in INACTIVE_PLATFORMS) {
-          const p = INACTIVE_PLATFORMS[key]
+        for (const p of Object.values(INACTIVE_PLATFORMS)) {
           if (!p.url) continue
           try {
             const platformHostname = new URL(p.url).hostname.toLowerCase()
@@ -202,27 +204,31 @@ export function registerAiRegistryHandlers() {
         // session/origin would be unusable until the next registry read, and a
         // failure here must not leave a half-created record behind.
         let hasConfiguredOrigin = false
+        let hasSavedRecord = false
         try {
           registerCustomPlatformOrigin(newPlatform.partition!, newPlatform.url)
           hasConfiguredOrigin = true
-          if (newPlatform.partition) setupAiSession(newPlatform.partition)
-        } catch (error) {
-          if (hasConfiguredOrigin && newPlatform.partition) {
-            unregisterCustomPlatformOrigin(newPlatform.partition)
-          }
-          Logger.warn('[AI] Failed to configure custom session permissions:', error)
-          throw error
-        }
-
-        try {
           const isSaved = await manager.setItem(id, newPlatform)
           if (!isSaved) {
             throw new Error('The custom AI platform could not be saved.')
           }
+          hasSavedRecord = true
+          // The session partition is configured only after the record is on
+          // disk. If saving fails, no partition entry is left in the configured
+          // set even though the origin registration is rolled back below.
+          if (newPlatform.partition) setupAiSession(newPlatform.partition)
         } catch (error) {
+          if (hasSavedRecord) {
+            try {
+              await manager.deleteItem(id)
+            } catch (rollbackError) {
+              Logger.warn('[AI] Failed to roll back the custom AI record:', rollbackError)
+            }
+          }
           if (hasConfiguredOrigin && newPlatform.partition) {
             unregisterCustomPlatformOrigin(newPlatform.partition)
           }
+          Logger.warn('[AI] Failed to configure custom session permissions:', error)
           throw error
         }
         return success({

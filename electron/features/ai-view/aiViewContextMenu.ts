@@ -53,6 +53,20 @@ function labelsForLocale(locale: string): ContextMenuLabels {
   return locale.toLowerCase().startsWith('tr') ? LABELS.tr : LABELS.en
 }
 
+const SAFE_LINK_PROTOCOLS = new Set(['https:', 'http:', 'mailto:'])
+const MAX_COPY_LINK_LENGTH = 4096
+
+function safeLinkUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > MAX_COPY_LINK_LENGTH) return null
+  try {
+    const parsed = new URL(raw)
+    if (!SAFE_LINK_PROTOCOLS.has(parsed.protocol)) return null
+    return raw
+  } catch {
+    return null
+  }
+}
+
 /**
  * Disposers by `WebContents`, so a view can never accumulate a second listener.
  *
@@ -75,12 +89,22 @@ export function installAiViewContextMenu(webContents: WebContents): () => void {
 
     const labels = labelsForLocale(app.getLocale())
     const template: Electron.MenuItemConstructorOptions[] = []
+    const runAction = (action: (contents: WebContents) => void) => () => {
+      if (webContents.isDestroyed()) return
+      try {
+        action(webContents)
+      } catch (error) {
+        Logger.warn('[AiView] Context menu action failed:', error)
+      }
+    }
 
-    if (params.linkURL) {
+    const linkUrl = safeLinkUrl(params.linkURL)
+    if (linkUrl) {
       template.push({
         label: labels.copyLinkAddress,
         click: () => {
-          void writeClipboardText(params.linkURL).catch((error) => {
+          if (webContents.isDestroyed()) return
+          void writeClipboardText(linkUrl).catch((error) => {
             Logger.warn('[AiView] Copy link address failed:', error)
           })
         }
@@ -93,24 +117,32 @@ export function installAiViewContextMenu(webContents: WebContents): () => void {
     if (params.isEditable) {
       if (template.length > 0) template.push({ type: 'separator' })
       template.push(
-        { label: labels.cut, enabled: params.editFlags.canCut, click: () => webContents.cut() },
-        { label: labels.copy, enabled: params.editFlags.canCopy, click: () => webContents.copy() },
+        {
+          label: labels.cut,
+          enabled: params.editFlags.canCut,
+          click: runAction((contents) => contents.cut())
+        },
+        {
+          label: labels.copy,
+          enabled: params.editFlags.canCopy,
+          click: runAction((contents) => contents.copy())
+        },
         {
           label: labels.paste,
           enabled: params.editFlags.canPaste,
-          click: () => webContents.paste()
+          click: runAction((contents) => contents.paste())
         }
       )
     } else if (params.selectionText.trim().length > 0) {
       if (template.length > 0) template.push({ type: 'separator' })
-      template.push({ label: labels.copy, click: () => webContents.copy() })
+      template.push({ label: labels.copy, click: runAction((contents) => contents.copy()) })
     }
 
     if (template.length > 0) template.push({ type: 'separator' })
     template.push({
       label: labels.selectAll,
       enabled: params.editFlags.canSelectAll,
-      click: () => webContents.selectAll()
+      click: runAction((contents) => contents.selectAll())
     })
 
     // A guest `WebContents` is owned by the window, but `fromWebContents` is the

@@ -244,7 +244,7 @@ async function cleanupComposerTag(
 ): Promise<void> {
   if (!composerToken) return
   try {
-    await session.evaluate(
+    await session.evaluateMutating(
       `(() => {
         const token = ${JSON.stringify(composerToken)};
         const escapedToken = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
@@ -418,6 +418,7 @@ async function applyTextViaCdpUnlocked(
     // arttıysa sonuç asla güvenli fallback sayılmaz. Önceden aynı metni
     // taşıyan alan (geçiş sayısı artmadıysa) yanlış pozitif üretmez.
     let hasElsewhere = false
+    let hasPostScanFailed = false
     if (hasInsertAttempted) {
       try {
         const postHits = toPayloadHitCounts(
@@ -429,9 +430,12 @@ async function applyTextViaCdpUnlocked(
           hasElsewhere = [...postHits].some(
             ([key, count]) => count > (baselinePayloadHits?.get(key) ?? 0)
           )
+        } else {
+          hasPostScanFailed = true
         }
-      } catch {
-        // Tarama yapılamadı; aşağıdaki unchanged dalı zaten güvenli değildir.
+      } catch (error) {
+        hasPostScanFailed = true
+        Logger.warn('[AiViewCdp] Wrong-target scan failed:', error)
       }
     }
     if (hasElsewhere) {
@@ -440,6 +444,14 @@ async function applyTextViaCdpUnlocked(
         verifyResult: verdict?.state ?? null,
         verifyDelta: verdict?.delta ?? null,
         reason: 'insert_landed_elsewhere'
+      }
+    }
+    if (hasPostScanFailed && (verdict?.state === 'verified' || verdict?.state === 'partial')) {
+      return {
+        status: 'uncertain',
+        verifyResult: verdict.state,
+        verifyDelta: verdict.delta,
+        reason: 'post_scan_failed'
       }
     }
     // Oturum doğrulanamaz durumdaysa (timeout) "applied" raporlanmaz: submit

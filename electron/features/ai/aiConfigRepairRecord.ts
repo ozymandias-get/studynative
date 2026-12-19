@@ -86,6 +86,7 @@ function sanitizeRepairCandidate(value: unknown): SelectorRepairCandidate | null
   const firstSeenAt = sanitizeBoundedNumber(raw.firstSeenAt, MAX_REPAIR_TIMESTAMP, 0)
   const lastSeenAt = sanitizeBoundedNumber(raw.lastSeenAt, MAX_REPAIR_TIMESTAMP, 0)
   if (firstSeenAt === undefined || lastSeenAt === undefined) return undefined
+  if (lastSeenAt < firstSeenAt) return undefined
 
   const successCount = sanitizeBoundedNumber(raw.successCount, MAX_REPAIR_SUCCESS_COUNT, 0)
   const consecutiveSuccessCount = sanitizeBoundedNumber(
@@ -94,6 +95,7 @@ function sanitizeRepairCandidate(value: unknown): SelectorRepairCandidate | null
     0
   )
   if (successCount === undefined || consecutiveSuccessCount === undefined) return undefined
+  if (consecutiveSuccessCount > successCount) return undefined
 
   const sourceFingerprint =
     raw.sourceFingerprint === undefined ? null : sanitizeFingerprint(raw.sourceFingerprint)

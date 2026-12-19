@@ -122,10 +122,12 @@ const inactivePlatforms: InactivePlatforms = {
 const AI_REGISTRY: AiRegistry = {
   ...platforms,
   ...Object.fromEntries(
-    Object.entries(ADDITIONAL_AI_CHAT_PLATFORMS).map(([id, platform]) => [
-      id,
-      enhancePlatform({ ...inactivePlatforms[id], ...platform })
-    ])
+    Object.entries(ADDITIONAL_AI_CHAT_PLATFORMS).map(([id, platform]) => {
+      const inactive = Object.prototype.hasOwnProperty.call(inactivePlatforms, id)
+        ? inactivePlatforms[id]
+        : undefined
+      return [id, enhancePlatform(inactive ? { ...inactive, ...platform } : platform)]
+    })
   )
 }
 

@@ -71,12 +71,25 @@ export function getAiViewDocumentToken(viewId: string): string | null {
 
 export function reloadAiView(viewId: string): boolean {
   const entry = getManagedAiView(viewId)
-  if (!entry) return false
+  if (!entry || entry.webContents.isDestroyed()) return false
   // An explicit reload supersedes any navigation whose load has not settled.
+  const previousRevision = entry.documentRevision
+  const previousEpoch = entry.pendingNavigationEpoch
+  const previousPendingUrl = entry.pendingNavigationUrl
+  const previousPendingStartedAt = entry.pendingNavigationStartedAt
   entry.documentRevision += 1
   entry.pendingNavigationEpoch += 1
   settlePendingNavigation(entry, entry.pendingNavigationEpoch)
-  entry.webContents.reload()
+  try {
+    entry.webContents.reload()
+  } catch (error) {
+    entry.documentRevision = previousRevision
+    entry.pendingNavigationEpoch = previousEpoch
+    entry.pendingNavigationUrl = previousPendingUrl
+    entry.pendingNavigationStartedAt = previousPendingStartedAt
+    Logger.warn('[AiView] reload failed:', error)
+    return false
+  }
   return true
 }
 
@@ -187,9 +200,14 @@ export async function executeAiViewScript(viewId: string, script: string): Promi
 
 export function insertAiViewText(viewId: string, text: string): boolean {
   const entry = getManagedAiView(viewId)
-  if (!entry) return false
-  entry.webContents.insertText(text)
-  return true
+  if (!entry || entry.webContents.isDestroyed()) return false
+  try {
+    entry.webContents.insertText(text)
+    return true
+  } catch (error) {
+    Logger.warn('[AiView] insertText failed:', error)
+    return false
+  }
 }
 
 type Modifier = NonNullable<Electron.KeyboardInputEvent['modifiers']>[number]
@@ -233,14 +251,24 @@ export function sendAiViewInputEvent(viewId: string, inputEvent: AiContentInputE
 
 export function pasteAiView(viewId: string): boolean {
   const entry = getManagedAiView(viewId)
-  if (!entry) return false
-  entry.webContents.paste()
-  return true
+  if (!entry || entry.webContents.isDestroyed()) return false
+  try {
+    entry.webContents.paste()
+    return true
+  } catch (error) {
+    Logger.warn('[AiView] paste failed:', error)
+    return false
+  }
 }
 
 export function focusAiView(viewId: string): boolean {
   const entry = getManagedAiView(viewId)
-  if (!entry) return false
-  entry.webContents.focus()
-  return true
+  if (!entry || entry.webContents.isDestroyed()) return false
+  try {
+    entry.webContents.focus()
+    return true
+  } catch (error) {
+    Logger.warn('[AiView] focus failed:', error)
+    return false
+  }
 }

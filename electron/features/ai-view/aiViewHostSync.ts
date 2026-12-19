@@ -88,12 +88,6 @@ export function syncAiViewHost(
   const bounds = parseBounds(rawBounds)
   if (!bounds) return false
 
-  const nextRadius = bounds.borderRadius ?? 0
-  // Radius first: the clip has to exist before the first frame painted at the
-  // new geometry, otherwise the corner is square for one frame. A no-op when the
-  // platform already accepted this value.
-  ensureBorderRadius(entry, nextRadius)
-
   if (!isVisible || !isUsableBounds(bounds)) {
     /*
      * A host that is not showing the view gives up its claim instead of keeping
@@ -121,9 +115,18 @@ export function syncAiViewHost(
     return true
   }
 
+  // Radius before bounds: the clip has to exist before the first frame painted
+  // at the new geometry, otherwise the corner is square for one frame. A no-op
+  // when the platform already accepted this value.
+  ensureBorderRadius(entry, bounds.borderRadius ?? 0)
+
   if (!areBoundsEqual(entry.bounds, bounds)) {
-    entry.bounds = bounds
-    entry.view.setBounds(bounds)
+    try {
+      entry.view.setBounds(bounds)
+      entry.bounds = bounds
+    } catch (error) {
+      Logger.warn('[AiView] setBounds failed:', error)
+    }
   }
 
   entry.hostToken = hostToken
@@ -175,8 +178,17 @@ function ensureBorderRadius(entry: ManagedAiView, radius: number): boolean {
 function applyVisibility(entry: ManagedAiView): void {
   const shouldShow = entry.visible && isUsableBounds(entry.bounds)
   if (shouldShow === entry.shown) return
-  entry.view.setVisible(shouldShow)
-  entry.shown = shouldShow
+  if (!entry.webContents.isDestroyed()) {
+    try {
+      entry.view.setVisible(shouldShow)
+      entry.shown = shouldShow
+    } catch (error) {
+      Logger.warn('[AiView] setVisible failed:', error)
+      return
+    }
+  } else {
+    return
+  }
 
   // Throttle background activity: when hidden, mute audio to prevent hidden
   // provider views from keeping media pipeline / audio hardware clocks awake.

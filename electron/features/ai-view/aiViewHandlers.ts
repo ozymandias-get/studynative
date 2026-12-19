@@ -2,12 +2,12 @@ import { app, type BrowserWindow, ipcMain } from 'electron'
 
 import { failure, success } from '../../../shared/lib/typedIpc.js'
 import type { AiViewAttachRequest, AiViewEvent } from '../../../shared/types/aiView.js'
-import type { AutomationElementFingerprint } from '../../../shared/types/automation.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { getMainWindow } from '../../app/windowManager.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { Logger } from '../../core/logger.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
+import { sanitizeFingerprint } from '../ai/aiConfigFingerprint.js'
 import { discoverSelectorsForHost } from '../ai/selectorAutoDiscovery.js'
 import { resetToastOverlayForRendererReload } from '../toast-overlay/toastOverlayView.js'
 import { applyImageViaCdp } from './aiViewCdpImage.js'
@@ -28,7 +28,7 @@ import {
   parseText,
   parseViewId
 } from './aiViewContract.js'
-import { isAllowedAiViewScript } from './aiViewScriptAllowlist.js'
+import { isAllowedAiViewScript, logRejectedAiViewScript } from './aiViewScriptAllowlist.js'
 import {
   attachAiView,
   destroyAiView,
@@ -171,7 +171,11 @@ export function registerAiViewHandlers(): void {
     async (_event, request: unknown) => {
       const parsed = parseTabRequest(request)
       const script = parseScript((request as { script?: unknown } | null)?.script)
-      if (!parsed || script === null || !isAllowedAiViewScript(script)) {
+      if (!parsed || script === null) {
+        return failure('invalid_input', 'Invalid script request')
+      }
+      if (!isAllowedAiViewScript(script)) {
+        logRejectedAiViewScript(parsed.viewId)
         return failure('invalid_input', 'Invalid script request')
       }
       try {
@@ -322,24 +326,25 @@ export function registerAiViewHandlers(): void {
                     }
                     const selector = (value as { selector?: unknown }).selector
                     if (typeof selector !== 'string' || !selector.trim()) return null
+                    const trimmedSelector = selector.trim().slice(0, 2000)
+                    if (!trimmedSelector) return null
                     const rawCandidates = (value as { candidates?: unknown }).candidates
                     const candidates = Array.isArray(rawCandidates)
                       ? rawCandidates
-                          .filter(
-                            (candidate): candidate is string =>
-                              typeof candidate === 'string' && candidate.length <= 2000
-                          )
+                          .filter((candidate): candidate is string => typeof candidate === 'string')
+                          .map((candidate) => candidate.trim())
+                          .filter((candidate) => candidate.length > 0 && candidate.length <= 2000)
                           .slice(0, 12)
                       : undefined
-                    const fingerprint = (value as { fingerprint?: unknown }).fingerprint
+                    const rawFingerprint = (value as { fingerprint?: unknown }).fingerprint
+                    const fingerprint = sanitizeFingerprint(rawFingerprint)
+                    if (rawFingerprint !== undefined && rawFingerprint !== null && !fingerprint) {
+                      return null
+                    }
                     return {
-                      selector: selector.slice(0, 2000),
+                      selector: trimmedSelector,
                       ...(candidates ? { candidates } : {}),
-                      ...(fingerprint &&
-                      typeof fingerprint === 'object' &&
-                      !Array.isArray(fingerprint)
-                        ? { fingerprint: fingerprint as AutomationElementFingerprint }
-                        : {})
+                      ...(fingerprint ? { fingerprint } : {})
                     }
                   }
                   const preservedInput = parsePreserved(

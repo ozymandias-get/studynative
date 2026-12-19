@@ -127,5 +127,7 @@ export function isUrlTrustedForTarget(target: AiViewTarget, rawUrl: string | nul
     return false
   }
   if (parsed.protocol !== 'https:') return false
+  if (parsed.username || parsed.password) return false
+  if (parsed.port !== '') return false
   return isHostTrustedForPartition(target.partition, parsed.hostname)
 }

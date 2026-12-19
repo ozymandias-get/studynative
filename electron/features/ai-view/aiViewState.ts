@@ -182,6 +182,9 @@ export function setAiViewEventSink(sink: EventListener | null): () => void {
     }
     return () => undefined
   }
+  if (activeEventSink && activeEventSink !== sink) {
+    listeners.delete(activeEventSink)
+  }
   activeEventSink = sink
   listeners.add(sink)
   return () => {
@@ -259,8 +262,14 @@ export function snapshotOf(entry: ManagedAiView): AiViewStateSnapshot {
 export function commitLoadState(entry: ManagedAiView, change: AiViewLoadStateChange): void {
   let hasChanged = false
 
-  if (change.documentChanged) entry.documentRevision += 1
-  if (change.currentUrl) entry.currentUrl = change.currentUrl
+  if (change.documentChanged) {
+    entry.documentRevision += 1
+    hasChanged = true
+  }
+  if (change.currentUrl && change.currentUrl !== entry.currentUrl) {
+    entry.currentUrl = change.currentUrl
+    hasChanged = true
+  }
   if (change.isLoading !== undefined && change.isLoading !== entry.isLoading) {
     entry.isLoading = change.isLoading
     hasChanged = true

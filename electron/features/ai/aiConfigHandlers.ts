@@ -1,13 +1,14 @@
 import type { AiSelectorConfig, SelectorRepairIntent } from '@shared-core/types'
 
 import { failure, success } from '../../../shared/lib/typedIpc.js'
+import { canonicalizeHostname } from '../../../shared/selectorConfig.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { ConfigManager } from '../../core/configManager.js'
 import { getAiConfigPath } from '../../core/coreHelpers.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
 import { CONFIG_VERSION } from './aiConfigConstants.js'
-import type { AiConfigMap } from './aiConfigDomain.js'
+import type { AiConfigMap, StoredAiConfig } from './aiConfigDomain.js'
 import {
   finalizeStoredConfig,
   locatorHealthPatch,
@@ -239,6 +240,91 @@ function filterStaleRepairPatch(
   return cleaned
 }
 
+const INHERITED_FIELD_GROUPS: readonly (readonly string[])[] = [
+  ['input', 'inputCandidates', 'inputFingerprint'],
+  ['button', 'buttonCandidates', 'buttonFingerprint'],
+  ['waitFor'],
+  ['submitMode'],
+  ['health'],
+  ['repair', 'lastRepair']
+]
+
+function groupMatches(
+  a: Record<string, unknown> | undefined,
+  b: Record<string, unknown> | undefined,
+  keys: readonly string[]
+): boolean {
+  if (!a || !b) return false
+  for (const key of keys) {
+    const aValue = Object.prototype.hasOwnProperty.call(a, key) ? (a[key] ?? null) : null
+    const bValue = Object.prototype.hasOwnProperty.call(b, key) ? (b[key] ?? null) : null
+    if (JSON.stringify(aValue) !== JSON.stringify(bValue)) return false
+  }
+  return true
+}
+
+function copyGroup(
+  target: Record<string, unknown>,
+  source: Record<string, unknown>,
+  keys: readonly string[]
+): void {
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(source, key)) {
+      target[key] = source[key]
+    } else {
+      delete target[key]
+    }
+  }
+}
+
+/**
+ * Keeps subdomain records that inherited fields from a canonical parent from
+ * shadowing later updates to that parent.
+ *
+ * A partial save on a subdomain copies the canonical config as its merge base
+ * so the other locator/`waitFor`/`submitMode` continue to work. That copy must
+ * not freeze those inherited fields forever: when the canonical parent changes
+ * a field group that the subdomain still carries unchanged, refresh that group
+ * in the child. Field groups the subdomain overrode locally stay untouched.
+ */
+function propagateCanonicalParentUpdate(
+  migrated: AiConfigMap,
+  parentHostname: string,
+  oldParent: StoredAiConfig,
+  nextParent: StoredAiConfig
+): AiConfigMap {
+  const canonical = canonicalizeHostname(parentHostname)
+  if (!canonical || canonical !== parentHostname) return migrated
+
+  const oldParentRecord = oldParent as Record<string, unknown>
+  const nextParentRecord = nextParent as Record<string, unknown>
+  let hasChanged = false
+  const nextMap: AiConfigMap = { ...migrated }
+
+  for (const [hostname, child] of Object.entries(migrated)) {
+    if (hostname === parentHostname) continue
+    if (canonicalizeHostname(hostname) !== canonical) continue
+    const childRecord = child as Record<string, unknown>
+    const updated: Record<string, unknown> = { ...childRecord }
+    let hasChildChanged = false
+    for (const group of INHERITED_FIELD_GROUPS) {
+      if (
+        groupMatches(childRecord, oldParentRecord, group) &&
+        !groupMatches(childRecord, nextParentRecord, group)
+      ) {
+        copyGroup(updated, nextParentRecord, group)
+        hasChildChanged = true
+      }
+    }
+    if (!hasChildChanged) continue
+    updated.timestamp = nextParent.timestamp ?? Date.now()
+    nextMap[hostname] = updated as StoredAiConfig
+    hasChanged = true
+  }
+
+  return hasChanged ? nextMap : migrated
+}
+
 function hasLocatorGroup(
   config: AiSelectorConfig | Record<string, unknown> | undefined,
   field: 'input' | 'button'
@@ -406,10 +492,13 @@ export async function saveAiConfigPatch(
       }
     }
 
-    return {
+    const nextMap = {
       ...migrated,
       [normalizedHostname]: nextConfig
     } satisfies AiConfigMap
+    return exact
+      ? propagateCanonicalParentUpdate(nextMap, normalizedHostname, exact, nextConfig)
+      : nextMap
   })
   return hasBeenWritten && !isRejectedStale
 }

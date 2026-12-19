@@ -43,6 +43,18 @@ export interface FocusExpectation {
 }
 
 /**
+ * CSS öznitelik seçici içine gömülecek değerleri tarayıcı tarafında kaçışlar.
+ * `CSS.escape` yoksa tırnak, ters eğik çizgi ve satır sonlarını CSS kaçışına
+ * çevirir; böylece beklenmeyen token/nodeId seçici sözdizimini kıramaz.
+ */
+export const ESCAPE_ATTR_FN = String.raw`
+    const studynativeEscapeAttr = (value) => {
+      const text = String(value == null ? '' : value);
+      if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(text);
+      return text.replace(/["\\\n\r\f]/g, (ch) => '\\' + ch.charCodeAt(0).toString(16) + ' ');
+    };`
+
+/**
  * Contenteditable seçim durumunu betik içinde sınıflar. 0 = START_TO_START,
  * 2 = END_TO_END (`Range.compareBoundaryPoints` how sabitleri).
  */
@@ -77,14 +89,17 @@ export function resolveFieldExpression(
   const tokenLiteral = composerToken ? JSON.stringify(composerToken) : 'null'
   const nodeLiteral = composerNodeId ? JSON.stringify(composerNodeId) : 'null'
   return `(() => {
+    const __studynativeResolveField = true;
+    void __studynativeResolveField;
     const token = ${tokenLiteral};
     const expectedNodeId = ${nodeLiteral};
+    ${ESCAPE_ATTR_FN}
     let el = null;
     if (expectedNodeId) {
-      el = document.querySelector('[data-studynative-cdp-node="' + expectedNodeId + '"]');
+      el = document.querySelector('[data-studynative-cdp-node="' + studynativeEscapeAttr(expectedNodeId) + '"]');
       if (el && token && el.getAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}') !== token) el = null;
     } else if (token) {
-      el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + token + '"]');
+      el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(token) + '"]');
     } else {
       el = document.activeElement;
     }
@@ -111,8 +126,9 @@ export function prepareFieldExpression(
   const tokenLiteral = composerToken ? JSON.stringify(composerToken) : 'null'
   return `(() => {
     const token = ${tokenLiteral};
+    ${ESCAPE_ATTR_FN}
     const el = token
-      ? document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + token + '"]')
+      ? document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(token) + '"]')
       : document.activeElement;
     if (!el || !el.isConnected || el === document.body) return { kind: 'other', missing: true, variants: [], nodeId: null, selectionStart: null, selectionEnd: null, editableSelection: null };
     const tag = el.tagName || '';
@@ -180,12 +196,13 @@ export function focusCheckExpression(
     const token = ${tokenLiteral};
     const expectedNodeId = ${nodeLiteral};
     const expectation = ${expectationLiteral};
+    ${ESCAPE_ATTR_FN}
     let el = null;
     if (expectedNodeId) {
-      el = document.querySelector('[data-studynative-cdp-node="' + expectedNodeId + '"]');
+      el = document.querySelector('[data-studynative-cdp-node="' + studynativeEscapeAttr(expectedNodeId) + '"]');
       if (el && token && el.getAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}') !== token) el = null;
     } else if (token) {
-      el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + token + '"]');
+      el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(token) + '"]');
     } else {
       el = document.activeElement;
     }
@@ -206,7 +223,7 @@ export function focusCheckExpression(
         } else if (expectation.editableSelection === 'collapsed-at-end' || expectation.editableSelection === 'full') {
           selectionOk = studynativeEditableSelectionState(el, expectation.appendMode === true) === expectation.editableSelection;
         }
-      } catch (_) { selectionOk = true; }
+      } catch (_) { selectionOk = false; }
     }
     return { focused, selectionOk };
 })()`
@@ -236,12 +253,13 @@ export function payloadScanExpression(
     if (!needle) return { hits: [] };
     const token = ${tokenLiteral};
     const expectedNodeId = ${nodeLiteral};
+    ${ESCAPE_ATTR_FN}
     let tokenEl = null;
     if (expectedNodeId) {
-      tokenEl = document.querySelector('[data-studynative-cdp-node="' + expectedNodeId + '"]');
+      tokenEl = document.querySelector('[data-studynative-cdp-node="' + studynativeEscapeAttr(expectedNodeId) + '"]');
       if (tokenEl && token && tokenEl.getAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}') !== token) tokenEl = null;
     } else if (token) {
-      tokenEl = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + token + '"]');
+      tokenEl = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(token) + '"]');
     }
     const activeNow = document.activeElement;
     // Kararlı alan imzası: DOM sırası ve geçici sınıf adları dışarıda.
@@ -255,12 +273,22 @@ export function payloadScanExpression(
         read('aria-label'), read('role'), dataId].join('\\u0001').slice(0, 480);
     };
     const candidates = [];
-    const collect = (root) => {
+    const visitedRoots = new Set();
+    const MAX_SCAN_FIELDS = 500;
+    const MAX_SHADOW_DEPTH = 8;
+    const collect = (root, depth) => {
+      if (!root || candidates.length >= MAX_SCAN_FIELDS || depth > MAX_SHADOW_DEPTH) return;
+      if (visitedRoots.has(root)) return;
+      visitedRoots.add(root);
       root.querySelectorAll('textarea, input, [contenteditable="true"], [role="textbox"]')
-        .forEach((el) => { if (candidates.length < 500) candidates.push(el); });
-      root.querySelectorAll('*').forEach((el) => { if (el.shadowRoot) collect(el.shadowRoot); });
+        .forEach((el) => { if (candidates.length < MAX_SCAN_FIELDS) candidates.push(el); });
+      if (candidates.length >= MAX_SCAN_FIELDS) return;
+      for (const el of root.querySelectorAll('*')) {
+        if (candidates.length >= MAX_SCAN_FIELDS) break;
+        if (el.shadowRoot) collect(el.shadowRoot, depth + 1);
+      }
     };
-    collect(document);
+    collect(document, 0);
     const totals = new Map();
     let scanned = 0;
     for (const el of candidates) {

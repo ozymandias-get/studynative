@@ -1,5 +1,5 @@
 import { COMPOSER_CONTAINER_SELECTORS } from '../../../shared/constants/composerSelectors.js'
-import { CDP_COMPOSER_TAG_ATTRIBUTE } from './aiViewCdpTextScripts.js'
+import { CDP_COMPOSER_TAG_ATTRIBUTE, ESCAPE_ATTR_FN } from './aiViewCdpTextScripts.js'
 
 /**
  * Sayfa içinde çalıştırılan CDP dosya-girişi keşif ve doğrulama betikleri.
@@ -22,10 +22,10 @@ const ATTACHMENT_IDENTITY_FN = `
     const studynativeDigestText = (value) => {
       const text = String(value || '');
       if (text.length <= 300) return text;
-      let hash = 5381;
-      const step = Math.max(1, Math.floor(text.length / 512));
-      for (let i = 0; i < text.length; i += step) {
-        hash = (((hash << 5) + hash) ^ text.charCodeAt(i)) >>> 0;
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619) >>> 0;
       }
       return text.length + ':' + hash.toString(36) + ':' + text.slice(0, 64) + ':' + text.slice(-64);
     };
@@ -146,7 +146,7 @@ export function probeFileInputExpression(
 ): string {
   const containerSelectorString = COMPOSER_CONTAINER_SELECTORS.join(', ')
   return `(() => {
-    const PROBE_KEY = '__studynativeCdpProbe_${probeToken}';
+    const PROBE_KEY = ${JSON.stringify(`__studynativeCdpProbe_${probeToken}`)};
     const TAG_ATTR = 'data-studynative-cdp-file';
     const containers = ${JSON.stringify(containerSelectorString)};
     const attachmentSelector = ${JSON.stringify(ATTACHMENT_SELECTOR)};
@@ -154,11 +154,12 @@ export function probeFileInputExpression(
     const fileName = ${JSON.stringify(fileName)};
     const expectedMime = ${JSON.stringify(mimeType)};
     const expectedExt = ${JSON.stringify(fileExtension)};
+    ${ESCAPE_ATTR_FN}
     ${ATTACHMENT_IDENTITY_FN}
     ${ACCEPT_MATCHES_FILE_FN}
     const resolveComposer = () => {
       if (composerToken) {
-        return document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + composerToken + '"]');
+        return document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(composerToken) + '"]');
       }
       return document.activeElement;
     };
@@ -259,7 +260,7 @@ export function probeFileInputExpression(
       break;
     }
     if (!chosen) return { found: false, candidateCount: totalCandidates };
-    chosen.setAttribute(TAG_ATTR, '${probeToken}');
+    chosen.setAttribute(TAG_ATTR, ${JSON.stringify(probeToken)});
     const baselineAttachments = countAttachments(scopeRoot);
     const probe = {
       change: 0,
@@ -340,9 +341,12 @@ export function probeStateExpression(
   fileExtension: string
 ): string {
   const containerSelectorString = COMPOSER_CONTAINER_SELECTORS.join(', ')
+  const probeKeyLiteral = JSON.stringify(`__studynativeCdpProbe_${probeToken}`)
+  const probeTokenLiteral = JSON.stringify(probeToken)
   return `(() => {
-    const probe = window['__studynativeCdpProbe_${probeToken}'];
-    let el = document.querySelector('input[type="file"][data-studynative-cdp-file="${probeToken}"]');
+    const probe = window[${probeKeyLiteral}];
+    ${ESCAPE_ATTR_FN}
+    let el = document.querySelector('input[type="file"][data-studynative-cdp-file="' + studynativeEscapeAttr(${probeTokenLiteral}) + '"]');
     const composerToken = ${composerToken ? JSON.stringify(composerToken) : 'null'};
     const fileName = ${JSON.stringify(fileName)};
     const expectedMime = ${JSON.stringify(mimeType)};
@@ -388,7 +392,7 @@ export function probeStateExpression(
       }
       if (!scopeRoot) {
         const composerEl = composerToken
-          ? document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + composerToken + '"]')
+          ? document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(composerToken) + '"]')
           : null;
         scopeRoot = boundaryScopeFor(composerEl);
       }
@@ -406,7 +410,7 @@ export function probeStateExpression(
           .filter((candidate) => !candidate.disabled && acceptMatchesFile(candidate));
         if (candidates.length === 1) {
           el = candidates[0];
-          el.setAttribute('data-studynative-cdp-file', '${probeToken}');
+          el.setAttribute('data-studynative-cdp-file', ${probeTokenLiteral});
         }
       } catch (_) {}
     }
@@ -567,9 +571,12 @@ export function probeStateExpression(
 }
 
 export function cleanupProbeExpression(probeToken: string): string {
+  const probeKeyLiteral = JSON.stringify(`__studynativeCdpProbe_${probeToken}`)
+  const probeTokenLiteral = JSON.stringify(probeToken)
   return `(() => {
-    const probe = window['__studynativeCdpProbe_${probeToken}'];
-    const el = document.querySelector('input[type="file"][data-studynative-cdp-file="${probeToken}"]');
+    ${ESCAPE_ATTR_FN}
+    const probe = window[${probeKeyLiteral}];
+    const el = document.querySelector('input[type="file"][data-studynative-cdp-file="' + studynativeEscapeAttr(${probeTokenLiteral}) + '"]');
     if (probe) {
       if (probe.handler && el) {
         try { el.removeEventListener('change', probe.handler); } catch (_) {}
@@ -584,7 +591,7 @@ export function cleanupProbeExpression(probeToken: string): string {
     if (el) {
       try { el.removeAttribute('data-studynative-cdp-file'); } catch (_) {}
     }
-    try { delete window['__studynativeCdpProbe_${probeToken}']; } catch (_) {}
+    try { delete window[${probeKeyLiteral}]; } catch (_) {}
     return true;
 })()`
 }

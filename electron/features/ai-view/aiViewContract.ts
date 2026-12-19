@@ -213,7 +213,8 @@ export function parseCdpImageRequest(value: unknown): AiViewCdpImageRequest | nu
   if (
     typeof imageDataUrl !== 'string' ||
     imageDataUrl.length === 0 ||
-    imageDataUrl.length > MAX_IMAGE_DATA_URL_LENGTH
+    imageDataUrl.length > MAX_IMAGE_DATA_URL_LENGTH ||
+    !/^data:image\//i.test(imageDataUrl)
   ) {
     return null
   }

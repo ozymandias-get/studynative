@@ -28,7 +28,7 @@ import {
 export { normalizeHostname }
 
 export function sanitizeConfig(config: unknown): AiSelectorConfig | null {
-  if (!config || typeof config !== 'object') return null
+  if (!config || typeof config !== 'object' || Array.isArray(config)) return null
   const raw = config as AiSelectorConfig
 
   const input = sanitizeSelector(raw.input)

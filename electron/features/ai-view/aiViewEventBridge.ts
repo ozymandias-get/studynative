@@ -102,6 +102,7 @@ export function bridgeWebContentsEvents(context: AiViewEventBridgeContext): () =
   }
 
   const handleDomReady = () => {
+    if (webContents.isDestroyed()) return
     applyPageChrome(webContents)
     // A document arrived, so the load produced something real.
     onLoadStateChange({ error: null, currentUrl: currentUrl() })
@@ -287,9 +288,10 @@ const PAGE_CHROME_CSS = `
 function applyPageChrome(webContents: WebContents): void {
   // insertCSS belongs to the current document. dom-ready fires once for each
   // new document, while in-page navigation keeps the existing stylesheet.
-  void webContents.insertCSS(PAGE_CHROME_CSS).catch(() => {
+  void webContents.insertCSS(PAGE_CHROME_CSS).catch((error) => {
     // A rejected injection is not fatal: the scrollbars stay default, and a
     // site that declares a drag region keeps it (clicks at the top of the panel
     // then move the window). The next document retries; nothing here can.
+    Logger.warn('[AiView] Could not inject page chrome CSS:', error)
   })
 }

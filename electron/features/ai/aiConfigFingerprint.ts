@@ -39,7 +39,7 @@ function sanitizePathSegments(value: unknown): string[] | null | undefined {
 }
 
 function sanitizeHostDescriptor(value: unknown): AutomationHostDescriptor | null {
-  if (!value || typeof value !== 'object') return null
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const raw = value as Partial<AutomationHostDescriptor>
   const selector = sanitizeSelector(raw.selector)
   const tag = sanitizeString(raw.tag, 64)
@@ -78,6 +78,7 @@ function sanitizeHostChain(value: unknown): AutomationHostDescriptor[] | null | 
     if (normalized.length >= MAX_PATH_SEGMENTS) break
   }
 
+  if (value.length > 0 && normalized.length === 0) return undefined
   return normalized
 }
 
@@ -86,7 +87,7 @@ export function sanitizeFingerprint(
 ): AutomationElementFingerprint | null | undefined {
   if (value === undefined) return undefined
   if (value === null) return null
-  if (!value || typeof value !== 'object') return undefined
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
 
   const raw = value as Partial<AutomationElementFingerprint>
   const tag = sanitizeString(raw.tag, 64)

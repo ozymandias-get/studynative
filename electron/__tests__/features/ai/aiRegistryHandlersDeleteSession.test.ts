@@ -31,7 +31,14 @@ const destroyControl = vi.hoisted(() => {
   }
 })
 
-const trustedSender = { id: 1, getURL: vi.fn(() => 'http://localhost:5173') }
+const trustedMainFrame = { url: 'http://localhost:5173' }
+const trustedSender = {
+  id: 1,
+  getURL: vi.fn(() => 'http://localhost:5173'),
+  isDestroyed: () => false,
+  mainFrame: trustedMainFrame
+}
+const trustedEvent = { sender: trustedSender, senderFrame: trustedMainFrame, type: 'invoke' }
 const sessions = new Map<string, FakeSession>()
 
 interface FakeSession {
@@ -190,7 +197,7 @@ describe('deleting a custom AI platform', () => {
 
   async function deletePlatform(id: string) {
     const handler = await captureHandler(APP_CONFIG.IPC_CHANNELS.DELETE_CUSTOM_AI)
-    return handler({ sender: trustedSender, type: 'invoke' }, id)
+    return handler(trustedEvent, id)
   }
 
   it('closes the live view and wipes only its own dedicated partition', async () => {
@@ -329,7 +336,7 @@ describe('adding a custom AI platform', () => {
     )?.[1]
     if (!handler) throw new Error('the add handler was not registered')
 
-    return handler({ sender: trustedSender, type: 'invoke' }, input)
+    return handler(trustedEvent, input)
   }
 
   it('saves the platform and registers its origin', async () => {

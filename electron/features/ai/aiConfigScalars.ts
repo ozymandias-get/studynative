@@ -31,10 +31,13 @@ export function sanitizeSelector(value: unknown): string | null | undefined {
   return sanitizeString(value, MAX_SELECTOR_LENGTH)
 }
 
+const CONTROL_CHARACTER_REGEX = /[\u0000-\u001F\u007F]/
+
 export function sanitizeString(value: unknown, maxLength: number): string | null | undefined {
   if (value === undefined) return undefined
   if (value === null) return null
   if (typeof value !== 'string') return undefined
+  if (CONTROL_CHARACTER_REGEX.test(value)) return undefined
   const normalized = value.trim()
   if (!normalized || normalized.length > maxLength) return undefined
   return normalized
@@ -77,7 +80,7 @@ export function sanitizeSourceUrl(value: unknown): string | null | undefined {
 
   try {
     const parsed = new URL(normalized)
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    if (parsed.protocol !== 'https:') {
       return undefined
     }
     return parsed.toString()

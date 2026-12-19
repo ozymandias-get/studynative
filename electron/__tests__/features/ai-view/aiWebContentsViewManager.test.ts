@@ -1079,7 +1079,7 @@ describe('AiWebContentsViewManager - state snapshot', () => {
     expect(response.error).toBeNull()
   })
 
-  it('pushes a state event when the load state changes, and not for URL churn', async () => {
+  it('pushes a state event when the load state or URL changes', async () => {
     await reset()
     const states = captureState()
 
@@ -1087,14 +1087,18 @@ describe('AiWebContentsViewManager - state snapshot', () => {
     expect(states).toHaveLength(0)
 
     const entry = manager.getManagedAiView('tab-1')!
-    // A navigation on its own changes nothing a host depends on; the URL rides
-    // on the `did-navigate` event instead.
+    // URL changes are part of the load snapshot and must reach subscribers.
     entry.webContents.emit('did-navigate', {}, 'https://chatgpt.com/c/1', 200, 'OK')
-    expect(states).toHaveLength(0)
-
-    entry.webContents.emit('did-stop-loading')
     expect(states).toHaveLength(1)
     expect(states[0]).toMatchObject({
+      viewId: 'tab-1',
+      generation: entry.generation,
+      currentUrl: 'https://chatgpt.com/c/1'
+    })
+
+    entry.webContents.emit('did-stop-loading')
+    expect(states).toHaveLength(2)
+    expect(states[1]).toMatchObject({
       viewId: 'tab-1',
       generation: entry.generation,
       isLoading: false,
@@ -1104,9 +1108,9 @@ describe('AiWebContentsViewManager - state snapshot', () => {
     // A re-navigation flips back to loading and then settles again, so a host
     // that missed the original event still converges on the truth.
     entry.webContents.emit('did-start-loading')
-    expect(states.map((state) => state.isLoading)).toEqual([false, true])
+    expect(states.map((state) => state.isLoading).slice(-2)).toEqual([false, true])
     entry.webContents.emit('did-stop-loading')
-    expect(states.map((state) => state.isLoading)).toEqual([false, true, false])
+    expect(states.map((state) => state.isLoading).slice(-2)).toEqual([true, false])
   })
 
   it('stops publishing snapshots for a view that a newer generation replaced', async () => {

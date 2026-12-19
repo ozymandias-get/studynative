@@ -130,6 +130,10 @@ export async function waitForPendingPlatformCloses(sourceKey: string): Promise<b
 
   for (const record of records) {
     if (!record.closeFailed || record.destroyed) continue
+    if (record.webContents.isDestroyed()) {
+      settlePendingGuestClose(record)
+      continue
+    }
     // The normal path already reported the close failure. Try once more here;
     // if it fails again the platform stays and the user can retry.
     try {

@@ -134,6 +134,38 @@ export function cdpSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+const READ_ONLY_SCRIPT_MARKERS = [
+  'const __studynativeFocusCheck = true;',
+  'const __studynativePayloadScan = true;',
+  'const __studynativeResolveField = true;'
+] as const
+
+const SIMPLE_READ_ONLY_EXPRESSION =
+  /^(?:[A-Za-z_$][\w$]*|\d+(?:\.\d+)?)(?:\s*[-+*/%<>&|^~]\s*(?:[A-Za-z_$][\w$]*|\d+(?:\.\d+)?))*$/
+
+const FORBIDDEN_READ_ONLY_PATTERN =
+  /(?:setAttribute|removeAttribute|addEventListener|removeEventListener|setSelectionRange|removeAllRanges|addRange|appendChild|removeChild|replaceChild|insertBefore|dispatchEvent|innerHTML|outerHTML|insertAdjacentHTML|\.focus\s*\(|\.blur\s*\(|\.click\s*\(|\.remove\s*\(|\.reset\s*\(|\.submit\s*\(|\.write\s*\(|\.writeText\s*\(|\.execCommand\s*\(|\.insert(?:Adjacent|Before|After)?\s*\(|\.delete\s*\(|delete\s+[\w$.[\]]|\.replace(?:With|Children)\s*\(|\.append\s*\(|\.prepend\s*\(|\.before\s*\(|\.after\s*\(|window\s*\[|localStorage|sessionStorage|indexedDB|document\.cookie|document\.write|postMessage|sendBeacon|fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|eval\s*\(|Function\s*\(|setTimeout\s*\(|setInterval\s*\(|requestAnimationFrame\s*\(|\blocation\b|\bhistory\b|\bnavigator\b|\.value\s*=|\.files\s*=|\.checked\s*=|\.textContent\s*=|\.innerText\s*=)/
+
+function stripStringLiterals(source: string): string {
+  return source.replaceAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, "''")
+}
+
+/**
+ * Quarantined views must only run fixed read-only probes. The generated text
+ * probes carry an explicit marker and must not contain mutation primitives;
+ * simple scalar expressions are accepted so pure status reads keep working.
+ */
+function isReadOnlyQuarantinedExpression(expression: string): boolean {
+  const trimmed = expression.trim()
+  const hasMarker = READ_ONLY_SCRIPT_MARKERS.some(
+    (marker) => trimmed.startsWith(`(() => {\n    ${marker}`) || trimmed.includes(marker)
+  )
+  if (hasMarker) {
+    return !FORBIDDEN_READ_ONLY_PATTERN.test(stripStringLiterals(trimmed))
+  }
+  return SIMPLE_READ_ONLY_EXPRESSION.test(trimmed) && !trimmed.includes('__studynative')
+}
+
 export interface CdpDebuggerSession {
   debugger: CdpDebugger
   /** DevTools zaten bağlıysa oturum bizim değildir ve biz detach etmeyiz. */
@@ -182,6 +214,31 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
   }
 
   let hasTimedOutCommand = false
+  let hasDetachedOwnSession = false
+
+  const detachOwnedSession = (logMessage: string): boolean => {
+    if (hasDetachedOwnSession || !attachedByUs || wasDetached) return false
+    if (!webContentsDebugger.isAttached()) return false
+    hasDetachedOwnSession = true
+    try {
+      webContentsDebugger.detach()
+      return true
+    } catch (error) {
+      Logger.warn(logMessage, error)
+      return false
+    }
+  }
+
+  const markQuarantined = (): void => {
+    hasTimedOutCommand = true
+    if (viewId) markCdpViewUnverified(viewId)
+  }
+
+  const recoverTimedOutSession = (): void => {
+    // Explicitly record the timed-out command so both the view quarantine and
+    // dispose's isolation detach run even if a caller only saw the timeout.
+    markQuarantined()
+  }
 
   const rawSend = (
     method: string,
@@ -189,12 +246,22 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
     timeoutMs: number
   ): Promise<unknown> => {
     let timer: NodeJS.Timeout | null = null
+    let hasTimedOut = false
     const timeout = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => reject(new Error('cdp_command_timeout')), timeoutMs)
+      timer = setTimeout(() => {
+        hasTimedOut = true
+        recoverTimedOutSession()
+        reject(new Error('cdp_command_timeout'))
+      }, timeoutMs)
       timer.unref?.()
     })
-    const command = webContentsDebugger.sendCommand(method, params)
-    void Promise.resolve(command).catch(() => undefined)
+    const command = Promise.resolve(webContentsDebugger.sendCommand(method, params))
+    void command.catch((error) => {
+      if (hasTimedOut) {
+        Logger.warn('[AiViewCdp] CDP command rejected after timeout:', { method, error })
+        recoverTimedOutSession()
+      }
+    })
     return Promise.race([command, timeout]).finally(() => {
       if (timer) clearTimeout(timer)
     })
@@ -205,16 +272,20 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
 
   const trackTimeout = (error: unknown): void => {
     if (!isTimeoutError(error)) return
-    hasTimedOutCommand = true
-    if (viewId) markCdpViewUnverified(viewId)
+    markQuarantined()
   }
 
-  const runEvaluate = async (expression: string): Promise<unknown> => {
+  const runEvaluate = async (expression: string, readOnly = false): Promise<unknown> => {
     let result: { result?: { value?: unknown }; exceptionDetails?: unknown } | undefined
     try {
       result = (await rawSend(
         'Runtime.evaluate',
-        { expression, returnByValue: true, awaitPromise: true },
+        {
+          expression,
+          returnByValue: true,
+          awaitPromise: !readOnly,
+          ...(readOnly ? { throwOnSideEffect: true } : {})
+        },
         EVALUATE_TIMEOUT_MS
       )) as typeof result
     } catch (error) {
@@ -245,7 +316,15 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
       }
     },
     // Salt okuma: karantinada da doğrulama için çalışır.
-    evaluate: runEvaluate,
+    evaluate: async (expression) => {
+      if (viewId && isCdpViewUnverified(viewId)) {
+        if (!isReadOnlyQuarantinedExpression(expression)) {
+          throw new CdpSessionUnverifiedError()
+        }
+        return runEvaluate(expression, true)
+      }
+      return runEvaluate(expression)
+    },
     evaluateMutating: async (expression) => {
       if (viewId && isCdpViewUnverified(viewId)) {
         throw new CdpSessionUnverifiedError()
@@ -255,20 +334,6 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
     dispose: async () => {
       // Dinleyici, sahiplik kararı verilene kadar açık kalır: dispose sırasında
       // ayrılıp yeniden bağlanan harici oturum eski işlemce kapatılmaz.
-      let hasDetachedOwnSession = false
-      const detachOwnedSession = (logMessage: string): boolean => {
-        if (hasDetachedOwnSession || !attachedByUs || wasDetached) return false
-        if (!webContentsDebugger.isAttached()) return false
-        hasDetachedOwnSession = true
-        try {
-          webContentsDebugger.detach()
-          return true
-        } catch (error) {
-          Logger.warn(logMessage, error)
-          return false
-        }
-      }
-
       if (hasTimedOutCommand && viewId) {
         // Güvenli izolasyon yalnızca kendi oturumumuzu kapatmakla kanıtlanır.
         // Harici oturum hâlâ açıksa kapatılamaz; oturum zaten kapanmışsa
