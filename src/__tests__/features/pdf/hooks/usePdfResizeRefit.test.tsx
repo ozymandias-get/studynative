@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 describe('usePdfResizeRefit', () => {
-  let resizeObserverCallback: (() => void) | null = null
+  let resizeObserverCallback: ((entries?: ResizeObserverEntry[]) => void) | null = null
   let originalResizeObserver: typeof ResizeObserver
 
   beforeEach(() => {
@@ -13,8 +13,8 @@ describe('usePdfResizeRefit', () => {
     originalResizeObserver = global.ResizeObserver
 
     global.ResizeObserver = class ResizeObserver {
-      constructor(callback: () => void) {
-        resizeObserverCallback = callback
+      constructor(callback: ResizeObserverCallback) {
+        resizeObserverCallback = callback as (entries?: ResizeObserverEntry[]) => void
       }
 
       observe() {}
@@ -114,5 +114,52 @@ describe('usePdfResizeRefit', () => {
     })
 
     expect(zoomTo).toHaveBeenCalledWith(1.67)
+  })
+
+  it('ignores resize notifications smaller than 2px on both axes', () => {
+    const zoomTo = vi.fn<(scale: unknown) => void>()
+    const containerRef = { current: document.createElement('div') }
+    const fireResize = (width: number, height: number) => {
+      resizeObserverCallback?.([{ contentRect: { width, height } } as ResizeObserverEntry])
+    }
+
+    renderHook(() => usePdfResizeRefit(containerRef, zoomTo, true, false, 1))
+
+    act(() => {
+      fireResize(800, 600)
+      vi.advanceTimersByTime(150)
+    })
+    expect(zoomTo).toHaveBeenCalledTimes(1)
+
+    // A sub-2px jitter (DPI rounding / window move noise) must not schedule
+    // another refit, even though the observer callback fired.
+    act(() => {
+      fireResize(801, 600)
+      vi.advanceTimersByTime(200)
+    })
+    expect(zoomTo).toHaveBeenCalledTimes(1)
+
+    // A real change still refits after the debounce.
+    act(() => {
+      fireResize(820, 600)
+      vi.advanceTimersByTime(150)
+    })
+    expect(zoomTo).toHaveBeenCalledTimes(2)
+  })
+
+  it('skips zoomTo when the resolved fit scale already matches current scale', () => {
+    const zoomTo = vi.fn<(scale: unknown) => void>()
+    const containerRef = { current: document.createElement('div') }
+
+    renderHook(() => usePdfResizeRefit(containerRef, zoomTo, true, false, 1.67, undefined, 1, 1.67))
+
+    act(() => {
+      resizeObserverCallback?.([
+        { contentRect: { width: 800, height: 600 } } as ResizeObserverEntry
+      ])
+      vi.advanceTimersByTime(150)
+    })
+
+    expect(zoomTo).not.toHaveBeenCalled()
   })
 })

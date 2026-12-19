@@ -7,7 +7,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
 | direct-import           | 650  | Statik import/export-from; relationKind type-only/mixed olabilir |
-| dynamic-import          | 93   | Kod icindeki import()/require/vi.importActual                    |
+| dynamic-import          | 95   | Kod icindeki import()/require/vi.importActual                    |
 | mock-reference          | 423  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
 | filename-candidate      | 19   | Yalnizca dosya adi benzerligi; dogrulanmamis aday                |
@@ -117,7 +117,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `electron-feature-pdf`              | 2     | 3                   |
 | `electron-feature-screenshot`       | 2     | 1                   |
 | `electron-feature-settings`         | 1     | 1                   |
-| `electron-feature-shell-open`       | 3     | 4                   |
+| `electron-feature-shell-open`       | 3     | 5                   |
 | `electron-feature-toast-overlay`    | 3     | 2                   |
 | `electron-feature-web-session`      | 22    | 12                  |
 | `electron-preload`                  | 3     | 1                   |

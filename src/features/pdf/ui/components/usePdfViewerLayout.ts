@@ -102,7 +102,7 @@ const FIT_SCALE_PRECISION = 100
  *   scale=1.2340 → Math.round(1.2340 × 100) / 100 = 1.23   ← same bucket
  *   scale=1.2450 → Math.round(1.2450 × 100) / 100 = 1.25   ← new bucket
  */
-function quantizeScale(scale: number): number {
+export function quantizeScale(scale: number): number {
   return Math.round(scale * FIT_SCALE_PRECISION) / FIT_SCALE_PRECISION
 }
 

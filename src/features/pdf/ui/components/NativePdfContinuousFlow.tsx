@@ -1,5 +1,14 @@
 import { type PDFPageProxy, TextLayer } from 'pdfjs-dist'
-import { type CSSProperties, memo, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 
 import { releaseCanvasGpuMemory } from '../../capture/useCanvasGpuCleanup'
 import { isRenderCancelled } from '../../engine'
@@ -43,6 +52,64 @@ const EMPTY_SEARCH_QUERY: NativePdfSearchQuery = {
   keyword: '',
   caseSensitive: false,
   wholeWord: false
+}
+
+/** Window in which IntersectionObserver reports are treated as our own scroll. */
+const PROGRAMMATIC_SCROLL_SETTLE_MS = 180
+
+interface ContinuousScrollAnchor {
+  pageNumber: number
+  ratio: number
+  basis: 'page' | 'container'
+}
+
+function pageTopWithin(scrollEl: HTMLElement, pageEl: HTMLElement): number {
+  const scrollRect = scrollEl.getBoundingClientRect()
+  const pageRect = pageEl.getBoundingClientRect()
+  return pageRect.height > 0 ? pageRect.top - scrollRect.top + scrollEl.scrollTop : pageEl.offsetTop
+}
+
+function pageHeightOf(pageEl: HTMLElement): number {
+  const rectHeight = pageEl.getBoundingClientRect().height
+  return rectHeight > 0 ? rectHeight : pageEl.offsetHeight
+}
+
+function captureScrollAnchor(
+  scrollEl: HTMLElement,
+  pageNumber: number
+): ContinuousScrollAnchor | null {
+  const pageEl = scrollEl.querySelector<HTMLElement>(`[data-native-pdf-page="${pageNumber}"]`)
+  if (!pageEl) return null
+  const pageHeight = pageHeightOf(pageEl)
+  if (pageHeight > 0) {
+    const offsetInPage = scrollEl.scrollTop - pageTopWithin(scrollEl, pageEl)
+    return { pageNumber, ratio: offsetInPage / pageHeight, basis: 'page' }
+  }
+  const scrollHeight = scrollEl.scrollHeight
+  return {
+    pageNumber,
+    ratio: scrollHeight > 0 ? scrollEl.scrollTop / scrollHeight : 0,
+    basis: 'container'
+  }
+}
+
+function restoreScrollAnchor(scrollEl: HTMLElement, anchor: ContinuousScrollAnchor): void {
+  const pageEl = scrollEl.querySelector<HTMLElement>(
+    `[data-native-pdf-page="${anchor.pageNumber}"]`
+  )
+  const pageHeight = pageEl ? pageHeightOf(pageEl) : 0
+  let target: number
+  if (anchor.basis === 'page' && pageEl && pageHeight > 0) {
+    target = pageTopWithin(scrollEl, pageEl) + anchor.ratio * pageHeight
+  } else if (scrollEl.scrollHeight > 0) {
+    target = anchor.ratio * scrollEl.scrollHeight
+  } else {
+    return
+  }
+  if (!Number.isFinite(target)) return
+  const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight
+  if (maxScroll > 0) target = Math.min(target, maxScroll)
+  scrollEl.scrollTop = Math.max(0, target)
 }
 
 type ContinuousTextContent = Awaited<ReturnType<PDFPageProxy['getTextContent']>>
@@ -418,6 +485,17 @@ function NativePdfContinuousFlow({
   currentPageRef.current = currentPage
   const isProgrammaticScrollRef = useRef(false)
   const programmaticTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const scrollAnchorRef = useRef<ContinuousScrollAnchor | null>(null)
+  const previousScaleRef = useRef(scale)
+
+  const beginProgrammaticScroll = useCallback(() => {
+    isProgrammaticScrollRef.current = true
+    if (programmaticTimerRef.current) clearTimeout(programmaticTimerRef.current)
+    programmaticTimerRef.current = setTimeout(() => {
+      isProgrammaticScrollRef.current = false
+      programmaticTimerRef.current = null
+    }, PROGRAMMATIC_SCROLL_SETTLE_MS)
+  }, [])
 
   const estimatePageSize = (size: number): number => {
     const scaled = size * scale
@@ -449,20 +527,44 @@ function NativePdfContinuousFlow({
     const target = scrollEl.querySelector<HTMLElement>(`[data-native-pdf-page="${currentPage}"]`)
     if (!target || typeof target.scrollIntoView !== 'function') return
 
-    isProgrammaticScrollRef.current = true
+    beginProgrammaticScroll()
     target.scrollIntoView({ block: 'start' })
-    if (programmaticTimerRef.current) clearTimeout(programmaticTimerRef.current)
-    programmaticTimerRef.current = setTimeout(() => {
-      isProgrammaticScrollRef.current = false
-      programmaticTimerRef.current = null
-    }, 180)
-  }, [currentPage, documentKey])
+    scrollAnchorRef.current = captureScrollAnchor(scrollEl, currentPage)
+  }, [beginProgrammaticScroll, currentPage, documentKey])
 
   useEffect(() => {
     return () => {
       if (programmaticTimerRef.current) clearTimeout(programmaticTimerRef.current)
     }
   }, [])
+
+  // Scroll anchoring on zoom/resize: the page stack changes height when scale
+  // changes, which shifts scrollTop and makes IntersectionObserver think another
+  // page is now the centre. Restore the active page's proportional offset in the
+  // same layout phase that applies the new scale, with IO briefly suppressed.
+  useLayoutEffect(() => {
+    const scrollEl = scrollRef.current
+    if (!scrollEl) return
+    if (previousScaleRef.current !== scale) {
+      previousScaleRef.current = scale
+      beginProgrammaticScroll()
+      const anchor = scrollAnchorRef.current
+      if (anchor) restoreScrollAnchor(scrollEl, anchor)
+    }
+    scrollAnchorRef.current = captureScrollAnchor(
+      scrollEl,
+      lastReportedPageRef.current ?? currentPageRef.current
+    )
+  }, [beginProgrammaticScroll, currentPage, documentKey, scale, totalPages, visiblePage])
+
+  const handleScroll = () => {
+    const scrollEl = scrollRef.current
+    if (!scrollEl) return
+    scrollAnchorRef.current = captureScrollAnchor(
+      scrollEl,
+      lastReportedPageRef.current ?? currentPageRef.current
+    )
+  }
 
   // Track which page occupies the viewport center while the user scrolls.
   useEffect(() => {
@@ -518,6 +620,7 @@ function NativePdfContinuousFlow({
       data-native-pdf-scroll
       data-native-pdf-continuous="true"
       className="pdf-canvas-container bg-surface flex flex-col items-center gap-4 overflow-auto py-4"
+      onScroll={handleScroll}
     >
       {pageNumbers.map((pageNumber) => (
         <ContinuousPdfPage

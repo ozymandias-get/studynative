@@ -173,6 +173,8 @@ function NativePdfViewer({
     totalPages,
     currentPage,
     scale,
+    isFitMode,
+    fitScale,
     pageUserUnit,
     isContinuousFlow,
     engine,
@@ -182,6 +184,24 @@ function NativePdfViewer({
     loadError,
     renderError
   } = controller
+
+  // Fit mode is a two-phase scale: the CSS box follows the live fit scale in the
+  // same commit as the container resize, so the old bitmap is GPU-scaled into the
+  // new box immediately (no overflow, no scrollbar flash, no auto-margin jump).
+  // The debounced `scale` then repaints PDF.js sharply at the new size.
+  const displayScale = (isFitMode ? fitScale : null) ?? scale
+  const pageWidthPx = pageDimensions ? pageDimensions.width * displayScale : null
+  const pageHeightPx = pageDimensions ? pageDimensions.height * displayScale : null
+  const pageBoxStyle: CSSProperties = {
+    ...totalScaleFactorStyle(displayScale, pageUserUnit),
+    ...(pageWidthPx !== null && pageHeightPx !== null
+      ? { width: `${pageWidthPx}px`, height: `${pageHeightPx}px` }
+      : {})
+  }
+  const canvasStyle: CSSProperties | undefined =
+    pageWidthPx !== null && pageHeightPx !== null
+      ? { width: `${pageWidthPx}px`, height: `${pageHeightPx}px` }
+      : undefined
 
   // Null-checked rather than truthiness-checked: a failure with an empty message
   // must still render the error shell, with the unknown-error copy standing in
@@ -254,9 +274,9 @@ function NativePdfViewer({
       <div
         data-native-pdf-page={currentPage}
         className="ring-border shadow-overlay m-auto ring-1"
-        style={totalScaleFactorStyle(scale, pageUserUnit)}
+        style={pageBoxStyle}
       >
-        <canvas ref={canvasRef} data-native-pdf-canvas className="block" />
+        <canvas ref={canvasRef} data-native-pdf-canvas className="block" style={canvasStyle} />
         <div
           ref={textLayerRef}
           data-native-pdf-text-layer

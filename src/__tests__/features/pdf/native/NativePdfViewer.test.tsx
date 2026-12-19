@@ -459,6 +459,67 @@ describe('NativePdfViewer', () => {
       expect([...new Set(scales)]).toEqual([1, FIT_SCALE])
     })
 
+    it('applies CSS fit dimensions immediately when the fit scale changes without waiting for the debounced render', async () => {
+      serveDocument(createFakeDocument({ numPages: 12, width: 400, height: 600 }))
+
+      const { container, rerender } = render(
+        <NativeViewerHarness containerSize={{ w: 800, h: 1000 }} />
+      )
+
+      await waitForFrames(() => {
+        const canvas = canvasOf(container)
+        expect(canvas?.width).toBe(668)
+        expect(canvas?.height).toBe(1002)
+      })
+
+      const pageBox = () => pageOf(container)
+      const canvas = () => canvasOf(container)
+      expect(pageBox()?.style.width).toBe('668px')
+      expect(pageBox()?.style.height).toBe('1002px')
+      expect(pageBox()?.style.getPropertyValue('--total-scale-factor')).toBe('1.67')
+      expect(canvas()?.style.width).toBe('668px')
+      expect(canvas()?.style.height).toBe('1002px')
+
+      rerender(<NativeViewerHarness containerSize={{ w: 600, h: 1000 }} />)
+
+      // fitScale drops to min(600/400, 1000/600) = 1.5. The page box, canvas CSS
+      // box and total-scale-factor follow in the same commit — before the resize
+      // debounce or any animation frame can repaint the backing store.
+      expect(pageBox()?.style.width).toBe('600px')
+      expect(pageBox()?.style.height).toBe('900px')
+      expect(pageBox()?.style.getPropertyValue('--total-scale-factor')).toBe('1.5')
+      expect(canvas()?.style.width).toBe('600px')
+      expect(canvas()?.style.height).toBe('900px')
+      expect(canvas()?.width).toBe(668)
+    })
+
+    it('uses the committed scale for CSS dimensions after a manual zoom leaves fit mode', async () => {
+      serveDocument(createFakeDocument({ numPages: 12, width: 400, height: 600 }))
+      const control: { current: { scale: number; zoomTo: (scale: number) => void } | null } = {
+        current: null
+      }
+
+      const { container } = render(
+        <NativeViewerHarness
+          containerSize={{ w: 800, h: 1000 }}
+          onController={(c) => {
+            control.current = c
+          }}
+        />
+      )
+
+      await waitForFrames(() => expect(canvasOf(container)?.width).toBe(668))
+
+      act(() => control.current?.zoomTo(2))
+      flushFrames()
+      await waitForFrames(() => expect(control.current?.scale).toBe(2))
+
+      expect(control.current?.scale).toBe(2)
+      expect(pageOf(container)?.style.width).toBe('800px')
+      expect(pageOf(container)?.style.height).toBe('1200px')
+      expect(canvasOf(container)?.style.width).toBe('800px')
+    })
+
     it('commits only the latest of several same-frame zoom requests', async () => {
       serveDocument(createFakeDocument({ numPages: 12 }))
       const control: { current: { scale: number; zoomTo: (scale: number) => void } | null } = {

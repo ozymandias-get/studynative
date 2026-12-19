@@ -32,7 +32,8 @@ export function usePdfResizeRefit(
   isPanelResizing: boolean,
   fitScale?: number | null,
   lastNavigationTimeRef?: { readonly current: number },
-  fallbackScale: number = DEFAULT_FALLBACK_SCALE
+  fallbackScale: number = DEFAULT_FALLBACK_SCALE,
+  currentScale?: number | null
 ) {
   const zoomToRef = useRef(zoomTo)
   const enabledRef = useRef(isEnabled)
@@ -45,6 +46,8 @@ export function usePdfResizeRefit(
   const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fitScaleRef = useRef(fitScale ?? null)
   const fallbackScaleRef = useRef(fallbackScale)
+  const currentScaleRef = useRef<number | null>(currentScale ?? null)
+  const lastObservedSizeRef = useRef<{ width: number; height: number } | null>(null)
   const scheduleRefitRef = useRef<() => void>(() => {})
 
   zoomToRef.current = zoomTo
@@ -52,9 +55,29 @@ export function usePdfResizeRefit(
   isPanelResizingRef.current = isPanelResizing
   fitScaleRef.current = fitScale ?? null
   fallbackScaleRef.current = fallbackScale
+  currentScaleRef.current = currentScale ?? null
 
   /** The scale a settled refit lands on: the fit scale when known, else the fallback. */
   const resolveRefitScale = useCallback(() => fitScaleRef.current ?? fallbackScaleRef.current, [])
+
+  /**
+   * Commit the settled refit target unless it already matches the live scale.
+   *
+   * Quantization already pins fit scales to 1 % buckets, so landing on the same
+   * value would trigger a redundant render and canvas work for no visual change.
+   */
+  const commitRefit = useCallback(() => {
+    const target = resolveRefitScale()
+    const current = currentScaleRef.current
+    if (
+      typeof current === 'number' &&
+      Number.isFinite(current) &&
+      Math.abs(target - current) < 1e-4
+    ) {
+      return
+    }
+    zoomToRef.current(target)
+  }, [resolveRefitScale])
 
   /** Milliseconds left in the page-navigation lock, or `0` when it is not running. */
   const navigationLockRemainingMs = useCallback(() => {
@@ -115,13 +138,13 @@ export function usePdfResizeRefit(
           if (!enabledRef.current || isPanelResizingRef.current || !containerRef.current) {
             return
           }
-          zoomToRef.current(resolveRefitScale())
+          commitRefit()
         })
       } else {
-        zoomToRef.current(resolveRefitScale())
+        commitRefit()
       }
     }, PDF_RESIZE_REFIT_DEBOUNCE_MS)
-  }, [clearPendingRefit, containerRef, navigationLockRemainingMs, resolveRefitScale])
+  }, [clearPendingRefit, commitRefit, containerRef, navigationLockRemainingMs])
   scheduleRefitRef.current = scheduleRefit
 
   useEffect(() => {
@@ -176,7 +199,7 @@ export function usePdfResizeRefit(
       return
     }
 
-    const resizeObserver = new ResizeObserver(() => {
+    const resizeObserver = new ResizeObserver((entries) => {
       // Fully passive during drag — no timer setup, no refit scheduling.
       // Drag-end refit is handled by the isPanelResizing transition effect.
       if (isPanelResizingRef.current) return
@@ -185,6 +208,22 @@ export function usePdfResizeRefit(
       // Skip during page navigation — layout is in flux from pages being
       // mounted/unmounted. The container size hasn't actually changed.
       if (navigationLockRemainingMs() > 0) return
+
+      // A resize smaller than 2 CSS px on both axes is DPI rounding or window
+      // move noise, not a real layout change. Keeping a previous measurement
+      // here stops the observer from scheduling a refit (and a render) for it.
+      const rect = entries?.[0]?.contentRect
+      if (rect && Number.isFinite(rect.width) && Number.isFinite(rect.height)) {
+        const previous = lastObservedSizeRef.current
+        lastObservedSizeRef.current = { width: rect.width, height: rect.height }
+        if (
+          previous &&
+          Math.abs(rect.width - previous.width) < 2 &&
+          Math.abs(rect.height - previous.height) < 2
+        ) {
+          return
+        }
+      }
 
       scheduleRefit()
     })

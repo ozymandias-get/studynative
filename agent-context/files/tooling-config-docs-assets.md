@@ -10,7 +10,7 @@
 - `.github/SECURITY.md` — `project-config` — Security reporting policy (verified) — exports: — — tests: — — 124 lines
 - `.github/dependabot.yml` — `project-config` — Dependabot update configuration (verified) — exports: — — tests: — — 75 lines
 - `.github/workflows/build.yml` — `project-config` — Release-only CI workflow: quality gates, build and GitHub release (verified) — exports: — — tests: — — 317 lines
-- `.gitignore` — `project-config` — Git ignore rules for build output, local configs and caches (verified) — exports: — — tests: — — 129 lines
+- `.gitignore` — `project-config` — Git ignore rules for build output, local configs and caches (verified) — exports: — — tests: — — 132 lines
 - `.husky/commit-msg` — `project-config` — Husky commit-message hook: commitlint (verified) — exports: — — tests: — — 2 lines
 - `.husky/pre-commit` — `project-config` — Husky pre-commit hook: hygiene, advisory checks and lint-staged (verified) — exports: — — tests: — — 6 lines
 - `.npmrc` — `project-config` — Sensitive configuration or local data file (content intentionally not indexed) (structural) — exports: — — tests: — — 0 lines

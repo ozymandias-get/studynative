@@ -65,6 +65,7 @@ vi.mock('@features/pdf/ui/hooks', () => ({
 }))
 
 vi.mock('@features/pdf/ui/components/usePdfViewerLayout', () => ({
+  quantizeScale: (scale: number) => Math.round(scale * 100) / 100,
   useContainerSize: () => ({ w: 800, h: 1000 }),
   useFitScale: () => null,
   useLastNavigationTime: () => ({ current: 0 })

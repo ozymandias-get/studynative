@@ -49,8 +49,23 @@ interface UseNativePdfScaleStateOptions {
 interface NativePdfScaleHandle {
   /** Effective numeric scale, always within the product's zoom range. */
   scale: number
-  /** rAF-coalesced numeric zoom channel — every zoom source goes through it. */
+  /**
+   * True while the viewer follows the computed fit-page scale.
+   *
+   * Manual zoom sources (`zoomIn`, `zoomOut`, `zoomTo`, presets) clear it; `fit()`
+   * and the initial document fit set it. The viewer uses it to keep the page box
+   * fitted to the container immediately while the debounced render catches up.
+   */
+  isFitMode: boolean
+  /** rAF-coalesced numeric zoom channel — every manual zoom source goes through it. */
   zoomTo: NumericZoomTo
+  /**
+   * rAF-coalesced zoom to a fit-derived target without leaving fit mode.
+   *
+   * Used by the resize refit: a settled resize lands on the fit scale, so fit mode
+   * must stay true for the next resize to keep scaling instantly.
+   */
+  zoomToFit: NumericZoomTo
   zoomIn: () => void
   zoomOut: () => void
   /** Return to the current fit scale. No-op while the fit scale is unknown. */
@@ -66,6 +81,7 @@ export function useNativePdfScaleState({
   // `1` is only ever visible before the first fit lands, which is behind the
   // loading state, so it is a placeholder rather than a user-visible default.
   const [scale, setScale] = useState(1)
+  const [isFitMode, setIsFitMode] = useState(true)
 
   const scaleRef = useRef(scale)
   scaleRef.current = scale
@@ -83,13 +99,27 @@ export function useNativePdfScaleState({
   }, [])
 
   const coalescedZoomTo = useNativeCoalescedScale(applyScale)
-  const zoomTo = useCallback(
+  const queueZoom = useCallback(
     (next: number) => {
       const clamped = clampPdfScale(next)
       pendingScaleRef.current = clamped
       coalescedZoomTo(clamped)
     },
     [coalescedZoomTo]
+  )
+  const zoomTo = useCallback(
+    (next: number) => {
+      setIsFitMode(false)
+      queueZoom(next)
+    },
+    [queueZoom]
+  )
+  const zoomToFit = useCallback(
+    (next: number) => {
+      setIsFitMode(true)
+      queueZoom(next)
+    },
+    [queueZoom]
   )
 
   const identity = `${pdfUrl}:${reloadKey}`
@@ -100,8 +130,8 @@ export function useNativePdfScaleState({
     if (fitScale === null) return
     if (appliedFitIdentityRef.current === identity) return
     appliedFitIdentityRef.current = identity
-    zoomTo(fitScale)
-  }, [isEnabled, identity, fitScale, zoomTo])
+    zoomToFit(fitScale)
+  }, [isEnabled, identity, fitScale, zoomToFit])
 
   const zoomIn = useCallback(() => {
     const baseScale = pendingScaleRef.current ?? scaleRef.current
@@ -115,8 +145,8 @@ export function useNativePdfScaleState({
 
   const fit = useCallback(() => {
     if (fitScaleRef.current === null) return
-    zoomTo(fitScaleRef.current)
-  }, [zoomTo])
+    zoomToFit(fitScaleRef.current)
+  }, [zoomToFit])
 
-  return { scale, zoomTo, zoomIn, zoomOut, fit }
+  return { scale, isFitMode, zoomTo, zoomToFit, zoomIn, zoomOut, fit }
 }

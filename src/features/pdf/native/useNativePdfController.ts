@@ -74,7 +74,11 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import type { ReadingProgressUpdate } from '../hooks/types'
 import { type CurrentScaleComponent, type ZoomComponent } from '../ui/components/PdfZoomControls'
-import { useFitScale, useLastNavigationTime } from '../ui/components/usePdfViewerLayout'
+import {
+  quantizeScale,
+  useFitScale,
+  useLastNavigationTime
+} from '../ui/components/usePdfViewerLayout'
 import { usePdfCtrlWheelZoom, usePdfResizeRefit, usePdfWheelNavigation } from '../ui/hooks'
 import { clampPdfPage } from './nativePdfBounds'
 import { renderNativePdfPageThumbnail } from './nativePdfThumbnail'
@@ -138,6 +142,13 @@ export interface NativePdfController {
   currentPage: number
   /** Effective numeric scale, within the product's zoom range. */
   scale: number
+  /**
+   * True while the page follows the computed fit-page scale rather than a manual
+   * zoom. The single-page viewer uses it for immediate CSS scaling on resize.
+   */
+  isFitMode: boolean
+  /** Computed fit-page scale, or `null` while page or container size is unknown. */
+  fitScale: number | null
   /**
    * The page's `/UserUnit`, folded into the page box's `--total-scale-factor`.
    *
@@ -280,10 +291,10 @@ export function useNativePdfController({
   const fitScale = useFitScale(pageDimensions, adjustedContainerSize)
   const fitWidthScale =
     pageDimensions && pageDimensions.width > 0 && adjustedContainerSize.w > 0
-      ? adjustedContainerSize.w / pageDimensions.width
+      ? quantizeScale(adjustedContainerSize.w / pageDimensions.width)
       : fitScale
 
-  const { scale, zoomTo, zoomIn, zoomOut, fit } = useNativePdfScaleState({
+  const { scale, isFitMode, zoomTo, zoomToFit, zoomIn, zoomOut, fit } = useNativePdfScaleState({
     enabled: isEnabled,
     pdfUrl,
     reloadKey,
@@ -311,9 +322,9 @@ export function useNativePdfController({
   // below), so the guard is defensive rather than lossy.
   const refitZoomTo = useCallback(
     (value: unknown) => {
-      if (typeof value === 'number') zoomTo(value)
+      if (typeof value === 'number') zoomToFit(value)
     },
-    [zoomTo]
+    [zoomToFit]
   )
   usePdfResizeRefit(
     containerRef,
@@ -323,7 +334,8 @@ export function useNativePdfController({
     // Refit keeps flow mode's width fit instead of snapping back to fit-page.
     isWheelPageTurnEnabled ? fitScale : fitWidthScale,
     lastNavigationTimeRef,
-    NATIVE_FIT_FALLBACK_SCALE
+    NATIVE_FIT_FALLBACK_SCALE,
+    scale
   )
 
   const { renderError } = useNativePdfRender({
@@ -413,7 +425,7 @@ export function useNativePdfController({
       fit()
       return
     }
-    zoomTo(adjustedContainerSize.w / pageWidth)
+    zoomTo(quantizeScale(adjustedContainerSize.w / pageWidth))
   }, [adjustedContainerSize.w, fit, pageDimensions?.width, zoomTo])
 
   // Flow mode needs a vertically scrollable page, otherwise "continuous" looks
@@ -444,6 +456,8 @@ export function useNativePdfController({
       totalPages,
       currentPage: clampPdfPage(currentPage, totalPages),
       scale,
+      isFitMode,
+      fitScale,
       pageUserUnit: pageDimensions?.userUnit ?? 1,
       isContinuousFlow,
       engine,
@@ -476,6 +490,8 @@ export function useNativePdfController({
       totalPages,
       currentPage,
       scale,
+      isFitMode,
+      fitScale,
       pageDimensions,
       isContinuousFlow,
       engine,

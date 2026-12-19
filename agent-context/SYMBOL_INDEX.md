@@ -2,20 +2,20 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3175** (public: **2262**, internal: **913**)
+Toplam sembol: **3232** (public: **2269**, internal: **963**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1700 |
+| Function      | 1753 |
 | Component     | 269  |
 | Interface     | 239  |
-| Constant      | 226  |
+| Constant      | 228  |
 | ReExport      | 197  |
 | Hook          | 162  |
-| Type          | 126  |
-| Method        | 71   |
+| Type          | 127  |
+| Method        | 72   |
 | TypeReExport  | 67   |
 | DefaultExport | 62   |
 | Class         | 15   |
@@ -29,7 +29,7 @@ Toplam sembol: **3175** (public: **2262**, internal: **913**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3175   |
+| `undefined` | 3232   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -38,15 +38,15 @@ Toplam sembol: **3175** (public: **2262**, internal: **913**)
 - `MAX_ALIVE_TABS_MAX` — ReExport (line 10) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:29`
 - `MAX_ALIVE_TABS_MIN` — ReExport (line 11) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:28`
 - `SLEEP_TIMEOUT_OPTIONS` — ReExport (line 12) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:18`
-- `useAiLifecycleSettings` — ReExport (line 13) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:79`
+- `useAiLifecycleSettings` — ReExport (line 13) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:84`
 - `useAiSender` — ReExport (line 15) -> `src/features/ai/hooks/useAiSender.ts:58`
-- `usePrompts` — ReExport (line 16) -> `src/features/ai/hooks/usePrompts.ts:35`
-- `QuickPresetItem` — TypeReExport (line 18, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:98`
+- `usePrompts` — ReExport (line 16) -> `src/features/ai/hooks/usePrompts.ts:44`
+- `QuickPresetItem` — TypeReExport (line 18, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:109`
 - `QuickPresetKey` — TypeReExport (line 19, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:18`
-- `useQuickAiPresets` — ReExport (line 20) -> `src/features/ai/hooks/useQuickAiPresets.ts:109`
-- `createRecentAiWorkEntry` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:53`
-- `recordRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:201`
-- `replaceRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:210`
+- `useQuickAiPresets` — ReExport (line 20) -> `src/features/ai/hooks/useQuickAiPresets.ts:120`
+- `createRecentAiWorkEntry` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:54`
+- `recordRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:205`
+- `replaceRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:214`
 - `normalizeExecutionResult` — ReExport (line 23) -> `src/features/ai/lib/send/scriptExecution.ts:54`
 - `canConsumeDraftForSendResult` — ReExport (line 25) -> `src/features/ai/lib/send/sendResultSemantics.ts:55`
 - `isUnsafeSendStage` — ReExport (line 26) -> `src/features/ai/lib/send/sendResultSemantics.ts:32`

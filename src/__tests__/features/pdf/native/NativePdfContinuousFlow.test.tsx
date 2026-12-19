@@ -1,8 +1,12 @@
 import type { NativePdfEngineHandle } from '@features/pdf/native/useNativePdfEngine'
 import NativePdfContinuousFlow from '@features/pdf/ui/components/NativePdfContinuousFlow'
 
-import { render } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 function createMockEngine(): NativePdfEngineHandle {
   const page = {
@@ -58,6 +62,105 @@ describe('NativePdfContinuousFlow', () => {
     expect(
       container.querySelector('[data-native-pdf-page="10"] [data-native-pdf-canvas]')
     ).toBeNull()
+  })
+
+  it('preserves active page scroll position across scale changes without jumping pages', () => {
+    const engine = createMockEngine()
+    const jumpToPage = vi.fn()
+    const observerCallbacks: IntersectionObserverCallback[] = []
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class IntersectionObserver {
+        constructor(callback: IntersectionObserverCallback) {
+          observerCallbacks.push(callback)
+        }
+
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    )
+
+    const pageHeight = 800
+    const gap = 16
+    let layoutScale = 1
+    const pageTop = (pageNumber: number) => (pageNumber - 1) * (pageHeight * layoutScale + gap)
+
+    const { container, rerender } = render(
+      <NativePdfContinuousFlow
+        engine={engine}
+        totalPages={6}
+        currentPage={3}
+        scale={1}
+        pageWidth={600}
+        pageHeight={pageHeight}
+        pageUserUnit={1}
+        documentKey="doc::1"
+        jumpToPage={jumpToPage}
+      />
+    )
+
+    const scroll = container.querySelector<HTMLElement>('[data-native-pdf-scroll]')!
+    const pageNodes = [...container.querySelectorAll<HTMLElement>('[data-native-pdf-page]')]
+    for (const pageNode of pageNodes) {
+      const pageNumber = Number(pageNode.getAttribute('data-native-pdf-page'))
+      Object.defineProperty(pageNode, 'offsetTop', {
+        configurable: true,
+        get: () => pageTop(pageNumber)
+      })
+      Object.defineProperty(pageNode, 'offsetHeight', {
+        configurable: true,
+        get: () => pageHeight * layoutScale
+      })
+    }
+
+    let scrollTop = pageTop(3) + 0.25 * pageHeight
+    Object.defineProperty(scroll, 'scrollTop', {
+      configurable: true,
+      get: () => scrollTop,
+      set: (value: number) => {
+        scrollTop = value
+      }
+    })
+
+    fireEvent.scroll(scroll)
+
+    layoutScale = 2
+    rerender(
+      <NativePdfContinuousFlow
+        engine={engine}
+        totalPages={6}
+        currentPage={3}
+        scale={2}
+        pageWidth={600}
+        pageHeight={pageHeight}
+        pageUserUnit={1}
+        documentKey="doc::1"
+        jumpToPage={jumpToPage}
+      />
+    )
+
+    // Same page, same proportional offset inside it, at the new page height.
+    expect(scrollTop).toBeCloseTo(pageTop(3) + 0.25 * pageHeight * 2, 5)
+
+    // While the programmatic scroll suppression is active, an IO report that
+    // prefers another page must not trigger jumpToPage.
+    const observer = observerCallbacks.at(-1)!
+    const otherPage = container.querySelector<HTMLElement>('[data-native-pdf-page="5"]')!
+    act(() => {
+      observer(
+        [
+          {
+            target: otherPage,
+            isIntersecting: true,
+            intersectionRatio: 1
+          } as unknown as IntersectionObserverEntry
+        ],
+        {} as IntersectionObserver
+      )
+    })
+
+    expect(jumpToPage).not.toHaveBeenCalled()
   })
 
   it('scrolls the target page into view when currentPage changes externally', () => {
