@@ -321,7 +321,7 @@ function PdfInlineDraftComposer({
         transform: nudge ? `translate(${nudge.x}px, ${nudge.y}px)` : undefined
       }}
       className={cn(
-        'z-tooltip motion-normal border-border bg-overlay text-foreground shadow-overlay focus-within:ring-focus fixed rounded-xl border transition-opacity focus-within:ring-2',
+        'z-tooltip motion-normal border-border bg-overlay text-foreground shadow-overlay focus-within:border-border-secondary fixed rounded-xl border transition-opacity',
         isScrolling ? 'pointer-events-none opacity-0' : 'opacity-100'
       )}
       onKeyDown={handleSurfaceKeyDown}

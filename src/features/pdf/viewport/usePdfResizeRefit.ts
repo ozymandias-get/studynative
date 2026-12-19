@@ -60,6 +60,7 @@ export function usePdfResizeRefit(
   const navigationLockRemainingMs = useCallback(() => {
     if (!lastNavigationTimeRef || lastNavigationTimeRef.current <= 0) return 0
     const elapsed = Date.now() - lastNavigationTimeRef.current
+    if (elapsed < 0) return 0
     return elapsed < PDF_NAVIGATION_LOCK_MS ? PDF_NAVIGATION_LOCK_MS - elapsed : 0
   }, [lastNavigationTimeRef])
 

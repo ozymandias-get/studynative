@@ -56,7 +56,12 @@ vi.mock('../../../core/ipcSecurity', () => ({
 vi.mock('fs', () => ({
   default: {
     existsSync: existsSyncMock,
-    promises: { stat: statMock, open: openMock },
+    realpathSync: (input: string) => path.normalize(input),
+    promises: {
+      stat: statMock,
+      open: openMock,
+      realpath: async (input: string) => path.normalize(input)
+    },
     open: openFdMock,
     fstat: fstatFdMock,
     close: closeFdMock,
@@ -103,7 +108,7 @@ async function registerTestPdf(
 ) {
   const { size = 1000, mtimeMs = 1700000000000 } = options
   showOpenDialogMock.mockResolvedValueOnce({ canceled: false, filePaths: [filePath] })
-  statMock.mockResolvedValueOnce({ size, mtimeMs })
+  statMock.mockResolvedValueOnce({ size, mtimeMs, isFile: () => true })
 
   const selectHandler = getIpcHandler(APP_CONFIG.IPC_CHANNELS.SELECT_PDF)
   const raw = await selectHandler({ sender: {} }, {})
@@ -564,7 +569,9 @@ describe('local-pdf:// protocol handler', () => {
     it('returns 416 (not a crash/500) for any range on an empty file', async () => {
       await loadAndRegister()
       // Both the registration stat and the streaming stat must report size 0.
-      statMock.mockReset().mockResolvedValue({ size: 0, mtimeMs: 1700000000000 })
+      statMock
+        .mockReset()
+        .mockResolvedValue({ size: 0, mtimeMs: 1700000000000, isFile: () => true })
       const streamUrl = await registerTestPdf('/test/empty.pdf', { size: 0 })
 
       const suffixResponse = await getProtocolHandler()(

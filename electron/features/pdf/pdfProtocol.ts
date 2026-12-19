@@ -12,6 +12,7 @@ import { getDefaultDialogDirectory, rememberDialogDirectory } from '../../core/d
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { Logger } from '../../core/logger.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
+import { isShellObservedPdfPath } from '../shell-open/parseShellPdfPaths.js'
 import {
   closeFileDescriptor,
   createPdfResponseHeaders,
@@ -28,6 +29,7 @@ const pdfRegistry = new Map<string, PDFData>()
 
 /** Paths opened this session via PDF_REGISTER_PATH (drop/resume); not persisted. */
 const sessionAllowedPdfPaths = new Set<string>()
+const MAX_SESSION_ALLOWED_PDF_PATHS = 128
 
 /**
  * A path the user selected in the file picker.
@@ -119,7 +121,8 @@ async function hasPdfSignature(filePath: string): Promise<boolean> {
       bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0
     const head = bytes.subarray(offset).toString('latin1')
     return /^\s{0,32}%PDF-/.test(head)
-  } catch {
+  } catch (error) {
+    Logger.warn('[PDFProtocol] Could not read PDF signature:', filePath, error)
     return false
   } finally {
     await handle?.close().catch((error) => {
@@ -140,8 +143,10 @@ function runCleanup() {
   let expiredCount = 0
   for (const [id, data] of pdfRegistry.entries()) {
     // Idle-based expiry: entries still being streamed (lastAccessAt recent)
-    // survive even if they were opened more than MAX_AGE_MS ago.
-    if (now - data.lastAccessAt > MAX_AGE_MS) {
+    // survive even if they were opened more than MAX_AGE_MS ago. A negative
+    // age means the clock jumped backwards; expire instead of pinning forever.
+    const age = now - data.lastAccessAt
+    if (age < 0 || age > MAX_AGE_MS) {
       pdfRegistry.delete(id)
       expiredCount++
     }
@@ -176,9 +181,48 @@ export function registerPdfScheme() {
   ])
 }
 
+/**
+ * Resolves a directory to its real path for containment checks. Missing
+ * realpath support (test mocks) falls back to the resolved path; any actual
+ * resolution error fails closed with `null`.
+ */
+function resolveDirectoryRealPath(directory: string): string | null {
+  const resolved = path.resolve(directory)
+  if (typeof fs.realpathSync !== 'function') return null
+  try {
+    return fs.realpathSync(resolved)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Resolves a target to its real path. If the target itself does not exist yet,
+ * the parent directory is resolved and the basename re-attached, so a symlinked
+ * parent cannot smuggle the path outside.
+ */
+function resolveTargetRealPath(target: string): string | null {
+  const resolved = path.resolve(target)
+  if (typeof fs.realpathSync !== 'function') return null
+  try {
+    return fs.realpathSync(resolved)
+  } catch {
+    const parent = path.dirname(resolved)
+    if (parent === resolved) return null
+    try {
+      return path.join(fs.realpathSync(parent), path.basename(resolved))
+    } catch {
+      return null
+    }
+  }
+}
+
 /** Whether a path is inside a directory (both must be absolute). */
 function isPathInside(directory: string, target: string): boolean {
-  const relative = path.relative(path.resolve(directory), path.resolve(target))
+  const realDirectory = resolveDirectoryRealPath(directory)
+  const realTarget = resolveTargetRealPath(target)
+  if (!realDirectory || !realTarget) return false
+  const relative = path.relative(realDirectory, realTarget)
   const relativeForCompare = process.platform === 'win32' ? relative.toLowerCase() : relative
   return (
     relativeForCompare === '' ||
@@ -395,6 +439,54 @@ function normalizeAllowlistKey(filePath: string): string {
   return process.platform === 'win32' ? normalized.toLowerCase() : normalized
 }
 
+/**
+ * Adds a session-scoped permission with a hard cap. Re-adding refreshes the
+ * entry and evicts the oldest permission instead of growing without bound.
+ */
+function addSessionAllowedPdfPath(filePath: string): void {
+  const key = normalizeAllowlistKey(filePath)
+  sessionAllowedPdfPaths.delete(key)
+  sessionAllowedPdfPaths.add(key)
+  while (sessionAllowedPdfPaths.size > MAX_SESSION_ALLOWED_PDF_PATHS) {
+    const oldest = sessionAllowedPdfPaths.values().next().value
+    if (typeof oldest !== 'string') break
+    sessionAllowedPdfPaths.delete(oldest)
+  }
+}
+
+async function resolveFileRealPath(filePath: string): Promise<string | null> {
+  const normalized = path.normalize(filePath)
+  try {
+    if (typeof fs.promises.realpath === 'function') {
+      return await fs.promises.realpath(normalized)
+    }
+    if (typeof fs.realpathSync === 'function') {
+      return fs.realpathSync(normalized)
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+async function hasValidPersistentAllowlistEntry(
+  filePath: string,
+  stats: { size: number; mtimeMs: number }
+): Promise<boolean> {
+  const normalized = path.normalize(filePath)
+  const allowlistKey = normalizeAllowlistKey(filePath)
+  const manager = getAllowListManager()
+  const allowed = await manager.read()
+  const entry = allowed[allowlistKey] ?? allowed[normalized]
+  return (
+    entry !== undefined &&
+    typeof entry === 'object' &&
+    entry.allowed === true &&
+    entry.size === stats.size &&
+    entry.mtimeMs === stats.mtimeMs
+  )
+}
+
 export function registerPdfProtocolHandlers() {
   const { IPC_CHANNELS } = APP_CONFIG
 
@@ -478,7 +570,7 @@ export function registerPdfProtocolHandlers() {
           return failure('internal_error', 'The PDF permission could not be saved.')
         }
         const normalized = path.normalize(filePath)
-        sessionAllowedPdfPaths.add(normalizeAllowlistKey(filePath))
+        addSessionAllowedPdfPath(normalized)
 
         // Register the NORMALIZED path so the protocol handler and the
         // allowlist resolve to the same key (avoids duplicate registry
@@ -547,18 +639,41 @@ export function registerPdfProtocolHandlers() {
       }
       try {
         const stats = await fs.promises.stat(filePath)
+        if (typeof stats.isFile !== 'function' || !stats.isFile()) {
+          return failure('invalid_input', 'Not a PDF file')
+        }
         if (!isPdfFilePath(filePath)) return failure('invalid_input', 'Not a PDF file')
-        if (!(await hasPdfSignature(filePath))) {
+
+        const realPath = await resolveFileRealPath(filePath)
+        if (!realPath) return failure('invalid_input', 'Not a PDF file')
+        if (!(await hasPdfSignature(realPath))) {
           return failure('invalid_input', 'Not a PDF file')
         }
 
-        const normalized = path.normalize(filePath)
+        const rawKey = normalizeAllowlistKey(filePath)
+        const realKey = normalizeAllowlistKey(realPath)
 
-        // SECURITY: This path came from the renderer (drag/drop, shell open,
-        // resume), not from the user's file picker. It is enough for the
-        // current session, but it must not become a permanent permission: the
-        // restore flow registers the path again after a restart.
-        sessionAllowedPdfPaths.add(normalizeAllowlistKey(filePath))
+        // SECURITY: Only paths the main process observed (shell-open) or paths
+        // that already carry user approval (file picker in this session or a
+        // verified persistent allowlist entry) may gain a session permission.
+        // A compromised renderer cannot invent a path to any local PDF.
+        const hasMainProcessEvidence =
+          isShellObservedPdfPath(filePath) ||
+          isShellObservedPdfPath(realPath) ||
+          sessionAllowedPdfPaths.has(rawKey) ||
+          sessionAllowedPdfPaths.has(realKey) ||
+          (await hasValidPersistentAllowlistEntry(filePath, stats)) ||
+          (await hasValidPersistentAllowlistEntry(realPath, stats))
+        if (!hasMainProcessEvidence) {
+          Logger.warn('[PDFProtocol] Refused renderer-supplied PDF without approval:', filePath)
+          return failure('unauthorized', 'Pdf not in allowlist')
+        }
+
+        // Session-only: the restore flow re-registers the path after restart
+        // (via the verified persistent allowlist), so this never persists.
+        addSessionAllowedPdfPath(realPath)
+
+        const normalized = path.normalize(realPath)
 
         return success({
           path: normalized,

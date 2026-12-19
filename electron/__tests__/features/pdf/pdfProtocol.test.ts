@@ -49,10 +49,12 @@ vi.mock('../../../core/ipcSecurity', () => ({
 vi.mock('fs', () => ({
   default: {
     existsSync,
+    realpathSync: (input: string) => path.normalize(input),
     promises: {
       stat,
       access: vi.fn(),
-      open
+      open,
+      realpath: async (input: string) => path.normalize(input)
     },
     createReadStream: vi.fn()
   }
@@ -75,7 +77,7 @@ describe('pdfProtocol handlers', () => {
     setItem.mockReset().mockResolvedValue(true)
     read.mockReset().mockResolvedValue({})
     existsSync.mockReset().mockReturnValue(true)
-    stat.mockReset().mockResolvedValue({ size: 512, mtimeMs: 1700000000000 })
+    stat.mockReset().mockResolvedValue({ size: 512, mtimeMs: 1700000000000, isFile: () => true })
     open.mockReset().mockImplementation(async () => ({
       fd: 7,
       stat,
@@ -250,7 +252,7 @@ describe('pdfProtocol handlers', () => {
     read.mockResolvedValue({
       [normalized]: { allowed: true, size: 512, mtimeMs: 100 }
     })
-    stat.mockResolvedValue({ size: 512, mtimeMs: 200 })
+    stat.mockResolvedValue({ size: 512, mtimeMs: 200, isFile: () => true })
     const { registerPdfProtocolHandlers } = await import('../../../features/pdf/pdfProtocol.js')
     registerPdfProtocolHandlers()
 
@@ -306,15 +308,32 @@ describe('pdfProtocol handlers', () => {
     })
   })
 
-  it('register path grants session-only access without a permanent allowlist entry', async () => {
+  it('rejects a renderer-invented path without main-process approval', async () => {
+    const { registerPdfProtocolHandlers } = await import('../../../features/pdf/pdfProtocol.js')
+    registerPdfProtocolHandlers()
+
+    const registerHandler = getHandler(APP_CONFIG.IPC_CHANNELS.PDF_REGISTER_PATH)
+    const result = await registerHandler?.({ sender: {} }, '/outside/invented.pdf')
+
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'unauthorized', message: 'Pdf not in allowlist' }
+    })
+    expect(setItem).not.toHaveBeenCalled()
+  })
+
+  it('register path grants session-only access for a shell-observed PDF', async () => {
+    const { extractShellPdfPaths } =
+      await import('../../../features/shell-open/parseShellPdfPaths.js')
+    extractShellPdfPaths(['StudyNative.exe', '/outside/dropped.pdf'])
     const { registerPdfProtocolHandlers } = await import('../../../features/pdf/pdfProtocol.js')
     registerPdfProtocolHandlers()
 
     const registerHandler = getHandler(APP_CONFIG.IPC_CHANNELS.PDF_REGISTER_PATH)
     const result = await registerHandler?.({ sender: {} }, '/outside/dropped.pdf')
 
-    // SECURITY: A renderer-supplied path (drag/drop, shell open, resume) is
-    // enough for this session but must not survive a restart as a permission.
+    // SECURITY: A main-process-observed path is enough for this session but
+    // must not survive a restart as a permission.
     expect(setItem).not.toHaveBeenCalled()
     expect(result?.data.path).toBe(path.normalize('/outside/dropped.pdf'))
     expect(result?.data.streamUrl).toContain('local-pdf://')
