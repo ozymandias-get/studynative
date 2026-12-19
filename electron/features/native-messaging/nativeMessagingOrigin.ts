@@ -6,8 +6,19 @@ import crypto from 'crypto'
 // key is pinned in manifest.json, so the ID is deterministic regardless of
 // the load path. `deriveExtensionIdFromKey` keeps that derivation testable
 // against the pinned constant in `shared/constants/extensionRelease.ts`.
+const BASE64_PUBLIC_KEY_RE = /^[A-Za-z0-9+/]+={0,2}$/
+const MIN_PUBLIC_KEY_BYTES = 32
+
 export function deriveExtensionIdFromKey(publicKeyBase64: string): string {
-  const hash = crypto.createHash('sha256').update(Buffer.from(publicKeyBase64, 'base64')).digest()
+  if (typeof publicKeyBase64 !== 'string') return ''
+  if (publicKeyBase64.length === 0 || publicKeyBase64.length % 4 !== 0) return ''
+  if (!BASE64_PUBLIC_KEY_RE.test(publicKeyBase64)) return ''
+  const keyBytes = Buffer.from(publicKeyBase64, 'base64')
+  if (keyBytes.length < MIN_PUBLIC_KEY_BYTES) return ''
+  if (keyBytes.toString('base64').replace(/=+$/, '') !== publicKeyBase64.replace(/=+$/, '')) {
+    return ''
+  }
+  const hash = crypto.createHash('sha256').update(keyBytes).digest()
   const hex = hash.subarray(0, 16).toString('hex')
   let id = ''
   for (const ch of hex) {

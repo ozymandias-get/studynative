@@ -1,6 +1,5 @@
 import type { RequestListener } from 'http'
 import http from 'http'
-import type { AddressInfo } from 'net'
 
 import type { BridgePortRange } from './nativeMessagingTypes.js'
 
@@ -64,8 +63,12 @@ export class NativeMessagingBridgeServer {
           resolve()
           return
         }
-        const addr = server.address() as AddressInfo
-        this.host.setBridgePort(addr?.port || this.host.getBridgePort())
+        const addr = server.address()
+        const port =
+          typeof addr === 'object' && addr !== null && typeof addr.port === 'number'
+            ? addr.port
+            : this.host.getBridgePort()
+        this.host.setBridgePort(port)
         this.host.onBridgeListening()
         this.startHealthCheck()
         resolve()
@@ -166,8 +169,11 @@ export class NativeMessagingBridgeServer {
   private startHealthCheck(): void {
     if (this.healthCheckInterval) clearInterval(this.healthCheckInterval)
 
-    this.healthCheckInterval = setInterval(() => {
+    const interval = setInterval(() => {
       this.host.onBridgeHealthTick(Date.now())
     }, 30000)
+    this.healthCheckInterval = interval
+    const unref = (interval as { unref?: () => void }).unref
+    if (typeof unref === 'function') unref.call(interval)
   }
 }

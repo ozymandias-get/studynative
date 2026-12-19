@@ -26,7 +26,12 @@ export function doesSignatureMatch(expected: string, signature: string | undefin
 }
 
 /** Whether a signature matches the payload it is supposed to cover. */
-function isValidSignature(payload: string, signature: string | undefined, secret: string): boolean {
+function isValidSignature(
+  payload: string,
+  signature: string | undefined,
+  secret: unknown
+): boolean {
+  if (typeof secret !== 'string' || secret.length === 0) return false
   const expected = crypto.createHmac('sha256', secret).update(payload).digest('hex')
   return doesSignatureMatch(expected, signature)
 }
@@ -41,7 +46,7 @@ function isValidSignature(payload: string, signature: string | undefined, secret
 function requireValidSignature(
   req: IncomingMessage,
   res: ServerResponse,
-  secret: string,
+  secret: unknown,
   payload: string,
   logMessage: string
 ): boolean {
@@ -66,6 +71,6 @@ export function requireManagerSignature(
   payload: string,
   logMessage: string
 ): boolean {
-  const secret = (manager as unknown as { _sharedSecret: string })._sharedSecret
+  const secret = (manager as unknown as { _sharedSecret?: unknown })._sharedSecret
   return requireValidSignature(req, res, secret, payload, logMessage)
 }

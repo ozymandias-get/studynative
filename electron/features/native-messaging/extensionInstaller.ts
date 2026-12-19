@@ -162,7 +162,11 @@ export class BundledExtensionInstaller {
     await fs.mkdir(targetParent, { recursive: true })
     await this.removeTree(stagingPath)
     try {
-      await fs.cp(this.sourceDirectory, stagingPath, { recursive: true })
+      await fs.cp(this.sourceDirectory, stagingPath, {
+        recursive: true,
+        dereference: false,
+        verbatimSymlinks: true
+      })
       await this.writeManifestOverrides(stagingPath, overrides)
     } catch (error) {
       await this.removeTree(stagingPath)
@@ -237,8 +241,34 @@ export class BundledExtensionInstaller {
     stagingPath: string,
     overrides: Record<string, string>
   ): Promise<void> {
+    const stagingRoot = path.resolve(stagingPath)
     for (const [relative, content] of Object.entries(overrides)) {
-      await fs.writeFile(path.join(stagingPath, ...relative.split('/')), content, 'utf-8')
+      const segments = relative.split('/')
+      if (
+        relative.includes('\0') ||
+        relative.includes('\\') ||
+        segments.some((segment) => segment.length === 0 || segment === '.' || segment === '..') ||
+        path.isAbsolute(relative)
+      ) {
+        throw new ExtensionInstallError(
+          'invalid_manifest',
+          `The extension override path is unsafe: ${relative}`
+        )
+      }
+      const target = path.resolve(stagingRoot, ...segments)
+      const relativeTarget = path.relative(stagingRoot, target)
+      if (
+        relativeTarget.length === 0 ||
+        relativeTarget === '..' ||
+        relativeTarget.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relativeTarget)
+      ) {
+        throw new ExtensionInstallError(
+          'invalid_manifest',
+          `The extension override path escapes the staging folder: ${relative}`
+        )
+      }
+      await fs.writeFile(target, content, 'utf-8')
     }
   }
 

@@ -56,6 +56,18 @@ function isLegacyConnected(view: ExtensionStateView, now = Date.now()): boolean 
   )
 }
 
+const CONNECTION_TIMEOUT_MS = 120_000
+
+/** Whether the bridge is still inside a reconnect waiting window. */
+function hasActiveReconnectWindow(view: ExtensionStateView, now: number): boolean {
+  if (view.connectionStatus !== 'connecting') return false
+  if (view.waitingSince !== null && Math.max(0, now - view.waitingSince) <= CONNECTION_TIMEOUT_MS) {
+    return true
+  }
+  if (view.extensionLastSeenAt === 0) return true
+  return Math.max(0, now - view.extensionLastSeenAt) <= CONNECTION_TIMEOUT_MS
+}
+
 /** The status of the selected profile, or the legacy single-extension state. */
 function deriveStatus(view: ExtensionStateView, now = Date.now()): NativeMessagingConnectionStatus {
   const selected = selectedProfileState(view)
@@ -67,9 +79,7 @@ function deriveStatus(view: ExtensionStateView, now = Date.now()): NativeMessagi
   // still the only thing the app knows.
   if (view.profiles.size === 0) return view.connectionStatus
   if (view.connectionStatus === 'error') return 'error'
-  if (view.connectionStatus === 'connecting' && view.extensionLastSeenAt === 0) {
-    return 'connecting'
-  }
+  if (hasActiveReconnectWindow(view, now)) return 'connecting'
   return 'disconnected'
 }
 
@@ -94,7 +104,18 @@ export function resolveProtocolVersion(view: ExtensionStateView, now = Date.now(
   const selected = selectedProfileState(view)
   if (selected?.connected) return selected.protocolVersion
   if (isLegacyConnected(view, now)) return view.extensionProtocolVersion
-  return selected?.protocolVersion ?? view.extensionProtocolVersion
+  const activeProfile = [...view.profiles.values()].find((profile) => profile.connected)
+  if (activeProfile) return activeProfile.protocolVersion
+  // Before the first profile-aware request the old single-extension slot is
+  // still the only version the app knows.
+  if (
+    view.selectedProfileId === null &&
+    view.connectionStatus === 'connecting' &&
+    view.extensionLastSeenAt === 0
+  ) {
+    return view.extensionProtocolVersion
+  }
+  return null
 }
 
 /** What the settings page and the IPC status handler show. */

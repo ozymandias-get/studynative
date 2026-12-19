@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
@@ -57,7 +58,18 @@ function markerContent(environment: StudyNativeEnvironment): string {
 }
 
 function temporaryMarkerPath(markerPath: string): string {
-  return `${markerPath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`
+  return `${markerPath}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`
+}
+
+async function removeTemporaryMarker(temporary: string): Promise<void> {
+  await fs.unlink(temporary).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      Logger.warn(
+        '[NativeMessaging] The temporary bridge environment marker could not be removed:',
+        error
+      )
+    }
+  })
 }
 
 type MarkerRead =
@@ -95,7 +107,7 @@ async function replaceMarker(
     Logger.warn('[NativeMessaging] The bridge environment marker could not be written:', error)
     return { ok: false }
   } finally {
-    await fs.unlink(temporary).catch(() => {})
+    await removeTemporaryMarker(temporary)
   }
 }
 
@@ -142,7 +154,7 @@ async function createMarkerExclusively(
     Logger.warn('[NativeMessaging] The bridge environment marker could not be written:', error)
     return { ok: false }
   } finally {
-    await fs.unlink(temporary).catch(() => {})
+    await removeTemporaryMarker(temporary)
   }
 }
 

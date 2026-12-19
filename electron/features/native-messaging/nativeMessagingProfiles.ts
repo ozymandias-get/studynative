@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
@@ -74,9 +75,12 @@ export function isProfileId(value: unknown): value is string {
 }
 
 /** A name the user typed in the popup, cut to something a card can show. */
+const CONTROL_AND_BIDI_RE =
+  /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g
+
 export function normalizeProfileName(value: unknown): string {
   if (typeof value !== 'string') return ''
-  return value.trim().replaceAll(/\s+/g, ' ').slice(0, 60)
+  return value.replaceAll(CONTROL_AND_BIDI_RE, '').trim().replaceAll(/\s+/g, ' ').slice(0, 60)
 }
 
 /**
@@ -127,7 +131,7 @@ function readCustomName(profile: Record<string, unknown>, version: number): stri
  * share one number or make a future profile reuse a removed one.
  */
 function normalizePersistedProfiles(raw: unknown): PersistedExtensionProfiles {
-  if (typeof raw !== 'object' || raw === null) return emptyState()
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return emptyState()
   const source = raw as Record<string, unknown>
   const version = source.version === 2 ? 2 : 1
 
@@ -313,7 +317,7 @@ export class NativeMessagingProfileStore {
    * letting the next save overwrite that copy.
    */
   private async preserveCorruptFile(cause: unknown): Promise<void> {
-    const backup = `${this.filePath}.corrupt-${Date.now()}`
+    const backup = `${this.filePath}.corrupt-${Date.now()}-${crypto.randomUUID()}`
     try {
       await fs.rename(this.filePath, backup)
       Logger.warn(
@@ -334,14 +338,19 @@ export class NativeMessagingProfileStore {
     // half-written file that would silently lose the selection on next start.
     // The unique suffix keeps two app instances from writing the same temp
     // file at once; the manager's queue already serializes this process.
-    const temporary = `${this.filePath}.${process.pid}.${Date.now()}.${Math.random()
-      .toString(36)
-      .slice(2)}.tmp`
+    const temporary = `${this.filePath}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`
     try {
       await fs.writeFile(temporary, JSON.stringify(state, null, 2), 'utf-8')
       await fs.rename(temporary, this.filePath)
     } catch (error) {
-      await fs.unlink(temporary).catch(() => {})
+      await fs.unlink(temporary).catch((unlinkError: unknown) => {
+        if ((unlinkError as NodeJS.ErrnoException).code !== 'ENOENT') {
+          Logger.warn(
+            '[NativeMessaging] The temporary Chrome profile file could not be removed:',
+            unlinkError
+          )
+        }
+      })
       throw error
     }
   }

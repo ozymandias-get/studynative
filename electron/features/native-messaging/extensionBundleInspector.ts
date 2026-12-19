@@ -1,4 +1,4 @@
-import vm from 'node:vm'
+import { Worker } from 'node:worker_threads'
 
 import crypto from 'crypto'
 import type { Dirent } from 'fs'
@@ -20,6 +20,94 @@ const TEXT_EXTENSIONS = new Set(['.js', '.html', '.json', '.css'])
 
 /** A JavaScript file above this size is not compiled for a syntax check. */
 const MAX_SYNTAX_CHECK_BYTES = 2 * 1024 * 1024
+
+const SYNTAX_CHECK_WORKER_SOURCE = `
+const { parentPort, workerData } = require('node:worker_threads')
+const vm = require('node:vm')
+let result = { ok: true }
+for (const script of workerData) {
+  try {
+    new vm.Script(script.source, { filename: script.filename })
+  } catch (error) {
+    result = {
+      ok: false,
+      filename: script.filename,
+      message: error instanceof Error ? error.message : String(error)
+    }
+    break
+  }
+}
+parentPort.postMessage(result)
+`
+
+interface ScriptSyntaxCandidate {
+  filename: string
+  source: string
+}
+
+interface ScriptSyntaxResult {
+  ok?: unknown
+  filename?: unknown
+  message?: unknown
+}
+
+/** Compiles the scripts off the main thread, returning the first syntax error. */
+function checkJavaScriptSyntax(scripts: ScriptSyntaxCandidate[]): Promise<void> {
+  if (scripts.length === 0) return Promise.resolve()
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(SYNTAX_CHECK_WORKER_SOURCE, {
+      eval: true,
+      workerData: scripts
+    })
+    let isSettled = false
+    const finish = (error?: ExtensionInstallError): void => {
+      if (isSettled) return
+      isSettled = true
+      void worker.terminate().catch(() => undefined)
+      if (error) reject(error)
+      else resolve()
+    }
+    worker.once('message', (message: unknown) => {
+      if (typeof message !== 'object' || message === null) {
+        finish()
+        return
+      }
+      const result = message as ScriptSyntaxResult
+      if (result.ok === true) {
+        finish()
+        return
+      }
+      const filename = typeof result.filename === 'string' ? result.filename : 'script'
+      const reason = typeof result.message === 'string' ? result.message : 'unknown error'
+      finish(
+        new ExtensionInstallError(
+          'invalid_manifest',
+          `The extension script "${filename}" is not valid JavaScript: ${reason}`
+        )
+      )
+    })
+    worker.once('error', (error) => {
+      finish(
+        new ExtensionInstallError(
+          'invalid_manifest',
+          `The extension script could not be validated: ${errorMessage(error)}`
+        )
+      )
+    })
+    worker.once('exit', (code) => {
+      if (isSettled) return
+      if (code === 0) finish()
+      else {
+        finish(
+          new ExtensionInstallError(
+            'invalid_manifest',
+            `The extension script validation stopped with exit code ${code}`
+          )
+        )
+      }
+    })
+  })
+}
 
 /** The manifest fields the installer reads. */
 interface ExtensionManifest {
@@ -114,6 +202,7 @@ export async function inspectExtensionBundle(
   }
 
   const digest = crypto.createHash('sha256')
+  const scriptsToCheck: ScriptSyntaxCandidate[] = []
   for (const relative of [...files].sort()) {
     const fullPath = path.join(directory, ...relative.split('/'))
     let bytes: Buffer
@@ -148,16 +237,10 @@ export async function inspectExtensionBundle(
       )
     }
     if (extension === '.js' && bytes.length <= MAX_SYNTAX_CHECK_BYTES) {
-      try {
-        // Compiles the script without running it; a truncated copy or a
-        // corrupted bundle fails here instead of inside Chrome.
-        new vm.Script(bytes.toString('utf-8'), { filename: relative })
-      } catch (error) {
-        throw new ExtensionInstallError(
-          'invalid_manifest',
-          `The extension script "${relative}" is not valid JavaScript: ${errorMessage(error)}`
-        )
-      }
+      // Compiles the script without running it; a truncated copy or a
+      // corrupted bundle fails instead of inside Chrome. The compilation runs
+      // on a worker so a large bundle cannot freeze the main process.
+      scriptsToCheck.push({ filename: relative, source: bytes.toString('utf-8') })
     }
     digest.update(relative)
     digest.update('\0')
@@ -165,6 +248,8 @@ export async function inspectExtensionBundle(
     digest.update('\0')
     digest.update(bytes)
   }
+
+  await checkJavaScriptSyntax(scriptsToCheck)
 
   return {
     manifest,

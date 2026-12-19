@@ -1,6 +1,7 @@
 import { failure, success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
+import { Logger } from '../../core/logger.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
 import { ExtensionInstallError, getBundledExtensionInstaller } from './extensionInstaller.js'
 import { nativeMessagingManager } from './nativeMessagingManager.js'
@@ -50,7 +51,8 @@ export function registerNativeMessagingHandlers(): void {
             error.message
           )
         }
-        throw error
+        Logger.error('[NativeMessaging] The extension could not be installed:', error)
+        return failure('internal_error', 'The extension could not be installed')
       }
     },
     hasTrustedIpcSender,

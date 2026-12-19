@@ -8,6 +8,8 @@
  *
  * Replay protection for request ids lives in `selectorBridgeReplay.ts`.
  */
+import { AsyncLocalStorage } from 'node:async_hooks'
+
 import type { IncomingMessage, ServerResponse } from 'http'
 
 import type { SelectorSitesResponse } from '../../../shared/constants/selectorTransfer.js'
@@ -58,6 +60,8 @@ type SelectorIngest = (
 ) => Promise<SelectorIngestResult>
 
 let ingestFactory: SelectorIngest | null = null
+let ingestFactoryPromise: Promise<SelectorIngest> | null = null
+const ingestAuthorization = new AsyncLocalStorage<() => boolean>()
 
 /** What the routes need from the bridge manager. */
 interface SelectorBridgeManager {
@@ -157,8 +161,18 @@ function readBoundedBody(
       if (chunk.length > MAX_SELECTOR_READ_SIZE - size) {
         // Nothing past the read budget is kept or hashed; the answer is final.
         chunks.length = 0
-        sendJson(res, STATUS_PICK_TOO_LARGE, { error: 'packet_too_large' })
-        req.socket?.end()
+        try {
+          sendJson(res, STATUS_PICK_TOO_LARGE, { error: 'packet_too_large' })
+          req.socket?.end()
+        } catch {
+          // Response may already be closed.
+        } finally {
+          try {
+            req.destroy?.()
+          } catch {
+            // The peer may already have closed the socket.
+          }
+        }
         finish({ tooLarge: true })
         return
       }
@@ -218,28 +232,40 @@ function broadcastConfigChanged(hostname: string): void {
  */
 async function getIngest(): Promise<SelectorIngest> {
   if (ingestFactory) return ingestFactory
-  const [{ createSelectorIngest }, targets, aiConfig] = await Promise.all([
-    import('../ai/selectorIngest.js'),
-    import('../ai/selectorTargets.js'),
-    import('../ai/aiConfigHandlers.js')
-  ])
-
-  ingestFactory = createSelectorIngest({
-    loadSites: targets.buildSelectorSiteTargets,
-    readConfigs: aiConfig.readAiConfigMap,
-    savePatch: (hostname, patch, options) =>
-      aiConfig.saveAiConfigPatch(hostname, patch, {
-        ...(options?.expectedTimestamp !== undefined
-          ? { expectedTimestamp: options.expectedTimestamp }
-          : {}),
-        ...(options?.expectedSignature !== undefined
-          ? { expectedSignature: options.expectedSignature }
-          : {}),
-        preserveAbsentLocators: options?.preserveAbsentLocators === true
-      }),
-    broadcastConfigChanged
-  })
-  return ingestFactory
+  if (!ingestFactoryPromise) {
+    ingestFactoryPromise = Promise.all([
+      import('../ai/selectorIngest.js'),
+      import('../ai/selectorTargets.js'),
+      import('../ai/aiConfigHandlers.js')
+    ])
+      .then(([{ createSelectorIngest }, targets, aiConfig]) => {
+        const ingest = createSelectorIngest({
+          loadSites: targets.buildSelectorSiteTargets,
+          readConfigs: aiConfig.readAiConfigMap,
+          savePatch: (hostname, patch, options) => {
+            const isAuthorized = ingestAuthorization.getStore()
+            if (!isAuthorized || !isAuthorized()) return Promise.resolve(false)
+            return aiConfig.saveAiConfigPatch(hostname, patch, {
+              ...(options?.expectedTimestamp !== undefined
+                ? { expectedTimestamp: options.expectedTimestamp }
+                : {}),
+              ...(options?.expectedSignature !== undefined
+                ? { expectedSignature: options.expectedSignature }
+                : {}),
+              preserveAbsentLocators: options?.preserveAbsentLocators === true
+            })
+          },
+          broadcastConfigChanged
+        })
+        ingestFactory = ingest
+        return ingest
+      })
+      .catch((error: unknown) => {
+        ingestFactoryPromise = null
+        throw error
+      })
+  }
+  return ingestFactoryPromise
 }
 
 /**
@@ -428,17 +454,23 @@ async function handleSelectorTransfer(
         const disconnect = new AbortController()
         const stopWatching = watchClientDisconnect(req, res, disconnect)
         const startedAt = Date.now()
+        const isAuthorized = () => manager.isProfileRevoked?.(profileId) !== true
         let outcome: SelectorIngestResult
         try {
           const ingest = await getIngest()
           outcome = disconnect.signal.aborted
             ? { status: 'cancelled' }
-            : await ingest(parsedBody, { signal: disconnect.signal })
+            : await ingestAuthorization.run(isAuthorized, () =>
+                ingest(parsedBody, { signal: disconnect.signal })
+              )
         } finally {
           stopWatching()
         }
         Logger.debug(
-          `[NativeMessaging] Selector transfer ${outcome.status} in ${Date.now() - startedAt}ms`
+          `[NativeMessaging] Selector transfer ${outcome.status} in ${Math.max(
+            0,
+            Date.now() - startedAt
+          )}ms`
         )
         if (manager.isProfileRevoked?.(profileId) === true) {
           // The removal may have been committed while the pick was validated or
@@ -523,13 +555,20 @@ async function handleSelectorTransfer(
  * the request is not a selector one, so the cookie router keeps its own paths.
  * The answers are written asynchronously, so the flag is returned immediately.
  */
+function normalizeRequestPath(url: string | undefined): string {
+  const withoutFragment = (url || '').split('#')[0] ?? ''
+  const pathname = withoutFragment.split('?')[0] ?? ''
+  const trimmed = pathname.replace(/\/+$/, '')
+  return trimmed || '/'
+}
+
 export function handleSelectorBridgeRequest(
   req: IncomingMessage,
   res: ServerResponse,
   manager: unknown,
   profile: RequestProfile
 ): boolean {
-  const pathname = (req.url || '').split('?')[0]
+  const pathname = normalizeRequestPath(req.url)
   if (pathname !== SELECTOR_SITES_PATH && pathname !== SELECTOR_TRANSFER_PATH) return false
   const bridgeManager = manager as SelectorBridgeManager
 

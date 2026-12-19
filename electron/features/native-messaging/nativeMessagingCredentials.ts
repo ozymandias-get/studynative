@@ -54,9 +54,7 @@ export class NativeMessagingCredentials {
     // with a hard link. The link is atomic and exclusive: two instances that
     // start together cannot both create the file, and the loser reads the
     // winner's complete secret instead of overwriting it.
-    const temporary = `${secretPath}.${process.pid}.${Date.now()}.${Math.random()
-      .toString(36)
-      .slice(2)}.tmp`
+    const temporary = `${secretPath}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`
     try {
       await fs.writeFile(temporary, content, { encoding: 'utf-8', mode: 0o600 })
 

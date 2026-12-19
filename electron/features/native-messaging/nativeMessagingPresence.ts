@@ -226,36 +226,66 @@ export function recordExtensionProtocolVersion(
   host._extensionProtocolVersion = version
 }
 
+/** How long an extension may stay silent before the bridge considers it gone. */
+const LIVENESS_TIMEOUT_MS = 120_000
+/** How long the bridge waits for a reconnect before reporting disconnected. */
+const RECONNECT_GRACE_MS = 120_000
+
 /** One period of the liveness check, every 30 s. */
 export function runLivenessTick(host: ExtensionPresenceHost, now: number): void {
   if (host._profiles.size > 0) {
     let hasLostOne = false
+    let hasConnectedProfile = false
     for (const profile of host._profiles.values()) {
       if (!profile.connected) continue
-      if (now - profile.lastSeenAt <= 120000) continue
+      const elapsed = Math.max(0, now - profile.lastSeenAt)
+      if (elapsed <= LIVENESS_TIMEOUT_MS) {
+        hasConnectedProfile = true
+        continue
+      }
       profile.connected = false
       profile.protocolVersion = null
       hasLostOne = true
     }
-    if (![...host._profiles.values()].some((profile) => profile.connected)) {
-      host._connectionStatus = 'disconnected'
-      host._waitingSince = null
+
+    if (hasConnectedProfile) {
+      if (hasLostOne) host.broadcastExtensionDisconnected()
+      return
+    }
+
+    if (host._connectionStatus === 'connected') {
+      host._connectionStatus = 'connecting'
+      host._waitingSince = now
+      forgetExtensionProtocolVersion(host)
+      host.broadcastExtensionDisconnected()
+      return
+    }
+    if (host._connectionStatus === 'connecting') {
+      const waitingElapsed = host._waitingSince === null ? 0 : Math.max(0, now - host._waitingSince)
+      if (waitingElapsed > RECONNECT_GRACE_MS) {
+        host._connectionStatus = 'disconnected'
+        host._waitingSince = null
+      }
     }
     if (hasLostOne) host.broadcastExtensionDisconnected()
     return
   }
 
-  const elapsed = now - host._extensionLastSeenAt
+  const elapsed = Math.max(0, now - host._extensionLastSeenAt)
+  let hasLostLegacyConnection = false
 
-  if (host._connectionStatus === 'connected' && elapsed > 120000) {
+  if (host._connectionStatus === 'connected' && elapsed > LIVENESS_TIMEOUT_MS) {
     host._connectionStatus = 'connecting'
-    host._waitingSince = Date.now()
+    host._waitingSince = now
     forgetExtensionProtocolVersion(host)
-    host.broadcastExtensionDisconnected()
+    hasLostLegacyConnection = true
+  } else if (host._connectionStatus === 'connecting') {
+    const waitingElapsed = host._waitingSince === null ? 0 : Math.max(0, now - host._waitingSince)
+    if (waitingElapsed > RECONNECT_GRACE_MS) {
+      host._connectionStatus = 'disconnected'
+      host._waitingSince = null
+    }
   }
 
-  if (host._connectionStatus === 'connecting' && elapsed > 120000) {
-    host._connectionStatus = 'disconnected'
-    host._waitingSince = null
-  }
+  if (hasLostLegacyConnection) host.broadcastExtensionDisconnected()
 }

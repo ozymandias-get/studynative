@@ -65,9 +65,24 @@ export function readDeclaredEnvironment(req: IncomingMessage): string | null {
 }
 
 export function rejectDisallowedOrigin(res: ServerResponse, origin: string | undefined): void {
-  Logger.warn(`[NativeMessaging] Rejected request from disallowed origin: ${origin || '(none)'}`)
+  const safeOrigin = sanitizeLogText(origin || '(none)')
+  Logger.warn(`[NativeMessaging] Rejected request from disallowed origin: ${safeOrigin}`)
   res.writeHead(403, { 'Content-Type': 'application/json' })
   res.end(JSON.stringify({ error: 'Forbidden' }))
+}
+
+/** Removes control characters and line breaks from untrusted log values. */
+export function sanitizeLogText(value: string, maxLength = 256): string {
+  let sanitized = ''
+  for (const character of value) {
+    const code = character.codePointAt(0) ?? 0
+    if (code < 0x20 || code === 0x7f || (code >= 0x80 && code <= 0x9f)) {
+      sanitized += '?'
+    } else {
+      sanitized += character
+    }
+  }
+  return sanitized.length > maxLength ? `${sanitized.slice(0, maxLength)}...` : sanitized
 }
 
 /**
@@ -76,12 +91,16 @@ export function rejectDisallowedOrigin(res: ServerResponse, origin: string | und
  * The header is the extension's own answer to "which protocol do you speak?".
  * A request without it comes from an extension that predates the handshake.
  */
+const MAX_PROTOCOL_VERSION = 1000
+
 function readProtocolVersion(header: string | string[] | undefined): number | null {
   const raw = Array.isArray(header) ? header[0] : header
   if (typeof raw !== 'string') return null
-  const parsed = Number(raw.trim())
-  if (!Number.isFinite(parsed) || parsed <= 0) return null
-  return Math.floor(parsed)
+  const trimmed = raw.trim()
+  if (!/^[0-9]+$/.test(trimmed)) return null
+  const parsed = Number(trimmed)
+  if (!Number.isSafeInteger(parsed) || parsed <= 0 || parsed > MAX_PROTOCOL_VERSION) return null
+  return parsed
 }
 
 export interface RequestProfile {
@@ -97,6 +116,8 @@ export interface RequestProfile {
  * name is display data the user typed in the popup and is URL-encoded because
  * it may contain Turkish characters.
  */
+const MAX_PROFILE_NAME_HEADER_LENGTH = 1024
+
 export function readRequestProfile(req: IncomingMessage): RequestProfile {
   const rawId = req.headers[PROFILE_ID_HEADER as never]
   const idValue = Array.isArray(rawId) ? rawId[0] : rawId
@@ -105,7 +126,11 @@ export function readRequestProfile(req: IncomingMessage): RequestProfile {
   const rawName = req.headers[PROFILE_NAME_HEADER as never]
   const nameValue = Array.isArray(rawName) ? rawName[0] : rawName
   let name = ''
-  if (typeof nameValue === 'string' && nameValue) {
+  if (
+    typeof nameValue === 'string' &&
+    nameValue.length > 0 &&
+    nameValue.length <= MAX_PROFILE_NAME_HEADER_LENGTH
+  ) {
     try {
       name = normalizeProfileName(decodeURIComponent(nameValue))
     } catch {

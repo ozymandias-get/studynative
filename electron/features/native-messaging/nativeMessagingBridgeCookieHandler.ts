@@ -1,3 +1,5 @@
+import { TextDecoder } from 'node:util'
+
 import crypto from 'crypto'
 import type { IncomingMessage, ServerResponse } from 'http'
 
@@ -42,7 +44,7 @@ const COOKIE_TARGET_SIGNATURE_HEADER = 'x-studynative-target-signature'
  */
 function readAuthenticatedOversizedTarget(
   req: IncomingMessage,
-  manager: { _sharedSecret: string },
+  manager: { _sharedSecret?: string },
   profileId: string,
   prefix: string
 ): string | null {
@@ -52,6 +54,9 @@ function readAuthenticatedOversizedTarget(
   const signature = Array.isArray(rawSignature) ? rawSignature[0] : rawSignature
   if (typeof targetId !== 'string' || !targetId.trim()) return null
   if (typeof signature !== 'string' || !signature) return null
+  if (typeof manager._sharedSecret !== 'string' || manager._sharedSecret.length === 0) {
+    return null
+  }
   const normalized = targetId.trim()
   const expected = crypto
     .createHmac('sha256', manager._sharedSecret)
@@ -60,6 +65,11 @@ function readAuthenticatedOversizedTarget(
   if (!doesSignatureMatch(expected, signature)) return null
   const prefixTarget = readTargetIdFromPrefix(prefix)
   return prefixTarget && prefixTarget === normalized ? normalized : null
+}
+
+/** Decodes a byte prefix without corrupting a multi-byte UTF-8 character at the cut. */
+function decodeUtf8Prefix(buffer: Buffer): string {
+  return new TextDecoder('utf-8').decode(buffer, { stream: true })
 }
 
 /**
@@ -112,15 +122,23 @@ export function handleCookiePost(
     return
   }
   const mgr = manager as unknown as {
-    _sharedSecret: string
+    _sharedSecret?: string
     getSelectedProfileId?: () => string | null
     isSelectionChanging?: () => boolean
     isProfileRevoked?: (profileId: string) => boolean
   }
-  const signature = req.headers['x-hmac-signature' as never] as string | undefined
+  const rawSignature = req.headers['x-hmac-signature' as never]
+  const signatureValue = Array.isArray(rawSignature) ? rawSignature[0] : rawSignature
+  const signature = typeof signatureValue === 'string' ? signatureValue.trim() : ''
   if (!signature) {
     Logger.warn('[NativeMessaging] Rejected cookie POST: missing HMAC signature')
     sendJson(res, 401, { error: 'Missing signature' })
+    return
+  }
+  const sharedSecret = mgr._sharedSecret
+  if (typeof sharedSecret !== 'string' || sharedSecret.length === 0) {
+    Logger.error('[NativeMessaging] Refused cookie POST: bridge secret is unavailable')
+    sendJson(res, 500, { error: 'Internal error' })
     return
   }
 
@@ -135,7 +153,7 @@ export function handleCookiePost(
   // while the body comes in: a body that does not fit is never kept in memory
   // as a whole, and it is still signed. Only the bytes up to
   // `MAX_COOKIE_READ_SIZE` are ever hashed, see `stopReading` below.
-  const digest = crypto.createHmac('sha256', mgr._sharedSecret)
+  const digest = crypto.createHmac('sha256', sharedSecret)
   digest.update(`${profileId}\n`)
 
   const cleanup = () => {
@@ -182,7 +200,7 @@ export function handleCookiePost(
   const stopReading = (): void => {
     if (hasAnswered) return
     hasAnswered = true
-    const prefix = Buffer.concat(chunks).toString('utf8')
+    const prefix = decodeUtf8Prefix(Buffer.concat(chunks))
     const targetId = readAuthenticatedOversizedTarget(req, mgr, profileId, prefix)
     chunks.length = 0
     cleanup()
@@ -197,14 +215,16 @@ export function handleCookiePost(
       })
     }
     Logger.warn('[NativeMessaging] Dropped a cookie payload that is too large to read')
-    res.writeHead(PACKET_TOO_LARGE_STATUS, { 'Content-Type': 'application/json' })
-    res.end(JSON.stringify({ error: PACKET_TOO_LARGE }), () => {
-      // End the socket instead of destroying it: a destroy while the client is
-      // still writing resets the connection, and a reset can lose the 413 that
-      // tells the extension not to push this packet again. Ending it is a
-      // graceful FIN, so the answer is read first.
-      req.socket?.end()
-    })
+    if (!res.headersSent && !res.writableEnded) {
+      res.writeHead(PACKET_TOO_LARGE_STATUS, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ error: PACKET_TOO_LARGE }), () => {
+        // End the socket instead of destroying it: a destroy while the client is
+        // still writing resets the connection, and a reset can lose the 413 that
+        // tells the extension not to push this packet again. Ending it is a
+        // graceful FIN, so the answer is read first.
+        req.socket?.end()
+      })
+    }
   }
 
   const onData = (chunk: Buffer) => {

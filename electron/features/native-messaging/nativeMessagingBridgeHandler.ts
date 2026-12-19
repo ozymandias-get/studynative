@@ -33,6 +33,7 @@ import {
   rejectRevokedProfile,
   type RequestProfile,
   requireManagerSignature,
+  sanitizeLogText,
   sendJson,
   signingPayload
 } from './nativeMessagingBridgeRequestContext.js'
@@ -41,6 +42,17 @@ import { handleSelectorBridgeRequest } from './selectorBridge.js'
 
 /** The payload the extension signs when it asks for the site list. */
 const SITE_LIST_SIGNING_PAYLOAD = '/api/sites'
+
+/** How long a revoked-profile health answer reuses the issued repair challenge. */
+const REPAIR_CHALLENGE_THROTTLE_MS = 5 * 60 * 1000
+
+/** Normalizes a request target for route matching. */
+function normalizeRequestPath(url: string | undefined): string {
+  const withoutFragment = (url || '').split('#')[0] ?? ''
+  const pathname = withoutFragment.split('?')[0] ?? ''
+  const trimmed = pathname.replace(/\/+$/, '')
+  return trimmed || '/'
+}
 
 export function createBridgeRequestHandler(manager: unknown) {
   /**
@@ -56,6 +68,7 @@ export function createBridgeRequestHandler(manager: unknown) {
    */
   const rounds = new Map<string, SiteSessionRound>()
   const roundOpenings = new Map<string, Promise<SiteSessionRound>>()
+  const repairChallenges = new Map<string, { challenge: string; issuedAt: number }>()
 
   function isProfileUnavailable(profileId: string): boolean {
     const mgr = manager as unknown as {
@@ -80,7 +93,10 @@ export function createBridgeRequestHandler(manager: unknown) {
     if (opening) return opening
     const next = openSiteSessionRound()
       .then((round) => {
-        if (!isProfileUnavailable(profileId)) rounds.set(profileId, round)
+        if (isProfileUnavailable(profileId)) {
+          throw new Error('The Chrome profile is no longer available')
+        }
+        rounds.set(profileId, round)
         return round
       })
       .finally(() => {
@@ -142,7 +158,7 @@ export function createBridgeRequestHandler(manager: unknown) {
       return
     }
 
-    const pathname = (req.url || '').split('?')[0]
+    const pathname = normalizeRequestPath(req.url)
 
     // The profile-name and re-pair endpoints are small signed bodies of their
     // own. They run before the selector and cookie routes so those cannot read
@@ -152,6 +168,7 @@ export function createBridgeRequestHandler(manager: unknown) {
       return
     }
     if (pathname === PROFILE_REPAIR_PATH) {
+      if (profile.id) repairChallenges.delete(profile.id)
       void handleProfileRepair(req, res, manager, profile)
       return
     }
@@ -192,14 +209,30 @@ export function createBridgeRequestHandler(manager: unknown) {
       // connected or consume a number. The answer tells the extension why and
       // carries the one-time nonce an explicit re-pair has to sign.
       if (profile.id && mgr.isProfileRevoked?.(profile.id) === true) {
-        const challenge = mgr.issueRepairChallenge?.(profile.id) ?? null
+        const now = Date.now()
+        const cached = repairChallenges.get(profile.id)
+        const cachedAge = cached ? now - cached.issuedAt : -1
+        let challenge: string | null
+        if (cached && cachedAge >= 0 && cachedAge < REPAIR_CHALLENGE_THROTTLE_MS) {
+          challenge = cached.challenge
+        } else {
+          challenge = mgr.issueRepairChallenge?.(profile.id) ?? null
+          if (challenge) {
+            repairChallenges.set(profile.id, { challenge, issuedAt: now })
+          } else {
+            repairChallenges.delete(profile.id)
+          }
+        }
         answerHealth({ [PROFILE_REVOKED_ERROR]: true, repairChallenge: challenge })
         return
       }
+      if (profile.id) repairChallenges.delete(profile.id)
       // The health probe is unsigned, so it must not record a protocol
       // version for any profile (or the legacy slot): a forged local request
       // could otherwise overwrite the real extension version.
-      Logger.info(`[NativeMessaging] Served bridge health check to origin: ${requestOrigin}`)
+      Logger.info(
+        `[NativeMessaging] Served bridge health check to origin: ${sanitizeLogText(requestOrigin || '(none)')}`
+      )
       answerHealth()
       return
     }
