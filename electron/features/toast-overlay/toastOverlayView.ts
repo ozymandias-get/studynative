@@ -1,5 +1,6 @@
 ﻿import { app, type WebContents, WebContentsView } from 'electron'
 import path from 'path'
+import { pathToFileURL } from 'url'
 
 import { IPC_CHANNELS } from '../../../shared/constants/ipcChannels.js'
 import type { ToastOverlayState } from '../../../shared/types/toastOverlay.js'
@@ -83,9 +84,18 @@ let lastFocusedSurface: FocusedSurface = { kind: 'main' }
 let lastSentReadyValue: boolean | null = null
 
 function overlayUrl(): string {
-  const url = new URL(DEV_SERVER_URL)
-  url.searchParams.set('toastOverlay', '1')
-  return url.toString()
+  if (isDev && typeof DEV_SERVER_URL === 'string' && DEV_SERVER_URL.trim()) {
+    try {
+      const url = new URL(DEV_SERVER_URL)
+      url.searchParams.set('toastOverlay', '1')
+      return url.toString()
+    } catch (error) {
+      Logger.warn('[ToastOverlay] Invalid dev server URL; using the local file:', error)
+    }
+  }
+  const fileUrl = pathToFileURL(path.join(app.getAppPath(), 'dist', 'index.html'))
+  fileUrl.searchParams.set('toastOverlay', '1')
+  return fileUrl.toString()
 }
 
 function overlayHeight(): number {
@@ -109,6 +119,7 @@ function applyOverlayBounds(isVisible: boolean): void {
   const window = getMainWindow()
   if (!entry) return
   if (!window || window.isDestroyed()) return
+  if (entry.webContents.isDestroyed()) return
 
   const [windowWidth, windowHeight] = window.getContentSize()
   // A minimized or not-yet-sized window can report zero content bounds; do not
@@ -131,12 +142,20 @@ function applyOverlayBounds(isVisible: boolean): void {
   // A resize observer can re-fire after the view itself reflows the page. Do
   // not write identical bounds back to Electron on every frame.
   if (!hasSameBounds) {
-    entry.view.setBounds(bounds)
-    entry.appliedBounds = bounds
+    try {
+      entry.view.setBounds(bounds)
+      entry.appliedBounds = bounds
+    } catch (error) {
+      Logger.warn('[ToastOverlay] Could not update the overlay bounds:', error)
+    }
   }
   if (entry.visible !== isVisible) {
-    entry.view.setVisible(isVisible)
-    entry.visible = isVisible
+    try {
+      entry.view.setVisible(isVisible)
+      entry.visible = isVisible
+    } catch (error) {
+      Logger.warn('[ToastOverlay] Could not update the overlay visibility:', error)
+    }
   }
 }
 
@@ -155,11 +174,21 @@ function restoreFocusIfOverlayHadIt(): void {
   if (lastFocusedSurface.kind === 'ai' && lastFocusedSurface.viewId) {
     const managed = getFocusedManagedView(lastFocusedSurface.viewId)
     if (managed && !managed.isDestroyed()) {
-      managed.focus()
-      return
+      try {
+        managed.focus()
+        return
+      } catch (error) {
+        Logger.warn('[ToastOverlay] Could not restore focus to the managed view:', error)
+      }
     }
   }
-  if (!window.webContents.isDestroyed()) window.webContents.focus()
+  if (!window.webContents.isDestroyed()) {
+    try {
+      window.webContents.focus()
+    } catch (error) {
+      Logger.warn('[ToastOverlay] Could not restore focus to the main window:', error)
+    }
+  }
 }
 
 /**
@@ -218,7 +247,11 @@ function showOverlay(): void {
 function publishState(): void {
   if (!entry || !entry.loaded || !latestState) return
   if (entry.webContents.isDestroyed()) return
-  entry.webContents.send(IPC_CHANNELS.TOAST_OVERLAY_STATE, latestState)
+  try {
+    entry.webContents.send(IPC_CHANNELS.TOAST_OVERLAY_STATE, latestState)
+  } catch (error) {
+    Logger.warn('[ToastOverlay] Could not publish the overlay state:', error)
+  }
 }
 
 function notifyReady(isReady: boolean): void {
@@ -410,14 +443,8 @@ function createEntry(): ToastOverlayEntry | null {
     created.appliedBounds = initialBounds
     view.setVisible(false)
 
-    if (isDev) {
-      void webContents.loadURL(overlayUrl()).catch((error: unknown) => {
-        if (entry !== created) return
-        if (isAbortedLoadError(error)) return
-        Logger.warn('[ToastOverlay] Could not load the dev overlay page:', error)
-        destroyEntry(true)
-      })
-    } else {
+    const url = overlayUrl()
+    if (url.startsWith('file:')) {
       void webContents
         .loadFile(path.join(app.getAppPath(), 'dist', 'index.html'), {
           query: { toastOverlay: '1' }
@@ -428,6 +455,13 @@ function createEntry(): ToastOverlayEntry | null {
           Logger.warn('[ToastOverlay] Could not load the overlay page:', error)
           destroyEntry(true)
         })
+    } else {
+      void webContents.loadURL(url).catch((error: unknown) => {
+        if (entry !== created) return
+        if (isAbortedLoadError(error)) return
+        Logger.warn('[ToastOverlay] Could not load the dev overlay page:', error)
+        destroyEntry(true)
+      })
     }
   } catch (error) {
     // Partial creation: detach everything this instance installed before the

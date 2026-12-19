@@ -25,13 +25,14 @@ import {
  */
 function hasTrustedToastOverlaySender(event: {
   sender: Electron.WebContents
-  senderFrame?: Electron.WebFrameMain | null
+  senderFrame: Electron.WebFrameMain | null
 }): boolean {
   const overlay = getToastOverlayWebContents()
   if (!overlay || event.sender !== overlay) return false
   // Match the main-renderer contract: a subframe in the overlay document has
   // no business sending resize/intent/readiness messages for the overlay.
-  if (event.senderFrame && overlay.mainFrame && event.senderFrame !== overlay.mainFrame) {
+  // A missing senderFrame is not trusted either (fail closed).
+  if (!event.senderFrame || !overlay.mainFrame || event.senderFrame !== overlay.mainFrame) {
     Logger.warn('[ToastOverlay] Blocked sender from a subframe')
     return false
   }

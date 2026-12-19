@@ -5,6 +5,7 @@ import type {
   ToastOverlayState,
   ToastOverlayType
 } from '../../../shared/types/toastOverlay.js'
+import { resolveExternalLink } from '../../core/systemHandlers/externalLinkPolicy.js'
 
 /**
  * Validation for the toast-overlay wire surface.
@@ -122,15 +123,11 @@ export function parseToastOverlayIntent(value: unknown): ToastOverlayIntent | nu
   if (decision === 'link') {
     const rawUrl = parseText(value.url, MAX_TEXT_LENGTH)
     if (!rawUrl) return null
-    try {
-      const url = new URL(rawUrl)
-      // The renderer contract only builds http(s) links; refuse anything else
-      // before it reaches the shell handler.
-      if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
-      return { id, decision: 'link', url: url.toString() }
-    } catch {
-      return null
-    }
+    // Use the same external-link policy as the system shell handler: https
+    // and mailto only, no credentials, no loopback/private literal hosts.
+    const decisionResult = resolveExternalLink(rawUrl)
+    if (!decisionResult.allowed) return null
+    return { id, decision: 'link', url: decisionResult.url }
   }
 
   return { id, decision: decision as ToastOverlayIntent['decision'] }
