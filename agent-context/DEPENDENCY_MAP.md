@@ -29,11 +29,11 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 34   |
-| import             | 1599 |
-| mixed              | 101  |
+| import             | 1600 |
+| mixed              | 104  |
 | mixed-reexport     | 5    |
 | re-export          | 100  |
-| type-only          | 504  |
+| type-only          | 506  |
 | type-only-reexport | 19   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.
@@ -47,7 +47,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `app-shell -> renderer-shared`                                      | 105    |
 | `feature-ai -> renderer-shared`                                     | 89     |
 | `feature-pdf -> renderer-shared`                                    | 81     |
-| `electron-feature-ai -> shared-contracts`                           | 50     |
+| `electron-feature-ai -> shared-contracts`                           | 52     |
 | `feature-settings -> shared-contracts`                              | 38     |
 | `feature-ai -> shared-contracts`                                    | 35     |
 | `feature-pdf -> app-shell`                                          | 31     |

@@ -62,6 +62,15 @@ export const WEB_AI_REGISTRY: Record<string, AiPlatform> = {
     color: getAiServiceColor('aistudio'),
     submitMode: 'mixed'
   },
+  notebooklm: {
+    id: 'notebooklm',
+    name: 'NotebookLM',
+    displayName: 'NotebookLM',
+    url: 'https://notebook.google.com',
+    icon: 'notebooklm',
+    color: getAiServiceColor('notebooklm'),
+    submitMode: 'mixed'
+  },
   m365: {
     id: 'm365',
     name: 'M365 Copilot',

@@ -439,6 +439,7 @@ function ensureBuiltinsRegistered(): void {
     ['builtin:chatgpt', ['chatgpt.com']],
     ['builtin:gemini', ['gemini.google.com']],
     ['builtin:aistudio', ['aistudio.google.com']],
+    ['builtin:notebooklm', ['notebook.google.com']],
     ['builtin:m365', ['copilot.microsoft.com']]
   ] as const) {
     registerBuiltinStrategy(

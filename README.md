@@ -177,22 +177,23 @@ sub-tabs inside AI Platforms.
 
 ## Supported AI platforms
 
-Eight platforms are enabled out of the box:
+Nine platforms are enabled out of the box:
 
 | Platform     | URL                             | Notes                 |
 | ------------ | ------------------------------- | --------------------- |
 | ChatGPT      | `https://chatgpt.com`           |                       |
 | Gemini       | `https://gemini.google.com/app` | Shared Google session |
 | AI Studio    | `https://aistudio.google.com`   | Shared Google session |
+| NotebookLM   | `https://notebook.google.com`   | Shared Google session |
 | DeepSeek     | `https://chat.deepseek.com`     |                       |
 | Qwen         | `https://chat.qwen.ai`          |                       |
 | Claude       | `https://claude.ai`             |                       |
 | Kimi         | `https://kimi.com`              |                       |
 | M365 Copilot | `https://m365.cloud.microsoft`  |                       |
 
-Forty-two more chat services ship disabled in the catalogue and can be enabled
+Forty-one more chat services ship disabled in the catalogue and can be enabled
 from **AI Home → Show all platforms** or **Settings → AI Platforms**. They include
-NotebookLM, Copilot, Grok, Perplexity, Mistral/Le Chat, Poe, You.com, Duck.ai,
+Copilot, Grok, Perplexity, Mistral/Le Chat, Poe, You.com, Duck.ai,
 HuggingChat, Manus, Meta AI, Pi, Character.AI, Replika, DeepAI, Andi, BLACKBOX AI,
 GitHub Copilot, Venice, Lumo, Z.ai, MiniMax, Doubao, Tencent Yuanbao, ERNIE,
 iFlytek Spark, StepFun, LongCat, Allen AI Playground, Monica, Merlin, Chatsonic,
@@ -201,7 +202,7 @@ Felo, Scira and T3 Chat.
 
 Catalogue entries make no provider-specific automation claim; they work through
 the same selector and CDP pipeline and can be repaired with Magic Picker. Only
-the eight defaults and the catalogue's own entries are session-import targets.
+the nine defaults and the catalogue's own entries are session-import targets.
 Custom platforms are not.
 
 ## Requirements

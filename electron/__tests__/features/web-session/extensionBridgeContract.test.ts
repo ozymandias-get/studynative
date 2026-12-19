@@ -860,13 +860,11 @@ describe('extension bridge contract', () => {
 
 describe('extension bridge behaviour', () => {
   it('collects the additional catalogue sites into separate signed packets and preserves their labels', async () => {
-    const targets = Object.values(ADDITIONAL_AI_CHAT_PLATFORMS)
-      .filter((platform) => platform.id !== 'notebooklm')
-      .map((platform) => ({
-        siteId: platform.id,
-        label: platform.name,
-        cookieDomains: [...getSiteSessionCookieDomains(platform.id)]
-      }))
+    const targets = Object.values(ADDITIONAL_AI_CHAT_PLATFORMS).map((platform) => ({
+      siteId: platform.id,
+      label: platform.name,
+      cookieDomains: [...getSiteSessionCookieDomains(platform.id)]
+    }))
     const cookies = Object.fromEntries(
       targets.flatMap((target) =>
         target.cookieDomains.map((domain) => [

@@ -10,6 +10,7 @@ import deepseek from './platforms/deepseek.js'
 import gemini from './platforms/gemini.js'
 import kimi from './platforms/kimi.js'
 import m365 from './platforms/m365.js'
+import notebooklm from './platforms/notebooklm.js'
 import qwen from './platforms/qwen.js'
 
 /**
@@ -36,6 +37,7 @@ const platforms: AiRegistry = {
   chatgpt: enhancePlatform(chatgpt),
   gemini: enhancePlatform(gemini),
   aistudio: enhancePlatform(aistudio),
+  notebooklm: enhancePlatform(notebooklm),
   deepseek: enhancePlatform(deepseek),
   qwen: enhancePlatform(qwen),
   claude: enhancePlatform(claude),

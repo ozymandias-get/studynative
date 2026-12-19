@@ -51,7 +51,8 @@ describe('webAiRegistry', () => {
 
   it.each([
     ['chatgpt', 'mixed', 'https://chatgpt.com'],
-    ['deepseek', 'mixed', 'https://chat.deepseek.com']
+    ['deepseek', 'mixed', 'https://chat.deepseek.com'],
+    ['notebooklm', 'mixed', 'https://notebook.google.com']
   ])('%s carries the expected submit mode and url', (id, submitMode, url) => {
     const platform = WEB_AI_REGISTRY[id]
     expect(platform.submitMode).toBe(submitMode)

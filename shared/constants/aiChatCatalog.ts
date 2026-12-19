@@ -1,5 +1,4 @@
 import type { AiPlatform } from '../types/ai.js'
-import { GOOGLE_AI_WEB_SESSION_PARTITION } from './googleAiWebApps.js'
 
 /** Web chat entry points, not a traffic ranking or an API model inventory.
  * Existing specialised providers keep their selectors and session partitions.
@@ -25,7 +24,6 @@ const CHAT_SERVICES = [
   ['andi', 'Andi', 'https://andisearch.com'],
   ['blackbox', 'BLACKBOX AI', 'https://www.blackbox.ai/'],
   ['githubcopilot', 'GitHub Copilot', 'https://github.com/copilot'],
-  ['notebooklm', 'NotebookLM', 'https://notebook.google.com'],
   ['zai', 'Z.ai', 'https://chat.z.ai'],
   ['minimax', 'MiniMax', 'https://chat.minimax.io'],
   ['doubao', 'Doubao', 'https://www.doubao.com/chat/'],
@@ -120,7 +118,7 @@ export const ADDITIONAL_AI_CHAT_PLATFORMS: Record<string, AiPlatform> = Object.f
       icon: id,
       url,
       color: AI_SERVICE_COLORS[id] ?? '#64748b',
-      partition: id === 'notebooklm' ? GOOGLE_AI_WEB_SESSION_PARTITION : `persist:ai_${id}`,
+      partition: `persist:ai_${id}`,
       defaultEnabled: false,
       // No provider-specific automation is claimed for catalogue entries.
       selectors: { input: null, button: null, waitFor: null },

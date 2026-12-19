@@ -14,6 +14,7 @@ import deepseekPlatform from '../../../../features/ai/platforms/deepseek.js'
 import geminiPlatform from '../../../../features/ai/platforms/gemini.js'
 import kimiPlatform from '../../../../features/ai/platforms/kimi.js'
 import m365Platform from '../../../../features/ai/platforms/m365.js'
+import notebooklmPlatform from '../../../../features/ai/platforms/notebooklm.js'
 import qwenPlatform from '../../../../features/ai/platforms/qwen.js'
 
 type Platform = Record<string, unknown> & { meta: Record<string, unknown> }
@@ -26,13 +27,14 @@ const platforms: Record<string, Platform> = {
   gemini: geminiPlatform as Platform,
   kimi: kimiPlatform as Platform,
   m365: m365Platform as Platform,
+  notebooklm: notebooklmPlatform as Platform,
   qwen: qwenPlatform as Platform
 }
 
 const entries = Object.entries(platforms)
 
 /** The Google apps run in one browser partition; everyone else gets their own. */
-const googlePartitions = ['gemini', 'aistudio']
+const googlePartitions = ['gemini', 'aistudio', 'notebooklm']
 
 describe('AI platform config shape', () => {
   it.each(entries)('%s identifies itself by its own id', (id, platform) => {
@@ -84,6 +86,7 @@ describe('AI platform input selectors', () => {
   it.each([
     ['gemini', geminiPlatform],
     ['aistudio', aistudioPlatform],
+    ['notebooklm', notebooklmPlatform],
     ['kimi', kimiPlatform]
   ])('%s stores its own input selector', (_id, platform) => {
     const input = getInput(platform as unknown as Platform)

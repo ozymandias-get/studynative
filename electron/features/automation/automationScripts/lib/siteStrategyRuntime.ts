@@ -274,6 +274,7 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
             ['builtin:chatgpt', ['chatgpt.com']],
             ['builtin:gemini', ['gemini.google.com']],
             ['builtin:aistudio', ['aistudio.google.com']],
+            ['builtin:notebooklm', ['notebook.google.com']],
             ['builtin:m365', ['copilot.microsoft.com']]
         ];
         for (let i = 0; i < specs.length; i++) {

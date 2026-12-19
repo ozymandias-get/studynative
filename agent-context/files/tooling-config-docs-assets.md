@@ -19,8 +19,8 @@
 - `.vscode/settings.json` — `project-config` — Workspace editor settings (verified) — exports: — — tests: — — 40 lines
 - `DESIGN.md` — `documentation` — Binding UI design system and visual rules for StudyNative (verified) — exports: — — tests: — — 584 lines
 - `LICENSE` — `documentation` — MIT license text (verified) — exports: — — tests: — — 22 lines
-- `README.md` — `documentation` — Primary English project overview, setup and usage guide (verified) — exports: — — tests: — — 606 lines
-- `README_TR.md` — `documentation` — Turkish project overview, setup and usage guide (verified) — exports: — — tests: — — 616 lines
+- `README.md` — `documentation` — Primary English project overview, setup and usage guide (verified) — exports: — — tests: — — 607 lines
+- `README_TR.md` — `documentation` — Turkish project overview, setup and usage guide (verified) — exports: — — tests: — — 617 lines
 - `config/dependency-cruiser.cjs` — `project-config` — Architecture boundary rules enforced by dependency-cruiser (verified) — exports: `allowed`, `forbidden`, `options` — tests: — — 170 lines
 - `config/jscpd.json` — `project-config` — Duplicate-code detection configuration (verified) — exports: — — tests: — — 22 lines
 - `config/semgrep.yml` — `project-config` — Semgrep security scanning rules configuration (verified) — exports: — — tests: — — 161 lines

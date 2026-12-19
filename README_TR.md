@@ -181,22 +181,23 @@ Platformları içindeki alt sekmelerdir.
 
 ## Desteklenen yapay zeka platformları
 
-Sekiz platform hazır olarak açıktır:
+Dokuz platform hazır olarak açıktır:
 
 | Platform     | Adres                           | Not                       |
 | ------------ | ------------------------------- | ------------------------- |
 | ChatGPT      | `https://chatgpt.com`           |                           |
 | Gemini       | `https://gemini.google.com/app` | Paylaşılan Google oturumu |
 | AI Studio    | `https://aistudio.google.com`   | Paylaşılan Google oturumu |
+| NotebookLM   | `https://notebook.google.com`   | Paylaşılan Google oturumu |
 | DeepSeek     | `https://chat.deepseek.com`     |                           |
 | Qwen         | `https://chat.qwen.ai`          |                           |
 | Claude       | `https://claude.ai`             |                           |
 | Kimi         | `https://kimi.com`              |                           |
 | M365 Copilot | `https://m365.cloud.microsoft`  |                           |
 
-Katalogda kırk iki sohbet servisi kapalı olarak gelir ve **AI ana sayfası → Tüm
+Katalogda kırk bir sohbet servisi kapalı olarak gelir ve **AI ana sayfası → Tüm
 platformları göster** veya **Ayarlar → AI Platformları** altından açılabilir:
-NotebookLM, Copilot, Grok, Perplexity, Mistral/Le Chat, Poe, You.com, Duck.ai,
+Copilot, Grok, Perplexity, Mistral/Le Chat, Poe, You.com, Duck.ai,
 HuggingChat, Manus, Meta AI, Pi, Character.AI, Replika, DeepAI, Andi, BLACKBOX AI,
 GitHub Copilot, Venice, Lumo, Z.ai, MiniMax, Doubao, Tencent Yuanbao, ERNIE,
 iFlytek Spark, StepFun, LongCat, Allen AI Playground, Monica, Merlin, Chatsonic,
@@ -204,7 +205,7 @@ Jasper Chat, TextCortex, HIX AI, Cohere Coral, MaxAI, Abacus ChatLLM, Genspark,
 Felo, Scira ve T3 Chat.
 
 Katalog kayıtları sağlayıcıya özel otomasyon iddia etmez; aynı seçici ve CDP
-hattını kullanır ve Sihirli Seçici ile onarılabilir. Yalnızca sekiz varsayılan ve
+hattını kullanır ve Sihirli Seçici ile onarılabilir. Yalnızca dokuz varsayılan ve
 katalog kayıtları oturum aktarımı hedefidir; özel platformlar değildir.
 
 ## Gereksinimler

@@ -60,7 +60,7 @@
 - `electron/__tests__/features/ai/aiRegistryHandlers.test.ts` — `electron-tests`/ai — Test suite: normalizeCustomAiUrl (1 evidence target(s)) (structural) — exports: — — tests: — — 38 lines
 - `electron/__tests__/features/ai/aiRegistryHandlersDeleteSession.test.ts` — `electron-tests`/ai — Test suite: deleting a custom AI platform (8 evidence target(s)) (structural) — exports: — — tests: — — 373 lines
 - `electron/__tests__/features/ai/customPlatformStore.test.ts` — `electron-tests`/ai — Test suite: legacy custom site records (2 evidence target(s)) (structural) — exports: — — tests: — — 50 lines
-- `electron/__tests__/features/ai/platforms/platforms.test.ts` — `electron-tests`/ai — Test suite: AI platform config shape (9 evidence target(s)) (structural) — exports: — — tests: — — 120 lines
+- `electron/__tests__/features/ai/platforms/platforms.test.ts` — `electron-tests`/ai — Test suite: AI platform config shape (10 evidence target(s)) (structural) — exports: — — tests: — — 123 lines
 - `electron/__tests__/features/ai/selectorAutoDiscovery.test.ts` — `electron-tests`/ai — Test suite: discoverSelectorsForHost (7 evidence target(s)) (structural) — exports: — — tests: — — 551 lines
 - `electron/__tests__/features/ai/selectorIngest.test.ts` — `electron-tests`/ai — Test suite: direct selector transfer (4 evidence target(s)) (structural) — exports: — — tests: — — 673 lines
 - `electron/__tests__/features/ai/selectorTargets.test.ts` — `electron-tests`/ai — Test suite: selector site catalogue (2 evidence target(s)) (structural) — exports: — — tests: — — 242 lines
@@ -112,7 +112,7 @@
 - `electron/__tests__/features/toast-overlay/toastOverlayContract.test.ts` — `electron-tests`/toast-overlay — Test suite: toast overlay contract (1 evidence target(s)) (structural) — exports: — — tests: — — 108 lines
 - `electron/__tests__/features/toast-overlay/toastOverlayView.test.ts` — `electron-tests`/toast-overlay — Test suite: toast overlay view (5 evidence target(s)) (structural) — exports: — — tests: — — 347 lines
 - `electron/__tests__/features/web-session/catalogueSessionRouting.test.ts` — `electron-tests`/web-session — Test suite: catalogue Chrome session routing (3 evidence target(s)) (structural) — exports: — — tests: — — 49 lines
-- `electron/__tests__/features/web-session/extensionBridgeContract.test.ts` — `electron-tests`/web-session — Test suite: extension bridge contract (11 evidence target(s)) (structural) — exports: — — tests: — — 2202 lines
+- `electron/__tests__/features/web-session/extensionBridgeContract.test.ts` — `electron-tests`/web-session — Test suite: extension bridge contract (11 evidence target(s)) (structural) — exports: — — tests: — — 2200 lines
 - `electron/__tests__/features/web-session/extensionPopupContract.test.ts` — `electron-tests`/web-session — Test suite: extension side panel (8 evidence target(s)) (structural) — exports: — — tests: — — 734 lines
 - `electron/__tests__/features/web-session/extensionWorker.test.ts` — `electron-tests`/web-session — Test suite: the extension worker (2 evidence target(s)) (structural) — exports: — — tests: — — 1356 lines
 - `electron/__tests__/features/web-session/siteSessionAuth.test.ts` — `electron-tests`/web-session — Test suite: site session auth modes (3 evidence target(s)) (structural) — exports: — — tests: — — 54 lines
@@ -327,7 +327,7 @@
 - `src/__tests__/features/pdf/text/extractPageTextFromDom.extended.test.ts` — `renderer-tests`/pdf — Test suite: extractPageTextFromDom - extended (1 evidence target(s)) (structural) — exports: — — tests: — — 246 lines
 - `src/__tests__/features/pdf/text/extractSelectedText.test.ts` — `renderer-tests`/pdf — Test suite: extractSelectedText (2 evidence target(s)) (structural) — exports: — — tests: — — 452 lines
 - `src/__tests__/features/pdf/text/normalizePdfText.extended.test.ts` — `renderer-tests`/pdf — Test suite: normalizePdfText (1 evidence target(s)) (structural) — exports: — — tests: — — 151 lines
-- `src/__tests__/features/pdf/text/pdfTextLayout.test.ts` — `renderer-tests`/pdf — Test suite: pdfTextLayout (1 evidence target(s)) (structural) — exports: — — tests: — — 542 lines
+- `src/__tests__/features/pdf/text/pdfTextLayout.test.ts` — `renderer-tests`/pdf — Test suite: pdfTextLayout (2 evidence target(s)) (structural) — exports: — — tests: — — 698 lines
 - `src/__tests__/features/pdf/text/pdfTextTables.extended.test.ts` — `renderer-tests`/pdf — Test suite: pdf tables — Adjuvan Analjezikler (real geometry) (2 evidence target(s)) (structural) — exports: — — tests: — — 691 lines
 - `src/__tests__/features/pdf/text/pdfTextTestUtils.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 23 lines
 - `src/__tests__/features/pdf/text/usePdfTextActions.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfTextActions (1 evidence target(s)) (structural) — exports: — — tests: — — 906 lines
@@ -409,7 +409,7 @@
 - `src/__tests__/platform/electron/createBrowserElectronApi.test.ts` — `renderer-tests` — Test suite: createBrowserElectronApi (1 evidence target(s)) (structural) — exports: — — tests: — — 115 lines
 - `src/__tests__/platform/electron/electronApiMock.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 65 lines
 - `src/__tests__/platform/electron/useElectron.test.tsx` — `renderer-tests` — Test suite: useElectron (4 evidence target(s)) (structural) — exports: — — tests: — — 99 lines
-- `src/__tests__/platform/electron/webAiRegistry.test.ts` — `renderer-tests` — Test suite: webAiRegistry (1 evidence target(s)) (structural) — exports: — — tests: — — 61 lines
+- `src/__tests__/platform/electron/webAiRegistry.test.ts` — `renderer-tests` — Test suite: webAiRegistry (1 evidence target(s)) (structural) — exports: — — tests: — — 62 lines
 - `src/__tests__/reactI18nextMock.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 44 lines
 - `src/__tests__/setup.ts` — `renderer-tests` — Vitest shared setup file (jsdom matchers and global test mocks) (structural) — exports: — — tests: — — 255 lines
 - `src/__tests__/shared/aiContentUtils.test.ts` — `renderer-tests` — Test suite: safeContentPaste (4 evidence target(s)) (structural) — exports: — — tests: — — 149 lines

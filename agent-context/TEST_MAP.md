@@ -6,7 +6,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
-| direct-import           | 650  | Statik import/export-from; relationKind type-only/mixed olabilir |
+| direct-import           | 652  | Statik import/export-from; relationKind type-only/mixed olabilir |
 | dynamic-import          | 95   | Kod icindeki import()/require/vi.importActual                    |
 | mock-reference          | 423  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
@@ -18,7 +18,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 - Test dosyasi: **410**
 - Statik hedefi olmayan test: **0**
 - Aday eslesmesi olan test: **19**
-- Iliskili testi olan kaynak dosya (direct/dynamic): **399**
+- Iliskili testi olan kaynak dosya (direct/dynamic): **401**
 
 ## Vitest proje ve ortamlari
 
@@ -110,7 +110,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `documentation`                     | 23    | 0                   |
 | `electron-app`                      | 18    | 24                  |
 | `electron-core`                     | 30    | 32                  |
-| `electron-feature-ai`               | 25    | 16                  |
+| `electron-feature-ai`               | 26    | 16                  |
 | `electron-feature-ai-view`          | 18    | 12                  |
 | `electron-feature-automation`       | 42    | 19                  |
 | `electron-feature-native-messaging` | 25    | 11                  |
@@ -123,7 +123,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `electron-preload`                  | 3     | 1                   |
 | `feature-ai`                        | 62    | 49                  |
 | `feature-onboarding`                | 2     | 1                   |
-| `feature-pdf`                       | 111   | 75                  |
+| `feature-pdf`                       | 112   | 75                  |
 | `feature-screenshot`                | 4     | 3                   |
 | `feature-settings`                  | 73    | 37                  |
 | `platform-bridge`                   | 13    | 20                  |
