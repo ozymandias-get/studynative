@@ -25,6 +25,7 @@ function requestingHostnameOf(securityOrigin: string | undefined): string | null
   if (!securityOrigin) return null
   try {
     const parsed = new URL(securityOrigin)
+    if (parsed.protocol !== 'https:') return null
     const host = parsed.hostname.toLowerCase()
     return host.length > 0 ? host : null
   } catch {
@@ -182,17 +183,23 @@ export function setupAiSession(
 
   const aiSession = session.fromPartition(partition)
   const partitionKey = partition.replace('persist:', '')
+  let lastMarkedActiveAt = 0
   aiSession.webRequest.onBeforeSendHeaders((details, callback) => {
-    markPartitionActive(partitionKey)
+    const now = Date.now()
+    if (lastMarkedActiveAt === 0 || now - lastMarkedActiveAt >= 1000 || now < lastMarkedActiveAt) {
+      markPartitionActive(partitionKey)
+      lastMarkedActiveAt = now
+    }
     // Header names are case-insensitive; drop every existing spelling so a
     // provider/request cannot leave a duplicate `user-agent` alongside ours.
-    for (const key of Object.keys(details.requestHeaders)) {
+    const requestHeaders = { ...details.requestHeaders }
+    for (const key of Object.keys(requestHeaders)) {
       if (key.toLowerCase() === 'user-agent') {
-        delete details.requestHeaders[key]
+        delete requestHeaders[key]
       }
     }
-    details.requestHeaders['User-Agent'] = APP_CONFIG.CHROME_USER_AGENT
-    callback({ requestHeaders: details.requestHeaders })
+    requestHeaders['User-Agent'] = APP_CONFIG.CHROME_USER_AGENT
+    callback({ requestHeaders })
   })
 
   applyPermissionPolicy(aiSession, partition, getMainWindow)

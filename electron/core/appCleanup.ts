@@ -35,7 +35,8 @@ export async function runCleanup(): Promise<void> {
   }
   if (!cleanupFn) return
 
-  cleanupPromise = cleanupFn()
+  cleanupPromise = Promise.resolve()
+    .then(() => cleanupFn!())
     .catch((error: unknown) => {
       Logger.error('[AppCleanup] Cleanup failed:', error)
     })

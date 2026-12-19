@@ -1,4 +1,5 @@
 import { app, type BrowserWindow, shell } from 'electron'
+import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -17,16 +18,26 @@ import { DEV_SERVER_ORIGIN, isDev } from './environment.js'
 
 const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['https:'])
 
+function isLoopbackHostname(hostname: string): boolean {
+  const host = hostname.replaceAll(/^\[|\]$/g, '').toLowerCase()
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1'
+}
+
 export function isSafeExternalUrl(rawUrl: string) {
-  if (isDev && DEV_SERVER_ORIGIN) {
-    try {
-      if (new URL(rawUrl).origin === DEV_SERVER_ORIGIN) return true
-    } catch {
-      // Unparsable: fall through to the protocol policy below.
-    }
-  }
   try {
     const parsed = new URL(rawUrl)
+    // The dev server is the only loopback exception, and only for the exact
+    // origin configured at startup; every other URL still goes through the
+    // external-link policy even in development mode.
+    if (
+      isDev &&
+      DEV_SERVER_ORIGIN &&
+      parsed.origin === DEV_SERVER_ORIGIN &&
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      isLoopbackHostname(parsed.hostname)
+    ) {
+      return true
+    }
     if (ALLOWED_EXTERNAL_PROTOCOLS.has(parsed.protocol)) {
       return resolveExternalLink(rawUrl).allowed
     }
@@ -58,8 +69,11 @@ export function isAllowedMainFrameUrl(rawUrl: string) {
     if (isDev) {
       isAllowed = DEV_SERVER_ORIGIN !== null && parsed.origin === DEV_SERVER_ORIGIN
     } else if (parsed.protocol === 'file:') {
-      const targetPath = path.resolve(path.normalize(fileURLToPath(parsed)))
-      const distRoot = path.resolve(path.join(app.getAppPath(), 'dist'))
+      // Resolve symlinks before the boundary check: a link inside dist that
+      // points outside must not inherit the main-frame allowlist. Any
+      // resolution failure fails closed.
+      const targetPath = fs.realpathSync(path.resolve(path.normalize(fileURLToPath(parsed))))
+      const distRoot = fs.realpathSync(path.resolve(path.join(app.getAppPath(), 'dist')))
       const rawRelativePath = path.relative(distRoot, targetPath)
       const relativePath =
         process.platform === 'win32' ? rawRelativePath.toLowerCase() : rawRelativePath

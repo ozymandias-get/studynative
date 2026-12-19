@@ -21,19 +21,44 @@ describe('ipcSecurity', () => {
   })
 
   it('accepts trusted sender from main window with local origin', async () => {
-    const trustedSender = { id: 1, getURL: () => 'file:///app/index.html' }
+    const mainFrame = { url: 'file:///app/index.html' }
+    const trustedSender = {
+      id: 1,
+      getURL: () => 'file:///app/index.html',
+      isDestroyed: () => false,
+      mainFrame
+    }
     getMainWindow.mockReturnValue({ webContents: trustedSender })
 
     const { hasTrustedIpcSender } = await import('../../core/ipcSecurity.js')
-    const result = hasTrustedIpcSender({ sender: trustedSender } as never)
+    const result = hasTrustedIpcSender({
+      sender: trustedSender,
+      senderFrame: mainFrame
+    } as never)
 
     expect(result).toBe(true)
   })
 
+  it('rejects a sender with no mainFrame identity (fail closed)', async () => {
+    const trustedSender = {
+      id: 1,
+      getURL: () => 'file:///app/index.html',
+      isDestroyed: () => false,
+      mainFrame: { url: 'file:///app/index.html' }
+    }
+    getMainWindow.mockReturnValue({ webContents: trustedSender })
+
+    const { hasTrustedIpcSender } = await import('../../core/ipcSecurity.js')
+    expect(hasTrustedIpcSender({ sender: trustedSender } as never)).toBe(false)
+  })
+
   it('rejects sender from main window that was redirected to an external origin', async () => {
+    const mainFrame = { url: 'https://malicious-site.com/steal-data' }
     const compromisedSender = {
       id: 1,
-      getURL: () => 'https://malicious-site.com/steal-data'
+      getURL: () => 'https://malicious-site.com/steal-data',
+      isDestroyed: () => false,
+      mainFrame
     }
     getMainWindow.mockReturnValue({ webContents: compromisedSender })
 
@@ -44,8 +69,14 @@ describe('ipcSecurity', () => {
   })
 
   it('rejects non-main-window sender even with local origin', async () => {
+    const mainFrame = { url: 'file:///app/index.html' }
     getMainWindow.mockReturnValue({
-      webContents: { id: 1, getURL: () => 'file:///app/index.html' }
+      webContents: {
+        id: 1,
+        getURL: () => 'file:///app/index.html',
+        isDestroyed: () => false,
+        mainFrame
+      }
     })
 
     const { hasTrustedIpcSender } = await import('../../core/ipcSecurity.js')

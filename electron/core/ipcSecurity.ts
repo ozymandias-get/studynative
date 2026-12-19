@@ -50,16 +50,16 @@ export function hasTrustedIpcSender(event: {
   // could otherwise send IPC messages that pass the WebContents check because
   // guest contents share the same host WebContents identity.
   //
-  // NOTE: senderFrame is always available on IpcMainInvokeEvent but may
-  // be absent on mock objects in tests.
+  // Fail closed in production: a missing senderFrame cannot be proven to be
+  // the main frame, so it must be rejected just like a subframe sender.
   const mainWc = getMainWindow()?.webContents
-  if (
-    event.senderFrame &&
-    mainWc &&
-    !mainWc.isDestroyed() &&
-    mainWc.mainFrame &&
-    event.senderFrame !== mainWc.mainFrame
-  ) {
+  if (!mainWc || mainWc.isDestroyed() || !mainWc.mainFrame) {
+    Logger.warn('[IPC] Blocked sender without a verifiable main frame', {
+      senderId: event.sender.id
+    })
+    return false
+  }
+  if (!event.senderFrame || event.senderFrame !== mainWc.mainFrame) {
     const frameUrl =
       typeof event.senderFrame === 'object' &&
       event.senderFrame !== null &&

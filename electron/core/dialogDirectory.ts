@@ -27,6 +27,7 @@ export function getDefaultDialogDirectory(): string {
  * `"."`, which would make the dialog open relative to the process cwd.
  */
 export function rememberDialogDirectory(selectedPath: string): void {
+  if (typeof selectedPath !== 'string' || selectedPath.trim().length === 0) return
   const dir = path.dirname(selectedPath)
   if (dir && dir !== '.' && path.isAbsolute(dir)) lastDirectory = dir
 }

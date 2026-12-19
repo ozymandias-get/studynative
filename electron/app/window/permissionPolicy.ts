@@ -28,6 +28,7 @@
  * directly; main-process-only concerns (dialogs, BrowserWindow lookup) live
  * in the caller.
  */
+import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -272,23 +273,18 @@ function isAppDocumentUrl(rawUrl: string | undefined): boolean {
     return false
   }
   if (parsed.protocol === 'file:') {
-    if (appDocumentRoot) {
-      try {
-        return isPathWithinRoot(path.resolve(fileURLToPath(parsed)), appDocumentRoot)
-      } catch {
-        return false
-      }
-    }
-    // Unit tests / pre-startup fallback: only a bundled document under a `dist`
-    // directory is the app document. Normalize first so `..` cannot escape.
-    let pathname: string
+    // Fail closed when no validated application root is configured: a path
+    // heuristic alone cannot tell an app document from any local file.
+    if (!appDocumentRoot) return false
     try {
-      pathname = decodeURIComponent(parsed.pathname)
+      // Resolve symlinks on both sides so a link planted inside the app root
+      // cannot point the comparison at an arbitrary outside document.
+      const targetPath = fs.realpathSync(path.resolve(fileURLToPath(parsed)))
+      const rootPath = fs.realpathSync(appDocumentRoot)
+      return isPathWithinRoot(targetPath, rootPath)
     } catch {
       return false
     }
-    const normalized = path.posix.normalize(pathname.replaceAll('\\', '/')).toLowerCase()
-    return normalized.startsWith('/') && normalized.includes('/dist/')
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
   return appDevServerOrigin !== null && parsed.origin === appDevServerOrigin

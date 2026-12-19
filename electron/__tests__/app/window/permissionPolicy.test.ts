@@ -1,4 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import {
   APP_SESSION_PARTITION,
@@ -344,18 +349,62 @@ describe('window/permissionPolicy', () => {
   })
 
   describe('app session', () => {
-    it.each(['file:///C:/app/dist/index.html', 'http://localhost:5173/'])(
-      'allows media for the app document %s',
-      (requestingUrl) => {
-        const d = ask({
-          partition: APP_SESSION_PARTITION,
-          permission: 'media',
-          requestingUrl
-        })
-        expect(d.granted).toBe(true)
-        expect(d.reason).toBe('allowed_app_session')
-      }
-    )
+    let appRoot: string
+    let appDocumentUrl: string
+
+    beforeEach(() => {
+      appRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'studynative-permission-policy-'))
+      fs.mkdirSync(path.join(appRoot, 'dist'), { recursive: true })
+      const indexFile = path.join(appRoot, 'dist', 'index.html')
+      fs.writeFileSync(indexFile, '<html></html>')
+      appDocumentUrl = pathToFileURL(indexFile).href
+      configureAppDocumentRoot(appRoot, 'http://localhost:5173')
+    })
+
+    afterEach(() => {
+      fs.rmSync(appRoot, { recursive: true, force: true })
+    })
+
+    it('allows media for the app document file URL', () => {
+      const d = ask({
+        partition: APP_SESSION_PARTITION,
+        permission: 'media',
+        requestingUrl: appDocumentUrl
+      })
+      expect(d.granted).toBe(true)
+      expect(d.reason).toBe('allowed_app_session')
+    })
+
+    it('allows media for the app document dev server origin', () => {
+      const d = ask({
+        partition: APP_SESSION_PARTITION,
+        permission: 'media',
+        requestingUrl: 'http://localhost:5173/'
+      })
+      expect(d.granted).toBe(true)
+      expect(d.reason).toBe('allowed_app_session')
+    })
+
+    it('fails closed for file URLs when no app document root is configured', () => {
+      configureAppDocumentRoot(null, 'http://localhost:5173')
+      const d = ask({
+        partition: APP_SESSION_PARTITION,
+        permission: 'media',
+        requestingUrl: appDocumentUrl
+      })
+      expect(d.granted).toBe(false)
+      expect(d.reason).toBe('origin_not_registered')
+    })
+
+    it('denies a file URL outside the configured app document root', () => {
+      const d = ask({
+        partition: APP_SESSION_PARTITION,
+        permission: 'media',
+        requestingUrl: 'file:///C:/app/dist/index.html'
+      })
+      expect(d.granted).toBe(false)
+      expect(d.reason).toBe('origin_not_registered')
+    })
 
     it.each(['http://127.0.0.1:5173/', 'http://localhost:9999/'])(
       'denies an unrelated loopback origin %s outside the configured dev server',
@@ -395,7 +444,7 @@ describe('window/permissionPolicy', () => {
       const d = ask({
         partition: APP_SESSION_PARTITION,
         permission: 'geolocation',
-        requestingUrl: 'file:///C:/app/dist/index.html'
+        requestingUrl: appDocumentUrl
       })
       expect(d.granted).toBe(false)
     })

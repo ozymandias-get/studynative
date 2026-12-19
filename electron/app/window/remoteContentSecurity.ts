@@ -29,6 +29,22 @@ import { resolveExternalLink } from '../../core/systemHandlers/externalLinkPolic
 // than only by end-to-end behaviour.
 export const REMOTE_CONTENT_CLIPBOARD_PROTECTION_SCRIPT = `
 (() => {
+  // Multiple lifecycle events (dom-ready, did-frame-finish-load,
+  // did-finish-load) can inject into the same frame; patch and register the
+  // clipboard listeners at most once per document.
+  if (document && document.__studynativeClipboardGuardInstalled) return;
+  if (document) {
+    try {
+      Object.defineProperty(document, '__studynativeClipboardGuardInstalled', {
+        value: true,
+        configurable: false,
+        enumerable: false,
+        writable: false
+      });
+    } catch (_) {
+      // A non-extensible document still gets the guards below.
+    }
+  }
   // Random per-process token shared only with the app's own automation scripts.
   // A remote page can see the property name but cannot guess the value, so it
   // cannot mark forged paste events as app-internal.

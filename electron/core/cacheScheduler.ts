@@ -50,6 +50,12 @@ function markAutoCleanExecuted(): void {
   lastAutoCleanAt = Date.now()
 }
 
+function isAutoCleanCooldownActive(now: number = Date.now()): boolean {
+  if (lastAutoCleanAt === null) return false
+  const elapsed = now - lastAutoCleanAt
+  return elapsed >= 0 && elapsed < SMART_CACHE_CONFIG.AUTO_CLEAN_COOLDOWN_MS
+}
+
 /**
  * Akıllı foreground kontrol: boyut + TTL + baskı seviyesi
  * Baskı yüksekse otomatik temizlik tetikler (throttled)
@@ -85,14 +91,24 @@ async function runSmartForegroundCheck(): Promise<void> {
 
     // Normal akış: toplam boyut zaten yukarıda ölçüldü, aynı ağacı ikinci kez
     // taramadan yalnızca limit kontrolü + gerekiyorsa temizlik yapılır.
-    await runQuickCheck(breakdown.total)
+    // The quick check can invoke enforceSizeLimits when the hard cap is
+    // exceeded, so it must honour the same cooldown as the idle sweep.
+    if (isAutoCleanCooldownActive()) return
+    const quickResult = await runQuickCheck(breakdown.total)
+    if (quickResult && (quickResult.filesDeleted > 0 || quickResult.bytesFreed > 0)) {
+      markAutoCleanExecuted()
+    }
   } catch (error) {
     Logger.error('[CacheScheduler] Smart foreground check failed:', error)
-    // Fallback to legacy quick check under the same cleanup lock.
+    // Fallback to legacy quick check under the same cleanup lock, respecting
+    // the automatic-cleanup cooldown so a transient measurement failure cannot
+    // bypass the throttle.
     if (isAutoCleaning) return
+    if (isAutoCleanCooldownActive()) return
     isAutoCleaning = true
     try {
       await runQuickCheck()
+      markAutoCleanExecuted()
     } catch (fallbackError) {
       Logger.error('[CacheScheduler] Fallback quick check failed:', fallbackError)
     } finally {
@@ -156,16 +172,21 @@ export function startCacheScheduler(): void {
   startSmartPressureWatcher()
 
   // Idle detection — mevcut yapıyı kullan, tekrar eden cleanup ekle
-  startIdleDetection(
-    () => {
-      void runLockedIdleCleanup('Idle cleanup')
-      // Idle boyunca her 30 dk'da bir tekrar temizlik
-      startIdleRepeatCleanup()
-    },
-    // The user is back: stop the repeat sweep. Leaving it armed meant a full
-    // cache cleanup every 30 minutes for the rest of an active session.
-    clearIdleRepeatTimer
-  )
+  try {
+    startIdleDetection(
+      () => {
+        void runLockedIdleCleanup('Idle cleanup')
+        // Idle boyunca her 30 dk'da bir tekrar temizlik
+        startIdleRepeatCleanup()
+      },
+      // The user is back: stop the repeat sweep. Leaving it armed meant a full
+      // cache cleanup every 30 minutes for the rest of an active session.
+      clearIdleRepeatTimer
+    )
+  } catch (error) {
+    stopCacheScheduler()
+    throw error
+  }
 
   Logger.info(
     `[CacheScheduler] Started: smart=${SMART_CHECK_INTERVAL_MS / 1000}s, ` +

@@ -44,7 +44,11 @@ export function getCacheInfoGeneration(): number {
 
 export function getCachedCacheInfo(): Awaited<ReturnType<typeof getCacheInfo>> | null {
   const now = Date.now()
-  if (cachedCacheInfo && now - cachedCacheInfoTime < CACHE_INFO_TTL_MS) {
+  if (
+    cachedCacheInfo &&
+    now >= cachedCacheInfoTime &&
+    now - cachedCacheInfoTime < CACHE_INFO_TTL_MS
+  ) {
     return cachedCacheInfo
   }
   return null
@@ -85,7 +89,10 @@ async function fsRetry<T>(
       const code = (err as NodeJS.ErrnoException)?.code
       if (!code || !RETRYABLE_FS_CODES.has(code)) throw lastError
       if (attempt < maxRetries) {
-        await new Promise((resolve) => setTimeout(resolve, baseDelayMs * Math.pow(2, attempt)))
+        await new Promise((resolve) => {
+          const timer = setTimeout(resolve, baseDelayMs * Math.pow(2, attempt))
+          timer.unref?.()
+        })
       }
     }
   }
@@ -124,7 +131,35 @@ function isRetryableFsError(error: unknown): boolean {
  * was nothing to remove" from a real removal; retryable Windows locks stay
  * `blocked`, and everything else is a real error.
  */
-async function removeCacheDirectory(target: string): Promise<DirectoryOutcome> {
+function isPathWithinRoot(targetPath: string, rootPath: string): boolean {
+  const relative = path.relative(rootPath, targetPath)
+  return (
+    relative === '' ||
+    (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
+  )
+}
+
+async function removeCacheDirectory(
+  relativeSegments: readonly string[],
+  trustedRootReal: string
+): Promise<DirectoryOutcome> {
+  if (relativeSegments.length === 0) return 'error'
+  const target = path.join(trustedRootReal, ...relativeSegments)
+
+  // Every ancestor between the trusted root and the target (for example
+  // `Partitions/<partition>`) must be a real directory, never a symlink or
+  // junction that could redirect the sweep outside the trusted cache tree.
+  let cursor = trustedRootReal
+  for (const segment of relativeSegments.slice(0, -1)) {
+    cursor = path.join(cursor, segment)
+    try {
+      const ancestor = await fs.lstat(cursor)
+      if (ancestor.isSymbolicLink() || !ancestor.isDirectory()) return 'error'
+    } catch (error) {
+      return errorCode(error) === 'ENOENT' ? 'missing' : 'error'
+    }
+  }
+
   let isSymlink = false
   try {
     isSymlink = (await fs.lstat(target)).isSymbolicLink()
@@ -134,8 +169,20 @@ async function removeCacheDirectory(target: string): Promise<DirectoryOutcome> {
 
   try {
     // Never let a link redirect a recursive delete outside the cache tree.
-    if (isSymlink) await fs.unlink(target)
-    else await fsRetry(() => fs.rm(target, { recursive: true, force: true }))
+    if (isSymlink) {
+      await fs.unlink(target)
+    } else {
+      const targetReal = await fs.realpath(target)
+      if (!isPathWithinRoot(targetReal, trustedRootReal)) return 'error'
+      // Re-check immediately before the recursive delete closes the window
+      // between the lstat and rm; a swapped-in symlink is unlinked, never followed.
+      const latest = await fs.lstat(target)
+      if (latest.isSymbolicLink()) {
+        await fs.unlink(target)
+      } else {
+        await fsRetry(() => fs.rm(target, { recursive: true, force: true }))
+      }
+    }
     return 'removed'
   } catch (error) {
     // A directory can disappear between lstat and rm; that is still a no-op.
@@ -167,6 +214,15 @@ export async function clearSafeCacheDirectories(
   }
   const failedTargets: string[] = []
 
+  let trustedRootReal: string | null = null
+  try {
+    trustedRootReal = await fs.realpath(path.resolve(userDataPath))
+  } catch (error) {
+    if (errorCode(error) !== 'ENOENT') {
+      Logger.warn('[Cache] The user data root could not be resolved for cleanup:', error)
+    }
+  }
+
   const record = (outcome: DirectoryOutcome, target: string) => {
     if (outcome === 'removed') result.removed += 1
     else if (outcome === 'missing') result.missing += 1
@@ -179,15 +235,19 @@ export async function clearSafeCacheDirectories(
     }
   }
 
-  const clearRootTargets = async (rootPath: string) => {
+  const clearRootTargets = async (rootPath: string, relativePrefix: readonly string[]) => {
     for (const dirName of SAFE_CACHE_DIRS) {
       const target = path.join(rootPath, dirName)
-      record(await removeCacheDirectory(target), target)
+      const relativeSegments = [...relativePrefix, dirName]
+      record(
+        trustedRootReal ? await removeCacheDirectory(relativeSegments, trustedRootReal) : 'missing',
+        target
+      )
     }
   }
 
   if (shouldIncludeRoot) {
-    await clearRootTargets(userDataPath)
+    await clearRootTargets(userDataPath, [])
   }
 
   for (const partition of partitions) {
@@ -209,7 +269,7 @@ export async function clearSafeCacheDirectories(
         result.skippedPartitions.add(key)
         continue
       }
-      await clearRootTargets(partitionRoot)
+      await clearRootTargets(partitionRoot, ['Partitions', getPartitionDirectoryName(partition)])
     } finally {
       release?.()
     }
@@ -232,7 +292,7 @@ function normalizeClearablePartition(input: unknown): string | null {
   if (
     normalized !== APP_CONFIG.PARTITIONS.AI &&
     normalized !== GOOGLE_AI_WEB_SESSION_PARTITION &&
-    !/^persist:ai_[\w-]+$/i.test(normalized)
+    !/^persist:ai_[\w-]+$/.test(normalized)
   ) {
     return null
   }

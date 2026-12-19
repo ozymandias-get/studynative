@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import fs from 'fs'
 import path from 'path'
 
 import { GOOGLE_AI_WEB_SESSION_PARTITION } from '../../shared/constants/googleAiWebApps.js'
@@ -63,7 +64,7 @@ export function getActivityCategory(partitionKey: string): ActivityCategory {
   const lastAccessed = partitionActivity.get(normalized)
   if (!lastAccessed) return 'cold' // Hiç kullanılmamış → soğuk
 
-  const elapsed = Date.now() - lastAccessed
+  const elapsed = Math.max(0, Date.now() - lastAccessed)
   if (elapsed < ACTIVITY_THRESHOLDS.active) return 'active'
   if (elapsed < ACTIVITY_THRESHOLDS.passive) return 'passive'
   return 'cold'
@@ -212,9 +213,15 @@ export function getCacheRules(): CacheRule[] {
   return rules
 }
 
+function normalizePathForComparison(filePath: string): string {
+  const resolved = path.resolve(filePath)
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved
+}
+
 export function isProtectedPath(targetPath: string, userDataPath: string): boolean {
-  const normalizedTarget = path.normalize(targetPath)
-  const relative = path.relative(userDataPath, normalizedTarget)
+  const normalizedTarget = normalizePathForComparison(targetPath)
+  const normalizedUserData = normalizePathForComparison(userDataPath)
+  const relative = path.relative(normalizedUserData, normalizedTarget)
 
   if (relative.startsWith('..') || path.isAbsolute(relative)) {
     return true
@@ -223,14 +230,17 @@ export function isProtectedPath(targetPath: string, userDataPath: string): boole
   const segments = relative.split(path.sep).filter(Boolean)
   if (segments.length === 0) return true
 
-  const fileName = segments[segments.length - 1]
+  const compareName = (value: string): string =>
+    process.platform === 'win32' ? value.toLowerCase() : value
+
+  const fileName = compareName(segments[segments.length - 1])
   if (protectedFiles.has(fileName)) return true
 
   for (const protectedDir of protectedDirs) {
-    if (segments.includes(protectedDir)) return true
+    if (segments.some((segment) => compareName(segment) === protectedDir)) return true
   }
 
-  if (segments[0] === 'Partitions' && segments.length >= 3) {
+  if (compareName(segments[0]) === compareName('Partitions') && segments.length >= 3) {
     // Chromium's storage folders use mixed casing on disk (Cookies, Local
     // Storage, IndexedDB, …); compare case-insensitively so a protected folder
     // can never be swept just because the case differs.
@@ -242,9 +252,17 @@ export function isProtectedPath(targetPath: string, userDataPath: string): boole
 
 export function isSymlinkSafe(targetPath: string): boolean {
   try {
-    const normalized = path.resolve(targetPath)
-    const userDataPath = path.resolve(app.getPath('userData'))
-    if (normalized !== userDataPath && !normalized.startsWith(userDataPath + path.sep)) return false
+    const realUserData = fs.realpathSync(app.getPath('userData'))
+    const realTarget = fs.realpathSync(targetPath)
+    const normalizedUserData =
+      process.platform === 'win32' ? realUserData.toLowerCase() : realUserData
+    const normalizedTarget = process.platform === 'win32' ? realTarget.toLowerCase() : realTarget
+    if (
+      normalizedTarget !== normalizedUserData &&
+      !normalizedTarget.startsWith(normalizedUserData + path.sep)
+    ) {
+      return false
+    }
     return true
   } catch {
     return false

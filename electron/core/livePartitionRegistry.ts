@@ -22,6 +22,7 @@
  */
 
 const livePartitions = new Map<string, number>()
+const PARTITION_LEASE_WAIT_TIMEOUT_MS = 10_000
 
 interface CleanupLease {
   promise: Promise<void>
@@ -29,6 +30,23 @@ interface CleanupLease {
 }
 
 const cleanupLeases = new Map<string, CleanupLease>()
+
+function waitForLeaseRelease(lease: CleanupLease, timeoutMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false
+    const finish = (released: boolean) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(released)
+    }
+    const timer = setTimeout(() => finish(false), Math.max(0, timeoutMs))
+    if (typeof timer === 'object' && timer !== null && 'unref' in timer) {
+      timer.unref()
+    }
+    void lease.promise.then(() => finish(true))
+  })
+}
 
 export function normalizePartitionKey(partition: string): string {
   return partition.replace(/^persist:/, '')
@@ -120,10 +138,14 @@ export async function beginPartitionAttach(partition: string): Promise<() => voi
   const key = normalizePartitionKey(partition)
   if (!key) return () => {}
 
+  const deadline = Date.now() + PARTITION_LEASE_WAIT_TIMEOUT_MS
   while (true) {
     const lease = cleanupLeases.get(key)
     if (lease) {
-      await lease.promise
+      const remainingMs = deadline - Date.now()
+      if (remainingMs <= 0 || !(await waitForLeaseRelease(lease, remainingMs))) {
+        throw new Error(`Timed out waiting for partition cleanup: ${key}`)
+      }
       continue
     }
     return registerLivePartition(key)
@@ -138,10 +160,14 @@ export async function beginPartitionCleanup(partition: string): Promise<(() => v
   const key = normalizePartitionKey(partition)
   if (!key) return null
 
+  const deadline = Date.now() + PARTITION_LEASE_WAIT_TIMEOUT_MS
   while (true) {
     const lease = cleanupLeases.get(key)
     if (lease) {
-      await lease.promise
+      const remainingMs = deadline - Date.now()
+      if (remainingMs <= 0 || !(await waitForLeaseRelease(lease, remainingMs))) {
+        return null
+      }
       continue
     }
     return tryBeginPartitionCleanup(key)

@@ -18,6 +18,14 @@ const FLUSH_INTERVAL_MS = 30_000
 const CLEANUP_INTERVAL_MS = 3_600_000
 const LOG_RETENTION_DAYS = 7
 const MAX_LOG_FILE_BYTES = 10 * 1024 * 1024 // 10 MB per daily log file
+let lastWriteFailureLogAt = 0
+
+function reportWriteFailure(scope: string, error: unknown): void {
+  const now = Date.now()
+  if (now - lastWriteFailureLogAt < 60_000) return
+  lastWriteFailureLogAt = now
+  console.warn(`[DiskLogger] Log ${scope} failed:`, error)
+}
 
 export function initLogger(options?: { userDataPath?: string; logToDisk?: boolean }): void {
   if (options?.logToDisk === false) return
@@ -115,13 +123,9 @@ async function flushOnce(): Promise<void> {
     }
 
     if (existingBytes + payloadBytes > MAX_LOG_FILE_BYTES) {
-      // Cap each daily file: rotate by truncating the old file, then write at
-      // most the newest tail that fits inside the limit.
-      try {
-        await fs.promises.truncate(logFile, 0)
-      } catch {
-        // If truncation is unavailable, still bound this write below.
-      }
+      // Rotate atomically: write the bounded newest tail to a temporary sibling
+      // and rename it over the daily log. Unlike truncating first, a failed
+      // write cannot destroy the day's existing log entries.
       if (payloadBytes > MAX_LOG_FILE_BYTES) {
         const buffer = Buffer.from(payload, 'utf-8')
         let start = payloadBytes - MAX_LOG_FILE_BYTES
@@ -132,13 +136,26 @@ async function flushOnce(): Promise<void> {
         payload = buffer.subarray(start).toString('utf-8')
         payloadBytes = Buffer.byteLength(payload, 'utf-8')
       }
+      const tempFile = `${logFile}.${process.pid}.${Date.now()}.tmp`
+      try {
+        await fs.promises.writeFile(tempFile, payload, 'utf-8')
+        await fs.promises.rename(tempFile, logFile)
+      } catch (error) {
+        await fs.promises.unlink(tempFile).catch((cleanupError: NodeJS.ErrnoException) => {
+          if (cleanupError.code !== 'ENOENT') {
+            console.warn('[DiskLogger] Failed to remove rotated log temp file:', cleanupError)
+          }
+        })
+        throw error
+      }
+    } else {
+      await fs.promises.appendFile(logFile, payload, 'utf-8')
     }
 
-    await fs.promises.appendFile(logFile, payload, 'utf-8')
-
     lastFlushedCount = total
-  } catch {
+  } catch (error) {
     // Write failure is non-critical; retry with the same window next flush.
+    reportWriteFailure('write', error)
   }
 }
 
@@ -179,28 +196,42 @@ async function cleanOldLogs(): Promise<void> {
   try {
     try {
       await fs.promises.access(logDir)
-    } catch {
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        reportWriteFailure('cleanup', error)
+      }
       return
     }
 
-    const cutoff = Date.now() - LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000
+    const now = Date.now()
+    const retentionMs = LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000
+    const currentLogFile = `studynative-${new Date(now).toISOString().slice(0, 10)}.log`
     const files = await fs.promises.readdir(logDir)
 
     await Promise.all(
       files.map(async (file) => {
         if (!file.startsWith('studynative-') || !file.endsWith('.log')) return
+        if (file === currentLogFile) return
         const filePath = path.join(logDir, file)
         try {
-          const stat = await fs.promises.stat(filePath)
-          if (stat.isFile() && stat.mtimeMs < cutoff) {
+          const stat = await fs.promises.lstat(filePath)
+          if (!stat.isFile() || stat.isSymbolicLink()) return
+          const age = now - stat.mtimeMs
+          // Negative age means the wall clock moved backwards; refusing to
+          // treat future-dated logs as expired keeps retention stable.
+          if (Number.isFinite(age) && age >= 0 && age > retentionMs) {
             await fs.promises.unlink(filePath)
           }
-        } catch {
-          // Single file failure is non-critical
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+            reportWriteFailure('cleanup', error)
+          }
         }
       })
     )
-  } catch {
-    // Cleanup failure is non-critical
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      reportWriteFailure('cleanup', error)
+    }
   }
 }

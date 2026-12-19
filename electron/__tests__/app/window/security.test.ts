@@ -1,17 +1,19 @@
+import fs from 'node:fs'
+import os from 'node:os'
 import path from 'path'
 import { pathToFileURL } from 'url'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const shellOpenExternal = vi.fn()
-const appState = { isPackaged: false }
+const appState = vi.hoisted(() => ({ isPackaged: false, appPath: '' }))
 
 vi.mock('electron', () => ({
   app: {
     get isPackaged() {
       return appState.isPackaged
     },
-    getAppPath: vi.fn(() => path.resolve('/mock-app')),
+    getAppPath: vi.fn(() => appState.appPath),
     on: vi.fn()
   },
   shell: {
@@ -28,15 +30,26 @@ describe('window/security', () => {
 
   it('keeps production file navigation inside the dist directory', async () => {
     appState.isPackaged = true
-    const module = await import('../../../app/window/security.js')
+    const appRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'studynative-security-'))
+    try {
+      fs.mkdirSync(path.join(appRoot, 'dist', 'assets'), { recursive: true })
+      fs.mkdirSync(path.join(appRoot, 'dist-evil'), { recursive: true })
+      fs.writeFileSync(path.join(appRoot, 'dist', 'index.html'), '')
+      fs.writeFileSync(path.join(appRoot, 'dist', 'assets', 'app.js'), '')
+      fs.writeFileSync(path.join(appRoot, 'dist-evil', 'index.html'), '')
+      fs.writeFileSync(path.join(appRoot, 'secret.html'), '')
+      appState.appPath = appRoot
+      const module = await import('../../../app/window/security.js')
 
-    const appRoot = path.resolve('/mock-app')
-    const fileUrl = (relativePath: string) => pathToFileURL(path.join(appRoot, relativePath)).href
+      const fileUrl = (relativePath: string) => pathToFileURL(path.join(appRoot, relativePath)).href
 
-    expect(module.isAllowedMainFrameUrl(fileUrl('dist/index.html'))).toBe(true)
-    expect(module.isAllowedMainFrameUrl(fileUrl('dist/assets/app.js'))).toBe(true)
-    expect(module.isAllowedMainFrameUrl(fileUrl('dist-evil/index.html'))).toBe(false)
-    expect(module.isAllowedMainFrameUrl(fileUrl('dist/../secret.html'))).toBe(false)
+      expect(module.isAllowedMainFrameUrl(fileUrl('dist/index.html'))).toBe(true)
+      expect(module.isAllowedMainFrameUrl(fileUrl('dist/assets/app.js'))).toBe(true)
+      expect(module.isAllowedMainFrameUrl(fileUrl('dist-evil/index.html'))).toBe(false)
+      expect(module.isAllowedMainFrameUrl(fileUrl('dist/../secret.html'))).toBe(false)
+    } finally {
+      fs.rmSync(appRoot, { recursive: true, force: true })
+    }
   })
 
   it('matches the dev server by exact origin, never by prefix', async () => {

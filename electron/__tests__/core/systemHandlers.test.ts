@@ -104,7 +104,9 @@ describe('systemHandlers', () => {
     id: string
     isDestroyed?: () => boolean
     getURL?: () => string
+    mainFrame?: { url: string }
   }
+  let trustedEvent: { sender: typeof trustedSender; senderFrame: { url: string } }
 
   beforeEach(() => {
     vi.resetModules()
@@ -121,11 +123,14 @@ describe('systemHandlers', () => {
     getMainWindow.mockReset()
     runCleanup.mockClear()
     runManualCleanup.mockClear()
+    const mainFrame = { url: 'http://localhost:5173' }
     trustedSender = {
       id: 'trusted',
       isDestroyed: vi.fn(() => false),
-      getURL: vi.fn(() => 'http://localhost:5173')
+      getURL: vi.fn(() => 'http://localhost:5173'),
+      mainFrame
     }
+    trustedEvent = { sender: trustedSender, senderFrame: mainFrame }
   })
 
   it('registers handlers only once per module instance', async () => {
@@ -160,12 +165,14 @@ describe('systemHandlers', () => {
       ([channel]) => channel === APP_CONFIG.IPC_CHANNELS.OPEN_EXTERNAL
     )?.[1]
 
-    await expect(
-      openExternalHandler?.({ sender: trustedSender }, 'https://example.com')
-    ).resolves.toEqual({ ok: true, data: true })
-    await expect(
-      openExternalHandler?.({ sender: trustedSender }, 'file:///secret')
-    ).resolves.toEqual({ ok: true, data: false })
+    await expect(openExternalHandler?.(trustedEvent, 'https://example.com')).resolves.toEqual({
+      ok: true,
+      data: true
+    })
+    await expect(openExternalHandler?.(trustedEvent, 'file:///secret')).resolves.toEqual({
+      ok: true,
+      data: false
+    })
     await expect(
       openExternalHandler?.({ sender: { id: 'attacker' } }, 'https://example.com')
     ).resolves.toEqual({ ok: true, data: false })
@@ -186,9 +193,10 @@ describe('systemHandlers', () => {
       ([channel]) => channel === APP_CONFIG.IPC_CHANNELS.CLEAR_AI_MODEL_DATA
     )?.[1]
 
-    await expect(
-      clearModelDataHandler?.({ sender: trustedSender }, { id: 'chatgpt' })
-    ).resolves.toEqual({ ok: true, data: true })
+    await expect(clearModelDataHandler?.(trustedEvent, { id: 'chatgpt' })).resolves.toEqual({
+      ok: true,
+      data: true
+    })
 
     expect(fromPartition).toHaveBeenCalledWith('persist:ai_chatgpt')
     expect(partitionClearCache).toHaveBeenCalledTimes(1)
@@ -210,10 +218,7 @@ describe('systemHandlers', () => {
     )?.[1]
 
     await expect(
-      clearModelDataHandler?.(
-        { sender: trustedSender },
-        { id: 'custom_unsafe', partition: 'persist:../../bad' }
-      )
+      clearModelDataHandler?.(trustedEvent, { id: 'custom_unsafe', partition: 'persist:../../bad' })
     ).resolves.toEqual({ ok: true, data: false })
 
     expect(fromPartition).not.toHaveBeenCalled()
@@ -242,7 +247,7 @@ describe('systemHandlers', () => {
       ([channel]) => channel === APP_CONFIG.IPC_CHANNELS.CLEAR_CACHE
     )?.[1]
 
-    await expect(handler?.({ sender: trustedSender })).resolves.toEqual({
+    await expect(handler?.(trustedEvent)).resolves.toEqual({
       ok: true,
       data: {
         status: 'success',
@@ -279,7 +284,7 @@ describe('systemHandlers', () => {
       ([channel]) => channel === APP_CONFIG.IPC_CHANNELS.CLEAR_CACHE
     )?.[1]
 
-    await expect(handler?.({ sender: trustedSender })).resolves.toMatchObject({
+    await expect(handler?.(trustedEvent)).resolves.toMatchObject({
       ok: true,
       data: { status: 'partial', filesDeleted: 2, errors: 3 }
     })
@@ -305,7 +310,7 @@ describe('systemHandlers', () => {
       ([channel]) => channel === APP_CONFIG.IPC_CHANNELS.CLEAR_CACHE
     )?.[1]
 
-    await expect(handler?.({ sender: trustedSender })).resolves.toMatchObject({
+    await expect(handler?.(trustedEvent)).resolves.toMatchObject({
       ok: true,
       data: { status: 'failed', errors: 1, defaultSessionCleared: false }
     })
@@ -331,7 +336,7 @@ describe('systemHandlers', () => {
       ([channel]) => channel === APP_CONFIG.IPC_CHANNELS.CLEAR_CACHE
     )?.[1]
 
-    await expect(handler?.({ sender: trustedSender })).resolves.toMatchObject({
+    await expect(handler?.(trustedEvent)).resolves.toMatchObject({
       ok: true,
       data: { status: 'partial', errors: 1, defaultSessionCleared: false }
     })
@@ -350,7 +355,7 @@ describe('systemHandlers', () => {
     )?.[1]
 
     // sanitizeClipboardText strips the escape sequence before the write.
-    await expect(copyTextHandler?.({ sender: trustedSender }, 'he\x1b[31mllo')).resolves.toEqual({
+    await expect(copyTextHandler?.(trustedEvent, 'he\x1b[31mllo')).resolves.toEqual({
       ok: true,
       data: true
     })
@@ -372,7 +377,7 @@ describe('systemHandlers', () => {
       ([channel]) => channel === APP_CONFIG.IPC_CHANNELS.COPY_TEXT
     )?.[1]
 
-    await expect(copyTextHandler?.({ sender: trustedSender }, 'hello')).resolves.toEqual({
+    await expect(copyTextHandler?.(trustedEvent, 'hello')).resolves.toEqual({
       ok: true,
       data: false
     })

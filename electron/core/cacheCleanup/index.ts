@@ -73,7 +73,7 @@ async function runQuickCheckUnlocked(knownTotalBytes?: number): Promise<CleanupR
     errors++
   }
 
-  const duration = Date.now() - startTime
+  const duration = Math.max(0, Date.now() - startTime)
 
   if (filesDeleted > 0 || errors > 0) {
     Logger.info(
@@ -135,7 +135,7 @@ async function runCleanupSteps({
   }
 
   return {
-    ...buildResult(filesDeleted, bytesFreed, errors, Date.now() - startTime),
+    ...buildResult(filesDeleted, bytesFreed, errors, Math.max(0, Date.now() - startTime)),
     skippedPartitions
   }
 }
@@ -178,8 +178,15 @@ export interface ManualCleanupResult extends CleanupResult {
 export function runStartupCleanup(): Promise<CleanupResult> {
   return runWithCleanupLock(async () => {
     const now = Date.now()
-    if (now < startupCleanupCooldownUntil) {
+    const remainingCooldown = startupCleanupCooldownUntil - now
+    if (remainingCooldown > 0 && remainingCooldown <= STARTUP_CLEANUP_COOLDOWN_MS) {
       return buildResult(0, 0, 0, 0)
+    }
+    if (remainingCooldown > STARTUP_CLEANUP_COOLDOWN_MS) {
+      // The system clock moved backwards after the previous cooldown was
+      // stored. Ignore the out-of-range deadline instead of blocking startup
+      // cleanup until the wall clock catches up.
+      startupCleanupCooldownUntil = 0
     }
 
     const result = await runCleanupSteps({

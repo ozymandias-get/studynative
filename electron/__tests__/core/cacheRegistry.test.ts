@@ -5,7 +5,11 @@
  * protected file/path detection, and symlink safety checks.
  * All electron and AI-registry dependencies are mocked.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockGetPath = vi.fn().mockReturnValue('/mock/user-data')
 
@@ -144,15 +148,31 @@ describe('cacheRegistry', () => {
   })
 
   describe('isSymlinkSafe', () => {
-    it('returns true for paths inside userData', () => {
-      mockGetPath.mockReturnValue('/mock/user-data')
-      expect(isSymlinkSafe('/mock/user-data/Cache/file')).toBe(true)
+    const tempRoots: string[] = []
+    afterEach(() => {
+      while (tempRoots.length > 0) {
+        const root = tempRoots.pop()
+        if (root) rmSync(root, { recursive: true, force: true })
+      }
     })
 
-    it('returns false for paths outside userData', () => {
-      mockGetPath.mockReturnValue('/mock/user-data')
-      expect(isSymlinkSafe('/etc/passwd')).toBe(false)
-      expect(isSymlinkSafe('/mock/user-data-evil/Cache/file')).toBe(false)
+    it('returns true for existing paths inside userData', () => {
+      const root = mkdtempSync(path.join(os.tmpdir(), 'cache-registry-'))
+      tempRoots.push(root)
+      const cacheDir = path.join(root, 'Cache')
+      mkdirSync(cacheDir)
+      const file = path.join(cacheDir, 'file')
+      writeFileSync(file, 'x')
+      mockGetPath.mockReturnValue(root)
+      expect(isSymlinkSafe(file)).toBe(true)
+    })
+
+    it('returns false for paths outside userData or missing paths', () => {
+      const root = mkdtempSync(path.join(os.tmpdir(), 'cache-registry-'))
+      tempRoots.push(root)
+      mockGetPath.mockReturnValue(root)
+      expect(isSymlinkSafe(path.join(root, '..', 'outside-file'))).toBe(false)
+      expect(isSymlinkSafe(path.join(root, 'Cache', 'missing'))).toBe(false)
     })
   })
 })

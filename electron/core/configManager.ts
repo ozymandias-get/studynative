@@ -6,6 +6,8 @@ import { Logger } from './logger.js'
 
 const PROHIBITED_CONFIG_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
+export type ConfigLoadStatus = 'ok' | 'empty' | 'corrupt' | 'error'
+
 function cloneConfig<T>(value: T): T {
   try {
     return structuredClone(value)
@@ -45,6 +47,7 @@ export class ConfigManager<T extends object> {
   private filePath: string
   private cache: T | null = null
   private fileEnsured = false
+  private lastLoadStatus: ConfigLoadStatus = 'ok'
   /**
    * Single operation queue that serializes all read and write operations.
    * This prevents race conditions where a read and write could interleave.
@@ -98,12 +101,17 @@ export class ConfigManager<T extends object> {
     return result
   }
 
+  /** Last load anomaly observed while reading the config file. */
+  public getLastLoadStatus(): ConfigLoadStatus {
+    return this.lastLoadStatus
+  }
+
   private async preserveCorruptFile(): Promise<void> {
     try {
-      const backupPath = `${this.filePath}.corrupt-${Date.now()}`
+      const backupPath = `${this.filePath}.corrupt-${Date.now()}-${crypto.randomUUID()}`
       await fs.copyFile(this.filePath, backupPath)
-    } catch {
-      // Best-effort backup before resetting corrupted state.
+    } catch (error) {
+      Logger.warn('[ConfigManager] Corrupted config file could not be backed up:', error)
     }
   }
 
@@ -117,19 +125,24 @@ export class ConfigManager<T extends object> {
         await this.ensureFile()
         const data = await fs.readFile(this.filePath, 'utf8')
         if (!data.trim()) {
+          this.lastLoadStatus = 'empty'
+          Logger.warn('[ConfigManager] Config file is empty; using defaults:', this.filePath)
           this.cache = (this.cache || {}) as T
           return cloneConfig(this.cache)
         }
         const parsed = tryParseConfig<T>(data)
         if (!parsed.ok) {
+          this.lastLoadStatus = 'corrupt'
           await this.preserveCorruptFile()
           this.cache = (this.cache || {}) as T
           return cloneConfig(this.cache)
         }
+        this.lastLoadStatus = 'ok'
         this.cache = cloneConfig(parsed.value)
         return cloneConfig(this.cache)
       } catch (error) {
         this.fileEnsured = false
+        this.lastLoadStatus = 'error'
         Logger.error(`[ConfigManager] Failed to read ${this.filePath}:`, error)
         return cloneConfig((this.cache || {}) as T)
       }
@@ -160,6 +173,7 @@ export class ConfigManager<T extends object> {
     }
     this.cache = cloneConfig(config)
     this.fileEnsured = true
+    this.lastLoadStatus = 'ok'
   }
 
   public async write(config: T): Promise<boolean> {
@@ -186,22 +200,26 @@ export class ConfigManager<T extends object> {
         } else {
           const content = await fs.readFile(this.filePath, 'utf8')
           if (!content.trim()) {
+            this.lastLoadStatus = 'empty'
+            Logger.warn('[ConfigManager] Config file is empty; using defaults:', this.filePath)
             current = {} as T
           } else {
             const parsed = tryParseConfig<T>(content)
             if (!parsed.ok) {
+              this.lastLoadStatus = 'corrupt'
               await this.preserveCorruptFile()
               current = {} as T
             } else {
+              this.lastLoadStatus = 'ok'
               current = parsed.value
             }
           }
-          this.cache = cloneConfig(current)
         }
         await this.persist(await updater(current))
         return true
       } catch (error) {
         this.fileEnsured = false
+        if (this.lastLoadStatus === 'ok') this.lastLoadStatus = 'error'
         Logger.error(`[ConfigManager] Failed to update ${this.filePath}:`, error)
         return false
       }

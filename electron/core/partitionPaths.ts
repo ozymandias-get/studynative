@@ -15,8 +15,19 @@ import path from 'node:path'
 /**
  * The name of the folder a partition keeps its data in.
  */
+const WINDOWS_RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i
+
 export function getPartitionDirectoryName(partition: string): string {
-  return partition.replace(/^persist:/, '').replaceAll(/["*/:<>?\\|]/g, '_')
+  let name = String(partition ?? '')
+    .replace(/^persist:/, '')
+    // Drop control characters and replace characters Windows forbids.
+    .replaceAll(/[\u0000-\u001f\u007f]/g, '_')
+    .replaceAll(/["*/:<>?\\|]/g, '_')
+    // Windows strips trailing dots/spaces and rejects reserved device names.
+    .replaceAll(/[. ]+$/g, '')
+  if (!name || name === '.' || name === '..') name = '_'
+  if (WINDOWS_RESERVED_NAME.test(name)) name = `${name}_`
+  return name
 }
 
 /**

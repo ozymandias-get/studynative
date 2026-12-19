@@ -71,14 +71,14 @@ describe('registerIpcHandler', () => {
       () => {
         throw 'plain string'
       },
-      'plain string'
+      'Unknown error'
     ],
     [
       'a non-Error object throw',
       () => {
         throw { some: 'value' }
       },
-      '{"some":"value"}'
+      'Unknown error'
     ]
   ])(
     'converts %s into a structured failure instead of rejecting',

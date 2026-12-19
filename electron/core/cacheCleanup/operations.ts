@@ -60,7 +60,10 @@ async function cleanupExpiredCacheFiles(
       try {
         const stat = await fs.lstat(dirPath)
         if (!stat.isDirectory()) continue
-      } catch {
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          Logger.warn('[CacheCleanup] Cache directory could not be inspected:', dirPath, error)
+        }
         continue
       }
 
@@ -244,10 +247,14 @@ async function enforceSizeLimits(
   }
 
   if (bytesToFree > 0) {
-    const rootSizes = [breakdown.chromiumCache, breakdown.codeCache, breakdown.gpuCache]
-    const rootDirs = SAFE_CACHE_DIRS.map((dir, index) => ({
+    const rootSizeByDir: Record<string, number> = {
+      Cache: breakdown.chromiumCache,
+      'Code Cache': breakdown.codeCache,
+      GPUCache: breakdown.gpuCache
+    }
+    const rootDirs = SAFE_CACHE_DIRS.map((dir) => ({
       dir,
-      size: rootSizes[index] ?? 0
+      size: rootSizeByDir[dir] ?? 0
     })).sort((a, b) => b.size - a.size)
 
     for (const { dir } of rootDirs) {

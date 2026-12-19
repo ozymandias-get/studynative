@@ -3,6 +3,7 @@ import { promises as fs } from 'fs'
 import path from 'path'
 
 import { APP_CONFIG } from '../app/constants.js'
+import { Logger } from './logger.js'
 
 export interface DirectorySizeResult {
   totalBytes: number
@@ -108,12 +109,16 @@ export async function getDirectorySize(
           result.totalBytes += entryStat.size
           result.fileCount++
         }
-      } catch {
-        // Skip inaccessible entries
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          Logger.warn('[CacheMonitor] Could not inspect cache entry:', fullPath, error)
+        }
       }
     }
-  } catch {
-    // Directory doesn't exist or not accessible
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      Logger.warn('[CacheMonitor] Could not measure cache directory:', dirPath, error)
+    }
   }
 
   return result
@@ -154,12 +159,16 @@ async function collectCacheFiles(
             mtimeMs: entryStat.mtimeMs
           })
         }
-      } catch {
-        // Skip
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          Logger.warn('[CacheMonitor] Could not collect cache entry:', fullPath, error)
+        }
       }
     }
-  } catch {
-    // Not accessible
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      Logger.warn('[CacheMonitor] Could not scan cache directory:', dirPath, error)
+    }
   }
 
   return entries
@@ -169,9 +178,13 @@ export async function measureCacheBreakdown(): Promise<CacheBreakdown> {
   const userDataPath = app.getPath('userData')
 
   const safeCacheDirs = APP_CONFIG.CLEANUP.SAFE_CACHE_DIRS
-  const [rootCache, rootCodeCache, rootGpuCache] = await Promise.all(
+  const rootSizes = await Promise.all(
     safeCacheDirs.map((dir) => getDirectorySize(path.join(userDataPath, dir)))
   )
+  const rootSizeByDir = new Map<string, number>()
+  for (let index = 0; index < safeCacheDirs.length; index++) {
+    rootSizeByDir.set(safeCacheDirs[index], rootSizes[index]?.totalBytes ?? 0)
+  }
 
   const partitionCaches: Record<string, number> = {}
   let tempFiles = 0
@@ -213,17 +226,14 @@ export async function measureCacheBreakdown(): Promise<CacheBreakdown> {
     // Not accessible
   }
 
+  const rootTotalBytes = rootSizes.reduce((sum, size) => sum + size.totalBytes, 0)
   const total =
-    rootCache.totalBytes +
-    rootCodeCache.totalBytes +
-    rootGpuCache.totalBytes +
-    Object.values(partitionCaches).reduce((a, b) => a + b, 0) +
-    tempFiles
+    rootTotalBytes + Object.values(partitionCaches).reduce((a, b) => a + b, 0) + tempFiles
 
   return {
-    chromiumCache: rootCache.totalBytes,
-    codeCache: rootCodeCache.totalBytes,
-    gpuCache: rootGpuCache.totalBytes,
+    chromiumCache: rootSizeByDir.get('Cache') ?? 0,
+    codeCache: rootSizeByDir.get('Code Cache') ?? 0,
+    gpuCache: rootSizeByDir.get('GPUCache') ?? 0,
     partitionCaches,
     tempFiles,
     total
@@ -235,9 +245,17 @@ export async function collectExpiredFiles(
   userDataPath: string,
   maxAgeMs: number
 ): Promise<CacheFileEntry[]> {
-  const now = Date.now()
   const allFiles = await collectCacheFiles(dirPath, userDataPath)
-  return allFiles.filter((f) => now - f.mtimeMs > maxAgeMs)
+  // Read the clock after the walk so files created just before the call cannot
+  // look future-dated because of sub-millisecond filesystem timestamp rounding.
+  const now = Date.now()
+  return allFiles.filter((f) => {
+    const age = now - f.mtimeMs
+    // NTFS can report a file's mtime a few milliseconds ahead of Date.now()
+    // right after creation. Only a larger negative age indicates a clock
+    // rollback and must expire like an old entry.
+    return age < -1000 || age > maxAgeMs
+  })
 }
 
 export async function measureSmartCacheBreakdown(): Promise<SmartCacheBreakdown> {

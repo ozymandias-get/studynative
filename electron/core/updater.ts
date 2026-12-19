@@ -25,7 +25,7 @@ let updateInfo: LatestRelease | null = null
  * the UI would treat as a completed negative result.
  */
 let pendingCheck: Promise<UpdateCheckResult> | null = null
-let lastCheckTime = 0
+let lastCheckTime: number | null = null
 const CHECK_DEBOUNCE_MS = 5000
 
 /**
@@ -117,7 +117,21 @@ function parseReleasePayload(raw: unknown): LatestReleaseResult {
   if (release.html_url !== undefined) {
     if (typeof release.html_url !== 'string') return { error: 'Invalid release data' }
     try {
-      if (new URL(release.html_url).protocol !== 'https:') {
+      const parsedUrl = new URL(release.html_url)
+      const { OWNER, REPO } = APP_CONFIG.GITHUB
+      const expectedPath = `/${OWNER}/${REPO}`
+      const normalizedPath = parsedUrl.pathname.toLowerCase()
+      const expectedPathLower = expectedPath.toLowerCase()
+      const hasExpectedRepoPath =
+        normalizedPath === expectedPathLower || normalizedPath.startsWith(`${expectedPathLower}/`)
+      if (
+        parsedUrl.protocol !== 'https:' ||
+        parsedUrl.hostname !== 'github.com' ||
+        parsedUrl.port !== '' ||
+        parsedUrl.username !== '' ||
+        parsedUrl.password !== '' ||
+        !hasExpectedRepoPath
+      ) {
         return { error: 'Invalid release data' }
       }
       parsedHtmlUrl = release.html_url
@@ -142,6 +156,7 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
   try {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 12000)
+    if (typeof timeoutId.unref === 'function') timeoutId.unref()
     try {
       response = await globalThis.fetch(url, {
         headers: {
@@ -178,7 +193,9 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
         }
         settle({ error: 'Fallback request timed out' })
       }, 12000)
+      if (typeof fallbackTimeoutId.unref === 'function') fallbackTimeoutId.unref()
 
+      request.setHeader('Accept', 'application/vnd.github.v3+json')
       request.setHeader('User-Agent', `Electron-App/${app.getVersion()}`)
       request.on('response', (response) => {
         const chunks: Buffer[] = []
@@ -213,6 +230,17 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
             if (response.statusCode !== 200) {
               settle({ error: `HTTP ${response.statusCode}` })
             } else {
+              const contentType = response.headers?.['content-type']
+              const contentTypeValue = Array.isArray(contentType)
+                ? contentType.join(',')
+                : contentType
+              if (
+                typeof contentTypeValue !== 'string' ||
+                !/(application\/json|application\/vnd\.github|\+json)/i.test(contentTypeValue)
+              ) {
+                settle({ error: 'Unexpected content type' })
+                return
+              }
               // Decode after concatenating bytes so a multi-byte UTF-8 character
               // split across chunks is not corrupted by string concatenation.
               const data = Buffer.concat(chunks).toString('utf8')
@@ -280,7 +308,8 @@ export function initUpdater() {
     IPC_CHANNELS.CHECK_FOR_UPDATES,
     async (_event) => {
       const now = Date.now()
-      if (!pendingCheck && now - lastCheckTime < CHECK_DEBOUNCE_MS) {
+      const elapsed = lastCheckTime === null ? null : now - lastCheckTime
+      if (!pendingCheck && elapsed !== null && elapsed >= 0 && elapsed < CHECK_DEBOUNCE_MS) {
         return success(
           updateInfo
             ? {

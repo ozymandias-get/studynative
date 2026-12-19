@@ -34,26 +34,49 @@ export function registerClipboardHandlers(): void {
           return success(false)
         }
 
-        const senderId = event.sender.id
+        const sender = event.sender
+        const senderId = sender.id
         const now = Date.now()
         const last = lastClipboardWriteBySender.get(senderId)
         // Sadece aynı metin 500ms içinde tekrar kopyalanırsa throttle et;
         // farklı metinlerin hızlı kopyalanması (legit kullanıcı davranışı) engellenmemeli.
-        if (last && now - last.time < CLIPBOARD_THROTTLE_MS && last.text === text) {
+        if (
+          last &&
+          now >= last.time &&
+          now - last.time < CLIPBOARD_THROTTLE_MS &&
+          last.text === text
+        ) {
           Logger.warn('[Clipboard] Throttled rapid duplicate clipboard write')
           return success(false)
         }
 
         const sanitized = sanitizeClipboardText(text)
 
-        await writeClipboardText(sanitized)
-        // Record only after the write succeeds: a failed copy must not throttle
-        // an immediate retry of the same text. Also drop the record when the
-        // sender's webContents is destroyed so closed tabs leave no payload.
-        lastClipboardWriteBySender.set(senderId, { time: Date.now(), text })
-        if (!trackedClipboardSenders.has(senderId) && typeof event.sender.once === 'function') {
+        // Reserve the throttle slot before awaiting the write so concurrent
+        // duplicate calls cannot both pass the check. Roll it back on failure
+        // only when this call still owns the reservation; a newer concurrent
+        // write for different text must not have its reservation removed.
+        const reservation = { time: now, text }
+        lastClipboardWriteBySender.set(senderId, reservation)
+        try {
+          await writeClipboardText(sanitized)
+        } catch (error) {
+          if (lastClipboardWriteBySender.get(senderId) === reservation) {
+            if (last) lastClipboardWriteBySender.set(senderId, last)
+            else lastClipboardWriteBySender.delete(senderId)
+          }
+          throw error
+        }
+
+        // Drop the record when the sender was already destroyed while the
+        // write was in flight; attaching a 'destroyed' listener would never
+        // fire and would leak both map entries.
+        if (typeof sender.isDestroyed === 'function' && sender.isDestroyed()) {
+          trackedClipboardSenders.delete(senderId)
+          lastClipboardWriteBySender.delete(senderId)
+        } else if (!trackedClipboardSenders.has(senderId) && typeof sender.once === 'function') {
           trackedClipboardSenders.add(senderId)
-          event.sender.once('destroyed', () => {
+          sender.once('destroyed', () => {
             trackedClipboardSenders.delete(senderId)
             lastClipboardWriteBySender.delete(senderId)
           })

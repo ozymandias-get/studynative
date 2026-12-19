@@ -15,7 +15,8 @@
  *      a redirect to a local service arrives in.
  */
 
-const FORBIDDEN_PATTERN = /[\x00-\x1f\x7f-\x9f]/
+const FORBIDDEN_PATTERN =
+  /[\x00-\x1f\x7f-\x9f\u00ad\u061c\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/
 const IPV4_LITERAL = /^(?:\d{1,3}\.){3}\d{1,3}$/
 const ALLOWED_PROTOCOLS = ['https:', 'mailto:'] as const
 
@@ -30,6 +31,14 @@ export type ExternalLinkDecision =
 
 const REJECTED: ExternalLinkDecision = { allowed: false, reason: 'rejected' }
 
+/** Matches the `scheme://authority` shape closely enough to spot userinfo syntax
+ *  even when the URL parser refuses the whole string (e.g. an embedded space). */
+function hasEmbeddedCredentialsSyntax(rawUrl: string): boolean {
+  const authorityMatch = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/([^/?#]*)/.exec(rawUrl)
+  if (!authorityMatch) return false
+  return authorityMatch[1].lastIndexOf('@') > 0
+}
+
 export function resolveExternalLink(rawUrl: unknown): ExternalLinkDecision {
   if (!rawUrl || typeof rawUrl !== 'string') return REJECTED
 
@@ -43,7 +52,9 @@ export function resolveExternalLink(rawUrl: unknown): ExternalLinkDecision {
   try {
     parsedUrl = new URL(trimmedUrl)
   } catch (error) {
-    if (!normalizedPrefix.startsWith('mailto:') && trimmedUrl.includes('@')) return REJECTED
+    if (!normalizedPrefix.startsWith('mailto:') && hasEmbeddedCredentialsSyntax(trimmedUrl)) {
+      return REJECTED
+    }
     return {
       allowed: false,
       reason: 'unparsable',

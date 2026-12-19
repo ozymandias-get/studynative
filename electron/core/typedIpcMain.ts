@@ -11,13 +11,9 @@ type HandlerFn<C extends IpcInvokeChannel> = (
 
 function toErrorMessage(err: unknown): string {
   if (err instanceof Error) return err.message || err.name
-  if (typeof err === 'string') return err
-  try {
-    const serialized = JSON.stringify(err)
-    return serialized || 'Unknown error'
-  } catch {
-    return 'Unknown error'
-  }
+  // Do not serialize arbitrary thrown values over IPC: plain objects may carry
+  // internal fields or sensitive data that the renderer must not see.
+  return 'Unknown error'
 }
 
 export function registerIpcHandler<C extends IpcInvokeChannel>(

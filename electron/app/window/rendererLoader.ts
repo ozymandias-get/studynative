@@ -33,9 +33,9 @@ async function isDevServerReachable() {
 }
 
 async function waitForDevServer() {
-  const startedAt = Date.now()
+  const startedAt = performance.now()
 
-  while (Date.now() - startedAt < DEV_SERVER_TIMEOUT_MS) {
+  while (performance.now() - startedAt < DEV_SERVER_TIMEOUT_MS) {
     if (await isDevServerReachable()) {
       return true
     }
@@ -57,11 +57,14 @@ async function waitForDevServer() {
  */
 const cspSessionsInstalled = new WeakSet<Electron.Session>()
 
-function installCspHeaderRewrite(session: Electron.Session, csp: string): void {
+function installCspHeaderRewrite(session: Electron.Session): void {
   if (cspSessionsInstalled.has(session)) return
   cspSessionsInstalled.add(session)
 
   session.webRequest.onHeadersReceived((details, callback) => {
+    // Build the policy per response so a shared session never pins the first
+    // window's nonce onto every later window's document.
+    const csp = isDev ? getDevCsp() : getStrictCsp(generateCspNonce())
     callback({
       responseHeaders: {
         ...details.responseHeaders,
@@ -72,10 +75,7 @@ function installCspHeaderRewrite(session: Electron.Session, csp: string): void {
 }
 
 export async function loadRenderer(window: BrowserWindow) {
-  const nonce = generateCspNonce()
-  const csp = isDev ? getDevCsp() : getStrictCsp(nonce)
-
-  installCspHeaderRewrite(window.webContents.session, csp)
+  installCspHeaderRewrite(window.webContents.session)
 
   if (!isDev) {
     window.setMenu(null)

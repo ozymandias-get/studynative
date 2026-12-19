@@ -19,7 +19,10 @@ import {
 
 export type MainWindowResolver = () => BrowserWindow | null
 
-const promptsInFlight = new Map<string, Promise<boolean>>()
+/** `null` means the dialog itself failed; it is not a user decision. */
+type ConsentPromptResult = boolean | null
+
+const promptsInFlight = new Map<string, Promise<ConsentPromptResult>>()
 
 export function resetConsentPromptsForTesting(): void {
   promptsInFlight.clear()
@@ -37,7 +40,7 @@ async function askForConsent(
   host: string,
   capability: string,
   getMainWindow: MainWindowResolver
-): Promise<boolean> {
+): Promise<ConsentPromptResult> {
   const promptKey = `${partition}\0${host}\0${capability}`
   const existingPrompt = promptsInFlight.get(promptKey)
   if (existingPrompt) return existingPrompt
@@ -58,15 +61,16 @@ async function askForConsent(
           `Allow only if you trust this site.`,
         noLink: true
       }
-      const { response } = parent
-        ? await dialog.showMessageBox(parent, options)
-        : await dialog.showMessageBox(options)
+      const { response } =
+        parent && !parent.isDestroyed()
+          ? await dialog.showMessageBox(parent, options)
+          : await dialog.showMessageBox(options)
       // cancelId points at "Block", so dismissing the dialog blocks.
       return response === 1
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       Logger.error('[Permissions] Consent dialog failed:', message)
-      return false
+      return null
     } finally {
       promptsInFlight.delete(promptKey)
     }
@@ -96,17 +100,20 @@ export async function resolveWebPermission(
     return false
   }
 
-  const isGranted = await askForConsent(
+  const answer = await askForConsent(
     request.partition,
     host,
     describePermission(request.permission),
     getMainWindow
   )
-  recordConsentDecision(request.partition, host, request.permission, isGranted)
-  if (!isGranted) {
+  // A dialog failure is fail-closed for this request but must not be
+  // remembered as a user denial for the rest of the session.
+  if (answer === null) return false
+  recordConsentDecision(request.partition, host, request.permission, answer)
+  if (!answer) {
     Logger.warn(
       `[Permissions] User denied ${request.permission} for ${host} in ${request.partition}`
     )
   }
-  return isGranted
+  return answer
 }

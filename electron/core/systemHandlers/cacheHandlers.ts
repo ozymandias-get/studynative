@@ -172,7 +172,11 @@ export function registerCacheHandlers(): void {
     IPC_CHANNELS.CLEAR_AI_MODEL_DATA,
     async (_event, input: { id?: unknown; partition?: unknown; cacheOnly?: unknown }) => {
       try {
-        const payload = input ?? {}
+        const payload: unknown = input ?? {}
+        if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+          Logger.warn('[IPC] CLEAR_AI_MODEL_DATA rejected non-object payload')
+          return success(false)
+        }
 
         // Legacy renderers sent `cacheOnly: true` to mean "cache only" while
         // the current handler always performs a full platform data reset.
@@ -183,8 +187,17 @@ export function registerCacheHandlers(): void {
           return success(false)
         }
 
-        const partition = resolveAiModelPartition(payload)
+        const partition = resolveAiModelPartition(
+          payload as { id?: unknown; partition?: unknown; cacheOnly?: unknown }
+        )
         if (!partition) return success(false)
+        // The Google web-session partition is shared by Gemini/AI Studio/Drive
+        // and intentionally skipped by CLEAR_CACHE; a per-model reset must not
+        // wipe it through the back door.
+        if (isSharedGooglePartition(partition)) {
+          Logger.warn('[IPC] CLEAR_AI_MODEL_DATA rejected shared Google partition')
+          return success(false)
+        }
 
         // Hold the same per-partition lease as the cache sweep so a guest cannot
         // attach while this reset clears its cache and storage. A live guest
@@ -239,13 +252,16 @@ export function registerCacheHandlers(): void {
 
       const generation = readCacheInfoGeneration()
       if (!pendingCacheInfo || pendingCacheInfo.generation !== generation) {
+        const scanStartedAt = Date.now()
         let nextPromise: Promise<Awaited<ReturnType<typeof getCacheInfo>>>
         nextPromise = getCacheInfo()
           .then((info) => {
             // An invalidation happened while this lookup was in flight; do not
             // write the stale snapshot back into the cache.
             if (generation === readCacheInfoGeneration()) {
-              setCachedCacheInfo(info, Date.now())
+              // Timestamp the snapshot by when the scan started, not when it
+              // finished: a long scan must not make old data look fresh.
+              setCachedCacheInfo(info, scanStartedAt)
             }
             return info
           })

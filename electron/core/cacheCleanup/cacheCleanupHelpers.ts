@@ -13,18 +13,26 @@ function normalizePathForCompare(filePath: string): string {
   return process.platform === 'win32' ? resolved.toLowerCase() : resolved
 }
 
-function isWithinUserData(targetPath: string, userDataPath: string): boolean {
-  const target = normalizePathForCompare(targetPath)
-  const userRoot = normalizePathForCompare(userDataPath)
-  // The userData root itself is never a cache file to delete.
-  if (target === userRoot) return false
-  const prefix = userRoot.endsWith(path.sep) ? userRoot : userRoot + path.sep
-  return target.startsWith(prefix)
+async function isWithinUserData(targetPath: string, userDataPath: string): Promise<boolean> {
+  try {
+    const [realTarget, realUserData] = await Promise.all([
+      fs.realpath(targetPath),
+      fs.realpath(userDataPath)
+    ])
+    const target = normalizePathForCompare(realTarget)
+    const userRoot = normalizePathForCompare(realUserData)
+    // The userData root itself is never a cache file to delete.
+    if (target === userRoot) return false
+    const prefix = userRoot.endsWith(path.sep) ? userRoot : userRoot + path.sep
+    return target.startsWith(prefix)
+  } catch {
+    return false
+  }
 }
 
 export async function safeDeleteFile(filePath: string, userDataPath: string): Promise<boolean> {
   try {
-    if (!isWithinUserData(filePath, userDataPath)) return false
+    if (!(await isWithinUserData(filePath, userDataPath))) return false
     if (isProtectedPath(filePath, userDataPath)) return false
 
     const stat = await fs.lstat(filePath)

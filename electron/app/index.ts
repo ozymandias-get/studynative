@@ -277,7 +277,15 @@ async function initializeApp() {
 
     // Migration: Eski Playwright profil dizinini temizle (artık kullanılmıyor)
     const oldPlaywrightProfile = path.join(app.getPath('userData'), 'gemini-web-login-browser')
-    await fs.rm(oldPlaywrightProfile, { recursive: true, force: true }).catch(() => {})
+    await fs.rm(oldPlaywrightProfile, { recursive: true, force: true }).catch((error: unknown) => {
+      const code =
+        error && typeof error === 'object' && 'code' in error
+          ? (error as NodeJS.ErrnoException).code
+          : undefined
+      if (code !== 'ENOENT') {
+        Logger.warn('[App] Failed to remove legacy Playwright profile:', error)
+      }
+    })
   }, 5000)
 
   // Periyodik önbellek temizliği: foreground 15dk, idle 30dk tekrar
@@ -341,8 +349,12 @@ async function handleSeriousError(type: string, error: unknown) {
 
   // Flush logs and persist the crash report before showing the dialog or
   // letting the caller quit, so neither race can lose diagnostics.
-  await flushToDisk().catch(() => {})
-  await saveCrashReport(type, error).catch(() => {})
+  await flushToDisk().catch((flushError: unknown) => {
+    console.error('[App] Failed to flush logs during critical error handling:', flushError)
+  })
+  await saveCrashReport(type, error).catch((reportError: unknown) => {
+    console.error('[App] Failed to save crash report:', reportError)
+  })
 
   if (app.isReady()) {
     const message = error instanceof Error ? error.message : String(error)

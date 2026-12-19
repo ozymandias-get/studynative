@@ -44,7 +44,7 @@ function measurePayloadSize(
         if (typeof serialized !== 'string') {
           return { ok: false, reason: 'Unserializable IPC payload' }
         }
-        totalSize += serialized.length
+        totalSize += serialized.length * 2
       } catch {
         return { ok: false, reason: 'Unserializable IPC payload' }
       }

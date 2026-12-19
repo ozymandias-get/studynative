@@ -100,6 +100,23 @@ function stripHtmlToText(html: string): string {
       .replaceAll('&#39;', "'")
       .replaceAll('&lt;', '<')
       .replaceAll('&gt;', '>')
+      // Numeric character references (`&#65;`, `&#x41;`) before `&amp;`, so
+      // `&amp;#65;` stays literal instead of double-decoding.
+      .replaceAll(
+        /&#(?:[xX]([0-9a-fA-F]+)|(\d+));/g,
+        (match, hex: string | undefined, dec: string | undefined) => {
+          const codePoint = hex !== undefined ? parseInt(hex, 16) : parseInt(dec ?? '', 10)
+          if (
+            !Number.isInteger(codePoint) ||
+            codePoint <= 0 ||
+            codePoint > 0x10ffff ||
+            (codePoint >= 0xd800 && codePoint <= 0xdfff)
+          ) {
+            return match
+          }
+          return String.fromCodePoint(codePoint)
+        }
+      )
       // `&amp;` last, so `&amp;lt;` decodes to `&lt;` instead of double-decoding.
       .replaceAll('&amp;', '&')
       // Only the newlines the block boundaries above introduced; whatever the
@@ -117,10 +134,19 @@ function toFlavourBlob(mimeType: string, bytes: Buffer): Blob {
 /** Reads a text flavour; an empty value counts as absent, as before. */
 async function readTextFlavour(
   item: ClipboardItemLike,
-  type: string
+  type: string,
+  maxBytes: number
 ): Promise<{ ok: boolean; value: string | undefined }> {
+  if (maxBytes <= 0) return { ok: false, value: undefined }
   try {
-    const value = await (await item.getType(type)).text()
+    const blob = await item.getType(type)
+    if (typeof blob.size === 'number' && blob.size > maxBytes) {
+      return { ok: false, value: undefined }
+    }
+    const value = await blob.text()
+    if (Buffer.byteLength(value, 'utf8') > maxBytes) {
+      return { ok: false, value: undefined }
+    }
     return { ok: true, value: value || undefined }
   } catch (error) {
     Logger.warn('[Clipboard] Failed to read text flavour:', type, error)
@@ -131,18 +157,23 @@ async function readTextFlavour(
 /** Upper bound for a single clipboard flavour read into memory. */
 const MAX_CLIPBOARD_FLAVOUR_BYTES = 32 * 1024 * 1024
 
+/** Upper bound for all flavours read from one clipboard snapshot combined. */
+const MAX_CLIPBOARD_TOTAL_BYTES = 32 * 1024 * 1024
+
 /** Reads any flavour as raw bytes; zero-length bytes count as absent. */
 async function readBytesFlavour(
   item: ClipboardItemLike,
-  type: string
+  type: string,
+  maxBytes: number = MAX_CLIPBOARD_FLAVOUR_BYTES
 ): Promise<{ ok: boolean; bytes: Buffer | undefined }> {
+  if (maxBytes <= 0) return { ok: false, bytes: undefined }
   try {
     const blob = await item.getType(type)
-    if (typeof blob.size === 'number' && blob.size > MAX_CLIPBOARD_FLAVOUR_BYTES) {
+    if (typeof blob.size === 'number' && blob.size > maxBytes) {
       return { ok: false, bytes: undefined }
     }
     const buffer = await blob.arrayBuffer()
-    if (buffer.byteLength > MAX_CLIPBOARD_FLAVOUR_BYTES) {
+    if (buffer.byteLength > maxBytes) {
       return { ok: false, bytes: undefined }
     }
     const bytes = Buffer.from(buffer)
@@ -156,9 +187,10 @@ async function readBytesFlavour(
 /** Reads an image flavour; zero-length bytes count as absent, as before. */
 async function readImageFlavour(
   item: ClipboardItemLike,
-  type: string
+  type: string,
+  maxBytes: number = MAX_CLIPBOARD_FLAVOUR_BYTES
 ): Promise<{ ok: boolean; value: { mimeType: string; bytes: Buffer } | undefined }> {
-  const result = await readBytesFlavour(item, type)
+  const result = await readBytesFlavour(item, type, maxBytes)
   if (!result.ok) return { ok: false, value: undefined }
   return {
     ok: true,
@@ -201,6 +233,8 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
     let hasHtmlFailed = false
     let hasImageFailed = false
     let hasExtraFailed = false
+    let totalBytesRead = 0
+    const remainingBytes = () => MAX_CLIPBOARD_TOTAL_BYTES - totalBytesRead
     const unsupportedTypes = new Set<string>()
     const extraFlavours: ClipboardExtraFlavour[] = []
     const extraTypeSources = new Map<string, number>()
@@ -216,26 +250,41 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
       if (item.types.includes(TEXT_HTML)) htmlSources += 1
       if (item.types.some((type) => type.startsWith(IMAGE_PREFIX))) imageSources += 1
       if (text === undefined && item.types.includes(TEXT_PLAIN)) {
-        const result = await readTextFlavour(item, TEXT_PLAIN)
+        const result = await readTextFlavour(
+          item,
+          TEXT_PLAIN,
+          Math.min(MAX_CLIPBOARD_FLAVOUR_BYTES, remainingBytes())
+        )
         if (result.ok) {
           text = result.value
+          if (result.value) totalBytesRead += Buffer.byteLength(result.value, 'utf8')
         } else {
           hasTextFailed = true
         }
       }
       if (html === undefined && item.types.includes(TEXT_HTML)) {
-        const result = await readTextFlavour(item, TEXT_HTML)
+        const result = await readTextFlavour(
+          item,
+          TEXT_HTML,
+          Math.min(MAX_CLIPBOARD_FLAVOUR_BYTES, remainingBytes())
+        )
         if (result.ok) {
           html = result.value
+          if (result.value) totalBytesRead += Buffer.byteLength(result.value, 'utf8')
         } else {
           hasHtmlFailed = true
         }
       }
       const imageType = item.types.find((type) => type.startsWith(IMAGE_PREFIX))
       if (image === undefined && imageType !== undefined) {
-        const result = await readImageFlavour(item, imageType)
+        const result = await readImageFlavour(
+          item,
+          imageType,
+          Math.min(MAX_CLIPBOARD_FLAVOUR_BYTES, remainingBytes())
+        )
         if (result.ok) {
           image = result.value
+          if (result.value) totalBytesRead += result.value.bytes.length
         } else {
           hasImageFailed = true
         }
@@ -250,9 +299,16 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
         if (isSupportedClipboardType(type)) continue
         extraTypeSources.set(type, (extraTypeSources.get(type) ?? 0) + 1)
         if (extraFlavours.some((flavour) => flavour.type === type)) continue
-        const result = await readBytesFlavour(item, type)
+        const result = await readBytesFlavour(
+          item,
+          type,
+          Math.min(MAX_CLIPBOARD_FLAVOUR_BYTES, remainingBytes())
+        )
         if (result.ok) {
-          if (result.bytes) extraFlavours.push({ type, bytes: result.bytes })
+          if (result.bytes) {
+            extraFlavours.push({ type, bytes: result.bytes })
+            totalBytesRead += result.bytes.length
+          }
         } else {
           hasExtraFailed = true
         }

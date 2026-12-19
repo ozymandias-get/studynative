@@ -1,3 +1,8 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const setPermissionRequestHandler = vi.fn()
@@ -171,8 +176,9 @@ describe('window/sessions', () => {
     const callback = vi.fn()
     handler(details, callback)
 
-    expect(details.requestHeaders['User-Agent']).toContain('Mozilla/5.0')
-    expect(callback).toHaveBeenCalled()
+    const requestHeaders = callback.mock.calls[0]?.[0]?.requestHeaders
+    expect(requestHeaders['User-Agent']).toContain('Mozilla/5.0')
+    expect(details.requestHeaders['User-Agent']).toBe('original')
   })
 
   describe('permission handlers', () => {
@@ -275,23 +281,33 @@ describe('window/sessions', () => {
   })
 
   it('scopes the default session to the app document', async () => {
-    const module = await import('../../../app/window/sessions.js')
-    module.setupSessions(() => ({}) as never)
+    const appRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'studynative-sessions-'))
+    try {
+      fs.mkdirSync(path.join(appRoot, 'dist'), { recursive: true })
+      const indexFile = path.join(appRoot, 'dist', 'index.html')
+      fs.writeFileSync(indexFile, '<html></html>')
+      const module = await import('../../../app/window/sessions.js')
+      const policy = await import('../../../app/window/permissionPolicy.js')
+      policy.configureAppDocumentRoot(appRoot, null)
+      module.setupSessions(() => ({}) as never)
 
-    const handler = defaultSessionHandler()
-    const allow = vi.fn()
-    handler(null, 'notifications', allow, {
-      requestingUrl: 'file:///app/dist/index.html',
-      isMainFrame: true
-    })
-    const deny = vi.fn()
-    handler(null, 'notifications', deny, {
-      requestingUrl: 'https://evil.com/',
-      isMainFrame: true
-    })
-    await new Promise((resolve) => setTimeout(resolve, 0))
+      const handler = defaultSessionHandler()
+      const allow = vi.fn()
+      handler(null, 'notifications', allow, {
+        requestingUrl: pathToFileURL(indexFile).href,
+        isMainFrame: true
+      })
+      const deny = vi.fn()
+      handler(null, 'notifications', deny, {
+        requestingUrl: 'https://evil.com/',
+        isMainFrame: true
+      })
+      await new Promise((resolve) => setTimeout(resolve, 0))
 
-    expect(allow).toHaveBeenCalledWith(true)
-    expect(deny).toHaveBeenCalledWith(false)
+      expect(allow).toHaveBeenCalledWith(true)
+      expect(deny).toHaveBeenCalledWith(false)
+    } finally {
+      fs.rmSync(appRoot, { recursive: true, force: true })
+    }
   })
 })

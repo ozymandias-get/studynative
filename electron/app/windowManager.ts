@@ -86,7 +86,10 @@ export async function createWindow() {
   let canCloseWithoutSaving = false
   window.on('close', (event) => {
     if (canCloseWithoutSaving) return
-    if (isCloseInProgress) return
+    if (isCloseInProgress) {
+      event.preventDefault()
+      return
+    }
     isCloseInProgress = true
     event.preventDefault()
     void (async () => {

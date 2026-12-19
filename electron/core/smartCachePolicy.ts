@@ -39,8 +39,12 @@ const WATERMARKS = {
 
 export function getCachePressure(totalBytes: number): CachePressure {
   const limit = MAX_TOTAL_CACHE_BYTES
-  const pct = limit > 0 ? totalBytes / limit : 0
-  const excess = Math.max(0, totalBytes - limit)
+  const safeTotal =
+    typeof totalBytes === 'number' && Number.isFinite(totalBytes) && totalBytes >= 0
+      ? totalBytes
+      : 0
+  const pct = limit > 0 ? safeTotal / limit : 0
+  const excess = Math.max(0, safeTotal - limit)
   let level: PressureLevel = 'normal'
   let urgency = 0
   let shouldAutoClean = false
@@ -70,7 +74,7 @@ export function getCachePressure(totalBytes: number): CachePressure {
   return {
     level,
     percentage: pct * 100,
-    usedBytes: totalBytes,
+    usedBytes: safeTotal,
     limitBytes: limit,
     excessBytes: excess,
     shouldAutoClean,

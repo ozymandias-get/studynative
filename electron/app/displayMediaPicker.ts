@@ -159,11 +159,12 @@ export async function showDisplayMediaPicker(
     }
 
     const selectHandler = (_e: Electron.IpcMainEvent, index: unknown) => {
-      // SECURITY: Verify the event sender is the picker window's webContents.
-      // Without this check, any renderer could send a fake SELECT_CH message
-      // and force a source selection (e.g. full screen instead of a single
-      // window), even though the IPC channel is per-instance UUID-scoped.
-      if (_e.sender !== win.webContents) {
+      // SECURITY: Verify the event sender is the picker window's webContents
+      // and comes from its main frame. Without this check, any renderer or a
+      // subframe could send a fake SELECT_CH message and force a source
+      // selection (e.g. full screen instead of a single window), even though
+      // the IPC channel is per-instance UUID-scoped.
+      if (_e.sender !== win.webContents || _e.senderFrame !== win.webContents.mainFrame) {
         return
       }
       detachListeners()
@@ -177,9 +178,9 @@ export async function showDisplayMediaPicker(
     }
 
     const cancelHandler = (_e: Electron.IpcMainEvent) => {
-      // SECURITY: Same sender check for cancel to prevent another renderer
-      // from silently dismissing the picker.
-      if (_e.sender !== win.webContents) {
+      // SECURITY: Same sender and main-frame check for cancel to prevent
+      // another renderer or a subframe from silently dismissing the picker.
+      if (_e.sender !== win.webContents || _e.senderFrame !== win.webContents.mainFrame) {
         return
       }
       detachListeners()

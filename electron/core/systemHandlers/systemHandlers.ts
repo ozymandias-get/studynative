@@ -12,13 +12,15 @@ import { success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
 import { hasTrustedIpcSender } from '../ipcSecurity.js'
-import { Logger, pushToLoggerBuffer } from '../logger.js'
+import { Logger, pushToLoggerBuffer, redactSensitive } from '../logger.js'
 import { registerCacheHandlers } from './cacheHandlers.js'
 import { registerClipboardHandlers } from './clipboardHandlers.js'
 import { resolveExternalLink } from './externalLinkPolicy.js'
 
 const { IPC_CHANNELS } = APP_CONFIG
 const LOG_LEVELS = new Set(['trace', 'debug', 'info', 'warn', 'error'])
+const MAX_LOGGER_MESSAGE_CHARS = 8_192
+const MAX_LOGGER_TIMESTAMP_CHARS = 64
 
 let isHandlersRegistered = false
 
@@ -61,7 +63,13 @@ export function registerSystemHandlers() {
       if (typeof level !== 'string' || !LOG_LEVELS.has(level)) return
       if (typeof message !== 'string') return
       if (timestamp !== undefined && typeof timestamp !== 'string') return
-      pushToLoggerBuffer(level as 'trace' | 'debug' | 'info' | 'warn' | 'error', message, timestamp)
+      if (timestamp !== undefined && timestamp.length > MAX_LOGGER_TIMESTAMP_CHARS) return
+      const safeMessage = redactSensitive(message).slice(0, MAX_LOGGER_MESSAGE_CHARS)
+      pushToLoggerBuffer(
+        level as 'trace' | 'debug' | 'info' | 'warn' | 'error',
+        safeMessage,
+        timestamp
+      )
     } catch {
       // A malformed log entry must never reach the app's uncaught-exception
       // handler or poison the shared buffer with a non-string level.
