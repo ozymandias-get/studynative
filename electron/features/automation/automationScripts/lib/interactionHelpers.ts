@@ -49,7 +49,11 @@ export const interactionHelpers = `    const queryElement = (lookup, kind, diagn
                 } else {
                     element.dispatchEvent(new Event(name, options));
                 }
-            } catch {}
+            } catch (error) {
+                if (typeof console !== 'undefined' && typeof console.warn === 'function') {
+                    console.warn('[StudyNative] Lifecycle event dispatch failed:', name, error);
+                }
+            }
         };
         // keydown/keypress/keyup atlanır: sentetik Event ile key:undefined gelir,
         // e.key/e.code okuyan siteleri yanıltır. blur/focusout da atlanır:
@@ -60,7 +64,11 @@ export const interactionHelpers = `    const queryElement = (lookup, kind, diagn
 
         const tracker = element._valueTracker;
         if (tracker) {
-            try { tracker.setValue(element.value); } catch {}
+            try { tracker.setValue(element.value); } catch (error) {
+                if (typeof console !== 'undefined' && typeof console.debug === 'function') {
+                    console.debug('[StudyNative] React value tracker sync failed:', error);
+                }
+            }
         }
     };
 
@@ -148,14 +156,14 @@ export const interactionHelpers = `    const queryElement = (lookup, kind, diagn
         }
 
         const style = window.getComputedStyle(element);
-        if (!element.offsetWidth || !element.offsetHeight) {
-            return 'zero_size';
+        if (style.display === 'none') {
+            return 'display_none';
         }
         if (style.visibility === 'hidden') {
             return 'visibility_hidden';
         }
-        if (style.display === 'none') {
-            return 'display_none';
+        if (!element.offsetWidth || !element.offsetHeight) {
+            return 'zero_size';
         }
         if (element.disabled === true) {
             return 'disabled_property';

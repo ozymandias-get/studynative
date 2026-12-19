@@ -19,17 +19,33 @@ import {
 } from './automationScripts.js'
 
 function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
-
-function isOptionalObject(value: unknown): value is Record<string, unknown> | undefined {
-  return value === undefined || isObject(value)
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 // SECURITY: Maximum size for text being embedded into generated scripts.
 // Larger values would produce an oversized script string that could exhaust
 // IPC buffer limits or cause OOM in the renderer when the script is parsed.
 const MAX_AUTO_SEND_TEXT_LENGTH = 100 * 1024 // 100 KB
+const MAX_AUTOMATION_CONFIG_KEYS = 256
+const MAX_AUTOMATION_CONFIG_JSON_LENGTH = 128 * 1024 // 128 KB
+
+function isBoundedObject(value: unknown): value is Record<string, unknown> {
+  if (!isObject(value)) return false
+  if (Object.keys(value).length > MAX_AUTOMATION_CONFIG_KEYS) return false
+  try {
+    const serialized = JSON.stringify(value)
+    if (typeof serialized === 'string' && serialized.length > MAX_AUTOMATION_CONFIG_JSON_LENGTH) {
+      return false
+    }
+  } catch {
+    return false
+  }
+  return true
+}
+
+function isOptionalBoundedObject(value: unknown): value is Record<string, unknown> | undefined {
+  return value === undefined || isBoundedObject(value)
+}
 
 type ActionGuard<A extends AutomationScriptAction> = (
   args: unknown[]
@@ -39,28 +55,28 @@ const actionGuard: {
   [A in AutomationScriptAction]: ActionGuard<A>
 } = {
   generateFocusScript: (args): args is [config: Record<string, unknown>, composerToken?: string] =>
-    isObject(args[0]) &&
+    isBoundedObject(args[0]) &&
     (args[1] === undefined ||
       (typeof args[1] === 'string' && args[1].length <= 64 && /^[a-zA-Z0-9-]+$/.test(args[1]))),
   generateClickSendScript: (
     args
   ): args is [config: Record<string, unknown>, composerNodeId?: string] =>
-    isObject(args[0]) &&
+    isBoundedObject(args[0]) &&
     (args[1] === undefined ||
       (typeof args[1] === 'string' && args[1].length <= 64 && /^[a-zA-Z0-9-]+$/.test(args[1]))),
   generateAutoSendScript: (
     args
   ): args is [config: AutomationConfig, text: string, submit: boolean, append?: boolean] =>
-    isObject(args[0]) &&
+    isBoundedObject(args[0]) &&
     typeof args[1] === 'string' &&
     typeof args[2] === 'boolean' &&
     (args[3] === undefined || typeof args[3] === 'boolean'),
   generateValidateSelectorsScript: (args): args is [config: Record<string, unknown>] =>
-    isObject(args[0]),
+    isBoundedObject(args[0]),
   generateWaitForSubmitReadyScript: (
     args
   ): args is [config: Record<string, unknown>, options?: Record<string, unknown>] =>
-    isObject(args[0]) && isOptionalObject(args[1])
+    isBoundedObject(args[0]) && isOptionalBoundedObject(args[1])
 }
 
 const actionHandlers: {

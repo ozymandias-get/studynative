@@ -347,10 +347,10 @@ export function classifyAutomationError(raw: unknown): ClassifiedError {
   return {
     code,
     category: 'unknown',
-    retry: 'same-strategy',
+    retry: 'never',
     toastKey: 'toast_automation_failed',
     description: 'Unclassified automation error.',
-    triggerFallback: true,
+    triggerFallback: false,
     isUserActionable: false
   }
 }
@@ -360,11 +360,21 @@ export function classifyAutomationError(raw: unknown): ClassifiedError {
  * Burada bir kopyası tutularak bağımsız test edilebilir hale getirildi.
  */
 export function normalizeErrorCode(raw: unknown): string {
-  if (typeof raw === 'string') {
-    const trimmed = raw.trim()
-    if (!trimmed || trimmed === 'Illegal invocation') return 'unknown'
-    return trimmed
-  }
   if (typeof raw === 'number') return String(raw)
+
+  let candidate: unknown = raw
+  if (raw instanceof Error) {
+    const errorCode = (raw as Error & { code?: unknown }).code
+    candidate = typeof errorCode === 'string' && errorCode.trim() ? errorCode : raw.message
+  } else if (typeof raw === 'object' && raw !== null) {
+    const objectCode = (raw as { code?: unknown }).code
+    candidate = typeof objectCode === 'string' ? objectCode : raw
+  }
+
+  if (typeof candidate === 'string') {
+    const normalized = candidate.trim().toLowerCase()
+    if (!normalized || normalized === 'illegal invocation') return 'unknown'
+    return normalized
+  }
   return 'unknown'
 }

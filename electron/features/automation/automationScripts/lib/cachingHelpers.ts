@@ -65,6 +65,7 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
                 version: null,
                 repairEvidence: null
             };
+            enforceCacheLimit();
         }
 
         return cache.elements[key];
@@ -87,7 +88,7 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
     const isCacheStale = (entry) => {
         if (!entry || !entry.createdAt) return true;
         const age = Date.now() - entry.createdAt;
-        return age > CACHE_TTL_MS;
+        return age < 0 || age > CACHE_TTL_MS;
     };
 
     const enforceCacheLimit = () => {
@@ -258,7 +259,8 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
 
         // Periyodik recheck: matchedSelector hâlâ aynı elemana mı işaret ediyor?
         const nowMs = Date.now();
-        if (entry.matchedSelector && (nowMs - (entry.lastConnectedAt || 0)) > CACHE_CONNECTED_RECHECK_MS) {
+        const elapsedSinceConnected = nowMs - (entry.lastConnectedAt || 0);
+        if (entry.matchedSelector && (elapsedSinceConnected < 0 || elapsedSinceConnected > CACHE_CONNECTED_RECHECK_MS)) {
             try {
                 // Search across all roots (main document + shadow DOM) so
                 // cached elements inside shadow trees are not falsely invalidated.

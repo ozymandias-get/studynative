@@ -123,12 +123,12 @@ describe('errorClassifier', () => {
     { code: 'wrong_url', category: 'site', retry: 'never', triggerFallback: false },
     { code: 'config_not_found', category: 'config', retry: 'never', triggerFallback: false },
     { code: 'empty_text', category: 'config', retry: 'never', triggerFallback: false },
-    // Bilinmeyen kod → unknown fallback.
+    // Bilinmeyen kod → güvenli duruş: yeniden deneme veya fallback yok.
     {
       code: 'mystery_failure_xyz',
       category: 'unknown',
-      retry: 'same-strategy',
-      triggerFallback: true,
+      retry: 'never',
+      triggerFallback: false,
       toastKey: 'toast_automation_failed'
     }
   ]
@@ -160,6 +160,7 @@ describe('errorClassifier', () => {
 
   it('normalizes codes, framework noise and non-strings', () => {
     expect(normalizeErrorCode('  input_not_found  ')).toBe('input_not_found')
+    expect(normalizeErrorCode('INPUT_NOT_FOUND')).toBe('input_not_found')
     expect(normalizeErrorCode(500)).toBe('500')
     for (const raw of ['Illegal invocation', '', '   ', null, undefined, {}, []]) {
       expect(normalizeErrorCode(raw)).toBe('unknown')

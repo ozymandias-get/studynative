@@ -115,6 +115,12 @@ export const fallbackPipeline = `    /**
         // çağrılmaz (sitenin gönder düğmesiyle ilgisi yok).
         const composerContainer = kind === 'button' ? __findComposerContainer(true) : null;
 
+        const logSelectorError = (error) => {
+            if (typeof console !== 'undefined' && typeof console.debug === 'function') {
+                console.debug('[StudyNative] Semantic fallback querySelectorAll failed:', error);
+            }
+        };
+
         if (kind === 'input') {
             for (const root of roots) {
                 try {
@@ -122,7 +128,9 @@ export const fallbackPipeline = `    /**
                     root.querySelectorAll('textarea').forEach(el => candidates.push(el));
                     root.querySelectorAll('div[contenteditable="true"]').forEach(el => candidates.push(el));
                     root.querySelectorAll('input[type="text"], input[type="search"]').forEach(el => candidates.push(el));
-                } catch {}
+                } catch (error) {
+                    logSelectorError(error);
+                }
             }
         } else {
             // Blocklist knocks out nav/utility buttons before scoring. The rule
@@ -133,21 +141,30 @@ export const fallbackPipeline = `    /**
             // aria-label'ı var ("Dikte et"), bu yüzden data listesi tek başına
             // yetmiyor.
             const buttonLookup = config ? config.button : null;
+            const candidateSet = new Set(candidates);
             for (const root of roots) {
                 try {
                     root.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(el => {
-                        if (!__isDictationControl(el)) candidates.push(el);
+                        if (!__isDictationControl(el) && !candidateSet.has(el)) {
+                            candidates.push(el);
+                            candidateSet.add(el);
+                        }
                     });
-                } catch {}
+                } catch (error) {
+                    logSelectorError(error);
+                }
                 try {
                     root.querySelectorAll('[role="button"], button').forEach(el => {
-                        if (candidates.indexOf(el) === -1
+                        if (!candidateSet.has(el)
                             && !__isDictationControl(el)
                             && __isLikelySendButton(el, buttonLookup)) {
                             candidates.push(el);
+                            candidateSet.add(el);
                         }
                     });
-                } catch {}
+                } catch (error) {
+                    logSelectorError(error);
+                }
             }
         }
 

@@ -49,7 +49,20 @@ const generateFocusScript = (config: AutomationConfig, composerToken?: string): 
                 // bununla kanıtlar (token özniteliği her odaklamada değişir).
                 composerNodeId = element.getAttribute('data-studynative-cdp-node');
                 if (!composerNodeId) {
-                    composerNodeId = 'qznode-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+                    let nodeSuffix = null;
+                    if (typeof crypto !== 'undefined') {
+                        if (typeof crypto.randomUUID === 'function') {
+                            nodeSuffix = crypto.randomUUID();
+                        } else if (typeof crypto.getRandomValues === 'function') {
+                            const bytes = new Uint8Array(16);
+                            crypto.getRandomValues(bytes);
+                            nodeSuffix = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+                        }
+                    }
+                    if (!nodeSuffix) {
+                        nodeSuffix = Date.now().toString(36) + '-' + String(performance.now()).replace('.', '');
+                    }
+                    composerNodeId = 'qznode-' + nodeSuffix;
                     element.setAttribute('data-studynative-cdp-node', composerNodeId);
                 }
             }

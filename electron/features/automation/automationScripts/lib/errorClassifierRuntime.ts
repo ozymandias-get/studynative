@@ -26,10 +26,17 @@ export const errorClassifierRuntime = `    /**
      */
     const __normalizeErrorCode = (raw) => {
         if (typeof raw === 'number') return String(raw);
-        if (typeof raw !== 'string') return 'unknown';
-        const trimmed = raw.trim();
-        if (!trimmed || trimmed === 'Illegal invocation') return 'unknown';
-        return trimmed;
+        let candidate = raw;
+        if (raw instanceof Error) {
+            const code = raw.code;
+            candidate = typeof code === 'string' && code.trim() ? code : raw.message;
+        } else if (typeof raw === 'object' && raw !== null) {
+            candidate = typeof raw.code === 'string' ? raw.code : raw;
+        }
+        if (typeof candidate !== 'string') return 'unknown';
+        const normalized = candidate.trim().toLowerCase();
+        if (!normalized || normalized === 'illegal invocation') return 'unknown';
+        return normalized;
     };
 
     /**
@@ -103,8 +110,8 @@ export const errorClassifierRuntime = `    /**
         }
         return {
             code: code,
-            retry: 'same-strategy',
-            triggerFallback: true,
+            retry: 'never',
+            triggerFallback: false,
             category: 'unknown',
             toastKey: 'toast_automation_failed'
         };

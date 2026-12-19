@@ -84,7 +84,7 @@ describe('error classifier parity (host vs guest runtime)', () => {
     'invalid_input',
     'invalid_image_format',
     'cancelled',
-    // Tablo dışı → unknown fallback (retryable + fallback tetikler).
+    // Tablo dışı → güvenli unknown (retry ve fallback yok).
     'something_random',
     // Jenerik timeout regex'i.
     'image_upload_timed_out',
@@ -111,7 +111,7 @@ describe('error classifier parity (host vs guest runtime)', () => {
     }
   )
 
-  it('yalnızca beş satır fallback tetikler (submit_not_ready, submit_failed, paste_failed, upload_failed, paste_not_applied) + unknown', () => {
+  it('yalnızca beş satır fallback tetikler; unknown güvenli durur', () => {
     const fallbackCodes = codes.filter((c) => guest(c).triggerFallback)
     expect(fallbackCodes).toEqual(
       expect.arrayContaining([
@@ -119,10 +119,10 @@ describe('error classifier parity (host vs guest runtime)', () => {
         'submit_failed',
         'paste_failed',
         'upload_failed',
-        'paste_not_applied',
-        'something_random'
+        'paste_not_applied'
       ])
     )
+    expect(fallbackCodes).not.toContain('something_random')
     // Transient ama fallback gerektirmeyenler özellikle false kalmalı.
     for (const code of [
       'clipboard_failed',
