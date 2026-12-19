@@ -175,12 +175,17 @@ function scanForBridge(options) {
   return run
 }
 
+/** How many consecutive scans a forced scan waits for before giving up. */
+const MAX_WAIT_FOR_SCAN_RETRIES = 10
+
 /** Waits for the running scan, then starts a fresh one. */
 async function waitForScan(settings) {
-  while (scanInFlight) {
+  for (let attempt = 0; attempt < MAX_WAIT_FOR_SCAN_RETRIES; attempt += 1) {
+    if (!scanInFlight) return scanForBridge(settings)
     await scanInFlight.catch(() => SYNC_UNREACHABLE)
   }
-  return scanForBridge(settings)
+  if (!scanInFlight) return scanForBridge(settings)
+  return SYNC_UNREACHABLE
 }
 
 async function performScan(settings) {
@@ -284,6 +289,8 @@ async function handleCookieChange(changeInfo) {
   if (cookieDebounceTimer) clearTimeout(cookieDebounceTimer)
   cookieDebounceTimer = setTimeout(() => {
     cookieDebounceTimer = null
+    // The profile may have been removed while the debounce was waiting.
+    if (isProfileRevoked) return
     // The send drains the queue itself once it has reached the app, so a change
     // that never got there is not lost with the timer.
     void queueSend({})

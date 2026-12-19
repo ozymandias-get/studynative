@@ -136,9 +136,19 @@ async function requestSiteList(port, secret) {
  * paired with, and refusing it would break that install for no security gain —
  * the port range, the pinned origin and the HMAC still hold.
  */
-function acceptsBridgeEnvironment(value) {
+function acceptsBridgeEnvironment(value, protocolVersion) {
   if (value === EXTENSION_ENVIRONMENT) return true
-  if (value === undefined && EXTENSION_ENVIRONMENT === 'prod') return true
+  // A release bridge installed before the environment field existed may omit
+  // it only while it still speaks a legacy/current protocol. Once the
+  // protocol advances, an unidentified bridge is refused.
+  if (
+    value === undefined &&
+    EXTENSION_ENVIRONMENT === 'prod' &&
+    Number.isInteger(protocolVersion) &&
+    protocolVersion <= PROTOCOL_VERSION
+  ) {
+    return true
+  }
   return false
 }
 
@@ -150,12 +160,12 @@ function acceptsBridgeEnvironment(value) {
  * does not answer is simply not the bridge, so a failed request is not worth a
  * warning.
  */
-async function fetchHealth(port) {
+async function fetchHealth(port, timeoutMs = 2000) {
   try {
     const response = await fetch(`http://${BRIDGE_HOST}:${port}${HEALTH_PATH}`, {
       method: 'GET',
       headers: baseHeaders(),
-      signal: AbortSignal.timeout(2000)
+      signal: AbortSignal.timeout(Math.max(1, timeoutMs))
     })
     if (!response.ok) {
       console.warn(
@@ -168,7 +178,7 @@ async function fetchHealth(port) {
     }
     const data = await response.json()
     if (!data || data.status !== 'ok') return null
-    if (!acceptsBridgeEnvironment(data.environment)) {
+    if (!acceptsBridgeEnvironment(data.environment, data.protocolVersion)) {
       // Another app listens here: not ours, whatever the port says.
       console.warn(
         '[StudyNative Bridge] Ignored a bridge of the',
@@ -237,6 +247,9 @@ async function requestProfileName(name, port, secret) {
   }
 }
 
+/** Total time a revoked-profile repair may spend across the whole port range. */
+const PROFILE_REPAIR_TOTAL_TIMEOUT_MS = 10000
+
 /**
  * Re-registers this revoked profile after the user paired it again.
  *
@@ -245,11 +258,16 @@ async function requestProfileName(name, port, secret) {
  * an old heartbeat or a stale request has no fresh challenge to sign.
  */
 async function repairRevokedProfile(secret) {
+  const deadline = Date.now() + PROFILE_REPAIR_TOTAL_TIMEOUT_MS
   for (let port = PORT_START; port <= PORT_END; port++) {
-    const health = await fetchHealth(port)
+    const remainingForHealth = deadline - Date.now()
+    if (remainingForHealth <= 0) break
+    const health = await fetchHealth(port, Math.min(2000, remainingForHealth))
     if (!health) continue
     const challenge = health.repairChallenge
     if (typeof challenge !== 'string' || !challenge) continue
+    const remainingForRepair = deadline - Date.now()
+    if (remainingForRepair <= 0) break
 
     const body = JSON.stringify({ challenge })
     const headers = { ...baseHeaders(), 'Content-Type': 'application/json' }
@@ -262,7 +280,7 @@ async function repairRevokedProfile(secret) {
         method: 'POST',
         headers,
         body,
-        signal: AbortSignal.timeout(5000)
+        signal: AbortSignal.timeout(Math.min(5000, Math.max(1, remainingForRepair)))
       })
       if (response.status === 401) return { outcome: 'unauthorized' }
       if (!response.ok) continue

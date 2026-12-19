@@ -338,7 +338,7 @@ async function applyActionIdentity() {
       ? `StudyNative Site Sessions${build} — ${profileName}${revoked}`
       : `StudyNative Site Sessions${build}${revoked}`
     await chrome.action.setTitle({ title })
-    const badge = profileName.replaceAll(/\s+/g, '').slice(0, 4).toUpperCase()
+    const badge = [...profileName.replaceAll(/\s+/g, '')].slice(0, 4).join('').toUpperCase()
     await chrome.action.setBadgeText({ text: badge })
     if (chrome.action.setBadgeBackgroundColor) {
       // A different badge colour makes the two loaded builds tell apart at a
@@ -374,17 +374,23 @@ function normalizeTargets(value) {
         )
       : []
     const label = typeof entry.label === 'string' ? entry.label.trim().slice(0, 120) : ''
-    const origins = Array.isArray(entry.origins)
-      ? entry.origins.filter((origin) => {
-          if (typeof origin !== 'string') return false
-          try {
-            const parsed = new URL(origin)
-            return parsed.protocol === 'https:' || parsed.protocol === 'http:'
-          } catch {
-            return false
-          }
-        })
-      : []
+    const origins = []
+    if (Array.isArray(entry.origins)) {
+      for (const origin of entry.origins) {
+        if (typeof origin !== 'string') continue
+        const trimmed = origin.trim()
+        if (!trimmed || trimmed.includes('?') || trimmed.includes('#')) continue
+        try {
+          const parsed = new URL(trimmed)
+          if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') continue
+          if (parsed.username || parsed.password) continue
+          if (parsed.pathname !== '/' || parsed.search || parsed.hash) continue
+          if (!origins.includes(parsed.origin)) origins.push(parsed.origin)
+        } catch {
+          // Ignore malformed origins; the app already validated the list.
+        }
+      }
+    }
     const storageKeys = Array.isArray(entry.storageKeys)
       ? entry.storageKeys
           .filter((key) => typeof key === 'string' && key.trim().length > 0)
@@ -567,7 +573,7 @@ importScripts('lib/magicSelector.js')
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === SCAN_ALARM) {
-    void scanForBridge()
+    void stateReady.then(() => scanForBridge())
   } else if (alarm.name === HEARTBEAT_ALARM) {
     // The heartbeat polls the site list of the bridge it knows. It only
     // pushes when the app asked for something else than it did the last time.
@@ -591,13 +597,13 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 })
 
 chrome.runtime.onInstalled.addListener(() => {
-  void scanForBridge()
+  void stateReady.then(() => scanForBridge())
 })
 
 // Fires on every Chrome browser startup (even when the SW was killed while
 // Chrome was closed) and guarantees a reconnect attempt after a reboot.
 chrome.runtime.onStartup.addListener(() => {
-  void scanForBridge()
+  void stateReady.then(() => scanForBridge())
 })
 
 chrome.cookies.onChanged.addListener((changeInfo) => {
@@ -605,7 +611,7 @@ chrome.cookies.onChanged.addListener((changeInfo) => {
 })
 
 // Triggers on Chrome startup and whenever the SW is spun up.
-void scanForBridge()
+void stateReady.then(() => scanForBridge())
 
 /**
  * Opens the panel when the toolbar button is pressed.
@@ -672,17 +678,23 @@ function applyWakeUpFilter() {
   if (isWakeUpRegistered && hosts.length === wakeUpFilter.length) {
     if (hosts.every((host, index) => host === wakeUpFilter[index])) return
   }
-  wakeUpFilter = hosts
-  isWakeUpRegistered = true
   try {
     chrome.webNavigation.onCompleted.removeListener(onNavigationCompleted)
-    if (hosts.length === 0) return
+    if (hosts.length === 0) {
+      wakeUpFilter = []
+      isWakeUpRegistered = false
+      return
+    }
     chrome.webNavigation.onCompleted.addListener(onNavigationCompleted, {
       // Exact host and its subdomains only: a bare hostSuffix would also wake
       // the worker for sibling domains that merely share a character suffix.
       url: hosts.flatMap((host) => [{ hostEquals: host }, { hostSuffix: `.${host}` }])
     })
+    wakeUpFilter = hosts
+    isWakeUpRegistered = true
   } catch (error) {
+    isWakeUpRegistered = false
+    wakeUpFilter = []
     // A filter that Chrome does not accept must not take the worker down: the
     // alarm wakes it up anyway.
     console.warn(
@@ -692,8 +704,75 @@ function applyWakeUpFilter() {
   }
 }
 
+/** Message types only the extension's own panel may invoke. */
+const EXTENSION_ONLY_MESSAGE_TYPES = new Set([
+  'set_auto_sync',
+  'sync_now',
+  'set_profile_name',
+  'pair',
+  'selector_state',
+  'selector_start',
+  'selector_autodiscover',
+  'selector_learn'
+])
+
+/**
+ * Whether a message comes from one of this extension's own pages and not from
+ * a content script in a tab or another extension. The harnesses that drive the
+ * worker directly omit `sender.id`; a real Chrome sender always carries it.
+ */
+function isExtensionPageSender(sender) {
+  if (!sender || typeof sender !== 'object' || sender.tab) return false
+  const runtimeId = chrome.runtime?.id
+  if (sender.id !== undefined && sender.id !== runtimeId) return false
+  const origin = getExtensionOrigin()
+  if (typeof sender.origin === 'string' && sender.origin && sender.origin !== origin) return false
+  if (typeof sender.url === 'string' && sender.url) {
+    if (!origin || (sender.url !== origin && !sender.url.startsWith(`${origin}/`))) return false
+  }
+  return true
+}
+
+/**
+ * Binds a selector-session lifecycle message to the tab, frame and document
+ * that own the session. Selector results are sent by content scripts, so the
+ * page origin is not part of the extension check here.
+ */
+function selectorSessionSenderMatches(sender, session, requireFrame = false) {
+  if (!sender || typeof sender !== 'object') return false
+  if (sender.id !== undefined && sender.id !== chrome.runtime?.id) return false
+  if (!Number.isInteger(sender.tab?.id) || sender.tab.id !== session.tabId) return false
+  if (requireFrame) {
+    if (!Number.isInteger(sender.frameId) || sender.frameId !== session.frameId) return false
+    if (session.documentId && sender.documentId !== session.documentId) return false
+    return true
+  }
+  if (
+    sender.frameId !== undefined &&
+    (!Number.isInteger(sender.frameId) || sender.frameId !== session.frameId)
+  ) {
+    return false
+  }
+  if (
+    session.documentId &&
+    sender.documentId !== undefined &&
+    sender.documentId !== session.documentId
+  ) {
+    return false
+  }
+  return true
+}
+
 if (chrome.runtime?.onMessage?.addListener) {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (EXTENSION_ONLY_MESSAGE_TYPES.has(message?.type) && !isExtensionPageSender(sender)) {
+      sendResponse({
+        success: false,
+        error: 'unauthorized',
+        ...(message?.type === 'set_auto_sync' ? { settingsSaved: false } : {})
+      })
+      return false
+    }
     if (message?.type === 'set_auto_sync') {
       const isEnabled = message.enabled === true
       stateReady
@@ -725,6 +804,7 @@ if (chrome.runtime?.onMessage?.addListener) {
     }
     if (message?.type === 'sync_now') {
       void (async () => {
+        await stateReady
         let result = await queueSend({ forceAll: true, targetId: message.targetId })
         if (result === SYNC_UNREACHABLE) {
           const scanResult = await scanForBridge({ force: true })
@@ -899,32 +979,36 @@ if (chrome.runtime?.onMessage?.addListener) {
     ) {
       const sessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
       const reason = typeof message.reason === 'string' ? message.reason : 'learning_stopped'
-      if (sessionId) {
-        void (async () => {
-          await stateReady
-          const session = selectorSessions.find((entry) => entry.sessionId === sessionId)
-          // Only a still-running session can be stopped here. A session that
-          // already has an outcome (saved, retryable or failed transfer) must
-          // keep its real result instead of being overwritten as learning_failed.
-          if (!session || session.state !== 'active') return
-          // Same tab binding as `selector_pick_cancelled`: a learner running in
-          // another tab must not be able to fail this tab's session.
-          if (Number.isInteger(sender?.tab?.id) && sender.tab.id !== session.tabId) return
-          await updateSelectorSession(sessionId, { state: 'failed', outcome: reason })
-          broadcastSelectorOutcome({
-            state: message.type === 'selector_learning_incomplete' ? 'retryable' : 'failed',
-            tabId: session.tabId,
-            hostname: session.hostname,
-            field: session.field,
-            message:
-              message.type === 'selector_learning_incomplete'
-                ? 'Gönderim butonu kanıtı yetersiz. Manuel Sihirli Seçici ile butonu seçin.'
-                : undefined
-          })
-        })()
+      if (!sessionId) {
+        sendResponse({ ok: false })
+        return false
       }
-      sendResponse({ ok: true })
-      return false
+      void (async () => {
+        await stateReady
+        const session = selectorSessions.find((entry) => entry.sessionId === sessionId)
+        // Only a still-running session can be stopped here. A session that
+        // already has an outcome (saved, retryable or failed transfer) must
+        // keep its real result instead of being overwritten as learning_failed.
+        if (!session || session.state !== 'active') return false
+        // A learner running in another tab, frame or document must not be able
+        // to fail this session.
+        if (!selectorSessionSenderMatches(sender, session, true)) return false
+        await updateSelectorSession(sessionId, { state: 'failed', outcome: reason })
+        broadcastSelectorOutcome({
+          state: message.type === 'selector_learning_incomplete' ? 'retryable' : 'failed',
+          tabId: session.tabId,
+          hostname: session.hostname,
+          field: session.field,
+          message:
+            message.type === 'selector_learning_incomplete'
+              ? 'Gönderim butonu kanıtı yetersiz. Manuel Sihirli Seçici ile butonu seçin.'
+              : undefined
+        })
+        return true
+      })()
+        .then((ok) => sendResponse({ ok }))
+        .catch(() => sendResponse({ ok: false }))
+      return true
     }
     if (message?.type === 'selector_pick_result') {
       handleSelectorPickResult(message, sender)
@@ -941,7 +1025,7 @@ if (chrome.runtime?.onMessage?.addListener) {
           await stateReady
           const session = selectorSessions.find((entry) => entry.sessionId === sessionId)
           if (!session) return { ok: false }
-          if (Number.isInteger(sender?.tab?.id) && sender.tab.id !== session.tabId) {
+          if (!selectorSessionSenderMatches(sender, session, false)) {
             return { ok: false }
           }
           if (session.state === 'saved') return { ok: false, alreadySaved: true }
@@ -966,7 +1050,7 @@ if (chrome.runtime?.onMessage?.addListener) {
 
 /** The wake-up itself: the bridge is looked for again. */
 function onNavigationCompleted() {
-  void scanForBridge()
+  void stateReady.then(() => scanForBridge())
 }
 
 // The listener has to be registered synchronously: a worker that is woken up

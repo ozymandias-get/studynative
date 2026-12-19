@@ -136,6 +136,11 @@ function normalizeSelectorStatusPair(value) {
   }
 }
 
+function isSelectorSessionExpired(session, now = Date.now()) {
+  const elapsed = now - session.startedAt
+  return elapsed < 0 || elapsed > SELECTOR_SESSION_TTL_MS
+}
+
 function normalizeSelectorSessions(value) {
   if (!Array.isArray(value)) return []
   const now = Date.now()
@@ -147,7 +152,7 @@ function normalizeSelectorSessions(value) {
     if (typeof entry.hostname !== 'string' || !entry.hostname) continue
     if (entry.field !== 'input' && entry.field !== 'button' && entry.field !== 'pair') continue
     const startedAt = typeof entry.startedAt === 'number' ? entry.startedAt : 0
-    if (!startedAt || now - startedAt > SELECTOR_SESSION_TTL_MS) continue
+    if (!startedAt || isSelectorSessionExpired({ startedAt }, now)) continue
     sessions.push({
       sessionId: entry.sessionId,
       requestId: typeof entry.requestId === 'string' ? entry.requestId : '',
@@ -273,9 +278,7 @@ function persistSelectorSessions() {
 /** Forgets the picks whose content script is gone. */
 function pruneSelectorSessions() {
   const now = Date.now()
-  selectorSessions = selectorSessions.filter(
-    (session) => now - session.startedAt <= SELECTOR_SESSION_TTL_MS
-  )
+  selectorSessions = selectorSessions.filter((session) => !isSelectorSessionExpired(session, now))
 }
 
 async function openSelectorSession(session) {
@@ -839,10 +842,10 @@ function minimizeSelectorSourceUrl(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl) return ''
   try {
     const parsed = new URL(rawUrl)
-    if (parsed.protocol !== 'https:') return rawUrl.trim()
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return ''
     return `${parsed.origin}${parsed.pathname || '/'}`
   } catch {
-    return rawUrl.trim()
+    return ''
   }
 }
 
@@ -893,11 +896,7 @@ async function handleSelectorPickResult(message, sender) {
     return { ok: false, state: SELECTOR_REJECTED, message: 'Seçim oturumu bulunamadı.' }
   }
   const session = selectorSessions.find((entry) => entry.sessionId === sessionId)
-  if (
-    !session ||
-    session.tabId !== tabId ||
-    Date.now() - session.startedAt > SELECTOR_SESSION_TTL_MS
-  ) {
+  if (!session || session.tabId !== tabId || isSelectorSessionExpired(session)) {
     return { ok: false, state: SELECTOR_REJECTED, message: 'Seçim oturumu bulunamadı.' }
   }
   // The document check keeps a result from a previous page (the tab navigated

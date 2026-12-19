@@ -172,17 +172,28 @@ function renderRow(site) {
   button.type = 'button'
   button.className = 'grant'
   button.textContent = TEXTS.grant
+  let isPermissionRequestInFlight = false
   button.addEventListener('click', () => {
+    if (isPermissionRequestInFlight || button.disabled) return
+    isPermissionRequestInFlight = true
+    button.disabled = true
     let request
     try {
       request = chrome.permissions.request({
         origins: [...new Set(site.missing.flatMap(originPatterns))]
       })
     } catch (error) {
+      isPermissionRequestInFlight = false
+      button.disabled = false
       onFailed(error)
       return
     }
-    void Promise.resolve(request).then(onGranted, onFailed)
+    void Promise.resolve(request)
+      .then(onGranted, onFailed)
+      .finally(() => {
+        isPermissionRequestInFlight = false
+        button.disabled = false
+      })
   })
 
   row.appendChild(button)
@@ -253,11 +264,6 @@ async function readPairingCode() {
 
 async function render() {
   try {
-    initNavigation()
-    await initProfileControls()
-    await initPairingControls()
-    await initImportControls()
-    await initSelectorControls()
     await renderSites()
   } catch (error) {
     console.warn('[StudyNative Panel] The panel could not be rendered:', errorMessage(error))
@@ -265,4 +271,18 @@ async function render() {
   }
 }
 
-void render()
+async function initializePanel() {
+  try {
+    initNavigation()
+    await initProfileControls()
+    await initPairingControls()
+    await initImportControls()
+    await initSelectorControls()
+    await render()
+  } catch (error) {
+    console.warn('[StudyNative Panel] The panel could not be rendered:', errorMessage(error))
+    setStatus(TEXTS.failed)
+  }
+}
+
+void initializePanel()

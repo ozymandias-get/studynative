@@ -59,7 +59,7 @@ const SELECTOR_TEXTS = {
     'Öğrenme açıldı: bu sekmede normal şekilde mesaj yazıp gönderin. Yalnızca element kimliği öğrenilir; mesaj içeriği okunmaz.'
 }
 
-function readActiveTabId() {
+function readActiveTab() {
   return new Promise((resolve) => {
     try {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -68,12 +68,35 @@ function readActiveTabId() {
           return
         }
         const tab = Array.isArray(tabs) ? tabs[0] : null
-        resolve(tab && Number.isInteger(tab.id) ? tab.id : null)
+        if (!tab || !Number.isInteger(tab.id)) {
+          resolve(null)
+          return
+        }
+        resolve({ id: tab.id, url: typeof tab.url === 'string' ? tab.url : '' })
       })
     } catch {
       resolve(null)
     }
   })
+}
+
+function readActiveTabId() {
+  return readActiveTab().then((tab) => (tab ? tab.id : null))
+}
+
+/** The http/https scheme of the active tab, defaulting to https. */
+function originSchemeOfTabUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return 'https'
+  const match = /^(https?):\/\//i.exec(rawUrl.trim())
+  return match ? match[1].toLowerCase() : 'https'
+}
+
+/** The origin patterns to request for a selector host under a known scheme. */
+function selectorPermissionOrigins(host, scheme) {
+  const normalized = typeof host === 'string' ? host.trim().toLowerCase().replace(/^\.+/, '') : ''
+  if (!normalized) return []
+  const originScheme = scheme === 'http' ? 'http' : 'https'
+  return [`${originScheme}://${normalized}/*`, `${originScheme}://*.${normalized}/*`]
 }
 
 function sendWorkerMessage(message) {
@@ -175,10 +198,12 @@ async function initSelectorControls() {
 
   let tabId = null
   let currentHost = null
+  let currentOriginScheme = 'https'
   let isCurrentPermissionGranted = true
   let currentSite = null
   let currentConnection = 'idle'
   let isPickStartInFlight = false
+  let isEmptyPermissionRequestInFlight = false
   let refreshRevision = 0
 
   const showFeedback = (text, tone) => {
@@ -370,9 +395,10 @@ async function initSelectorControls() {
   const refresh = async () => {
     const revision = (refreshRevision += 1)
     setConnection(SELECTOR_TEXTS.checking, 'idle')
-    const nextTabId = await readActiveTabId()
+    const nextTab = await readActiveTab()
     if (revision !== refreshRevision) return
-    tabId = nextTabId
+    tabId = nextTab ? nextTab.id : null
+    currentOriginScheme = nextTab ? originSchemeOfTabUrl(nextTab.url) : 'https'
     const response =
       tabId === null ? null : await sendWorkerMessage({ type: 'selector_state', tabId })
     if (revision !== refreshRevision) return
@@ -472,10 +498,14 @@ async function initSelectorControls() {
     if (isCurrentPermissionGranted === false && currentHost) {
       if (targetsWrap) targetsWrap.hidden = true
       const hostSnapshot = currentHost
+      const schemeSnapshot = currentOriginScheme
       showEmptyState('İzin gerekli', SELECTOR_TEXTS.emptyPermission, 'Site İzni Ver', async () => {
+        if (isEmptyPermissionRequestInFlight) return
+        isEmptyPermissionRequestInFlight = true
+        if (emptyAction) emptyAction.disabled = true
         try {
           const granted = await chrome.permissions.request({
-            origins: [`https://${hostSnapshot}/*`, `https://*.${hostSnapshot}/*`]
+            origins: selectorPermissionOrigins(hostSnapshot, schemeSnapshot)
           })
           if (!granted) {
             showFeedback(SELECTOR_TEXTS.permissionDeclined, 'error')
@@ -485,6 +515,9 @@ async function initSelectorControls() {
         } catch (error) {
           console.warn('[StudyNative Panel] Permission request failed:', errorMessage(error))
           showFeedback(SELECTOR_TEXTS.permissionDeclined, 'error')
+        } finally {
+          isEmptyPermissionRequestInFlight = false
+          if (emptyAction) emptyAction.disabled = false
         }
       })
       return
@@ -521,11 +554,13 @@ async function initSelectorControls() {
     updateTargetCards(currentSite, currentConnection === 'ok')
 
     try {
-      const activeId = await readActiveTabId()
+      const activeTab = await readActiveTab()
+      const activeId = activeTab ? activeTab.id : null
       if (activeId === null) {
         showFeedback(SELECTOR_TEXTS.unknownTab, 'error')
         return
       }
+      currentOriginScheme = activeTab ? originSchemeOfTabUrl(activeTab.url) : 'https'
 
       // If the active tab changed since the last refresh, refresh first so we
       // never request permissions or start a pick against stale host state.
@@ -539,7 +574,7 @@ async function initSelectorControls() {
       if (isCurrentPermissionGranted === false && currentHost) {
         try {
           const granted = await chrome.permissions.request({
-            origins: [`https://${currentHost}/*`, `https://*.${currentHost}/*`]
+            origins: selectorPermissionOrigins(currentHost, currentOriginScheme)
           })
           if (!granted) {
             showFeedback(SELECTOR_TEXTS.permissionDeclined, 'error')

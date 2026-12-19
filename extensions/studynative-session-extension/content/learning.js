@@ -463,7 +463,8 @@
       clearAttempt(current)
       return
     }
-    if (Date.now() - attempt.startedAt > SEND_WINDOW_MS) {
+    const elapsed = Date.now() - attempt.startedAt
+    if (elapsed < 0 || elapsed > SEND_WINDOW_MS) {
       clearAttempt(current)
       return
     }

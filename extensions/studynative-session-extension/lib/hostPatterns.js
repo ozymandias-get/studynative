@@ -18,26 +18,59 @@ function manifestHostPatterns() {
   }
 }
 
+/**
+ * Parses a Chrome match pattern without going through `new URL()`.
+ *
+ * Chrome's wildcard scheme (`*://example.com/*`) is valid for an extension but
+ * is not a valid WHATWG URL, so it has to be split as a match pattern. `*`
+ * stands for both http and https.
+ */
+function parseMatchPattern(pattern) {
+  if (typeof pattern !== 'string') return null
+  const match = /^(\*|[a-zA-Z][a-zA-Z0-9+.-]*):\/\/([^/]*)(\/.*)?$/.exec(pattern.trim())
+  if (!match) return null
+  const scheme = match[1].toLowerCase()
+  if (
+    scheme !== '*' &&
+    scheme !== 'http' &&
+    scheme !== 'https' &&
+    scheme !== 'ftp' &&
+    scheme !== 'file'
+  ) {
+    return null
+  }
+  return {
+    scheme,
+    host: match[2].trim().toLowerCase(),
+    path: match[3] || '/'
+  }
+}
+
 /** The bare host of a match pattern, or an empty string. */
 function patternHostOf(pattern) {
-  try {
-    return new URL(pattern).hostname.toLowerCase().replace(/^\*\./, '')
-  } catch {
-    return ''
-  }
+  const parsed = parseMatchPattern(pattern)
+  if (!parsed || !parsed.host) return ''
+  if (parsed.host === '*') return '*'
+  return parsed.host.startsWith('*.') ? parsed.host.slice(2) : parsed.host
+}
+
+/** Every URL scheme a match pattern covers. */
+function patternSchemesOf(pattern) {
+  const parsed = parseMatchPattern(pattern)
+  if (!parsed) return []
+  if (parsed.scheme === '*') return ['http', 'https']
+  return [parsed.scheme]
 }
 
 /** The URL scheme of a match pattern, or an empty string. */
 function patternSchemeOf(pattern) {
-  try {
-    return new URL(pattern).protocol.replace(/:$/, '')
-  } catch {
-    return ''
-  }
+  const parsed = parseMatchPattern(pattern)
+  return parsed ? parsed.scheme : ''
 }
 
 /** Whether a host is the pattern host itself or one of its subdomains. */
 function hostIsCovered(host, patternHost) {
+  if (patternHost === '*') return Boolean(host)
   return host === patternHost || host.endsWith(`.${patternHost}`)
 }
 
@@ -59,8 +92,9 @@ function declaredSchemes(host) {
   for (const pattern of manifestHostPatterns()) {
     const coveredHost = patternHostOf(pattern)
     if (!coveredHost || !hostIsCovered(host, coveredHost)) continue
-    const scheme = patternSchemeOf(pattern)
-    if (scheme) schemes.add(scheme)
+    for (const scheme of patternSchemesOf(pattern)) {
+      if (scheme) schemes.add(scheme)
+    }
   }
   if (schemes.size === 0) schemes.add('https')
   return [...schemes]

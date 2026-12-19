@@ -124,12 +124,35 @@ async function postPacket(packet, port, secret) {
     }
 
     let result = null
-    try {
-      result = await response.json()
-    } catch {
-      result = null
+    const contentType =
+      response.headers && typeof response.headers.get === 'function'
+        ? response.headers.get('content-type') || ''
+        : ''
+    const hasJsonContentType =
+      !contentType || /application\/(?:[\w.+-]+\+)?json\b/i.test(contentType)
+    if (response.status !== 204 && response.status !== 205 && hasJsonContentType) {
+      try {
+        result = await response.json()
+      } catch {
+        result = null
+      }
     }
     const isRetryable = result?.retryable === true
+
+    if (response.ok && result === null) {
+      if (response.status === 204 || response.status === 205) {
+        // An empty success answer has no import details; treat it the same way
+        // as the legacy `success: true` answer.
+        return packet.status === 'ok' ? PACKET_SENT : PACKET_ACCEPTED
+      }
+      // A 2xx that is not JSON is not proof that the app accepted the packet.
+      console.warn(
+        '[StudyNative Bridge] The app answered the packet of',
+        packet.targetId,
+        'without a JSON body'
+      )
+      return PACKET_RETRY
+    }
 
     if (!response.ok) {
       console.warn(
@@ -200,13 +223,23 @@ function targetsFingerprint(targets) {
     .join('|')
 }
 
+/** Normalizes a cookie domain, rejecting URL syntax and traversal tricks. */
+function normalizeCookieDomain(domain) {
+  if (typeof domain !== 'string') return ''
+  if (/[\u0000-\u001f\u007f]/.test(domain)) return ''
+  const trimmed = domain.trim().toLowerCase()
+  if (!trimmed) return ''
+  if (/[@/?#:\\]/.test(trimmed)) return ''
+  if (trimmed.includes('..')) return ''
+  return trimmed.replace(/^\.+/, '')
+}
+
 /** Whether a domain belongs to one of the domains of a target. */
 function domainIsCovered(domains, domain) {
-  const host = typeof domain === 'string' ? domain.trim().toLowerCase().replace(/^\.+/, '') : ''
+  const host = normalizeCookieDomain(domain)
   if (!host) return false
   return domains.some((allowed) => {
-    const allowedHost =
-      typeof allowed === 'string' ? allowed.trim().toLowerCase().replace(/^\.+/, '') : ''
+    const allowedHost = normalizeCookieDomain(allowed)
     if (!allowedHost) return false
     return host === allowedHost || host.endsWith(`.${allowedHost}`)
   })

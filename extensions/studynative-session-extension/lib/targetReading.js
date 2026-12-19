@@ -179,7 +179,10 @@ function urlMatchesTargetOrigins(rawUrl, origins) {
 /** Waits until a tab has finished loading, or reports that it did not. */
 async function waitForTabComplete(tabId, timeoutMs = STORAGE_TAB_TIMEOUT_MS) {
   const startedAt = Date.now()
-  while (Date.now() - startedAt < timeoutMs) {
+  while (true) {
+    const elapsed = Date.now() - startedAt
+    // A backward clock jump must not turn the bound into an endless wait.
+    if (elapsed < 0 || elapsed >= timeoutMs) return false
     try {
       const tab = await chrome.tabs.get(tabId)
       if (!tab) return false
@@ -189,7 +192,6 @@ async function waitForTabComplete(tabId, timeoutMs = STORAGE_TAB_TIMEOUT_MS) {
     }
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
-  return false
 }
 
 /**
