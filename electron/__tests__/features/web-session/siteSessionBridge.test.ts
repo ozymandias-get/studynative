@@ -303,6 +303,7 @@ describe('site session bridge', () => {
     }))
     activeTargets.list = [TARGET]
     clearSiteSessionQuarantine('chatgpt')
+    clearSiteSessionQuarantine('deepseek')
     clearSiteSessionQuarantine('google')
     read.mockResolvedValue(stateWith(false))
   })

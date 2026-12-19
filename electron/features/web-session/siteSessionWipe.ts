@@ -57,6 +57,17 @@ export interface SiteSessionWipeResult {
   flushFailed: boolean
 }
 
+function isSameWipedCookie(expected: Electron.Cookie, remaining: Electron.Cookie): boolean {
+  const expectedDomain = normalizeCookieDomain(expected.domain)
+  const remainingDomain = normalizeCookieDomain(remaining.domain)
+  if (!expectedDomain || expectedDomain !== remainingDomain) return false
+  return (
+    expected.name === remaining.name &&
+    (expected.path || '/') === (remaining.path || '/') &&
+    Boolean(expected.secure) === Boolean(remaining.secure)
+  )
+}
+
 /**
  * Removes the cookies of one site, clears the storage of its origin and the
  * credentials it authenticated with.
@@ -78,23 +89,57 @@ export async function wipeSiteSession(
     Logger.warn('[SiteSessionWipe] Existing cookies could not be read:', error)
     return []
   })
-  const removals: { domain: string; removal: Promise<unknown> }[] = []
+  const removals: { domain: string; cookieIndex: number; removal: Promise<unknown> }[] = []
+  const cookieDomains: string[] = []
+  const trackedCookies: Electron.Cookie[] = []
 
   for (const cookie of existingCookies) {
     // Only the cookies of this site's domains are ours to delete.
     if (!isCookieDomainAllowed(cookie.domain, target.cookieDomains)) continue
 
     const domain = normalizeCookieDomain(cookie.domain) ?? ''
-    for (const url of cookieRemovalUrls(cookie.domain, cookie.path, cookie.secure)) {
-      removals.push({ domain, removal: targetSession.cookies.remove(url, cookie.name) })
+    const cookieIndex = trackedCookies.length
+    trackedCookies.push(cookie)
+    cookieDomains.push(domain)
+    const urls = [...new Set(cookieRemovalUrls(cookie.domain, cookie.path, cookie.secure))]
+    for (const url of urls) {
+      removals.push({
+        domain,
+        cookieIndex,
+        removal: targetSession.cookies.remove(url, cookie.name)
+      })
     }
   }
 
   const outcomes = await Promise.allSettled(removals.map((entry) => entry.removal))
-  const failuresByDomain = new Map<string, number>()
+  const hasCookieSucceeded = new Array<boolean>(trackedCookies.length).fill(false)
   for (const [index, outcome] of outcomes.entries()) {
-    if (outcome.status !== 'rejected') continue
-    const domain = removals[index].domain
+    if (outcome.status === 'fulfilled') {
+      hasCookieSucceeded[removals[index].cookieIndex] = true
+    }
+  }
+
+  // A resolved remove() call is not proof that the cookie left the store:
+  // a mismatched URL can resolve without deleting anything. Re-read the store
+  // and treat any target-domain cookie that is still present as a failure.
+  if (!hasCookieReadFailed && removals.length > 0 && hasCookieSucceeded.some(Boolean)) {
+    try {
+      const remainingCookies = await targetSession.cookies.get({})
+      for (const [cookieIndex, cookie] of trackedCookies.entries()) {
+        if (!hasCookieSucceeded[cookieIndex]) continue
+        if (remainingCookies.some((remaining) => isSameWipedCookie(cookie, remaining))) {
+          hasCookieSucceeded[cookieIndex] = false
+        }
+      }
+    } catch (error) {
+      hasCookieReadFailed = true
+      Logger.warn('[SiteSessionWipe] Remaining cookies could not be verified:', error)
+    }
+  }
+
+  const failuresByDomain = new Map<string, number>()
+  for (const [cookieIndex, domain] of cookieDomains.entries()) {
+    if (hasCookieSucceeded[cookieIndex]) continue
     failuresByDomain.set(domain, (failuresByDomain.get(domain) ?? 0) + 1)
   }
   for (const [domain, count] of failuresByDomain) {

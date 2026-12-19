@@ -22,6 +22,13 @@ export type SiteSessionMainWindowReader = () => BrowserWindow | null
 
 let listReader: SiteSessionListReader | null = null
 let mainWindowReader: SiteSessionMainWindowReader | null = null
+/**
+ * Monotonic sequence of broadcast starts.
+ *
+ * A read that was overtaken by a newer broadcast must not deliver its stale
+ * list after the newer one: only the newest started read is sent.
+ */
+let broadcastSequence = 0
 
 /** Registers how the broadcast finds the trusted main window. */
 export function setSiteSessionMainWindowReader(reader: SiteSessionMainWindowReader): void {
@@ -51,8 +58,10 @@ export function setSiteSessionListReader(reader: SiteSessionListReader): void {
 export async function broadcastSiteSessionsChanged(): Promise<void> {
   if (!listReader) return
 
+  const sequence = ++broadcastSequence
   try {
     const result = await listReader()
+    if (sequence !== broadcastSequence) return
     const win = mainWindowReader?.() ?? null
     if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return
     win.webContents.send(APP_CONFIG.IPC_CHANNELS.SITE_SESSION_CHANGED, result)

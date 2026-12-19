@@ -123,7 +123,11 @@ export class SiteSessionService {
     for (let attempt = 0; ; attempt++) {
       const generation = siteSessionListGeneration()
       const list = await this.buildList()
-      if (generation === siteSessionListGeneration()) {
+      const isStillCurrent =
+        generation === siteSessionListGeneration() &&
+        list.extensionConnected === this.deps.isExtensionConnected() &&
+        list.extensionVersionOk === this.deps.isExtensionVersionOk()
+      if (isStillCurrent) {
         writeCachedSiteSessionList(list)
         return list
       }
@@ -192,18 +196,16 @@ export class SiteSessionService {
         if (!isEnabled) return this.switchOff(target)
         try {
           // Switching the site on is the user's explicit recovery from a
-          // quarantine. The durable marker is removed first: if it cannot be
-          // removed, the switch must not be reported as a completed recovery.
-          // The config still carries the quarantine flag until setEnabled runs,
-          // so a failure here leaves the site safely quarantined.
+          // quarantine. Write the config first: if that write fails, the
+          // durable marker has to survive so the site stays safely quarantined.
+          await this.deps.config.setEnabled(siteId, true)
           if (!(await clearQuarantineMarker(siteId))) {
             Logger.warn(
               `[SiteSession] The quarantine marker of "${siteId}" could not be removed; ` +
-                'the switch was not changed.'
+                'the site stays quarantined until the marker can be removed.'
             )
             return { success: false, error: 'write_failed' }
           }
-          await this.deps.config.setEnabled(siteId, true)
           clearSiteSessionQuarantine(siteId)
           return { success: true }
         } catch (error) {

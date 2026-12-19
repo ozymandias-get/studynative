@@ -31,6 +31,8 @@ export type CookiePacketRejection =
   | 'session_unverified'
   /** The source profile changed or was removed while the packet was in flight. */
   | 'source_changed'
+  /** The packet status and its cookie list contradict each other. */
+  | 'status_mismatch'
 
 /**
  * What the extension reports about a site.
@@ -99,6 +101,10 @@ export function routeCookiePacket(
 
   if (!isEnabled(packet.targetId)) {
     return { ok: false, reason: 'target_disabled' }
+  }
+
+  if (packet.status !== 'ok' && packet.cookies.length > 0) {
+    return { ok: false, reason: 'status_mismatch' }
   }
 
   const hasForeignCookie = packet.cookies.some(

@@ -112,7 +112,7 @@ export function registerSiteSessionHandlers(): void {
 
       const result = await siteSessionService.removeExtensionProfile(profileId.trim())
       // Removing the selected source clears its sessions, so the rows change.
-      await broadcastSiteSessionsChanged()
+      if (result.success) await broadcastSiteSessionsChanged()
       return success(result)
     },
     hasTrustedIpcSender,

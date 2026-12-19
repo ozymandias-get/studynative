@@ -310,11 +310,7 @@ describe('importExternalCookies', () => {
       secure: true,
       hostOnly: false
     }
-    get
-      .mockResolvedValueOnce([previous])
-      .mockResolvedValueOnce([previous])
-      .mockResolvedValueOnce([previous])
-      .mockResolvedValueOnce([{ ...previous, value: 'tampered' }])
+    get.mockResolvedValueOnce([previous]).mockResolvedValue([{ ...previous, value: 'tampered' }])
     set.mockRejectedValueOnce(new Error('rejected'))
 
     const result = await importExternalCookies(

@@ -9,6 +9,8 @@ const clearAuthCache = vi.fn()
 const flushStorageData = vi.fn()
 const flushStore = vi.fn()
 const get = vi.fn()
+type StoredCookie = { name: string; domain: string; path?: string; secure?: boolean }
+let cookieStore: StoredCookie[] = []
 
 function fakeSession() {
   return {
@@ -23,15 +25,24 @@ describe('wipeSiteSession', () => {
   beforeEach(() => {
     // Every test starts from a known state: `mockClear` would keep the
     // implementation the previous test left behind.
-    remove.mockReset().mockResolvedValue({})
+    cookieStore = [
+      { name: 'session', domain: '.chatgpt.com', path: '/', secure: true },
+      { name: 'session', domain: '.openai.com', path: '/', secure: true }
+    ]
+    remove.mockReset().mockImplementation(async (url: string, name: string) => {
+      cookieStore = cookieStore.filter((cookie) => {
+        if (cookie.name !== name) return true
+        const host = cookie.domain.replace(/^\.+/, '')
+        const scheme = cookie.secure ? 'https' : 'http'
+        return url !== `${scheme}://${host}${cookie.path ?? '/'}`
+      })
+      return {}
+    })
     clearStorageData.mockReset().mockResolvedValue(undefined)
     clearAuthCache.mockReset().mockResolvedValue(undefined)
     flushStorageData.mockReset()
     flushStore.mockReset().mockResolvedValue(undefined)
-    get.mockReset().mockResolvedValue([
-      { name: 'session', domain: '.chatgpt.com', path: '/', secure: true },
-      { name: 'session', domain: '.openai.com', path: '/', secure: true }
-    ])
+    get.mockReset().mockImplementation(async () => [...cookieStore])
   })
 
   it('removes the cookies of every listed domain', async () => {
@@ -183,5 +194,25 @@ describe('wipeSiteSession', () => {
 
     expect(result).toMatchObject({ ok: false, flushFailed: true })
     expect(flushStorageData).toHaveBeenCalled()
+  })
+
+  it('treats a cookie still present after a resolved removal as a failed wipe', async () => {
+    const remaining = { name: 'session', domain: '.chatgpt.com', path: '/', secure: true }
+    get.mockReset().mockResolvedValueOnce([remaining]).mockResolvedValue([remaining])
+
+    const result = await wipeSiteSession(fakeSession(), TARGET)
+
+    expect(result).toMatchObject({ ok: false, cookiesCleared: false })
+  })
+
+  it('fails the cookie check when the post-removal store read fails', async () => {
+    get
+      .mockReset()
+      .mockResolvedValueOnce([{ name: 'session', domain: '.chatgpt.com', path: '/', secure: true }])
+      .mockRejectedValueOnce(new Error('store unavailable'))
+
+    const result = await wipeSiteSession(fakeSession(), TARGET)
+
+    expect(result).toMatchObject({ ok: false, cookiesCleared: false })
   })
 })

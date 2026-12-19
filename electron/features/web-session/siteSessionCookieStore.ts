@@ -171,6 +171,7 @@ export async function removeStaleCookies(
   allowedDomains: readonly string[],
   preserveCookieNames: ReadonlySet<string>
 ): Promise<StaleCleanupResult> {
+  if (allowedDomains.length === 0) return { failed: 0, kept: 0 }
   let existingCookies: Electron.Cookie[]
   try {
     existingCookies = await targetSession.cookies.get({})
@@ -179,7 +180,7 @@ export async function removeStaleCookies(
     return { failed: 1, kept: 0 }
   }
   const incomingKeys = new Set(incoming.map((cookie) => cookie.key))
-  const removals: Promise<boolean>[] = []
+  const cookieRemovals: { domain: string; removal: Promise<boolean> }[] = []
   let kept = 0
 
   for (const existing of existingCookies) {
@@ -204,13 +205,27 @@ export async function removeStaleCookies(
     }
 
     const domain = normalizeCookieDomain(existing.domain) ?? ''
-    for (const url of cookieRemovalUrls(existing.domain, existing.path, existing.secure)) {
-      removals.push(removeCookie(targetSession, url, existing.name, domain))
+    const urls = [...new Set(cookieRemovalUrls(existing.domain, existing.path, existing.secure))]
+    if (urls.length === 0) {
+      cookieRemovals.push({ domain, removal: Promise.resolve(false) })
+      continue
     }
+    cookieRemovals.push({
+      domain,
+      removal: (async () => {
+        // One cookie is one outcome even when the store is probed under two
+        // schemes: a successful scheme means the cookie was removed.
+        const results = await Promise.all(
+          urls.map((url) => removeCookie(targetSession, url, existing.name, domain))
+        )
+        return results.some(Boolean)
+      })()
+    })
   }
 
+  const outcomes = await Promise.all(cookieRemovals.map((entry) => entry.removal))
   return {
-    failed: (await Promise.all(removals)).filter((isRemoved) => !isRemoved).length,
+    failed: outcomes.filter((isRemoved) => !isRemoved).length,
     kept
   }
 }

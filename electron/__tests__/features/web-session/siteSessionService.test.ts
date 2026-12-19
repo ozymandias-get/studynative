@@ -92,9 +92,18 @@ function makeService(
   } = {}
 ) {
   const target = overrides.target ?? CHATGPT
-  const remove = vi.fn().mockResolvedValue({})
+  let cookies = [...(overrides.localCookies ?? [])] as Array<Record<string, unknown>>
+  const remove = vi.fn().mockImplementation(async (url: string, name: string) => {
+    cookies = cookies.filter((cookie) => {
+      if (cookie.name !== name) return true
+      const host = String(cookie.domain ?? '').replace(/^\.+/, '')
+      const scheme = cookie.secure ? 'https' : 'http'
+      return url !== `${scheme}://${host}${String(cookie.path ?? '/')}`
+    })
+    return {}
+  })
   const set = vi.fn().mockResolvedValue({})
-  const get = vi.fn().mockResolvedValue(overrides.localCookies ?? [])
+  const get = vi.fn().mockImplementation(async () => cookies.map((cookie) => ({ ...cookie })))
   const clearStorageData = vi.fn().mockResolvedValue(undefined)
   const clearAuthCache = vi.fn().mockResolvedValue(undefined)
   const session = {
@@ -334,9 +343,9 @@ describe('SiteSessionService', () => {
     const result = await service.setEnabled('chatgpt', true)
 
     expect(result).toEqual({ success: false, error: 'write_failed' })
-    // The switch is not written: turning it on would claim a recovery that the
-    // durable marker still contradicts.
-    expect(config.setEnabled).not.toHaveBeenCalled()
+    // The switch is written first, but the recovery is only reported when the
+    // durable quarantine marker is actually gone.
+    expect(config.setEnabled).toHaveBeenCalledWith('chatgpt', true)
   })
 
   it('tells the user when the switch could not be written', async () => {

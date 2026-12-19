@@ -26,26 +26,34 @@ function markerDirectory(): string {
   return path.join(app.getPath('userData'), MARKER_DIRECTORY)
 }
 
-/** A file name that cannot escape the marker directory. */
+/** A fixed-length, collision-resistant file name that cannot escape the marker directory. */
 function markerFile(siteId: string): string {
-  return path.join(markerDirectory(), `${Buffer.from(siteId, 'utf8').toString('hex')}.json`)
+  const digest = crypto.createHash('sha256').update(siteId, 'utf8').digest('hex')
+  return path.join(markerDirectory(), `${digest}.json`)
 }
 
 /** Records that a site must not be imported until the user recovers it. */
 export async function writeQuarantineMarker(siteId: string, reason: string): Promise<boolean> {
+  let temporary: string | null = null
   try {
     const directory = markerDirectory()
     await fs.mkdir(directory, { recursive: true })
     const target = markerFile(siteId)
-    const temporary = `${target}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`
+    temporary = `${target}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`
     await fs.writeFile(
       temporary,
       JSON.stringify({ siteId, reason, createdAt: new Date().toISOString() }),
       'utf8'
     )
     await fs.rename(temporary, target)
+    temporary = null
     return true
   } catch (error) {
+    if (temporary) {
+      await fs.rm(temporary, { force: true }).catch(() => {
+        // The cleanup is best effort; the original write failure is reported below.
+      })
+    }
     Logger.warn(
       `[SiteSessionQuarantine] The marker of "${siteId}" could not be written: ` +
         `${error instanceof Error ? error.message : String(error)}`

@@ -60,6 +60,12 @@ export interface ImportExternalCookiesOptions {
    * cookies are not in this list and keep being mirrored.
    */
   preserveCookieNames?: readonly string[]
+  /**
+   * Whether cookies missing from the packet are cleaned up after a complete
+   * write. Rollback restores must not delete anything the snapshot did not
+   * mention, so they disable this.
+   */
+  removeStaleCookies?: boolean
 }
 
 export interface ImportExternalCookiesResult {
@@ -158,7 +164,8 @@ async function restoreSnapshot(
     writes.map((write) => write.key).filter((key) => !snapshotKeys.has(key))
   )
   const restoredImport = await importExternalCookies(targetSession, [...snapshot], allowedDomains, {
-    preserveCookieNames: [...preserveCookieNames]
+    preserveCookieNames: [...preserveCookieNames],
+    removeStaleCookies: false
   })
   const hasBeenRemoved = await removeCookiesByKeys(targetSession, newOnlyKeys, allowedDomains)
   const hasSnapshotBeenRestored = await rollbackMatchesSnapshot(
@@ -282,9 +289,10 @@ export async function importExternalCookies(
       if (keys.every((key): key is string => key !== null)) {
         snapshotIdentityKeys = new Set(keys)
       }
-    } catch {
+    } catch (error) {
       Logger.warn(
-        '[SiteSessionImporter] The target could not be read for a rollback snapshot; refusing the import.'
+        '[SiteSessionImporter] The target could not be read for a rollback snapshot; refusing the import:',
+        error
       )
       return {
         imported: 0,
@@ -329,7 +337,7 @@ export async function importExternalCookies(
   // cleanup failure is part of the same import transaction: it must roll back
   // together with a partial write instead of reporting a half-changed session.
   let staleCookiesKept = 0
-  if (imported > 0 && failed === 0) {
+  if (options.removeStaleCookies !== false && imported > 0 && failed === 0) {
     const cleanup = await removeStaleCookies(
       targetSession,
       incoming,

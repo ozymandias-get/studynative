@@ -101,11 +101,18 @@ function parentWindow(): BrowserWindow | undefined {
  * the write cannot be invalidated by a page-initiated navigation.
  */
 function installNavigationGuard(window: BrowserWindow, origin: string): () => void {
-  const guard = (event: Electron.Event, url: string): void => {
-    if (storageOriginOf(url) !== origin) event.preventDefault()
+  const guard = (event: Electron.Event, url?: string): void => {
+    const targetUrl =
+      typeof url === 'string' && url.length > 0
+        ? url
+        : (event as Electron.Event & { url?: unknown }).url
+    if (typeof targetUrl !== 'string' || storageOriginOf(targetUrl) !== origin) {
+      event.preventDefault()
+    }
   }
   window.webContents.on('will-navigate', guard)
   window.webContents.on('will-redirect', guard)
+  window.webContents.on('will-frame-navigate', guard)
   return () => {
     try {
       window.webContents.removeListener('will-navigate', guard)
@@ -117,7 +124,23 @@ function installNavigationGuard(window: BrowserWindow, origin: string): () => vo
     } catch {
       // Same as above.
     }
+    try {
+      window.webContents.removeListener('will-frame-navigate', guard)
+    } catch {
+      // Same as above.
+    }
   }
+}
+
+/** Reduces a navigation failure to its safe error code, never its URL or message. */
+function safeLoadErrorCode(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = (error as { code?: unknown }).code
+    if (typeof code === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(code)) return code
+  }
+  const message = error instanceof Error ? error.message : ''
+  const match = /\b(ERR_[A-Z0-9_]+)\b/.exec(message)
+  return match ? match[1] : 'unknown'
 }
 
 /**
@@ -162,6 +185,9 @@ function withTimeout<T>(promise: Promise<T>, ms: number, code: string): Promise<
  * listeners.
  */
 async function waitForDomReady(window: BrowserWindow, origin: string): Promise<void> {
+  if (storageOriginOf(origin) !== origin) {
+    throw new Error('invalid_origin')
+  }
   await new Promise<void>((resolve, reject) => {
     let isSettled = false
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -198,14 +224,17 @@ async function waitForDomReady(window: BrowserWindow, origin: string): Promise<v
     const handleReady = (): void => finish()
     const handleFail = (
       _event: Electron.Event,
-      _code: number,
+      code: number,
       _description: string,
       _url: string,
       isMainFrame: boolean
     ): void => {
       // `on`, not `once`: a failed subframe must not consume the listener that
       // still has to catch a later main-frame failure.
-      if (isMainFrame) finish(new Error('load_failed'))
+      if (isMainFrame) {
+        Logger.warn(`[SiteSessionStorage] The origin page failed to load (error ${code}).`)
+        finish(new Error('load_failed'))
+      }
     }
     const handleGone = (): void => finish(new Error('renderer_gone'))
     const handleDestroyed = (): void => finish(new Error('window_closed'))
@@ -215,7 +244,12 @@ async function waitForDomReady(window: BrowserWindow, origin: string): Promise<v
     window.webContents.on('did-fail-load', handleFail)
     window.webContents.once('render-process-gone', handleGone)
     window.webContents.once('destroyed', handleDestroyed)
-    void window.webContents.loadURL(origin).catch(() => finish(new Error('load_failed')))
+    void window.webContents.loadURL(origin).catch((error: unknown) => {
+      Logger.warn(
+        `[SiteSessionStorage] The origin page could not be loaded (${safeLoadErrorCode(error)}).`
+      )
+      finish(new Error('load_failed'))
+    })
   })
 }
 
@@ -308,6 +342,7 @@ function safeErrorCode(error: unknown): string {
   const message = error instanceof Error ? error.message : ''
   switch (message) {
     case 'origin_changed':
+    case 'invalid_origin':
     case 'load_timeout':
     case 'write_timeout':
     case 'window_closed':

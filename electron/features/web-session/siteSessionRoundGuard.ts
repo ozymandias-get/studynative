@@ -95,6 +95,10 @@ export async function isRoundObsolete(
     catalogueAge >= SITE_SESSION_CATALOGUE_CACHE_MS
   ) {
     const currentTargets = await loadTargets()
+    if (round.invalidated) {
+      Logger.warn('[SiteSessionBridge] Refused a packet from an already obsolete round.')
+      return true
+    }
     hasCatalogueChanged = siteSessionTargetsFingerprint(currentTargets) !== round.targetsFingerprint
     if (hasCatalogueChanged) {
       round.invalidated = true

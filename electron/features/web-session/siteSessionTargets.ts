@@ -107,7 +107,9 @@ export function siteSessionTargetsFingerprint(targets: readonly SiteSessionTarge
 function originOf(url: string | undefined): string | null {
   if (!url) return null
   try {
-    return new URL(url).origin
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'https:') return null
+    return parsed.origin
   } catch {
     return null
   }
@@ -116,13 +118,15 @@ function originOf(url: string | undefined): string | null {
 /**
  * The hostname of a platform URL, or null when the URL is unusable.
  *
- * A platform without a parsable URL has no site to route cookies to, so it
- * cannot become a target.
+ * A platform without a parsable https URL has no site to route cookies to, so
+ * it cannot become a target.
  */
 function hostnameOf(url: string | undefined): string | null {
   if (!url) return null
   try {
-    return new URL(url).hostname
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'https:') return null
+    return parsed.hostname
   } catch {
     return null
   }

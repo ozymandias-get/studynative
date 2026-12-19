@@ -43,7 +43,10 @@ const SAME_SITE_FROM_CHROME: Record<string, ExternalBrowserCookie['sameSite']> =
 
 /** The importer's shape of a cookie the extension sent. */
 export function toImporterCookie(cookie: ChromeExtensionCookie): ExternalBrowserCookie {
-  const sameSite = cookie.sameSite ? SAME_SITE_FROM_CHROME[cookie.sameSite] : undefined
+  const sameSite =
+    cookie.sameSite && Object.hasOwn(SAME_SITE_FROM_CHROME, cookie.sameSite)
+      ? SAME_SITE_FROM_CHROME[cookie.sameSite]
+      : undefined
   return {
     name: cookie.name,
     value: cookie.value,
@@ -52,7 +55,9 @@ export function toImporterCookie(cookie: ChromeExtensionCookie): ExternalBrowser
     secure: !!cookie.secure,
     httpOnly: !!cookie.httpOnly,
     sameSite,
-    expires: cookie.expires
+    expires: cookie.expires,
+    // The Chrome cookies API reports `expirationDate` in seconds since epoch.
+    ...(typeof cookie.expires === 'number' ? { expiresUnit: 'seconds' as const } : {})
   }
 }
 
@@ -103,11 +108,27 @@ const SAME_SITE_VALUES: ReadonlySet<string> = new Set([
   'unspecified'
 ])
 
+/**
+ * The largest number of cookies one packet may carry.
+ *
+ * The bridge already bounds the request body, but a body of small cookies can
+ * still carry thousands of entries and multiply the work of every layer after
+ * parsing. A single site never needs more than this many cookies.
+ */
+export const MAX_COOKIES_PER_PACKET = 500
+
+/** Control characters, whitespace and separators forbidden in a cookie name. */
+const INVALID_COOKIE_NAME_PATTERN = /[\x00-\x20\x7f=;,\[\]]/
+/** Control characters and separators forbidden in a cookie value. */
+const INVALID_COOKIE_VALUE_PATTERN = /[\x00-\x1f\x7f;]/
+
 /** A cookie of the shape the extension sends. */
 function isBrowserCookie(value: unknown): value is ChromeExtensionCookie {
   if (typeof value !== 'object' || value === null) return false
   const cookie = value as Partial<ChromeExtensionCookie>
   if (typeof cookie.name !== 'string' || typeof cookie.value !== 'string') return false
+  if (cookie.name.length === 0 || INVALID_COOKIE_NAME_PATTERN.test(cookie.name)) return false
+  if (INVALID_COOKIE_VALUE_PATTERN.test(cookie.value)) return false
   if (typeof cookie.domain !== 'string' || normalizeCookieDomain(cookie.domain) === null) {
     return false
   }
@@ -194,6 +215,7 @@ export function parseSiteSessionPacket(body: string): CookiePacket | null {
     return null
   }
   if (!Array.isArray(candidate.cookies)) return null
+  if (candidate.cookies.length > MAX_COOKIES_PER_PACKET) return null
 
   const cookies = candidate.cookies.filter(isBrowserCookie)
   if (cookies.length !== candidate.cookies.length) return null

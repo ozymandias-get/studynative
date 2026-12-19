@@ -77,6 +77,11 @@ export function cookieRemovalUrls(
   if (path !== undefined && (typeof path !== 'string' || !path.startsWith('/'))) {
     return []
   }
+  // A query, fragment or control character in the path would turn the removal
+  // URL into a target the cookie store never stored the cookie under.
+  if (path !== undefined && /[\x00-\x1f\x7f?#]/.test(path)) {
+    return []
+  }
   const cookiePath = path || '/'
   const schemes = isSecure ? ['https'] : ['https', 'http']
   return schemes.map((scheme) => `${scheme}://${host}${cookiePath}`)

@@ -4,13 +4,19 @@ import { APP_CONFIG } from '../../../app/constants.js'
 
 const ipcHandle = vi.fn()
 const send = vi.fn()
+const trustedMainFrame = { url: 'http://localhost:5173' }
 const trustedSender = {
   id: 1,
   getURL: vi.fn(() => 'http://localhost:5173'),
   isDestroyed: () => false,
-  send
+  send,
+  mainFrame: trustedMainFrame
 }
-const trustedEvent = { sender: trustedSender, type: 'invoke' }
+const trustedEvent = {
+  sender: trustedSender,
+  senderFrame: trustedMainFrame,
+  type: 'invoke'
+}
 const list = vi.fn()
 const setEnabled = vi.fn()
 const clear = vi.fn()

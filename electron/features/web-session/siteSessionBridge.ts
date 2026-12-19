@@ -28,6 +28,7 @@ import { broadcastSiteSessionsChanged } from './siteSessionBroadcast.js'
 import { getSiteSessionConfig, type SiteSessionConfig } from './siteSessionConfig.js'
 import type { CookiePacket } from './siteSessionCookieRouter.js'
 import { routeCookiePacket } from './siteSessionCookieRouter.js'
+import { isCookieDomainAllowed } from './siteSessionCookies.js'
 import { importExternalCookies } from './siteSessionImporter.js'
 import { invalidateSiteSessionListCache } from './siteSessionListCache.js'
 import { withSiteSessionLock } from './siteSessionLock.js'
@@ -242,15 +243,7 @@ export async function hasLocalCookieDataForTarget(
     Logger.warn('[SiteSessionBridge] Cookies could not be read for the target:', error)
     return []
   })
-  return cookies.some((cookie) => {
-    const cookieHost = (cookie.domain ?? '').replace(/^\.+/, '').toLowerCase()
-    if (!cookieHost) return false
-    return target.cookieDomains.some((allowed) => {
-      const allowedHost = allowed.replace(/^\.+/, '').toLowerCase()
-      if (!allowedHost) return false
-      return cookieHost === allowedHost || cookieHost.endsWith(`.${allowedHost}`)
-    })
-  })
+  return cookies.some((cookie) => isCookieDomainAllowed(cookie.domain, target.cookieDomains))
 }
 
 /**
@@ -461,6 +454,7 @@ async function handleSiteSessionPacket(
   }
   const hasStorageProblem = hasStorageFailed || isStorageUncertain || hasStorageRollbackFailed
   const hasImportSucceeded = (hasWrittenSomething || storageWritten > 0) && !hasStorageProblem
+  const isSessionUnverified = hasRollbackFailed || hasStorageRollbackFailed || isStorageUncertain
   let error = 'import_failed'
   if (hasRollbackFailed) error = 'session_restore_failed'
   else if (hasFlushFailed) error = 'flush_failed'
@@ -468,7 +462,7 @@ async function handleSiteSessionPacket(
   else if (isStorageUncertain) error = 'storage_result_unknown'
   else if (hasStorageFailed) error = 'storage_import_failed'
 
-  if (hasRollbackFailed) {
+  if (isSessionUnverified) {
     await quarantineSiteAfterFailedRollback(config, target, targets, targetSession, error)
     await recordResult(config, target.siteId, 'failed', error)
   } else {
@@ -487,7 +481,7 @@ async function handleSiteSessionPacket(
     importSucceeded: hasImportSucceeded,
     rolledBack: isRolledBack === true,
     rollbackFailed: hasRollbackFailed === true,
-    retryable: !hasRollbackFailed && !hasWrittenSomething && !isStorageReportedIncomplete,
+    retryable: !isSessionUnverified && !hasWrittenSomething && !isStorageReportedIncomplete,
     ...(staleCookiesKept !== undefined ? { staleCookiesKept } : {}),
     ...(packet.storage
       ? {

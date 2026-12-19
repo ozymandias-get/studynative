@@ -46,10 +46,16 @@ export async function isSiteSessionQuarantined(
   target: SiteSessionTargetRow,
   state: Pick<SiteSessionConfigFile, 'targets'>
 ): Promise<boolean> {
-  let isQuarantined =
-    quarantinedSites.has(target.siteId) || state.targets[target.siteId]?.quarantined === true
+  const siteId = typeof target.siteId === 'string' ? target.siteId.trim() : ''
+  if (!siteId) {
+    // A target without a usable id cannot be proven unquarantined: fail closed
+    // instead of reading a marker path for an invalid id.
+    Logger.warn('[SiteSessionBridge] Refused a target without a usable site id: quarantined.')
+    return true
+  }
+  let isQuarantined = quarantinedSites.has(siteId) || state.targets[siteId]?.quarantined === true
   if (!isQuarantined) {
-    isQuarantined = (await readQuarantineMarker(target.siteId)) !== 'absent'
+    isQuarantined = (await readQuarantineMarker(siteId)) !== 'absent'
   }
   return isQuarantined
 }

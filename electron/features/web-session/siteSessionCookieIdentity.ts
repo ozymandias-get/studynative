@@ -21,6 +21,14 @@ export interface ExternalBrowserCookie {
   httpOnly?: boolean
   sameSite?: 'Strict' | 'Lax' | 'None' | 'Unspecified'
   expires?: number
+  /**
+   * Unit of `expires`.
+   *
+   * The protocol (Chrome cookies API and Electron cookies API) uses Unix
+   * seconds. Callers that hand over a legacy millisecond value can say so
+   * explicitly; an untagged value keeps the compatibility heuristic.
+   */
+  expiresUnit?: 'seconds' | 'milliseconds'
 }
 
 /**
@@ -62,18 +70,19 @@ export function sessionScope(cookie: Electron.Cookie): CookieScope | 'unknown' {
  * difference on its own and the two sides of the transfer do not have to
  * agree on how they spell it.
  */
-function cookieIdentity(host: string, name: string | undefined, path: string | undefined): string {
-  return `${host}::${(name ?? '').trim()}::${path || '/'}`
-}
-
-/** The identity of a cookie including its scope. */
+/**
+ * The identity of a cookie including its scope.
+ *
+ * The fields are encoded as one JSON array so a delimiter inside a name or
+ * path cannot make two different cookies produce the same key.
+ */
 export function cookieKey(
   host: string,
   name: string | undefined,
   path: string | undefined,
   scope: CookieScope
 ): string {
-  return `${cookieIdentity(host, name, path)}::${scope}`
+  return JSON.stringify([host, (name ?? '').trim(), path || '/', scope])
 }
 
 /** The identity of a browser-reported cookie. */
@@ -90,16 +99,22 @@ export function electronCookieKey(cookie: Electron.Cookie): string | null {
   return cookieKey(host, cookie.name, cookie.path, scope)
 }
 
+/** The domain of an Electron cookie with its original scope preserved. */
+function externalCookieDomain(cookie: Electron.Cookie): string {
+  const domain = cookie.domain ?? ''
+  if (cookie.hostOnly === true) return domainHost(domain)
+  if (cookie.hostOnly === false) return domain ? `.${domainHost(domain)}` : ''
+  // The session did not report the scope: keep the domain (including a leading
+  // dot) exactly as reported instead of narrowing a domain cookie to host-only.
+  return domain
+}
+
 /** Rewrites an Electron cookie as the browser-shaped cookie the importer reads. */
 export function toExternalCookie(cookie: Electron.Cookie): ExternalBrowserCookie {
   return {
     name: cookie.name,
     value: cookie.value,
-    domain: cookie.hostOnly
-      ? domainHost(cookie.domain ?? '')
-      : cookie.hostOnly === false && cookie.domain
-        ? `.${domainHost(cookie.domain)}`
-        : (cookie.domain ?? ''),
+    domain: externalCookieDomain(cookie),
     path: cookie.path,
     secure: cookie.secure,
     httpOnly: cookie.httpOnly,
@@ -111,7 +126,9 @@ export function toExternalCookie(cookie: Electron.Cookie): ExternalBrowserCookie
           : cookie.sameSite === 'no_restriction'
             ? 'None'
             : 'Unspecified',
-    expires: cookie.expirationDate
+    expires: cookie.expirationDate,
+    // Electron's `expirationDate` is seconds since the Unix epoch.
+    ...(typeof cookie.expirationDate === 'number' ? { expiresUnit: 'seconds' as const } : {})
   }
 }
 
@@ -152,15 +169,22 @@ export function buildElectronCookiePayload(
   allowedDomains: readonly string[]
 ): Electron.CookiesSetDetails | null {
   const domain = normalizeCookieDomain(cookie.domain)
-  const name = typeof cookie.name === 'string' ? cookie.name.trim() : ''
+  const rawName = typeof cookie.name === 'string' ? cookie.name : ''
+  if (/[\x00-\x1f\x7f]/.test(rawName)) return null
+  const name = rawName.trim()
   if (!domain || !name) return null
   if (!isCookieDomainAllowed(domain, allowedDomains)) return null
+  if (typeof cookie.value !== 'string') return null
+  if (/[\x00-\x1f\x7f]/.test(cookie.value)) return null
+  if (canonicalSameSite(cookie.sameSite) === 'none' && cookie.secure !== true) return null
 
   const host = domainHost(domain)
   if (!host) return null
   if (
     cookie.path !== undefined &&
-    (typeof cookie.path !== 'string' || !cookie.path.startsWith('/'))
+    (typeof cookie.path !== 'string' ||
+      !cookie.path.startsWith('/') ||
+      /[\x00-\x1f\x7f]/.test(cookie.path))
   ) {
     return null
   }
@@ -183,11 +207,20 @@ export function buildElectronCookiePayload(
   }
 
   if (typeof cookie.expires === 'number' && Number.isFinite(cookie.expires) && cookie.expires > 0) {
-    // Normalize seconds vs milliseconds: Unix timestamps in seconds are
-    // ~1.5B-2B (year 2020-2035). Millisecond timestamps would be ~1.5T-2T.
-    // If the value is > 1e12 (year 5138+), it is likely milliseconds.
+    // The protocol carries Unix seconds (Chrome and Electron cookies APIs both
+    // use seconds). Legacy untagged millisecond values are only converted inside
+    // a plausible millisecond range, and never above the largest representable
+    // seconds timestamp, so a very far-future seconds value is not shrunk 1000x.
+    const maxSecondsTimestamp = 8_640_000_000_000
+    const isLegacyMilliseconds =
+      cookie.expiresUnit !== 'seconds' &&
+      cookie.expiresUnit !== 'milliseconds' &&
+      cookie.expires > 1e12 &&
+      cookie.expires <= maxSecondsTimestamp
     const expires =
-      cookie.expires > 1e12 ? Math.floor(cookie.expires / 1000) : Math.floor(cookie.expires)
+      cookie.expiresUnit === 'milliseconds' || isLegacyMilliseconds
+        ? Math.floor(cookie.expires / 1000)
+        : Math.floor(cookie.expires)
     payload.expirationDate = expires
   }
 

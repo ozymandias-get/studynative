@@ -36,7 +36,8 @@ export function siteSessionListGeneration(): number {
  */
 export function readCachedSiteSessionList(): SiteSessionListResult | null {
   if (!cached) return null
-  if (Date.now() - cached.at >= LIST_CACHE_TTL_MS) {
+  const elapsed = Date.now() - cached.at
+  if (elapsed < 0 || elapsed >= LIST_CACHE_TTL_MS) {
     cached = null
     return null
   }
