@@ -25,7 +25,6 @@ import {
   findTextLayerSourceForPage,
   type TextLayerSource
 } from './pdfTextLayerSource'
-import { analyzePdfTextLayoutQuality, type PdfLayoutQualityReport } from './pdfTextLayoutQuality'
 import { extractStructuredPdfText } from './pdfTextPipeline'
 import type { PdfTextItem } from './types'
 
@@ -140,17 +139,9 @@ function collectTextFromElement(el: HTMLElement): string {
   return fastText || renderedText
 }
 
-export interface PageTextExtractionResult {
-  text: string | null
-  quality: PdfLayoutQualityReport | null
-}
-
-function extractPageTextCore(pageNumber: number): {
-  text: string | null
-  items: PdfTextItem[] | null
-} {
+export function extractPageTextFromDom(pageNumber: number): string | null {
   const pageLayer = getPageLayer(pageNumber)
-  if (!pageLayer) return { text: null, items: null }
+  if (!pageLayer) return null
 
   const source: TextLayerSource | null = findTextLayerSourceForPage(document, pageNumber)
 
@@ -165,37 +156,18 @@ function extractPageTextCore(pageNumber: number): {
       // "nothing found"; the threshold still guards the text-less fallbacks
       // below, where a page number or a stray glyph is not a document.
       if (structuredText) {
-        return { text: normalizePdfText(structuredText), items }
+        return normalizePdfText(structuredText)
       }
     }
 
     const text = collectTextFromElement(source.layer)
-    if (text && text.length > 5) return { text: normalizePdfText(text), items: null }
+    if (text && text.length > 5) return normalizePdfText(text)
   }
 
   const text = collectTextFromElement(pageLayer)
-  if (text && text.length > 5) return { text: normalizePdfText(text), items: null }
+  if (text && text.length > 5) return normalizePdfText(text)
 
-  return { text: null, items: null }
-}
-
-export function extractPageTextFromDom(pageNumber: number): string | null {
-  return extractPageTextCore(pageNumber).text
-}
-
-/**
- * Same extraction as `extractPageTextFromDom`, plus a deterministic layout
- * quality report for callers that may later offer a visual-capture fallback.
- * The plain string API stays unchanged for existing callers.
- */
-export function extractPageTextFromDomWithDiagnostics(
-  pageNumber: number
-): PageTextExtractionResult {
-  const result = extractPageTextCore(pageNumber)
-  return {
-    text: result.text,
-    quality: result.items ? analyzePdfTextLayoutQuality(result.items) : null
-  }
+  return null
 }
 
 export function invalidatePageCache(pageNumber: number): void {

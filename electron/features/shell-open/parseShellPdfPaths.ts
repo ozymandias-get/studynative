@@ -16,9 +16,21 @@ const IGNORED_EXACT = new Set(['.', './', '.\\'])
 const MAX_OBSERVED_SHELL_PDF_PATHS = 128
 const observedShellPdfPaths = new Set<string>()
 
+function isWindowsAbsolutePath(candidate: string): boolean {
+  return /^[a-zA-Z]:[\\/]/u.test(candidate) || candidate.startsWith('\\\\')
+}
+
 function normalizePathKey(candidate: string): string {
-  const resolved = path.resolve(candidate)
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved
+  if (process.platform === 'win32') {
+    return path.resolve(candidate).toLowerCase()
+  }
+  // Shell-open arguments are Windows paths even when the test suite runs on
+  // Linux CI; normalize them with the Windows path rules and case-folding so
+  // `C:\a.pdf` and `C:\A.PDF` still deduplicate off-Windows.
+  if (isWindowsAbsolutePath(candidate)) {
+    return path.win32.normalize(candidate).toLowerCase()
+  }
+  return path.resolve(candidate)
 }
 
 function rememberObservedShellPdfPath(filePath: string): void {

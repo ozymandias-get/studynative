@@ -11,10 +11,9 @@
 import { itemFontSize, median, verticalOverlapLength } from './pdfTextGeometry'
 import type { PdfTextItem } from './types'
 
-export type PdfLayoutQualityWarning =
-  'extreme-font-variance' | 'clipped-items' | 'overlapping-items'
+type PdfLayoutQualityWarning = 'extreme-font-variance' | 'clipped-items' | 'overlapping-items'
 
-export interface PdfLayoutQualityMetrics {
+interface PdfLayoutQualityMetrics {
   itemCount: number
   usableItemCount: number
   minFontSize: number

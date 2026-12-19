@@ -115,7 +115,7 @@ const SAME_SITE_VALUES: ReadonlySet<string> = new Set([
  * still carry thousands of entries and multiply the work of every layer after
  * parsing. A single site never needs more than this many cookies.
  */
-export const MAX_COOKIES_PER_PACKET = 500
+const MAX_COOKIES_PER_PACKET = 500
 
 /** Control characters, whitespace and separators forbidden in a cookie name. */
 const INVALID_COOKIE_NAME_PATTERN = /[\x00-\x20\x7f=;,\[\]]/

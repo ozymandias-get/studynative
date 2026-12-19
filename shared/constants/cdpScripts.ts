@@ -1,9 +1,9 @@
 import { CDP_COMPOSER_TAG_ATTRIBUTE } from './composerSelectors.js'
 
-export const CDP_COMPOSER_SCOPE_SELECTORS =
+const CDP_COMPOSER_SCOPE_SELECTORS =
   '[data-composer-body], [data-composer-input], [data-composer-layout], [data-composer-footer], [data-testid*="composer" i], [data-testid*="prompt" i], [class*="composer" i], form, [role="form"]'
 
-export const CDP_ATTACHMENT_SELECTOR =
+const CDP_ATTACHMENT_SELECTOR =
   'img[src^="blob:"], img[src^="data:"], [data-testid*="attachment" i], [class*="attachment" i], [data-attachment]'
 
 const COMPOSER_TOKEN_PATTERN = /^[A-Za-z0-9-]{8,64}$/

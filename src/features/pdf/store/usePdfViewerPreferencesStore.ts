@@ -47,12 +47,3 @@ export const usePdfViewerPreferencesStore = create<PdfViewerPreferencesState>((s
   setThumbnailRailOpen: (value) => set({ isThumbnailRailOpen: value }),
   toggleThumbnailRail: () => set((state) => ({ isThumbnailRailOpen: !state.isThumbnailRailOpen }))
 }))
-
-export function resetPdfViewerPreferences(): void {
-  usePdfViewerPreferencesStore.setState({
-    viewerReloadKey: 0,
-    isPanMode: false,
-    isWheelPageTurnEnabled: true,
-    isThumbnailRailOpen: false
-  })
-}

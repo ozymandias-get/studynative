@@ -82,6 +82,8 @@ describe('App onboarding gate', () => {
 
   it('blocks the app behind the language dialog until onboarding is done', async () => {
     render(<App />)
-    expect(await screen.findByText('Select Your Language')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Select Your Language' })
+    ).toBeInTheDocument()
   })
 })
