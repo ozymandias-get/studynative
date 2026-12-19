@@ -107,13 +107,13 @@ describe('OverflowMenu', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('closes a tab and closes the popover', () => {
+  it('closes a tab and keeps the popover open for multiple closes', () => {
     const { onCloseTab } = renderMenu()
     openMenu()
     const closeButtons = screen.getAllByRole('button', { name: 'Close tab' })
     fireEvent.click(closeButtons[0])
     expect(onCloseTab).toHaveBeenCalledWith('t1')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('closes with Escape and restores focus to the trigger', () => {

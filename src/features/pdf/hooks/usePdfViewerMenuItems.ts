@@ -95,8 +95,7 @@ export function usePdfViewerMenuItems(input: MenuItemsInput): MenuItemsOutput {
       {
         label: t('ctx_reload'),
         icon: RefreshIcon,
-        onClick: handleReload,
-        danger: true
+        onClick: handleReload
       }
     ],
     [

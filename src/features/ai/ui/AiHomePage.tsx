@@ -1,5 +1,7 @@
+import { useToastActions } from '@app/providers'
+import { TOAST_DURATION } from '@shared/constants/appConstants'
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
-import { Button } from '@shared/ui/components/primitives'
+import { Button, EmptyState } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Accordion } from '@heroui/react'
@@ -12,7 +14,16 @@ import {
   SparklesIcon,
   StarIcon
 } from '@hugeicons/core-free-icons'
-import { type ComponentProps, type Key, memo, useCallback, useMemo, useRef, useState } from 'react'
+import {
+  type ComponentProps,
+  type Key,
+  memo,
+  type ReactNode,
+  useCallback,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAiHomeState } from '../hooks/useAiHomeState'
@@ -24,6 +35,13 @@ import AiHomeHero from './home/AiHomeHero'
 import AiHomePinnedProjects from './home/AiHomePinnedProjects'
 import AiHomeRecentWork from './home/AiHomeRecentWork'
 import AiHomeSection from './home/AiHomeSection'
+import {
+  HOME_SECTION_CLASS,
+  HOME_SECTION_COUNT_CLASS,
+  HOME_SECTION_HEADER_CLASS,
+  HOME_SECTION_ICON_CLASS,
+  HOME_SECTION_TITLE_CLASS
+} from './home/homeSectionStyles'
 
 /** Stable icon refs — hoisted outside the component so that `memo` on
  *  `AiHomeSection` actually works (inline JSX creates a new element on
@@ -58,16 +76,16 @@ function writeExpandedSections(keys: string[]) {
   }
 }
 
-/** Section spacing and header recipe shared by every home grid section. */
-const HOME_SECTION_CLASS = 'flex flex-col gap-3'
-const HOME_SECTION_HEADER_CLASS = 'flex items-center gap-2 px-0.5'
-const HOME_SECTION_TITLE_CLASS = 'text-sn-13 text-foreground font-semibold'
-const HOME_SECTION_ICON_CLASS =
-  'border-border bg-surface text-muted flex size-6 items-center justify-center rounded-md border'
-const HOME_SECTION_COUNT_CLASS =
-  'text-sn-11 border-border/80 bg-surface text-muted rounded-full border px-2 py-0.5 font-medium tabular-nums'
-/** Search results reuse the layout but keep the quieter list heading. */
-const SEARCH_SECTION_TITLE_CLASS = 'text-sn-12 text-muted px-0.5 font-semibold'
+function resolveSearchLocale(language: string | undefined): string {
+  if (!language) return 'en-US'
+  if (language === 'tr') return 'tr-TR'
+  if (language === 'en') return 'en-US'
+  return language
+}
+
+const SearchEmptyIcon = ({ className }: { className?: string }) => (
+  <AppIcon icon={Search01Icon} size={16} className={className} />
+)
 
 interface AiHomePageProps {
   onOpenModel: (modelId: string) => void
@@ -80,34 +98,50 @@ type AiHomeCardGridProps = ComponentProps<typeof AiHomeCardGrid>
 /** Grid props every section shares; only the drag owner and ids differ. */
 type SharedCardGridProps = Omit<AiHomeCardGridProps, 'dragState' | 'ids'>
 
+function HomeSectionHeader({
+  icon,
+  title,
+  count
+}: {
+  icon: ReactNode
+  title: string
+  count: number
+}) {
+  return (
+    <div className={HOME_SECTION_HEADER_CLASS}>
+      <span className={HOME_SECTION_ICON_CLASS}>{icon}</span>
+      <h2 className={HOME_SECTION_TITLE_CLASS}>{title}</h2>
+      <span className={HOME_SECTION_COUNT_CLASS}>{count}</span>
+    </div>
+  )
+}
+
 /** Card section with the standard icon/title/count header (other & all platforms). */
 function PlatformGridSection({
   title,
   count,
   ids,
   dragState,
-  gridProps
+  gridProps,
+  inactive = false
 }: {
   title: string
   count: number
   ids: string[]
   dragState: AiHomeCardGridProps['dragState']
   gridProps: SharedCardGridProps
+  inactive?: boolean
 }) {
   return (
     <section className={HOME_SECTION_CLASS}>
-      <div className={HOME_SECTION_HEADER_CLASS}>
-        <span className={HOME_SECTION_ICON_CLASS}>{OTHER_SECTION_ICON}</span>
-        <h2 className={HOME_SECTION_TITLE_CLASS}>{title}</h2>
-        <span className={HOME_SECTION_COUNT_CLASS}>{count}</span>
-      </div>
-      <AiHomeCardGrid {...gridProps} dragState={dragState} ids={ids} />
+      <HomeSectionHeader icon={OTHER_SECTION_ICON} title={title} count={count} />
+      <AiHomeCardGrid {...gridProps} dragState={dragState} ids={ids} inactive={inactive} />
     </section>
   )
 }
 
 function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }: AiHomePageProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [searchQuery, setSearchQuery] = useState('')
   const [shouldShowAllPlatforms, setShouldShowAllPlatforms] = useState(false)
   const [expandedSections, setExpandedSections] = useState<string[]>(readExpandedSections)
@@ -125,13 +159,47 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
     favoriteOrder,
     favoriteDrag,
     cardColumns,
+    contentRef,
     modelDrag,
     modelOrder,
     pageRef,
     toggleFavoriteModel
   } = useAiHomeState()
-  const { recentWorks, removeRecentWork } = useRecentAiWork()
-  const { pinnedProjects, removePinnedProject } = usePinnedAiProjects()
+  const { recentWorks, removeRecentWork, restoreRecentWork } = useRecentAiWork()
+  const { pinnedProjects, removePinnedProject, restorePinnedProject } = usePinnedAiProjects()
+  const { addToast } = useToastActions()
+  const handleRemoveRecentWork = useCallback(
+    (id: string) => {
+      const entry = recentWorks.find((candidate) => candidate.id === id)
+      if (!entry) return
+      removeRecentWork(id)
+      addToast({
+        type: 'info',
+        message: 'toast_recent_work_removed',
+        params: { document: entry.documentName || t('ai_home.recent_no_document') },
+        duration: TOAST_DURATION.LONG,
+        actionLabel: 'undo',
+        onAction: () => restoreRecentWork(entry)
+      })
+    },
+    [addToast, recentWorks, removeRecentWork, restoreRecentWork, t]
+  )
+  const handleRemovePinnedProject = useCallback(
+    (id: string) => {
+      const project = pinnedProjects.find((candidate) => candidate.id === id)
+      if (!project) return
+      removePinnedProject(id)
+      addToast({
+        type: 'info',
+        message: 'toast_pinned_project_removed',
+        params: { name: project.name },
+        duration: TOAST_DURATION.LONG,
+        actionLabel: 'undo',
+        onAction: () => restorePinnedProject(project)
+      })
+    },
+    [addToast, pinnedProjects, removePinnedProject, restorePinnedProject]
+  )
   const handleOpenRecent = onOpenRecent ?? onOpenModel
   const handleOpenPinned = onOpenPinned ?? onOpenModel
   const handleOpenModel = useCallback(
@@ -192,7 +260,8 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
     [aiSites, enabledModelOrder, modelOrder]
   )
 
-  const normalizedQuery = searchQuery.trim().toLocaleLowerCase()
+  const searchLocale = resolveSearchLocale(i18n?.language)
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase(searchLocale)
   const isSearching = normalizedQuery.length > 0
 
   const filteredResults = useMemo(() => {
@@ -201,11 +270,11 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
     const matchesModel = (id: string) => {
       const site = aiSites[id]
       if (!site) return false
-      const displayName = (site.displayName || site.name || id).toLocaleLowerCase()
-      const url = (site.url || '').toLocaleLowerCase()
+      const displayName = (site.displayName || site.name || id).toLocaleLowerCase(searchLocale)
+      const url = (site.url || '').toLocaleLowerCase(searchLocale)
       return (
         displayName.includes(normalizedQuery) ||
-        id.toLocaleLowerCase().includes(normalizedQuery) ||
+        id.toLocaleLowerCase(searchLocale).includes(normalizedQuery) ||
         url.includes(normalizedQuery)
       )
     }
@@ -214,24 +283,30 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
 
     const recent = recentWorks.filter((entry) => {
       const site = aiSites[entry.modelId]
-      const modelName = (site?.displayName || site?.name || entry.modelId).toLocaleLowerCase()
-      const docName = (entry.documentName || '').toLocaleLowerCase()
+      const modelName = (site?.displayName || site?.name || entry.modelId).toLocaleLowerCase(
+        searchLocale
+      )
+      const docName = (entry.documentName || '').toLocaleLowerCase(searchLocale)
       return modelName.includes(normalizedQuery) || docName.includes(normalizedQuery)
     })
 
     const pinned = pinnedProjects.filter((project) => {
       const site = aiSites[project.modelId]
-      const modelName = (site?.displayName || site?.name || project.modelId).toLocaleLowerCase()
+      const modelName = (site?.displayName || site?.name || project.modelId).toLocaleLowerCase(
+        searchLocale
+      )
+      const url = (project.url || '').toLocaleLowerCase(searchLocale)
       return (
-        project.name.toLocaleLowerCase().includes(normalizedQuery) ||
-        modelName.includes(normalizedQuery)
+        project.name.toLocaleLowerCase(searchLocale).includes(normalizedQuery) ||
+        modelName.includes(normalizedQuery) ||
+        url.includes(normalizedQuery)
       )
     })
 
     const total = models.length + recent.length + pinned.length
 
     return { models, recent, pinned, total }
-  }, [aiSites, isSearching, modelOrder, normalizedQuery, pinnedProjects, recentWorks])
+  }, [aiSites, isSearching, modelOrder, normalizedQuery, pinnedProjects, recentWorks, searchLocale])
 
   return (
     <div
@@ -239,7 +314,10 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
       className="custom-scrollbar absolute inset-0 overflow-y-auto overscroll-contain"
     >
       <div className="relative min-h-full px-4 py-5 sm:px-6 sm:py-6">
-        <div className="@container relative z-10 mx-auto flex max-w-6xl flex-col gap-5">
+        <div
+          ref={contentRef}
+          className="@container relative z-10 mx-auto flex max-w-6xl flex-col gap-5"
+        >
           <AiHomeHero
             chromeStatus={
               onOpenSettings ? <AiHomeChromeStatus onOpenSettings={onOpenSettings} /> : undefined
@@ -262,55 +340,71 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
               </div>
 
               {filteredResults.total === 0 ? (
-                <div className="border-border/80 bg-surface flex flex-col items-center justify-center gap-3 rounded-2xl border px-6 py-12 text-center">
-                  <div className="border-border bg-default text-muted flex size-10 items-center justify-center rounded-xl border">
-                    <AppIcon icon={Search01Icon} size={16} />
-                  </div>
-                  <p className="text-sn-13 text-muted">
-                    {t('ai_home.search_empty', { query: searchQuery.trim() })}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() => setSearchQuery('')}
-                  >
-                    {t('ai_home.search_clear')}
-                  </Button>
+                <div className="flex items-center justify-center py-6">
+                  <EmptyState
+                    icon={SearchEmptyIcon}
+                    title={t('ai_home.search_empty', { query: searchQuery.trim() })}
+                    size="sm"
+                    bare
+                    action={
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="xs"
+                        onClick={() => setSearchQuery('')}
+                        className="text-sn-12 text-accent rounded-md px-2 py-1 font-medium underline-offset-4"
+                      >
+                        {t('ai_home.search_clear')}
+                      </Button>
+                    }
+                  />
                 </div>
               ) : (
                 <>
                   {filteredResults.models.length > 0 && (
                     <section className={HOME_SECTION_CLASS}>
-                      <h2 className={SEARCH_SECTION_TITLE_CLASS}>{t('ai_home.models_title')}</h2>
+                      <HomeSectionHeader
+                        icon={OTHER_SECTION_ICON}
+                        title={t('ai_home.models_title')}
+                        count={filteredResults.models.length}
+                      />
                       <AiHomeCardGrid
                         {...sharedGridProps}
                         dragState={modelDrag}
                         ids={filteredResults.models}
-                      />
-                    </section>
-                  )}
-
-                  {filteredResults.recent.length > 0 && (
-                    <section className={HOME_SECTION_CLASS}>
-                      <h2 className={SEARCH_SECTION_TITLE_CLASS}>{t('ai_home.recent_title')}</h2>
-                      <AiHomeRecentWork
-                        aiSites={aiSites}
-                        entries={filteredResults.recent}
-                        onOpen={handleOpenRecent}
-                        onRemove={removeRecentWork}
+                        reorderable={false}
                       />
                     </section>
                   )}
 
                   {filteredResults.pinned.length > 0 && (
                     <section className={HOME_SECTION_CLASS}>
-                      <h2 className={SEARCH_SECTION_TITLE_CLASS}>{t('ai_home.pinned_title')}</h2>
+                      <HomeSectionHeader
+                        icon={PINNED_SECTION_ICON}
+                        title={t('ai_home.pinned_title')}
+                        count={filteredResults.pinned.length}
+                      />
                       <AiHomePinnedProjects
                         aiSites={aiSites}
                         projects={filteredResults.pinned}
                         onOpen={handleOpenPinned}
-                        onRemove={removePinnedProject}
+                        onRemove={handleRemovePinnedProject}
+                      />
+                    </section>
+                  )}
+
+                  {filteredResults.recent.length > 0 && (
+                    <section className={HOME_SECTION_CLASS}>
+                      <HomeSectionHeader
+                        icon={RECENT_SECTION_ICON}
+                        title={t('ai_home.recent_title')}
+                        count={filteredResults.recent.length}
+                      />
+                      <AiHomeRecentWork
+                        aiSites={aiSites}
+                        entries={filteredResults.recent}
+                        onOpen={handleOpenRecent}
+                        onRemove={handleRemoveRecentWork}
                       />
                     </section>
                   )}
@@ -320,15 +414,11 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
           ) : (
             <div className="flex flex-col gap-5">
               <section className={HOME_SECTION_CLASS}>
-                <div className={HOME_SECTION_HEADER_CLASS}>
-                  <span className="border-warning/25 bg-warning/10 text-warning flex size-6 items-center justify-center rounded-md border">
-                    {FAVORITES_SECTION_ICON}
-                  </span>
-                  <h2 className={HOME_SECTION_TITLE_CLASS}>{t('ai_home.favorites_title')}</h2>
-                  {favoriteOrder.length > 0 && (
-                    <span className={HOME_SECTION_COUNT_CLASS}>{favoriteOrder.length}</span>
-                  )}
-                </div>
+                <HomeSectionHeader
+                  icon={FAVORITES_SECTION_ICON}
+                  title={t('ai_home.favorites_title')}
+                  count={favoriteOrder.length}
+                />
                 {favoriteOrder.length > 0 ? (
                   <AiHomeCardGrid
                     {...sharedGridProps}
@@ -361,7 +451,7 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
                       aiSites={aiSites}
                       projects={pinnedProjects}
                       onOpen={handleOpenPinned}
-                      onRemove={removePinnedProject}
+                      onRemove={handleRemovePinnedProject}
                     />
                   ) : (
                     <p className="text-sn-12 text-muted py-2">{t('ai_home.pinned_empty')}</p>
@@ -380,7 +470,7 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
                       aiSites={aiSites}
                       entries={recentWorks}
                       onOpen={handleOpenRecent}
-                      onRemove={removeRecentWork}
+                      onRemove={handleRemoveRecentWork}
                       isActive={expandedSections.includes('recent')}
                     />
                   ) : (
@@ -399,38 +489,43 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
                 />
               )}
 
-              <div className="flex justify-center pt-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  aria-expanded={shouldShowAllPlatforms}
-                  onClick={() =>
-                    setShouldShowAllPlatforms((isShowingAllPlatforms) => !isShowingAllPlatforms)
-                  }
-                  className="border-border/80 bg-surface text-muted hover:border-border-secondary hover:bg-surface-secondary hover:text-foreground rounded-full px-4"
-                >
-                  {shouldShowAllPlatforms ? (
-                    <AppIcon icon={ArrowUp01Icon} size={14} />
-                  ) : (
-                    <AppIcon icon={ArrowDown01Icon} size={14} />
-                  )}
-                  <span>
-                    {shouldShowAllPlatforms
-                      ? t('ai_home.hide_all_platforms')
-                      : t('ai_home.show_all_platforms')}
-                  </span>
-                </Button>
-              </div>
+              {disabledOtherIds.length > 0 && (
+                <>
+                  <div className="flex justify-center pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-expanded={shouldShowAllPlatforms}
+                      onClick={() =>
+                        setShouldShowAllPlatforms((isShowingAllPlatforms) => !isShowingAllPlatforms)
+                      }
+                      className="border-border/80 bg-surface text-muted hover:border-border-secondary hover:bg-surface-secondary hover:text-foreground rounded-full px-4"
+                    >
+                      {shouldShowAllPlatforms ? (
+                        <AppIcon icon={ArrowUp01Icon} size={14} />
+                      ) : (
+                        <AppIcon icon={ArrowDown01Icon} size={14} />
+                      )}
+                      <span>
+                        {shouldShowAllPlatforms
+                          ? t('ai_home.hide_all_platforms')
+                          : t('ai_home.show_all_platforms')}
+                      </span>
+                    </Button>
+                  </div>
 
-              {shouldShowAllPlatforms && disabledOtherIds.length > 0 && (
-                <PlatformGridSection
-                  title={t('ai_home.all_platforms_title')}
-                  count={disabledOtherIds.length}
-                  ids={disabledOtherIds}
-                  dragState={modelDrag}
-                  gridProps={sharedGridProps}
-                />
+                  {shouldShowAllPlatforms && (
+                    <PlatformGridSection
+                      title={t('ai_home.inactive_platforms_title')}
+                      count={disabledOtherIds.length}
+                      ids={disabledOtherIds}
+                      dragState={modelDrag}
+                      gridProps={sharedGridProps}
+                      inactive
+                    />
+                  )}
+                </>
               )}
             </div>
           )}

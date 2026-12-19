@@ -16,7 +16,7 @@ import {
   ArrowRight01Icon,
   ArrowUp01Icon
 } from '@hugeicons/core-free-icons'
-import { memo, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** Page position + navigation the toolbar and the page-nav control share identically. */
@@ -50,10 +50,12 @@ function PdfPageNav({
   const [isPageInvalid, setIsPageInvalid] = useState(false)
   const [shouldShowRevertNotice, setShouldShowRevertNotice] = useState(false)
   const [isErrorBelow, setIsErrorBelow] = useState(false)
+  const [isRevertNoticeBelow, setIsRevertNoticeBelow] = useState(false)
   const isPageEditActiveRef = useRef(false)
   const pageInputRef = useRef<HTMLInputElement>(null)
   const pageButtonRef = useRef<HTMLButtonElement>(null)
   const pageEditorRef = useRef<HTMLSpanElement>(null)
+  const pageDisplayRef = useRef<HTMLSpanElement>(null)
   // Escape dismisses the editor and must not drop keyboard focus on <body>.
   const restoreFocusRef = useRef(false)
   const pageErrorId = useId()
@@ -99,7 +101,7 @@ function PdfPageNav({
     []
   )
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isPageInvalid) return
     const placeError = () => {
       const rect = pageEditorRef.current?.getBoundingClientRect()
@@ -110,6 +112,17 @@ function PdfPageNav({
     window.addEventListener('resize', placeError)
     return () => window.removeEventListener('resize', placeError)
   }, [isPageInvalid])
+
+  useLayoutEffect(() => {
+    if (!shouldShowRevertNotice) return
+    const placeNotice = () => {
+      const rect = pageDisplayRef.current?.getBoundingClientRect()
+      setIsRevertNoticeBelow(Boolean(rect && rect.top < 96))
+    }
+    placeNotice()
+    window.addEventListener('resize', placeNotice)
+    return () => window.removeEventListener('resize', placeNotice)
+  }, [shouldShowRevertNotice])
 
   const startPageInput = useCallback(() => {
     clearRevertNotice()
@@ -207,22 +220,35 @@ function PdfPageNav({
     setIsEditingPage(false)
   }, [announceRevert, cancelPageInput, clearRevertNotice, onJumpToPage, readPageInput])
 
+  const totalPageDigits = Math.max(1, String(Math.max(1, totalPages)).length)
+  const inputWidth = `calc(${totalPageDigits + 2}ch + 4.25rem)`
+  const displayWidth = `calc(${totalPageDigits * 2 + 3}ch + 1.5rem)`
+  const previousTooltip =
+    currentPage <= 1 ? `${t('prev_page')} — ${t('first_page_reached')}` : t('prev_page')
+  const nextTooltip =
+    currentPage >= totalPages ? `${t('next_page')} — ${t('last_page_reached')}` : t('next_page')
+
   return (
     <ToolbarGroup className="border-border/80 bg-surface-secondary/70">
       <Tooltip>
         <TooltipTrigger asChild>
-          <IconButton
-            variant="ghost"
-            size="compact"
-            onClick={onPreviousPage}
-            disabled={currentPage <= 1}
-            className="text-muted hover:bg-surface-tertiary/70 hover:text-foreground"
-            aria-label={t('prev_page')}
+          <span
+            tabIndex={currentPage <= 1 ? 0 : undefined}
+            className="inline-flex items-center justify-center"
           >
-            <AppIcon icon={ArrowLeft01Icon} size={14} />
-          </IconButton>
+            <IconButton
+              variant="ghost"
+              size="compact"
+              onClick={onPreviousPage}
+              disabled={currentPage <= 1}
+              className="text-muted hover:bg-surface-tertiary/70 hover:text-foreground"
+              aria-label={t('prev_page')}
+            >
+              <AppIcon icon={ArrowLeft01Icon} size={14} />
+            </IconButton>
+          </span>
         </TooltipTrigger>
-        <TooltipContent>{t('prev_page')}</TooltipContent>
+        <TooltipContent>{previousTooltip}</TooltipContent>
       </Tooltip>
 
       {isEditingPage ? (
@@ -256,16 +282,17 @@ function PdfPageNav({
               }
             }}
             onBlur={handleBlur}
+            aria-label={t('page')}
             aria-invalid={isPageInvalid || undefined}
             aria-describedby={isPageInvalid ? pageErrorId : undefined}
             className="text-sn-12 @max-[430px]:text-sn-10 border-border bg-surface h-7 rounded-md py-0.5 pr-14 pl-1.5 text-center font-medium tabular-nums"
             style={{
-              width: `calc(${totalPages.toString().length + 2}ch + 3.5rem)`,
+              width: inputWidth,
               minWidth: '6rem'
             }}
           />
           <span className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center gap-0.5">
-            {([1, -1] as const).map((delta) => (
+            {([-1, 1] as const).map((delta) => (
               <button
                 key={delta}
                 type="button"
@@ -273,7 +300,7 @@ function PdfPageNav({
                 onClick={() => stepPage(delta)}
                 disabled={delta > 0 ? stepBasePage >= totalPages : stepBasePage <= 1}
                 aria-label={t(delta > 0 ? 'page_step_up' : 'page_step_down')}
-                className="text-muted hover:text-foreground hover:bg-default focus-visible:ring-focus flex size-6 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
+                className="text-muted hover:text-foreground hover:bg-default focus-visible:ring-focus flex size-5 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
               >
                 {delta > 0 ? (
                   <AppIcon icon={ArrowUp01Icon} size={10} />
@@ -288,7 +315,7 @@ function PdfPageNav({
               id={pageErrorId}
               role="alert"
               className={cn(
-                'border-danger/30 text-danger text-sn-11 z-dropdown bg-overlay shadow-overlay absolute left-1/2 w-max max-w-64 -translate-x-1/2 rounded-md border px-2 py-1 text-center',
+                'border-danger/30 text-danger text-sn-11 z-dropdown bg-overlay shadow-overlay absolute end-0 w-max max-w-64 rounded-md border px-2 py-1 text-center',
                 isErrorBelow ? 'top-full mt-2' : 'bottom-full mb-2'
               )}
             >
@@ -297,24 +324,37 @@ function PdfPageNav({
           )}
         </span>
       ) : (
-        <span className="relative inline-flex">
-          <Button
-            ref={pageButtonRef}
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={startPageInput}
-            aria-describedby={shouldShowRevertNotice ? revertNoticeId : undefined}
-            className="text-sn-12 text-foreground @max-[430px]:text-sn-10 hover:bg-surface-tertiary/70 data-[hovered=true]:bg-surface-tertiary/70 h-7 min-w-[46px] cursor-text rounded-md border-0 bg-transparent px-2 text-center font-medium tabular-nums [--button-bg-hover:transparent] [--button-bg-pressed:transparent] active:scale-100 data-[pressed=true]:scale-100"
-          >
-            {currentPage} <span className="text-muted/70 mx-0.5">/</span>{' '}
-            <span className="text-muted">{totalPages}</span>
-          </Button>
+        <span ref={pageDisplayRef} className="relative inline-flex">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                ref={pageButtonRef}
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={startPageInput}
+                aria-label={`${t('go_to_page')}: ${currentPage} / ${totalPages}`}
+                aria-describedby={shouldShowRevertNotice ? revertNoticeId : undefined}
+                style={{
+                  width: displayWidth,
+                  minWidth: '6rem'
+                }}
+                className="text-sn-12 text-foreground @max-[430px]:text-sn-10 hover:bg-surface-tertiary/70 data-[hovered=true]:bg-surface-tertiary/70 h-7 cursor-text rounded-md border-0 bg-transparent px-2 text-center font-medium tabular-nums [--button-bg-hover:transparent] [--button-bg-pressed:transparent] active:scale-100 data-[pressed=true]:scale-100"
+              >
+                {currentPage} <span className="text-muted/70 mx-0.5">/</span>{' '}
+                <span className="text-muted">{totalPages}</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('go_to_page')}</TooltipContent>
+          </Tooltip>
           {shouldShowRevertNotice && (
             <span
               id={revertNoticeId}
               role="alert"
-              className="border-danger/30 text-danger text-sn-11 z-dropdown bg-overlay shadow-overlay absolute bottom-full left-1/2 mb-2 w-max max-w-64 -translate-x-1/2 rounded-md border px-2 py-1 text-center"
+              className={cn(
+                'border-danger/30 text-danger text-sn-11 z-dropdown bg-overlay shadow-overlay absolute end-0 w-max max-w-64 rounded-md border px-2 py-1 text-center',
+                isRevertNoticeBelow ? 'top-full mt-2' : 'bottom-full mb-2'
+              )}
             >
               {t('page_input_reverted', {
                 page: String(currentPage),
@@ -327,18 +367,23 @@ function PdfPageNav({
 
       <Tooltip>
         <TooltipTrigger asChild>
-          <IconButton
-            variant="ghost"
-            size="compact"
-            onClick={onNextPage}
-            disabled={currentPage >= totalPages}
-            className="text-muted hover:bg-surface-tertiary/70 hover:text-foreground"
-            aria-label={t('next_page')}
+          <span
+            tabIndex={currentPage >= totalPages ? 0 : undefined}
+            className="inline-flex items-center justify-center"
           >
-            <AppIcon icon={ArrowRight01Icon} size={14} />
-          </IconButton>
+            <IconButton
+              variant="ghost"
+              size="compact"
+              onClick={onNextPage}
+              disabled={currentPage >= totalPages}
+              className="text-muted hover:bg-surface-tertiary/70 hover:text-foreground"
+              aria-label={t('next_page')}
+            >
+              <AppIcon icon={ArrowRight01Icon} size={14} />
+            </IconButton>
+          </span>
         </TooltipTrigger>
-        <TooltipContent>{t('next_page')}</TooltipContent>
+        <TooltipContent>{nextTooltip}</TooltipContent>
       </Tooltip>
     </ToolbarGroup>
   )

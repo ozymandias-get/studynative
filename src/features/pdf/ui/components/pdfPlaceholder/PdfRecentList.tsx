@@ -93,6 +93,8 @@ function PdfRecentList({
     return null
   }
 
+  let nextRowIndex = 0
+
   return (
     <div className="space-y-2">
       {groupedItems.map((group, groupIndex) => (
@@ -108,6 +110,8 @@ function PdfRecentList({
 
           {group.items.map((item) => {
             const isInvalid = invalidPaths.has(item.path)
+            const rowIndex = nextRowIndex
+            nextRowIndex += 1
 
             return (
               <PdfRecentListItem
@@ -121,6 +125,7 @@ function PdfRecentList({
                 onRelink={onRelink}
                 onRemove={onRemove}
                 canClear={canClear}
+                index={rowIndex}
               />
             )
           })}

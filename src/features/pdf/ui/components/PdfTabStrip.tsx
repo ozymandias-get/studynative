@@ -50,6 +50,15 @@ const AddToolbarIcon = ({ className }: { className?: string }) => (
   <AppIcon icon={PlusSignIcon} size={16} className={className} />
 )
 
+function getRowContentWidth(row: HTMLElement): number {
+  const style = window.getComputedStyle(row)
+  return (
+    row.clientWidth -
+    (Number.parseFloat(style.paddingLeft) || 0) -
+    (Number.parseFloat(style.paddingRight) || 0)
+  )
+}
+
 function PdfTabStrip({
   tabs,
   activeTabId,
@@ -144,7 +153,8 @@ function PdfTabStrip({
     if (lastTabContentSignatureRef.current === tabContentSignature) return
     lastTabContentSignatureRef.current = tabContentSignature
 
-    const width = rowRef.current?.clientWidth ?? 0
+    const row = rowRef.current
+    const width = row ? getRowContentWidth(row) : 0
     if (width > 0) setMaxVisibleTabs(getInitialCapacity(width))
   }, [getInitialCapacity, tabContentSignature])
 
@@ -157,11 +167,7 @@ function PdfTabStrip({
 
     // `clientWidth` includes the row's horizontal padding; the ResizeObserver
     // path measures the content box, so remove the padding here too.
-    const style = window.getComputedStyle(row)
-    const contentWidth =
-      row.clientWidth -
-      (Number.parseFloat(style.paddingLeft) || 0) -
-      (Number.parseFloat(style.paddingRight) || 0)
+    const contentWidth = getRowContentWidth(row)
     const hasOverflow = tabs.length > renderedTabs.length
     const available = contentWidth - getPdfTabStripChromeWidth(!!onHome, hasOverflow)
     const tabWidths = renderedTabs.map((tab) => {
@@ -278,7 +284,13 @@ function PdfTabStrip({
         </div>
 
         <div className="flex shrink-0">
-          <ToolbarButton icon={AddToolbarIcon} tooltip={t('add_pdf')} onClick={onAddTab} />
+          <ToolbarButton
+            icon={AddToolbarIcon}
+            tooltip={t('add_pdf')}
+            tooltipSide="left"
+            tooltipAvoidCollisions={false}
+            onClick={onAddTab}
+          />
         </div>
       </div>
 

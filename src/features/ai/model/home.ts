@@ -4,7 +4,7 @@ import { isValidHexColor } from '@shared/lib/uiUtils'
 
 export type AiSiteMap = Record<string, AiPlatform | undefined>
 
-const DEFAULT_AI_ACCENT = '#6ee7b7'
+const DEFAULT_AI_ACCENT = 'var(--accent)'
 
 function areIdsEqual(left: string[], right: string[]) {
   return left.length === right.length && left.every((value, index) => value === right[index])

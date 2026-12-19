@@ -15,7 +15,8 @@ export function useAiHomeState() {
   const { aiSites = {}, enabledModels = [], favoriteModels = [] } = useAiModelsCatalog()
   const { setEnabledModels, setFavoriteModels, toggleFavoriteModel } = useAiModelActions()
   const pageRef = useRef<HTMLDivElement>(null)
-  const layout = useAiHomeLayout(pageRef)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const layout = useAiHomeLayout(contentRef)
   const enabledModelsRef = useRef(enabledModels)
   enabledModelsRef.current = enabledModels
   const favoriteModelsRef = useRef(favoriteModels)
@@ -117,6 +118,7 @@ export function useAiHomeState() {
       favoriteOrder,
       favoriteDrag,
       cardColumns: layout.cardColumns,
+      contentRef,
       isCompact: layout.isCompact,
       modelDrag,
       modelOrder: resolvedModelOrder,
@@ -133,6 +135,7 @@ export function useAiHomeState() {
       favoriteModelIds,
       favoriteOrder,
       favoriteDrag,
+      contentRef,
       layout.cardColumns,
       layout.isCompact,
       modelDrag,

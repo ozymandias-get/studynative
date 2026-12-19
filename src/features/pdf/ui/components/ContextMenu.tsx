@@ -23,16 +23,18 @@ interface ContextMenuProps {
   y: number
   items: MenuItem[]
   onClose: () => void
+  /** Optional element that receives focus again when the menu closes. */
+  triggerRef?: RefObject<HTMLElement | null>
   /** Optional bounding container (e.g. PDF panel) so the menu never slips under a sibling native WebContentsView. */
   boundsRef?: RefObject<HTMLElement | null>
 }
 
-function ContextMenu({ x, y, items, onClose, boundsRef }: ContextMenuProps) {
+function ContextMenu({ x, y, items, onClose, triggerRef, boundsRef }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const [adjustedPosition, setAdjustedPosition] = useState({ x, y })
   const [isReady, setIsReady] = useState(false)
 
-  const setMenuRef = useMenuKeyboardNavigation(menuRef, { onClose })
+  const setMenuRef = useMenuKeyboardNavigation(menuRef, { onClose, triggerRef })
 
   // Mounted only while the menu is shown (the parent renders it
   // conditionally), so the layer is open for this component's whole lifetime.

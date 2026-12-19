@@ -234,6 +234,10 @@ export function removeRecentAiWork(id: string): void {
   writeRecentAiWork(current.filter((entry) => recentAiWorkCardKey(entry) !== cardKey))
 }
 
+export function restoreRecentAiWork(entry: RecentAiWorkEntry): boolean {
+  return writeRecentAiWork(sanitizeRecentAiWork([entry, ...readRecentAiWork()]))
+}
+
 export function clearRecentAiWork(): void {
   if (removeStorageItem(STORAGE_KEYS.RECENT_AI_WORK)) {
     hasRecentWorkWriteFailureBeenNotified = false

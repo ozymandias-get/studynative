@@ -28,9 +28,10 @@ function TabContextMenu({
 }: TabContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const setMenuRef = useMenuKeyboardNavigation(menuRef, { onClose: onDismiss, triggerRef })
-  // A drive tab renders a managed view under this strip; opening upward keeps
-  // the one-item menu in the DOM chrome instead of behind that native page.
-  const position = useContextMenuPosition(contextMenu, menuRef, true)
+  // A drive tab renders a managed view under this strip; centering it at the
+  // pointer keeps the normal viewport collision clamp from pushing it above
+  // the strip or over the cursor.
+  const position = useContextMenuPosition(contextMenu, menuRef)
 
   if (!contextMenu || !tab) return null
 

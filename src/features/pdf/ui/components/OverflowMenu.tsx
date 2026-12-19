@@ -10,7 +10,7 @@ import {
 import { AppIcon } from '@ui/components/Icons'
 
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
-import { memo, useCallback, useRef, useState } from 'react'
+import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react'
 
 import type { PdfTab } from '../../hooks/types'
 import { useDismissLayer } from '../hooks/useDismissLayer'
@@ -18,6 +18,87 @@ import type { PdfTabActions } from './pdfTabStripUtils'
 
 interface OverflowMenuProps extends PdfTabActions {
   overflowTabs: PdfTab[]
+}
+
+interface OverflowTabRowProps extends PdfTabActions {
+  tab: PdfTab
+  onSelect: (tabId: string) => void
+  onClose: (tabId: string) => void
+}
+
+function OverflowTabRow({
+  tab,
+  getTabLabel,
+  getTabIcon,
+  tr,
+  onOpenContextMenu,
+  onSelect,
+  onClose
+}: OverflowTabRowProps) {
+  const label = getTabLabel(tab)
+  const labelRef = useRef<HTMLSpanElement>(null)
+  const [isLabelTruncated, setIsLabelTruncated] = useState(false)
+
+  useLayoutEffect(() => {
+    const labelElement = labelRef.current
+    if (!labelElement) return
+    const measure = () => {
+      const next = labelElement.scrollWidth > labelElement.clientWidth
+      setIsLabelTruncated((previous) => (previous === next ? previous : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(labelElement)
+    return () => observer.disconnect()
+  }, [label])
+
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="group hover:bg-default flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors"
+      onContextMenu={(event) => onOpenContextMenu(event, tab.id)}
+    >
+      <Tooltip disabled={!isLabelTruncated}>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            data-overflow-tab=""
+            className="focus-visible:ring-focus text-foreground flex min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            onClick={() => onSelect(tab.id)}
+            aria-label={label}
+          >
+            <span className="text-muted group-hover:text-foreground flex shrink-0 items-center transition-colors [&>svg]:h-3.5 [&>svg]:w-3.5">
+              {getTabIcon(tab)}
+            </span>
+            <span
+              ref={labelRef}
+              className="text-sn-12 text-foreground min-w-0 flex-1 truncate font-medium"
+            >
+              {label}
+            </span>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top">{label}</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <IconButton
+            type="button"
+            size="compact"
+            variant="ghost"
+            aria-label={tr('tab_close', 'Close tab')}
+            className="text-muted hover:bg-danger/10 hover:text-danger size-7 shrink-0 rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+            onClick={() => onClose(tab.id)}
+          >
+            <AppIcon icon={Cancel01Icon} size={14} />
+          </IconButton>
+        </TooltipTrigger>
+        <TooltipContent side="top">{tr('tab_close', 'Close tab')}</TooltipContent>
+      </Tooltip>
+    </div>
+  )
 }
 
 function OverflowMenu({
@@ -54,6 +135,14 @@ function OverflowMenu({
     onEscape: closeAndRestoreFocus
   })
 
+  const handleSelectTab = useCallback(
+    (tabId: string) => {
+      onSetActiveTab(tabId)
+      setIsOpen(false)
+    },
+    [onSetActiveTab]
+  )
+
   const moreLabel = tr('tab_more', 'More tabs')
 
   return (
@@ -81,61 +170,49 @@ function OverflowMenu({
             event.key === 'End'
           ) {
             event.stopPropagation()
+            if (event.key === 'Home' || event.key === 'End') {
+              const buttons = [
+                ...event.currentTarget.querySelectorAll<HTMLElement>('[data-overflow-tab]')
+              ]
+              if (buttons.length > 0) {
+                event.preventDefault()
+                buttons[event.key === 'Home' ? 0 : buttons.length - 1]?.focus()
+              }
+            }
+            return
           }
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+          const buttons = [
+            ...event.currentTarget.querySelectorAll<HTMLElement>('[data-overflow-tab]')
+          ]
+          if (buttons.length === 0) return
+          const currentIndex = buttons.indexOf(document.activeElement as HTMLElement)
+          const delta = event.key === 'ArrowDown' ? 1 : -1
+          const nextIndex =
+            currentIndex === -1
+              ? delta > 0
+                ? 0
+                : buttons.length - 1
+              : (currentIndex + delta + buttons.length) % buttons.length
+          event.preventDefault()
+          event.stopPropagation()
+          buttons[nextIndex]?.focus()
         }}
       >
-        {overflowTabs.map((tab) => {
-          const label = getTabLabel(tab)
-          return (
-            <div
-              key={tab.id}
-              role="group"
-              aria-label={label}
-              className="group hover:bg-default flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors"
-              onContextMenu={(event) => onOpenContextMenu(event, tab.id)}
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="focus-visible:ring-focus text-foreground flex min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                    onClick={() => {
-                      onSetActiveTab(tab.id)
-                      setIsOpen(false)
-                    }}
-                    aria-label={label}
-                  >
-                    <span className="text-muted group-hover:text-foreground flex shrink-0 items-center transition-colors [&>svg]:h-3.5 [&>svg]:w-3.5">
-                      {getTabIcon(tab)}
-                    </span>
-                    <span className="text-sn-12 text-foreground min-w-0 flex-1 truncate font-medium">
-                      {label}
-                    </span>
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top">{label}</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <IconButton
-                    type="button"
-                    size="compact"
-                    variant="ghost"
-                    aria-label={tr('tab_close', 'Close tab')}
-                    className="text-muted hover:bg-danger/10 hover:text-danger size-7 shrink-0 rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
-                    onClick={() => {
-                      onCloseTab(tab.id)
-                      setIsOpen(false)
-                    }}
-                  >
-                    <AppIcon icon={Cancel01Icon} size={14} />
-                  </IconButton>
-                </TooltipTrigger>
-                <TooltipContent side="top">{tr('tab_close', 'Close tab')}</TooltipContent>
-              </Tooltip>
-            </div>
-          )
-        })}
+        {overflowTabs.map((tab) => (
+          <OverflowTabRow
+            key={tab.id}
+            tab={tab}
+            getTabLabel={getTabLabel}
+            getTabIcon={getTabIcon}
+            tr={tr}
+            onSetActiveTab={onSetActiveTab}
+            onCloseTab={onCloseTab}
+            onOpenContextMenu={onOpenContextMenu}
+            onSelect={handleSelectTab}
+            onClose={onCloseTab}
+          />
+        ))}
       </MenuSurface>
     </TabOverflowMenuShell>
   )

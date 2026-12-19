@@ -53,10 +53,21 @@ describe('focus appearance contract', () => {
     expect(theme).toMatch(/\.textarea/)
   })
 
+  // The one deliberate exception is a form field group: the search field owns
+  // its own 2px ring so keyboard focus stays visible on the actual input.
   it('does not paint a container ring when a child receives focus', () => {
-    const offenders = sourceFiles(join(repoRoot, 'src')).filter((file) =>
-      /focus-within:ring-/.test(readFileSync(file, 'utf-8'))
-    )
+    const offenders = sourceFiles(join(repoRoot, 'src')).filter((file) => {
+      const source = readFileSync(file, 'utf-8')
+      let cursor = 0
+      let match: RegExpExecArray | null
+      while ((match = /focus-within:ring-/.exec(source.slice(cursor))) !== null) {
+        const index = cursor + match.index
+        const context = source.slice(Math.max(0, index - 240), index + 120)
+        cursor = index + match[0].length
+        if (!/SearchField\.Group/.test(context)) return true
+      }
+      return false
+    })
 
     expect(offenders).toEqual([])
   })

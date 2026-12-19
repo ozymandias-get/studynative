@@ -41,19 +41,17 @@ const AiHomeHero = memo(function AiHomeHero({
           onClear={() => onSearchChange('')}
           aria-label={t('ai_home.search_placeholder')}
         >
-          <SearchField.Group className="border-border/80 bg-surface hover:border-border-secondary focus-within:border-border-tertiary h-9 w-full rounded-xl transition-colors">
-            <SearchField.SearchIcon className="text-muted ms-3.5 size-4" />
+          <SearchField.Group className="border-border/80 bg-surface hover:border-border-secondary focus-within:border-border-tertiary focus-within:ring-focus h-8 w-full rounded-lg border pe-1.5 transition-colors focus-within:ring-2">
+            <SearchField.SearchIcon className="text-muted ms-2.5 size-3.5 shrink-0" />
             <SearchField.Input
               placeholder={t('ai_home.search_placeholder')}
-              className="text-sn-13 text-foreground placeholder:text-muted/70 h-9 px-3"
+              className="text-sn-12 text-foreground placeholder:text-muted/80 h-8 min-w-0 px-2"
             />
             {searchQuery && (
-              <div className="me-2 flex shrink-0 items-center">
-                <SearchField.ClearButton
-                  aria-label={t('ai_home.search_clear')}
-                  className="text-muted hover:text-foreground"
-                />
-              </div>
+              <SearchField.ClearButton
+                aria-label={t('ai_home.search_clear')}
+                className="text-muted hover:text-foreground me-1 shrink-0"
+              />
             )}
           </SearchField.Group>
         </SearchField>

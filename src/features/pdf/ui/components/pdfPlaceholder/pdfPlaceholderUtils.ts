@@ -2,27 +2,55 @@ import { getRelativeTimeFormat } from '@shared/lib/relativeTimeFormat'
 
 import type { RecentItemGroup, RecentItemView, SortMode } from './types'
 
-const WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000
+const MINUTE_IN_MS = 60 * 1000
+const HOUR_IN_MS = 60 * MINUTE_IN_MS
+const DAY_IN_MS = 24 * HOUR_IN_MS
+const WEEK_IN_MS = 7 * DAY_IN_MS
 
-export function formatRelativeTime(timestamp: number, language: string): string {
-  const locale = language === 'en' ? 'en-US' : 'tr-TR'
-  const diffMs = timestamp - Date.now()
+const shortDateFormatters = new Map<string, Intl.DateTimeFormat>()
+const justNowLabels: Record<string, string> = {
+  'en-US': 'just now',
+  'tr-TR': 'az önce'
+}
+
+function getShortDateFormatter(locale: string): Intl.DateTimeFormat {
+  let formatter = shortDateFormatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' })
+    shortDateFormatters.set(locale, formatter)
+  }
+  return formatter
+}
+
+function resolveLocale(language: string): string {
+  if (!language) return 'en-US'
+  if (language === 'en') return 'en-US'
+  if (language === 'tr') return 'tr-TR'
+  return language
+}
+
+export function formatRelativeTime(
+  timestamp: number,
+  language: string,
+  now: number = Date.now()
+): string {
+  const locale = resolveLocale(language)
+  const diffMs = Math.min(0, timestamp - now)
   const absMs = Math.abs(diffMs)
-  const minute = 60 * 1000
-  const hour = 60 * minute
-  const day = 24 * hour
   const rtf = getRelativeTimeFormat(locale)
 
-  if (absMs < hour) return rtf.format(Math.round(diffMs / minute), 'minute')
-  if (absMs < day) return rtf.format(Math.round(diffMs / hour), 'hour')
-  if (absMs < WEEK_IN_MS) return rtf.format(Math.round(diffMs / day), 'day')
-  return rtf.format(Math.round(diffMs / WEEK_IN_MS), 'week')
+  if (absMs < MINUTE_IN_MS) return justNowLabels[locale] ?? rtf.format(0, 'second')
+  if (absMs < HOUR_IN_MS) return rtf.format(Math.round(diffMs / MINUTE_IN_MS), 'minute')
+  if (absMs < DAY_IN_MS) return rtf.format(Math.round(diffMs / HOUR_IN_MS), 'hour')
+  if (absMs < WEEK_IN_MS) return rtf.format(Math.round(diffMs / DAY_IN_MS), 'day')
+  return getShortDateFormatter(locale).format(new Date(timestamp))
 }
 
 export function getProgressRatio(page: number, totalPages: number): number {
-  if (!totalPages || totalPages <= 0) return 0.08
+  if (!Number.isFinite(totalPages) || totalPages <= 0) return 0
   const ratio = page / totalPages
-  return Math.max(0.08, Math.min(ratio, 1))
+  if (!Number.isFinite(ratio)) return 0
+  return Math.max(0, Math.min(ratio, 1))
 }
 
 export function processRecentItems(
@@ -34,7 +62,7 @@ export function processRecentItems(
   // Locale-aware case folding: plain toLowerCase() maps 'I'→'i', which
   // breaks Turkish filename search (DİYABETİK → dıyabetik). Both sides use
   // the UI language's locale so TR users get 'I'→'ı' / 'İ'→'i' rules.
-  const locale = language === 'en' ? 'en-US' : 'tr-TR'
+  const locale = resolveLocale(language)
   const query = searchQuery.trim().toLocaleLowerCase(locale)
   const filtered =
     query.length > 0
@@ -45,7 +73,7 @@ export function processRecentItems(
   // memoized prop array, and sorting it in place would mutate the caller's list.
   return [...filtered].sort((a, b) => {
     if (sortMode === 'name') {
-      return a.name.localeCompare(b.name, language)
+      return a.name.localeCompare(b.name, locale)
     }
 
     const aTs = a.lastOpenedAt || 0
@@ -55,7 +83,14 @@ export function processRecentItems(
   })
 }
 
-export function groupRecentItems(processedItems: RecentItemView[]): RecentItemGroup[] {
+export function groupRecentItems(
+  processedItems: RecentItemView[],
+  sortMode: SortMode = 'recent'
+): RecentItemGroup[] {
+  if (sortMode === 'name') {
+    return [{ id: 'all', labelKey: null, items: processedItems }]
+  }
+
   const hasTimestamp = processedItems.some(
     (item) => typeof item.lastOpenedAt === 'number' && item.lastOpenedAt > 0
   )

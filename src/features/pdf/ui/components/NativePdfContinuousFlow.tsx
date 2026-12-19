@@ -1,3 +1,7 @@
+import { Button } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
+
+import { AlertCircleIcon, RefreshIcon } from '@hugeicons/core-free-icons'
 import { type PDFPageProxy, TextLayer } from 'pdfjs-dist'
 import {
   type CSSProperties,
@@ -29,6 +33,10 @@ interface NativePdfContinuousFlowProps {
   totalPages: number
   currentPage: number
   scale: number
+  /** Fit scale used immediately for CSS box sizing while the debounced render catches up. */
+  fitScale?: number | null
+  /** True while the visible scale follows fit mode (page or width). */
+  isFitMode?: boolean
   pageWidth: number
   pageHeight: number
   pageUserUnit: number
@@ -38,8 +46,12 @@ interface NativePdfContinuousFlowProps {
   status?: NativePdfDocumentStatus
   /** Active toolbar search query, applied to every rendered page. */
   searchQuery?: NativePdfSearchQuery
+  /** Page-local active search match for navigation highlighting. */
+  activeMatch?: { pageNumber: number; matchIndex: number } | null
   /** Reports a rendered page's match count into the controller's total. */
   onPageMatchCountChange?: (pageNumber: number, count: number) => void
+  errorLabel?: string
+  retryLabel?: string
 }
 
 /** Number of neighbouring pages rendered above and below the active page. */
@@ -122,6 +134,7 @@ interface ContinuousPdfPageProps {
   engine: NativePdfEngineHandle
   pageNumber: number
   scale: number
+  displayScale: number
   pageUserUnit: number
   estimatedWidth: number
   estimatedHeight: number
@@ -131,6 +144,9 @@ interface ContinuousPdfPageProps {
   status: NativePdfDocumentStatus
   jumpToPage: (page: number) => void
   searchQuery: NativePdfSearchQuery
+  activeMatchIndex?: number | null
+  errorLabel: string
+  retryLabel: string
   onPageMatchCountChange?: (pageNumber: number, count: number) => void
 }
 
@@ -138,6 +154,7 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
   engine,
   pageNumber,
   scale,
+  displayScale,
   pageUserUnit,
   estimatedWidth,
   estimatedHeight,
@@ -147,6 +164,9 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
   status,
   jumpToPage,
   searchQuery,
+  activeMatchIndex,
+  errorLabel,
+  retryLabel,
   onPageMatchCountChange
 }: ContinuousPdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -156,7 +176,15 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
   const textLayerRef = useRef<HTMLDivElement | null>(null)
   const annotationLayerRef = useRef<HTMLDivElement | null>(null)
   const searchLayerRef = useRef<HTMLDivElement | null>(null)
-  const [size, setSize] = useState<{ w: number; h: number; userUnit: number } | null>(null)
+  const [size, setSize] = useState<{
+    w: number
+    h: number
+    userUnit: number
+    scale: number
+  } | null>(null)
+  const [hasRendered, setHasRendered] = useState(false)
+  const [renderError, setRenderError] = useState<string | null>(null)
+  const [retryToken, setRetryToken] = useState(0)
   const [isTextLayerReady, setIsTextLayerReady] = useState(false)
   const scaleRef = useRef(scale)
   scaleRef.current = scale
@@ -192,6 +220,16 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
   // Canvas rendering owns only the pixels. Its cleanup may cancel and release
   // the canvas on zoom, while the text layer below survives and is updated.
   useEffect(() => {
+    setHasRendered(false)
+    setRenderError(null)
+  }, [documentKey, pageNumber])
+
+  const handleRetryRender = useCallback(() => {
+    setRenderError(null)
+    setRetryToken((token) => token + 1)
+  }, [])
+
+  useEffect(() => {
     if (!isRendered) {
       lastRenderScaleRef.current = scale
       return
@@ -210,6 +248,7 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
 
     const run = async () => {
       try {
+        setRenderError(null)
         const page = await engineInstance.manager.getPage(pageNumber)
         if (isCancelled || !page) return
         const viewport = page.getViewport({ scale })
@@ -221,16 +260,18 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
             ? rawUserUnit
             : pageUserUnit
         setSize((prev) =>
-          prev && prev.w === cssWidth && prev.h === cssHeight && prev.userUnit === userUnit
+          prev &&
+          prev.w === cssWidth &&
+          prev.h === cssHeight &&
+          prev.userUnit === userUnit &&
+          prev.scale === scale
             ? prev
-            : { w: cssWidth, h: cssHeight, userUnit }
+            : { w: cssWidth, h: cssHeight, userUnit, scale }
         )
 
         const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1
         canvas.width = Math.max(1, Math.floor(viewport.width * dpr))
         canvas.height = Math.max(1, Math.floor(viewport.height * dpr))
-        canvas.style.width = `${cssWidth}px`
-        canvas.style.height = `${cssHeight}px`
 
         const ctx = canvas.getContext('2d')
         if (ctx) {
@@ -245,9 +286,10 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
           if (isCancelled) return
           canvas.setAttribute('data-native-pdf-canvas-page', String(pageNumber))
         }
+        setHasRendered(true)
       } catch (err) {
         if (isCancelled || isRenderCancelled(err)) return
-        // Best-effort per-page render; keep viewer usable for other pages.
+        setRenderError(err instanceof Error ? err.message : String(err))
       }
     }
 
@@ -270,7 +312,7 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
       }
       releaseCanvasGpuMemory(canvas)
     }
-  }, [documentKey, engine, isRendered, pageNumber, pageUserUnit, scale])
+  }, [documentKey, engine, isRendered, pageNumber, pageUserUnit, retryToken, scale])
 
   // Text layer: built once per page/document, not rebuilt for every zoom step.
   // The PDF.js text geometry is scale-independent; zoom calls `layer.update()`
@@ -400,7 +442,8 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
       })
       renderNativePdfSearchHighlights(layer, highlights, {
         keyword,
-        reducedMotion: prefersReducedMotion()
+        reducedMotion: prefersReducedMotion(),
+        activeMatchIndex
       })
       onPageMatchCountChange?.(pageNumber, matches.length)
     } catch {
@@ -413,6 +456,7 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
       onPageMatchCountChange?.(pageNumber, 0)
     }
   }, [
+    activeMatchIndex,
     documentKey,
     isRendered,
     isTextLayerReady,
@@ -426,22 +470,29 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
   ])
 
   const effectiveUserUnit = size?.userUnit ?? pageUserUnit
-  const boxWidth = size?.w ?? estimatedWidth
-  const boxHeight = size?.h ?? estimatedHeight
+  const renderedScale = size?.scale ?? scale
+  const displayRatio = renderedScale > 0 ? displayScale / renderedScale : 1
+  const boxWidth = size ? Math.max(1, Math.round(size.w * displayRatio)) : estimatedWidth
+  const boxHeight = size ? Math.max(1, Math.round(size.h * displayRatio)) : estimatedHeight
 
   return (
     <div
       data-native-pdf-page={pageNumber}
-      className="ring-border shadow-overlay bg-surface-secondary/30 relative shrink-0 ring-1"
+      className="ring-border shadow-overlay bg-surface-secondary/30 relative mx-auto shrink-0 ring-1"
       style={{
-        ...totalScaleFactorStyle(scale, effectiveUserUnit),
+        ...totalScaleFactorStyle(displayScale, effectiveUserUnit),
         width: boxWidth,
         height: boxHeight
       }}
     >
       {isRendered && (
         <>
-          <canvas ref={canvasRef} data-native-pdf-canvas className="block" />
+          <canvas
+            ref={canvasRef}
+            data-native-pdf-canvas
+            className="block"
+            style={{ width: boxWidth, height: boxHeight }}
+          />
           <div
             ref={textLayerRef}
             data-native-pdf-text-layer
@@ -450,6 +501,30 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
           <div ref={annotationLayerRef} data-native-pdf-annotation-layer />
           <div ref={searchLayerRef} data-native-pdf-search-layer />
         </>
+      )}
+      {!hasRendered && !renderError && (
+        <div
+          aria-hidden
+          className="bg-surface/60 text-muted absolute inset-0 flex items-center justify-center"
+        >
+          <span className="text-sn-11 font-medium tabular-nums">{pageNumber}</span>
+        </div>
+      )}
+      {renderError && (
+        <div
+          role="alert"
+          className="bg-surface/95 absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center"
+        >
+          <AppIcon icon={AlertCircleIcon} size={20} className="text-danger shrink-0" />
+          <span className="text-sn-12 text-foreground font-medium">{errorLabel}</span>
+          <span className="text-sn-11 text-danger max-w-full leading-snug break-words">
+            {renderError}
+          </span>
+          <Button type="button" variant="outline" size="sm" onClick={handleRetryRender}>
+            <AppIcon icon={RefreshIcon} size={14} />
+            <span>{retryLabel}</span>
+          </Button>
+        </div>
       )}
     </div>
   )
@@ -466,6 +541,8 @@ function NativePdfContinuousFlow({
   totalPages,
   currentPage,
   scale,
+  fitScale = null,
+  isFitMode = false,
   pageWidth,
   pageHeight,
   pageUserUnit,
@@ -473,7 +550,10 @@ function NativePdfContinuousFlow({
   jumpToPage,
   status = 'ready',
   searchQuery = EMPTY_SEARCH_QUERY,
-  onPageMatchCountChange
+  activeMatch = null,
+  onPageMatchCountChange,
+  errorLabel = 'pdf_load_error',
+  retryLabel = 'try_again'
 }: NativePdfContinuousFlowProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [visiblePage, setVisiblePage] = useState(currentPage)
@@ -497,8 +577,9 @@ function NativePdfContinuousFlow({
     }, PROGRAMMATIC_SCROLL_SETTLE_MS)
   }, [])
 
+  const displayScale = (isFitMode ? fitScale : null) ?? scale
   const estimatePageSize = (size: number): number => {
-    const scaled = size * scale
+    const scaled = size * displayScale
     if (!Number.isFinite(scaled) || scaled <= 0) return 1
     return Math.max(1, Math.round(scaled))
   }
@@ -619,7 +700,7 @@ function NativePdfContinuousFlow({
       ref={scrollRef}
       data-native-pdf-scroll
       data-native-pdf-continuous="true"
-      className="pdf-canvas-container bg-surface flex flex-col items-center gap-4 overflow-auto py-4"
+      className="pdf-canvas-container bg-surface flex flex-col items-start gap-4 overflow-auto py-4"
       onScroll={handleScroll}
     >
       {pageNumbers.map((pageNumber) => (
@@ -628,6 +709,7 @@ function NativePdfContinuousFlow({
           engine={engine}
           pageNumber={pageNumber}
           scale={scale}
+          displayScale={displayScale}
           pageUserUnit={pageUserUnit}
           estimatedWidth={estimatedWidth}
           estimatedHeight={estimatedHeight}
@@ -637,6 +719,9 @@ function NativePdfContinuousFlow({
           status={status}
           jumpToPage={jumpToPage}
           searchQuery={searchQuery}
+          activeMatchIndex={activeMatch?.pageNumber === pageNumber ? activeMatch.matchIndex : null}
+          errorLabel={errorLabel}
+          retryLabel={retryLabel}
           onPageMatchCountChange={onPageMatchCountChange}
         />
       ))}

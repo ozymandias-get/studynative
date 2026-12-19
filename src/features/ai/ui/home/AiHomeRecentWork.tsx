@@ -166,16 +166,14 @@ const AiHomeRecentWork = memo(function AiHomeRecentWork({
             fallback={letterFallback}
             title={displayName}
             titleAccessory={
-              <span
-                title={lastUsed.absolute ?? undefined}
-                className="text-sn-10 text-muted ms-auto flex shrink-0 items-center gap-0.5 tabular-nums"
-              >
+              <span className="text-sn-10 text-muted ms-auto flex shrink-0 items-center gap-0.5 tabular-nums">
                 <AppIcon icon={Clock01Icon} size={12} />
                 {lastUsed.relative}
               </span>
             }
             metaIcon={<AppIcon icon={File02Icon} size={12} className="shrink-0" />}
             metaText={documentName}
+            accessoryTitle={lastUsed.absolute ?? undefined}
             openLabel={t('ai_home.recent_open', {
               name: displayName,
               document: documentName

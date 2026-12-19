@@ -124,12 +124,19 @@
 [data-native-pdf-annotation-layer]
   :is(.linkAnnotation, .buttonWidgetAnnotation.pushButton):not(.hasBorder)
   > a:hover {
-  opacity: 0.2;
-  background-color: rgb(255 255 0);
+  background-color: color-mix(in oklch, var(--accent) 24%, transparent);
 }
 
 [data-native-pdf-annotation-layer] .linkAnnotation.hasBorder:hover {
-  background-color: rgb(255 255 0 / 0.2);
+  background-color: color-mix(in oklch, var(--accent) 18%, transparent);
+}
+
+[data-native-pdf-annotation-layer]
+  :is(.linkAnnotation, .buttonWidgetAnnotation.pushButton)
+  > a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  background-color: color-mix(in oklch, var(--accent) 24%, transparent);
 }
 
 /* An annotation PDF.js marked as inert (an unsafe external target) still renders its

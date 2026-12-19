@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { mergeOrderedIds, safeAiAccentColor } from '../../../../features/ai/model/home'
 
 describe('safeAiAccentColor', () => {
-  const DEFAULT_ACCENT = '#6ee7b7'
+  const DEFAULT_ACCENT = 'var(--accent)'
 
   // Every rejected shape collapses to the same fallback: the point of this
   // function is that a malformed colour can never reach the stylesheet.

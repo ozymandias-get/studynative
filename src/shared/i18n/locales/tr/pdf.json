@@ -20,5 +20,10 @@
   "pdf_more_tools": "Diğer araçlar",
   "pdf_toolbar_label": "PDF görünüm araçları",
   "pdf_selection_menu_label": "Seçim işlemleri",
-  "pdf_add_to_draft": "Taslağa Ekle"
+  "pdf_add_to_draft": "Taslağa Ekle",
+  "first_page_reached": "İlk sayfadasınız",
+  "last_page_reached": "Son sayfadasınız",
+  "go_to_page": "Sayfaya git",
+  "search_previous_match": "Önceki eşleşme",
+  "search_next_match": "Sonraki eşleşme"
 }

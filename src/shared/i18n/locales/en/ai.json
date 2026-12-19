@@ -25,10 +25,10 @@
     "pin_back": "Back",
     "pin_save": "Pin",
     "pin_url_missing": "No link could be found for this tab.",
-
     "platforms_title": "AI Platforms",
     "other_platforms_title": "Other active platforms",
     "all_platforms_title": "All platforms",
+    "inactive_platforms_title": "Inactive platforms",
     "show_all_platforms": "Show all platforms",
     "hide_all_platforms": "Show only active platforms",
     "home": "Home",
@@ -39,7 +39,9 @@
     "search_placeholder": "Search platforms, recent work, or pinned...",
     "search_clear": "Clear search",
     "search_empty": "No results matching \"{query}\".",
-    "search_results_count": "{count} results"
+    "search_results_count": "{count} results",
+    "reorder_announcement": "{name}, position {position} of {count}",
+    "reorder_boundary": "{name}, position {position} of {count}; cannot move further"
   },
   "ai_session": {
     "sleep_title": "Tab in sleep mode",

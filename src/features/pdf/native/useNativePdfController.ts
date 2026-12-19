@@ -180,6 +180,12 @@ export interface NativePdfController {
   clearHighlights: NativePdfSearchHandle['clearHighlights']
   /** Matches painted on the rendered page(s); the search bar's counter reads it. */
   matchCount: number
+  /** Zero-based active search match shown by the search bar. */
+  activeMatchIndex: number
+  /** Continuous-flow mapping of the active match to its page-local index. */
+  activeMatchLocation: { pageNumber: number; matchIndex: number } | null
+  nextMatch: () => void
+  previousMatch: () => void
   /** Active search query, used by continuous flow to highlight each rendered page. */
   searchQuery: NativePdfSearchQuery
   /** Continuous-flow pages report their own match counts into the aggregate. */
@@ -301,9 +307,26 @@ export function useNativePdfController({
     fitScale
   })
 
+  const [fitMode, setFitMode] = useState<'fitWidth' | 'fitPage' | null>('fitPage')
+  const handleZoomTo = useCallback(
+    (next: number) => {
+      setFitMode(null)
+      zoomTo(next)
+    },
+    [zoomTo]
+  )
+  const handleZoomIn = useCallback(() => {
+    setFitMode(null)
+    zoomIn()
+  }, [zoomIn])
+  const handleZoomOut = useCallback(() => {
+    setFitMode(null)
+    zoomOut()
+  }, [zoomOut])
+
   const lastNavigationTimeRef = useLastNavigationTime(currentPage)
 
-  usePdfCtrlWheelZoom(containerRef, zoomTo, scale, isReady, isPanMode)
+  usePdfCtrlWheelZoom(containerRef, handleZoomTo, scale, isReady, isPanMode)
   usePdfWheelNavigation(
     containerRef,
     goToNextPage,
@@ -322,9 +345,11 @@ export function useNativePdfController({
   // below), so the guard is defensive rather than lossy.
   const refitZoomTo = useCallback(
     (value: unknown) => {
-      if (typeof value === 'number') zoomToFit(value)
+      if (typeof value !== 'number') return
+      setFitMode(isWheelPageTurnEnabled ? 'fitPage' : 'fitWidth')
+      zoomToFit(value)
     },
-    [zoomToFit]
+    [isWheelPageTurnEnabled, zoomToFit]
   )
   usePdfResizeRefit(
     containerRef,
@@ -373,6 +398,8 @@ export function useNativePdfController({
     jumpToPage
   })
 
+  const [activeMatchIndex, setActiveMatchIndex] = useState(0)
+
   // Declared last, and that is load-bearing: the search measures the text layer's runs,
   // so on a page change or a zoom the text layer's cleanup — which empties its container
   // synchronously — has to run before this effect decides what to draw.
@@ -388,6 +415,7 @@ export function useNativePdfController({
     documentKey,
     currentPage,
     scale,
+    activeMatchIndex,
     textLayerReady: isTextLayerReady
   })
 
@@ -416,17 +444,65 @@ export function useNativePdfController({
     [continuousMatchCounts]
   )
   const matchCount = isContinuousFlow ? continuousMatchCount : singlePageMatchCount
+  const normalizedActiveMatchIndex = matchCount > 0 ? Math.min(activeMatchIndex, matchCount - 1) : 0
+
+  useEffect(() => {
+    setActiveMatchIndex(0)
+  }, [
+    searchQuery.keyword,
+    searchQuery.caseSensitive,
+    searchQuery.wholeWord,
+    documentKey,
+    currentPage
+  ])
+
+  useEffect(() => {
+    if (matchCount > 0 && activeMatchIndex >= matchCount) setActiveMatchIndex(0)
+  }, [activeMatchIndex, matchCount])
+
+  const nextMatch = useCallback(() => {
+    setActiveMatchIndex((previous) =>
+      matchCount > 0 ? (Math.min(previous, matchCount - 1) + 1) % matchCount : 0
+    )
+  }, [matchCount])
+  const previousMatch = useCallback(() => {
+    setActiveMatchIndex((previous) =>
+      matchCount > 0 ? (Math.min(previous, matchCount - 1) - 1 + matchCount) % matchCount : 0
+    )
+  }, [matchCount])
+
+  const activeMatchLocation = useMemo(() => {
+    if (!isContinuousFlow || matchCount <= 0) return null
+    const entries = Object.entries(continuousMatchCounts)
+      .map(([pageNumber, count]) => ({ pageNumber: Number(pageNumber), count }))
+      .filter((entry) => Number.isFinite(entry.pageNumber) && entry.count > 0)
+      .sort((left, right) => left.pageNumber - right.pageNumber)
+    let remaining = normalizedActiveMatchIndex
+    for (const entry of entries) {
+      if (remaining < entry.count) return { pageNumber: entry.pageNumber, matchIndex: remaining }
+      remaining -= entry.count
+    }
+    return null
+  }, [continuousMatchCounts, isContinuousFlow, matchCount, normalizedActiveMatchIndex])
+
+  const fitPage = useCallback(() => {
+    setFitMode('fitPage')
+    fit()
+  }, [fit])
 
   // Fit-width is a different number from fit-page (the latter is the smaller
-  // of width/height). It is computed from the same measured page box.
+  // of width/height). It is computed from the same measured page box and must
+  // keep fit mode active so a container resize scales immediately.
   const fitWidth = useCallback(() => {
     const pageWidth = pageDimensions?.width
     if (!pageWidth || pageWidth <= 0 || adjustedContainerSize.w <= 0) {
+      setFitMode('fitPage')
       fit()
       return
     }
-    zoomTo(quantizeScale(adjustedContainerSize.w / pageWidth))
-  }, [adjustedContainerSize.w, fit, pageDimensions?.width, zoomTo])
+    setFitMode('fitWidth')
+    zoomToFit(quantizeScale(adjustedContainerSize.w / pageWidth))
+  }, [adjustedContainerSize.w, fit, pageDimensions?.width, zoomToFit])
 
   // Flow mode needs a vertically scrollable page, otherwise "continuous" looks
   // dead on a fit-page document. Switching back restores fit-page.
@@ -434,11 +510,19 @@ export function useNativePdfController({
   useEffect(() => {
     if (previousFlowModeRef.current === isWheelPageTurnEnabled) return
     previousFlowModeRef.current = isWheelPageTurnEnabled
-    if (isWheelPageTurnEnabled) fit()
+    if (isWheelPageTurnEnabled) fitPage()
     else fitWidth()
-  }, [fit, fitWidth, isWheelPageTurnEnabled])
+  }, [fitPage, fitWidth, isWheelPageTurnEnabled])
 
-  const zoomControls = useNativeZoomControls({ scale, zoomIn, zoomOut, zoomTo, fit, fitWidth })
+  const zoomControls = useNativeZoomControls({
+    scale,
+    zoomIn: handleZoomIn,
+    zoomOut: handleZoomOut,
+    zoomTo: handleZoomTo,
+    fit: fitPage,
+    fitWidth,
+    fitMode
+  })
 
   const renderPageThumbnail = useCallback(
     (
@@ -473,16 +557,20 @@ export function useNativePdfController({
       highlight,
       clearHighlights,
       matchCount,
+      activeMatchIndex: normalizedActiveMatchIndex,
+      activeMatchLocation,
+      nextMatch,
+      previousMatch,
       searchQuery,
       reportContinuousPageMatchCount,
       searchError,
       goToPreviousPage,
       goToNextPage,
       jumpToPage,
-      zoomTo,
-      zoomIn,
-      zoomOut,
-      fit,
+      zoomTo: handleZoomTo,
+      zoomIn: handleZoomIn,
+      zoomOut: handleZoomOut,
+      fit: fitPage,
       zoomControls
     }),
     [
@@ -504,16 +592,20 @@ export function useNativePdfController({
       highlight,
       clearHighlights,
       matchCount,
+      normalizedActiveMatchIndex,
+      activeMatchLocation,
+      nextMatch,
+      previousMatch,
       searchQuery,
       reportContinuousPageMatchCount,
       searchError,
       goToPreviousPage,
       goToNextPage,
       jumpToPage,
-      zoomTo,
-      zoomIn,
-      zoomOut,
-      fit,
+      handleZoomTo,
+      handleZoomIn,
+      handleZoomOut,
+      fitPage,
       zoomControls
     ]
   )

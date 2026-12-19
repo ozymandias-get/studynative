@@ -163,6 +163,9 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
         highlight={nativeViewer.highlight}
         clearHighlights={nativeViewer.clearHighlights}
         matchCount={nativeViewer.matchCount}
+        activeMatchIndex={nativeViewer.activeMatchIndex}
+        onNextMatch={nativeViewer.nextMatch}
+        onPreviousMatch={nativeViewer.previousMatch}
         ZoomIn={nativeViewer.zoomControls.ZoomIn}
         ZoomOut={nativeViewer.zoomControls.ZoomOut}
         CurrentScale={nativeViewer.zoomControls.CurrentScale}
@@ -180,14 +183,17 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
           alanının yüksekliği hiç değişmez — dock açılıp kapandığında sayfa
           yeniden akmaz, zoom ve kaydırma konumu korunur. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div className="relative min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1">
           {isThumbnailRailOpen &&
             nativeViewer.status === 'ready' &&
-            nativeViewer.totalPages > 0 && <PdfThumbnailRail controller={nativeViewer} t={tt} />}
+            nativeViewer.totalPages > 0 && (
+              <PdfThumbnailRail controller={nativeViewer} t={tt} onClose={toggleThumbnailRail} />
+            )}
           <div
             ref={containerRef}
+            tabIndex={-1}
             className={cn(
-              'pdf-viewer-container relative flex h-full min-h-0 flex-1 scrollbar-gutter-stable flex-col overflow-hidden',
+              'pdf-viewer-container relative flex h-full min-h-0 min-w-0 flex-1 scrollbar-gutter-stable flex-col overflow-hidden outline-none',
               isPanMode && 'pdf-pan-mode-active',
               isSpacePanActive && 'pdf-space-pan-active',
               isPanDragging && 'pdf-pan-mode-dragging'
@@ -201,6 +207,7 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
               searchLayerRef={searchLayerRef}
               t={props.t}
               tt={tt}
+              onRetry={handleReload}
             />
 
             {/* The hand tool is invisible in the page itself: the pointer is the
@@ -218,7 +225,7 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
                 role="status"
                 data-testid="pdf-pan-mode-badge"
                 data-pan-mode={isPanMode ? 'persistent' : 'temporary'}
-                style={{ position: 'absolute', right: '0.75rem', bottom: '0.75rem', zIndex: 6 }}
+                style={{ position: 'absolute', right: '0.75rem', top: '0.75rem', zIndex: 6 }}
                 className="text-foreground text-sn-11 border-border bg-surface pointer-events-none flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium shadow-[var(--surface-shadow)]"
               >
                 <AppIcon icon={HandGripIcon} size={14} className="shrink-0" />
@@ -235,6 +242,7 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
                 y={contextMenu.y}
                 items={menuItems}
                 onClose={handleCloseContextMenu}
+                triggerRef={containerRef}
                 boundsRef={containerRef}
               />
             )}

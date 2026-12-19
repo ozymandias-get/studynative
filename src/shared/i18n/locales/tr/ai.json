@@ -25,10 +25,10 @@
     "pin_back": "Geri",
     "pin_save": "Sabitle",
     "pin_url_missing": "Bu sekme için kaydedilecek bir bağlantı bulunamadı.",
-
     "platforms_title": "AI Platformları",
     "other_platforms_title": "Diğer etkin platformlar",
     "all_platforms_title": "Tüm platformlar",
+    "inactive_platforms_title": "Devre dışı platformlar",
     "show_all_platforms": "Tüm platformları göster",
     "hide_all_platforms": "Yalnızca etkin platformları göster",
     "home": "Ana sayfa",
@@ -39,7 +39,9 @@
     "search_placeholder": "Platform, geçmiş veya sabit proje ara...",
     "search_clear": "Aramayı temizle",
     "search_empty": "\"{query}\" ile eşleşen sonuç bulunamadı.",
-    "search_results_count": "{count} sonuç"
+    "search_results_count": "{count} sonuç",
+    "reorder_announcement": "{name}, {position}. sıra / {count}",
+    "reorder_boundary": "{name}, {position}. sıra / {count}; daha fazla taşınamaz"
   },
   "ai_session": {
     "sleep_title": "Sekme uyku modunda",

@@ -23,6 +23,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -101,6 +102,7 @@ function PdfInlineDraftComposer({
 }: PdfInlineDraftComposerProps) {
   const { t } = useTranslation()
   const { presets, primaryPresets, secondaryPresets } = useQuickAiPresets()
+  const inputId = useId()
 
   const [noteText, setNoteText] = useState('')
   const [quickActionKey, setQuickActionKey] = useState<QuickPresetKey | null>(null)
@@ -112,6 +114,7 @@ function PdfInlineDraftComposer({
   const nudgeRef = useRef<{ x: number; y: number } | null>(null)
   const [nudge, setNudge] = useState<{ x: number; y: number } | null>(null)
   const [overflowDirection, setOverflowDirection] = useState<'up' | 'down'>('up')
+  const [overflowAlign, setOverflowAlign] = useState<'start' | 'end'>('end')
   const [overflowMaxHeight, setOverflowMaxHeight] = useState<number | undefined>(undefined)
 
   const isWorking = feedback === 'working'
@@ -224,9 +227,20 @@ function PdfInlineDraftComposer({
       const spaceAbove = Math.max(0, triggerRect.top - topBound - 6)
       const spaceBelow = Math.max(0, bottomBound - triggerRect.bottom - 6)
       const menuHeight = menu.scrollHeight || menu.offsetHeight
+      const menuWidth = menu.offsetWidth || menu.scrollWidth || 168
+      const leftBound = hasPdfRect
+        ? Math.max(EDGE_MARGIN, pdfRect!.left + EDGE_MARGIN)
+        : EDGE_MARGIN
+      const rightBound = hasPdfRect
+        ? Math.min(window.innerWidth - EDGE_MARGIN, pdfRect!.right - EDGE_MARGIN)
+        : window.innerWidth - EDGE_MARGIN
       const nextDirection = spaceAbove >= menuHeight || spaceAbove >= spaceBelow ? 'up' : 'down'
       const available = Math.max(80, Math.floor(nextDirection === 'up' ? spaceAbove : spaceBelow))
+      const endAlignedLeft = triggerRect.right - menuWidth
+      const nextAlign: 'start' | 'end' =
+        endAlignedLeft < leftBound && triggerRect.left + menuWidth <= rightBound ? 'start' : 'end'
       setOverflowDirection((previous) => (previous === nextDirection ? previous : nextDirection))
+      setOverflowAlign((previous) => (previous === nextAlign ? previous : nextAlign))
       setOverflowMaxHeight((previous) => (previous === available ? previous : available))
     }
     updatePlacement()
@@ -305,6 +319,43 @@ function PdfInlineDraftComposer({
     [handleSend]
   )
 
+  useEffect(() => {
+    if (!isOverflowOpen) return
+    const menu = overflowRef.current
+    if (!menu) return
+    menu.querySelector<HTMLElement>('[role="menuitemradio"]')?.focus()
+  }, [isOverflowOpen])
+
+  const handleOverflowMenuKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+    event.stopPropagation()
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      setIsOverflowOpen(false)
+      overflowTriggerRef.current?.focus()
+      return
+    }
+    const items = [
+      ...(overflowRef.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])
+    ]
+    if (items.length === 0) return
+    if (
+      event.key !== 'ArrowDown' &&
+      event.key !== 'ArrowUp' &&
+      event.key !== 'Home' &&
+      event.key !== 'End'
+    ) {
+      return
+    }
+    event.preventDefault()
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement)
+    let nextIndex = currentIndex
+    if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1 + items.length) % items.length
+    else if (event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + items.length) % items.length
+    else if (event.key === 'Home') nextIndex = 0
+    else nextIndex = items.length - 1
+    items[nextIndex]?.focus()
+  }, [])
+
   return (
     <div
       ref={surfaceRef}
@@ -351,11 +402,11 @@ function PdfInlineDraftComposer({
               <AppIcon icon={SparklesIcon} size={14} />
             </span>
 
-            <label htmlFor="pdf-inline-draft-input" className="sr-only">
+            <label htmlFor={inputId} className="sr-only">
               {t('ai_draft_note_label')}
             </label>
             <Textarea
-              id="pdf-inline-draft-input"
+              id={inputId}
               data-testid="pdf-inline-draft-input"
               rows={1}
               size="sm"
@@ -486,8 +537,10 @@ function PdfInlineDraftComposer({
                     data-inline-composer-portal=""
                     data-escape-owned=""
                     style={overflowMaxHeight ? { maxHeight: overflowMaxHeight } : undefined}
+                    onKeyDown={handleOverflowMenuKeyDown}
                     className={cn(
-                      'border-border bg-overlay shadow-overlay custom-scrollbar absolute right-0 z-10 min-w-[10.5rem] overflow-y-auto rounded-xl border p-1',
+                      'border-border bg-overlay shadow-overlay custom-scrollbar absolute z-10 min-w-[10.5rem] overflow-y-auto rounded-xl border p-1',
+                      overflowAlign === 'end' ? 'right-0' : 'left-0',
                       overflowDirection === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
                     )}
                   >
@@ -529,10 +582,7 @@ function PdfInlineDraftComposer({
               className="bg-danger/12 text-danger text-sn-11 flex items-start gap-1.5 rounded-lg px-2 py-1 font-medium"
             >
               <AppIcon icon={AlertCircleIcon} size={13} className="mt-0.5 shrink-0" />
-              <span
-                title={t('ai_send_error')}
-                className="min-w-0 flex-1 leading-snug break-words whitespace-pre-wrap"
-              >
+              <span className="min-w-0 flex-1 leading-snug break-words whitespace-pre-wrap">
                 {t('ai_send_error')}
               </span>
             </div>

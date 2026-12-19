@@ -153,3 +153,7 @@ export function savePinnedAiProject(project: PinnedAiProject): boolean {
 export function removePinnedAiProject(id: string): boolean {
   return writePinnedAiProjects(readPinnedAiProjects().filter((project) => project.id !== id))
 }
+
+export function restorePinnedAiProject(project: PinnedAiProject): boolean {
+  return writePinnedAiProjects(sanitizePinnedAiProjects([project, ...readPinnedAiProjects()]))
+}

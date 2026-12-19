@@ -6,6 +6,7 @@ import { useCallback, useMemo } from 'react'
 import {
   type PinnedAiProject,
   removePinnedAiProject,
+  restorePinnedAiProject,
   sanitizePinnedAiProjects
 } from '../lib/pinnedProjects'
 
@@ -22,5 +23,9 @@ export function usePinnedAiProjects() {
     removePinnedAiProject(id)
   }, [])
 
-  return { pinnedProjects, removePinnedProject: remove }
+  const restore = useCallback((project: PinnedAiProject) => {
+    restorePinnedAiProject(project)
+  }, [])
+
+  return { pinnedProjects, removePinnedProject: remove, restorePinnedProject: restore }
 }

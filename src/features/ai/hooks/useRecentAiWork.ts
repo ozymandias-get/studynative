@@ -7,6 +7,7 @@ import {
   clearRecentAiWork,
   type RecentAiWorkEntry,
   removeRecentAiWork,
+  restoreRecentAiWork,
   sanitizeRecentAiWork
 } from '../lib/recentWork'
 
@@ -23,9 +24,18 @@ export function useRecentAiWork() {
     removeRecentAiWork(id)
   }, [])
 
+  const restore = useCallback((entry: RecentAiWorkEntry) => {
+    restoreRecentAiWork(entry)
+  }, [])
+
   const clear = useCallback(() => {
     clearRecentAiWork()
   }, [])
 
-  return { recentWorks, removeRecentWork: remove, clearRecentWorks: clear }
+  return {
+    recentWorks,
+    removeRecentWork: remove,
+    restoreRecentWork: restore,
+    clearRecentWorks: clear
+  }
 }

@@ -69,7 +69,7 @@ describe('PdfTabItem', () => {
 
   it('closes without selecting when the close control is pressed', () => {
     const { onSetActiveTab, onCloseTab } = renderItem()
-    fireEvent.click(screen.getByLabelText('Close'))
+    fireEvent.click(screen.getByLabelText('Close: Doc'))
     expect(onCloseTab).toHaveBeenCalledWith('tab-1')
     expect(onSetActiveTab).not.toHaveBeenCalled()
   })

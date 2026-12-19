@@ -9,17 +9,18 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 describe('getProgressRatio', () => {
-  // Every one of these is the same guard: a total that cannot produce a
-  // meaningful fraction must fall back to the 8% minimum rather than NaN,
-  // Infinity or 0. One table, one assertion.
   it.each([
     ['a zero page count', 5, 0],
     ['a negative page count', 5, -1],
     ['a NaN page count', 5, NaN],
-    ['a page far below the total', 1, 1000],
     ['page 0', 0, 100]
-  ])('clamps to the 0.08 minimum for %s', (_label, page, totalPages) => {
-    expect(getProgressRatio(page, totalPages)).toBe(0.08)
+  ])('returns no progress for %s', (_label, page, totalPages) => {
+    expect(getProgressRatio(page, totalPages)).toBe(0)
+  })
+
+  it('keeps the true ratio instead of clamping it to 8%', () => {
+    expect(getProgressRatio(1, 100)).toBe(0.01)
+    expect(getProgressRatio(1, 1000)).toBe(0.001)
   })
 
   it('returns 1 for page equal to totalPages', () => {
@@ -50,12 +51,26 @@ describe('formatRelativeTime', () => {
   it.each([
     ['5 minutes', 5 * 60_000, 'tr', 'dakika'],
     ['3 hours', 3 * 60 * 60_000, 'en', 'hour'],
-    ['2 days', 2 * 24 * 60 * 60_000, 'tr', 'gün'],
-    ['2 weeks', 14 * 24 * 60 * 60_000, 'en', 'week']
+    ['2 days', 2 * 24 * 60 * 60_000, 'tr', 'gün']
   ])('formats %s ago', (_label, elapsed, language, expected) => {
     vi.setSystemTime(new Date('2025-01-15T12:00:00Z'))
 
     expect(formatRelativeTime(Date.now() - elapsed, language)).toContain(expected)
+  })
+
+  it('shows a short date beyond one week and never reports 0 minutes ago', () => {
+    vi.setSystemTime(new Date('2025-03-15T12:00:00Z'))
+
+    expect(formatRelativeTime(Date.now() - 14 * 24 * 60 * 60_000, 'en')).toMatch(/^Mar 1$/)
+    expect(formatRelativeTime(Date.now() - 20_000, 'en')).not.toContain('0 minutes')
+    expect(formatRelativeTime(Date.now() - 20_000, 'tr')).not.toContain('0 dakika')
+    expect(formatRelativeTime(Date.now() + 60_000, 'en')).not.toContain('in 1 minute')
+  })
+
+  it('uses the requested language locale for other languages', () => {
+    vi.setSystemTime(new Date('2025-01-15T12:00:00Z'))
+
+    expect(formatRelativeTime(Date.now() - 3 * 60 * 60_000, 'de')).toContain('Stunden')
   })
 })
 

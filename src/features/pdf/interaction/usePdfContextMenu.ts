@@ -26,6 +26,8 @@ export function usePdfContextMenu(containerRef: RefObject<HTMLElement | null>) {
 
     const handleContextMenu = (e: MouseEvent) => {
       e.preventDefault()
+      // Make the PDF surface the trigger for focus restoration when the menu closes.
+      if (typeof el.focus === 'function') el.focus({ preventScroll: true })
       const point: PdfActionPoint = { x: e.clientX, y: e.clientY }
       contextMenuPointRef.current = point
       setContextMenu(point)

@@ -39,7 +39,7 @@ function favoritesSection() {
 
 function showcaseAllPlatforms() {
   fireEvent.click(screen.getByRole('button', { name: 'ai_home.show_all_platforms' }))
-  return sectionByTitle('ai_home.all_platforms_title')
+  return sectionByTitle('ai_home.inactive_platforms_title')
 }
 
 describe('AI Home platform access', () => {
@@ -85,9 +85,9 @@ describe('AI Home platform access', () => {
     expect(ordered.at(-1)!.compareDocumentPosition(showAll)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 
     fireEvent.click(showAll)
-    expect(showAll.compareDocumentPosition(screen.getByText('ai_home.all_platforms_title'))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    )
+    expect(
+      showAll.compareDocumentPosition(screen.getByText('ai_home.inactive_platforms_title'))
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('filters models via the search bar and clears with Escape', () => {
@@ -192,21 +192,21 @@ describe('AI Home platform access', () => {
     })
   })
 
-  it('clears drag state when a search filter hides the dragged card', () => {
+  it('prevents dragging and keyboard reordering inside filtered search results', () => {
+    mockEnabled = ['chatgpt', 'claude', 'poe']
     render(<AiHomePage onOpenModel={vi.fn()} />)
     const searchInput = screen.getByRole('searchbox', { name: 'ai_home.search_placeholder' })
     fireEvent.change(searchInput, { target: { value: 'grok' } })
-    const grok = screen.getByRole('button', { name: 'Grok' }).closest('[draggable]')!
+    const grok = screen.getByRole('button', { name: 'Grok' })
+    expect(grok.closest('[draggable="true"]')).toBeNull()
 
-    fireEvent.dragStart(grok)
-    expect(grok).toHaveStyle({ opacity: '0.4' })
+    fireEvent.keyDown(grok, { key: 'ArrowLeft', altKey: true })
+    expect(mockSetEnabled).not.toHaveBeenCalled()
 
     fireEvent.keyDown(searchInput, { key: 'Escape' })
     const all = showcaseAllPlatforms()
 
-    expect(all.getByRole('button', { name: 'Grok' }).closest('[draggable]')).toHaveStyle({
-      opacity: '1'
-    })
+    expect(all.getByRole('button', { name: 'Grok' }).closest('[draggable="true"]')).not.toBeNull()
   })
 
   it('explains how to add favorites when the list is empty', () => {

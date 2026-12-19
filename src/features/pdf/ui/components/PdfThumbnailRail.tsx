@@ -1,11 +1,13 @@
 import { releaseCanvasGpuMemory } from '@features/pdf/capture/useCanvasGpuCleanup'
 import type { NativePdfController } from '@features/pdf/native/useNativePdfController'
+import { usePdfViewerPreferencesStore } from '@features/pdf/store/usePdfViewerPreferencesStore'
 
 import { cn } from '@shared/lib/uiUtils'
+import { IconButton, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { ScrollShadow, Skeleton } from '@heroui/react'
-import { File01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, File01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
 import {
   type CSSProperties,
   memo,
@@ -26,6 +28,7 @@ const FALLBACK_VIEWPORT_HEIGHT = 480
 interface PdfThumbnailRailProps {
   controller: NativePdfController
   t: (key: string) => string
+  onClose?: () => void
 }
 
 /**
@@ -111,66 +114,77 @@ const PdfThumbnail = memo(function PdfThumbnail({
 
   return (
     <div className="relative h-full w-full shrink-0">
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={() => onSelect(pageNumber)}
-        aria-label={label}
-        title={hasFailed ? errorLabel : undefined}
-        aria-current={isActive ? 'page' : undefined}
-        data-testid={`pdf-thumbnail-${pageNumber}`}
-        data-active={isActive ? 'true' : undefined}
-        className={cn(
-          'group focus-visible:ring-focus motion-normal flex h-full w-full flex-col items-center gap-1 rounded-lg border p-1.5 transition-[background-color,border-color] focus-visible:ring-2 focus-visible:outline-none',
-          isActive
-            ? 'border-accent/50 bg-surface-secondary ring-accent/25 ring-1'
-            : 'hover:border-border hover:bg-surface-secondary border-transparent'
-        )}
-      >
-        <span className="bg-surface relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-sm shadow-[var(--surface-shadow)]">
-          {!hasRendered && !hasFailed && (
-            <Skeleton aria-hidden className="absolute inset-0 rounded-sm" />
-          )}
-          {hasFailed ? (
-            <span className="text-muted flex flex-col items-center gap-1 px-1 text-center">
-              <AppIcon icon={File01Icon} size={20} />
-              <span className="text-sn-10 line-clamp-2 leading-tight">{errorLabel}</span>
-            </span>
-          ) : (
-            <canvas
-              ref={canvasRef}
-              className="block h-auto max-h-full w-auto max-w-full object-contain"
-              aria-hidden
-            />
-          )}
-        </span>
-        <span
-          className={cn(
-            'text-sn-10 tabular-nums transition-colors',
-            isActive ? 'text-accent font-semibold' : 'text-muted'
-          )}
-        >
-          {pageNumber}
-        </span>
-      </button>
-      {hasFailed && (
+      <WithTooltip label={hasFailed ? errorLabel : undefined}>
         <button
+          ref={buttonRef}
           type="button"
-          onClick={handleRetry}
-          aria-label={retryLabel}
-          title={`${retryLabel} — ${label}`}
-          className="border-border bg-overlay text-foreground hover:bg-default focus-visible:ring-focus text-sn-10 absolute top-1 right-1 inline-flex items-center justify-center gap-1 rounded-md border px-1.5 py-0.5 font-medium shadow-[var(--overlay-shadow)] focus-visible:ring-2 focus-visible:outline-none"
+          onClick={() => onSelect(pageNumber)}
+          aria-label={label}
+          aria-current={isActive ? 'page' : undefined}
+          data-testid={`pdf-thumbnail-${pageNumber}`}
+          data-active={isActive ? 'true' : undefined}
+          className={cn(
+            'group focus-visible:ring-focus motion-normal flex h-full w-full flex-col items-center gap-1 rounded-lg border p-1.5 transition-[background-color,border-color] focus-visible:ring-2 focus-visible:outline-none',
+            hasFailed && 'pb-8',
+            isActive
+              ? 'border-accent/50 bg-surface-secondary ring-accent/25 ring-1'
+              : 'hover:border-border hover:bg-surface-secondary border-transparent'
+          )}
         >
-          <AppIcon icon={RefreshIcon} size={10} />
-          <span>{retryLabel}</span>
+          <span className="bg-surface relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-sm shadow-[var(--surface-shadow)]">
+            {!hasRendered && !hasFailed && (
+              <Skeleton aria-hidden className="absolute inset-0 rounded-sm" />
+            )}
+            {hasFailed ? (
+              <span className="text-muted flex flex-col items-center gap-1 px-1 text-center">
+                <AppIcon icon={File01Icon} size={20} />
+                <span className="text-sn-10 line-clamp-2 leading-tight">{errorLabel}</span>
+              </span>
+            ) : (
+              <canvas
+                ref={canvasRef}
+                className="block h-auto max-h-full w-auto max-w-full object-contain"
+                aria-hidden
+              />
+            )}
+          </span>
+          <span
+            className={cn(
+              'text-sn-10 tabular-nums transition-colors',
+              isActive ? 'text-accent font-semibold' : 'text-muted'
+            )}
+          >
+            {pageNumber}
+          </span>
         </button>
+      </WithTooltip>
+      {hasFailed && (
+        <WithTooltip label={`${retryLabel} — ${label}`}>
+          <button
+            type="button"
+            onClick={handleRetry}
+            aria-label={retryLabel}
+            className="border-border bg-overlay text-foreground hover:bg-default focus-visible:ring-focus text-sn-10 absolute inset-x-1 bottom-1 inline-flex h-6 items-center justify-center gap-1 rounded-md border px-1.5 font-medium shadow-[var(--overlay-shadow)] focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <AppIcon icon={RefreshIcon} size={10} />
+            <span className="truncate">{retryLabel}</span>
+          </button>
+        </WithTooltip>
       )}
     </div>
   )
 })
 
-const PdfThumbnailRail = memo(function PdfThumbnailRail({ controller, t }: PdfThumbnailRailProps) {
+const PdfThumbnailRail = memo(function PdfThumbnailRail({
+  controller,
+  t,
+  onClose
+}: PdfThumbnailRailProps) {
   const { totalPages, currentPage, jumpToPage, documentKey, renderPageThumbnail } = controller
+  const toggleThumbnailRailPreference = usePdfViewerPreferencesStore(
+    (state) => state.toggleThumbnailRail
+  )
+  const handleClose = onClose ?? toggleThumbnailRailPreference
   const listRef = useRef<HTMLDivElement>(null)
   const scrollTopRef = useRef(0)
   const scrollFrameRef = useRef<number | null>(null)
@@ -254,8 +268,30 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({ controller, t }: PdfTh
     <aside
       aria-label={t('pdf_thumbnails')}
       data-testid="pdf-thumbnail-rail"
-      className="border-border bg-surface absolute inset-y-0 left-0 z-20 flex w-[9.75rem] flex-col overflow-hidden border-r shadow-[var(--surface-shadow)]"
+      className="border-border bg-surface relative flex h-full min-h-0 w-[clamp(7rem,30%,9.75rem)] shrink-0 flex-col overflow-hidden border-r shadow-[var(--surface-shadow)]"
     >
+      <div className="border-border flex shrink-0 items-center justify-between gap-1 border-b px-2 py-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="text-sn-11 text-foreground min-w-0 truncate font-semibold">
+            {t('pdf_thumbnails')}
+          </span>
+          <span className="text-sn-10 text-muted shrink-0 tabular-nums">
+            {currentPage} / {safeTotalPages}
+          </span>
+        </div>
+        <WithTooltip label={t('close')}>
+          <IconButton
+            type="button"
+            size="compact"
+            variant="ghost"
+            onClick={handleClose}
+            aria-label={t('close')}
+            className="text-muted hover:bg-default hover:text-foreground size-6 shrink-0 rounded-md"
+          >
+            <AppIcon icon={Cancel01Icon} size={14} />
+          </IconButton>
+        </WithTooltip>
+      </div>
       <ScrollShadow
         ref={listRef}
         size={20}

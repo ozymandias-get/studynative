@@ -5,7 +5,7 @@ export const PDF_ZOOM_MIN_SCALE = 0.1
 export const PDF_ZOOM_MAX_SCALE = 5.0
 
 /** The preset percentages the zoom popover and the compact menu both offer. */
-export const PDF_ZOOM_PRESET_PERCENTS = [50, 100, 150] as const
+export const PDF_ZOOM_PRESET_PERCENTS = [50, 75, 100, 125, 150, 200] as const
 
 /** A scale counts as "at the bound" within this epsilon (float noise around the clamp). */
 const PDF_ZOOM_LIMIT_EPSILON = 1e-6

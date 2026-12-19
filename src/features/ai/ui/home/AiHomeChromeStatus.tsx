@@ -5,11 +5,11 @@ import {
 } from '@platform/electron/api/useSiteSessionApi'
 
 import { cn } from '@shared/lib/uiUtils'
-import { Button } from '@shared/ui/components/primitives'
+import { Button, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Globe02Icon } from '@hugeicons/core-free-icons'
-import { memo, useCallback } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface AiHomeChromeStatusProps {
@@ -29,11 +29,27 @@ const AiHomeChromeStatus = memo(function AiHomeChromeStatus({
 }: AiHomeChromeStatusProps) {
   const { t } = useTranslation()
   const { data: siteSessionData } = useSiteSessionListQuery()
-  const views = siteSessionData?.views ?? []
+  const views = useMemo(() => siteSessionData?.views ?? [], [siteSessionData?.views])
+  const labelRef = useRef<HTMLSpanElement>(null)
+  const [isLabelTruncated, setIsLabelTruncated] = useState(false)
 
   const handleClick = useCallback(() => {
     onOpenSettings('models')
   }, [onOpenSettings])
+
+  useLayoutEffect(() => {
+    const labelElement = labelRef.current
+    if (!labelElement) return
+    const measure = () => {
+      const next = labelElement.scrollWidth > labelElement.clientWidth
+      setIsLabelTruncated((previous) => (previous === next ? previous : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(labelElement)
+    return () => observer.disconnect()
+  }, [views])
 
   if (!hasEnabledSiteSession(views)) return null
 
@@ -41,29 +57,33 @@ const AiHomeChromeStatus = memo(function AiHomeChromeStatus({
   const label = hasSessionNeedingAttention ? t('ws_toolbar_attention') : t('ws_toolbar_title')
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="xs"
-      onClick={handleClick}
-      aria-label={label}
-      className={cn(
-        'text-sn-12 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5',
-        hasSessionNeedingAttention
-          ? 'border-warning/35 bg-warning/10 text-warning hover:border-warning/55 hover:text-warning hover:bg-warning/15'
-          : 'text-muted hover:text-foreground'
-      )}
-    >
-      <span
-        aria-hidden
+    <WithTooltip label={label} disabled={!isLabelTruncated}>
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        onClick={handleClick}
+        aria-label={label}
         className={cn(
-          'size-1.5 rounded-full',
-          hasSessionNeedingAttention ? 'bg-warning motion-safe:animate-pulse' : 'bg-success'
+          'text-sn-12 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5',
+          hasSessionNeedingAttention
+            ? 'border-warning/35 bg-warning/10 text-warning hover:border-warning/55 hover:text-warning hover:bg-warning/15'
+            : 'text-muted hover:text-foreground'
         )}
-      />
-      <AppIcon icon={Globe02Icon} size={14} />
-      <span className="max-w-[14rem] truncate">{label}</span>
-    </Button>
+      >
+        <span
+          aria-hidden
+          className={cn(
+            'size-1.5 rounded-full',
+            hasSessionNeedingAttention ? 'bg-warning' : 'bg-success'
+          )}
+        />
+        <AppIcon icon={Globe02Icon} size={14} />
+        <span ref={labelRef} className="max-w-[14rem] truncate">
+          {label}
+        </span>
+      </Button>
+    </WithTooltip>
   )
 })
 

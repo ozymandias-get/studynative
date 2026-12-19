@@ -4,6 +4,12 @@ import { Accordion } from '@heroui/react'
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 import { memo, type ReactNode } from 'react'
 
+import {
+  HOME_SECTION_COUNT_CLASS,
+  HOME_SECTION_ICON_CLASS,
+  HOME_SECTION_TITLE_CLASS
+} from './homeSectionStyles'
+
 interface AiHomeSectionProps {
   accentClassName?: string
   children: ReactNode
@@ -37,27 +43,16 @@ const AiHomeSection = memo(function AiHomeSection({
         <Accordion.Heading className="m-0">
           <Accordion.Trigger className="group/trigger focus-visible:inset-ring-focus motion-normal ease-standard hover:bg-surface-secondary flex w-full cursor-pointer items-center gap-3 rounded-[inherit] px-4 py-3 text-left transition-colors select-none focus-visible:inset-ring-2 focus-visible:outline-none">
             <div
-              className={`border-border bg-default group-hover/trigger:border-border-secondary flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${accentClassName ?? 'text-muted'}`}
+              className={`${HOME_SECTION_ICON_CLASS} group-hover/trigger:border-border-secondary transition-colors ${accentClassName ?? 'text-muted'}`}
             >
               {icon}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className="text-sn-13 text-foreground min-w-0 truncate font-semibold"
-                  title={title}
-                >
-                  {title}
-                </span>
-                {count > 0 && (
-                  <span className="text-sn-11 border-border/80 bg-default text-muted shrink-0 rounded-full border px-2 py-0.5 font-medium tabular-nums">
-                    {count}
-                  </span>
-                )}
+                <span className={`${HOME_SECTION_TITLE_CLASS} min-w-0 truncate`}>{title}</span>
+                <span className={`${HOME_SECTION_COUNT_CLASS} shrink-0`}>{count}</span>
               </div>
-              <div className="text-sn-11 text-muted/90 mt-0.5 line-clamp-1" title={detail}>
-                {detail}
-              </div>
+              <div className="text-sn-11 text-muted/90 mt-0.5 line-clamp-1">{detail}</div>
             </div>
             <Accordion.Indicator className="text-muted group-hover/trigger:text-foreground h-4 w-4 shrink-0 transition-colors">
               <AppIcon icon={ArrowDown01Icon} size={16} />
@@ -66,7 +61,7 @@ const AiHomeSection = memo(function AiHomeSection({
         </Accordion.Heading>
 
         <Accordion.Panel>
-          <Accordion.Body className="border-border/40 @container border-t px-4 pt-3 pb-4">
+          <Accordion.Body className="border-border/40 border-t px-4 pt-3 pb-4">
             {children}
           </Accordion.Body>
         </Accordion.Panel>

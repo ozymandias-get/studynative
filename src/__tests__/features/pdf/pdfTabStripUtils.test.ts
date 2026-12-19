@@ -25,16 +25,16 @@ describe('getMaxVisibleTabs', () => {
   })
 
   it('does not reserve the overflow button when no tab will be hidden', () => {
-    expect(getMaxVisibleTabs(360, false, { hasOverflow: false })).toBe(1)
+    expect(getMaxVisibleTabs(360, false, { hasOverflow: false })).toBe(2)
     expect(getMaxVisibleTabs(360, false, { hasOverflow: true })).toBe(1)
     expect(getPdfTabStripChromeWidth(false, false)).toBe(
-      getPdfTabStripChromeWidth(false, true) - 44
+      getPdfTabStripChromeWidth(false, true) - 44 - PDF_TAB_GAP
     )
   })
 
   it('reserves the focus control before any pill', () => {
-    // Add (32) + focus (32) + three 6px gaps when there is no home control.
-    expect(getPdfTabStripChromeWidth(false, false)).toBe(82)
+    // Add (32) + focus (32) + two 6px gaps when there is no home or overflow control.
+    expect(getPdfTabStripChromeWidth(false, false)).toBe(76)
   })
 })
 

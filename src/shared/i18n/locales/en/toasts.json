@@ -17,6 +17,7 @@
   "toast_clipboard_failed": "Failed to copy text to clipboard",
   "toast_capture_failed": "Failed to capture screen",
   "toast_capture_cancelled": "The page changed, so the capture was cancelled. Try again.",
+  "toast_capture_selection_too_small": "The selected area is too small to capture. Drag a larger rectangle.",
   "toast_pdf_history_save_failed": "The PDF reading history could not be saved; the last position may be lost when the app closes.",
   "toast_settings_save_failed": "A setting could not be saved to disk and may revert when the app restarts.",
   "toast_recent_work_save_failed": "Recent AI work could not be saved; it may be missing after a restart.",
@@ -51,5 +52,7 @@
     "warning": {
       "title": "Warning"
     }
-  }
+  },
+  "toast_recent_work_removed": "\"{document}\" removed from recent work",
+  "toast_pinned_project_removed": "\"{name}\" removed from pinned projects"
 }

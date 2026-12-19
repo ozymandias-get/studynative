@@ -1,12 +1,15 @@
 import { BlurFade } from '@app/components/ui/blur-fade'
 import { MagicCard } from '@app/components/ui/magic-card'
 import { Logger } from '@shared/lib/logger'
-import { cn, syncTruncatedTitle } from '@shared/lib/uiUtils'
+import { cn } from '@shared/lib/uiUtils'
 import {
   Button,
   IconBadge,
   IconButton,
   ListItemCard,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   WithTooltip
 } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
@@ -16,7 +19,11 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   memo,
   type MouseEvent as ReactMouseEvent,
-  useCallback
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
 } from 'react'
 
 import { isSamePdfPath } from '../../../lib/pdfPathIdentity'
@@ -28,11 +35,14 @@ interface PdfRecentListItemProps extends RecentItemCommonProps {
   activePdfPath: string | undefined
   isInvalid: boolean
   canClear: boolean
+  index?: number
 }
 
 const RecentFileIcon = ({ className }: { className?: string }) => (
   <AppIcon icon={File01Icon} size={20} className={className} />
 )
+
+const RELATIVE_TIME_TICK_MS = 60_000
 
 function PdfRecentListItem({
   item,
@@ -43,8 +53,40 @@ function PdfRecentListItem({
   onResume,
   onRelink,
   onRemove,
-  canClear
+  canClear,
+  index = 0
 }: PdfRecentListItemProps) {
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const [isTitleTruncated, setIsTitleTruncated] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const syncClock = () => setNow(Date.now())
+    const interval = window.setInterval(syncClock, RELATIVE_TIME_TICK_MS)
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') syncClock()
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const titleElement = titleRef.current
+    if (!titleElement) return
+    const measure = () => {
+      const next = titleElement.scrollWidth > titleElement.clientWidth
+      setIsTitleTruncated((previous) => (previous === next ? previous : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(titleElement)
+    return () => observer.disconnect()
+  }, [item.name])
+
   const resumeItem = useCallback(() => {
     void onResume(item)['catch']((error: unknown) => {
       Logger.error('Failed to resume PDF:', item.path, error)
@@ -107,22 +149,24 @@ function PdfRecentListItem({
         resumeItem()
       }
       if (event.key === 'Delete') {
+        if (!canClear) return
         event.preventDefault()
         event.stopPropagation()
         onRemove(item)
       }
     },
-    [resumeItem, item, onRemove]
+    [resumeItem, item, onRemove, canClear]
   )
 
   const pageMeta = `${t('page')} ${item.page}${item.totalPages ? ` / ${item.totalPages}` : ''}`
   const progress = getProgressRatio(item.page, item.totalPages)
   const progressPercent = Math.round(progress * 100)
   const openedMeta = item.lastOpenedAt
-    ? formatRelativeTime(item.lastOpenedAt, language)
+    ? formatRelativeTime(item.lastOpenedAt, language, now)
     : t('last_opened_unknown')
   const shouldShowProgress = !isInvalid && item.totalPages > 0 && Number.isFinite(progress)
   const isActive = !!activePdfPath && isSamePdfPath(item.path, activePdfPath)
+  const showsInlineRemove = isInvalid && !onRelink && canClear
 
   const interactionProps = isInvalid
     ? {}
@@ -135,7 +179,7 @@ function PdfRecentListItem({
       }
 
   return (
-    <BlurFade className="@container w-full">
+    <BlurFade delay={Math.min(index, 6) * 0.04} className="@container w-full">
       <MagicCard
         className={cn(
           'w-full overflow-hidden rounded-xl',
@@ -163,7 +207,7 @@ function PdfRecentListItem({
               className="motion-normal ease-standard pointer-events-none absolute inset-0 opacity-0 transition-opacity group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:hidden"
               style={{
                 background:
-                  'radial-gradient(150px circle at 1.75rem 50%, color-mix(in oklch, var(--selection-color-source, var(--accent)) 12%, transparent), transparent 72%)'
+                  'radial-gradient(150px circle at 1.75rem 50%, color-mix(in oklch, var(--accent) 12%, transparent), transparent 72%)'
               }}
             />
           )}
@@ -171,8 +215,7 @@ function PdfRecentListItem({
           {isActive && (
             <span
               aria-hidden
-              className="motion-slow absolute inset-y-2 left-0 w-0.5 rounded-full"
-              style={{ backgroundColor: 'var(--selection-color-source, var(--focus))' }}
+              className="motion-slow bg-accent absolute inset-y-2 left-0 w-0.5 rounded-full"
             />
           )}
 
@@ -203,12 +246,17 @@ function PdfRecentListItem({
               />
 
               <div className="min-w-0 flex-1">
-                <h3
-                  className="text-sn-13 text-foreground truncate font-semibold"
-                  onMouseEnter={(event) => syncTruncatedTitle(event.currentTarget, item.name)}
-                >
-                  {item.name}
-                </h3>
+                <Tooltip disabled={!isTitleTruncated}>
+                  <TooltipTrigger asChild>
+                    <h3
+                      ref={titleRef}
+                      className="text-sn-13 text-foreground truncate font-semibold"
+                    >
+                      {item.name}
+                    </h3>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">{item.name}</TooltipContent>
+                </Tooltip>
                 <div
                   className={`text-sn-12 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-normal ${isInvalid ? 'text-danger' : 'text-muted'}`}
                 >
@@ -226,17 +274,18 @@ function PdfRecentListItem({
                   ) : (
                     <span className="whitespace-nowrap">{pageMeta}</span>
                   )}
-                  {/* A leading "·" on a wrapped second line reads as a list
-                      bullet. Keep it only when the row is wide enough to stay
-                      on one line; the flex gap still separates the two values
-                      in narrow cards. */}
-                  <span aria-hidden className="text-muted/60 hidden @min-[420px]:inline">
-                    &middot;
-                  </span>
                   <span className="min-w-0 truncate">{openedMeta}</span>
                 </div>
                 {isInvalid && (
-                  <div className="text-sn-12 text-danger mt-1.5">{t('recent_invalid_hint')}</div>
+                  <>
+                    <div className="text-sn-12 text-danger mt-1.5">{t('recent_invalid_hint')}</div>
+                    <div
+                      className="text-sn-11 text-muted mt-0.5 break-all"
+                      data-testid="pdf-recent-invalid-path"
+                    >
+                      {item.path}
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -261,6 +310,24 @@ function PdfRecentListItem({
                       </span>
                     </Button>
                   </WithTooltip>
+                ) : showsInlineRemove ? (
+                  <WithTooltip label={t('remove_from_history')}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleRemove}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      className="text-muted hover:bg-danger/10 hover:text-danger"
+                      aria-label={t('remove_from_history')}
+                    >
+                      <AppIcon icon={Delete02Icon} size={14} />
+                      <span className="text-sn-12 hidden @min-[440px]:inline">
+                        {t('remove_from_history')}
+                      </span>
+                    </Button>
+                  </WithTooltip>
                 ) : null
               ) : (
                 <WithTooltip label={t('continue_reading')}>
@@ -279,7 +346,7 @@ function PdfRecentListItem({
                 </WithTooltip>
               )}
 
-              {canClear && (
+              {canClear && !showsInlineRemove && (
                 <WithTooltip label={t('remove_from_history')}>
                   <IconButton
                     type="button"
@@ -288,7 +355,7 @@ function PdfRecentListItem({
                     onClick={handleRemove}
                     onPointerDown={handleRemovePointerDown}
                     onMouseDown={(e: React.MouseEvent<HTMLButtonElement>) => e.stopPropagation()}
-                    className="text-muted/70 motion-normal hover:bg-danger/10 hover:text-danger focus-visible:ring-focus ease-standard opacity-0 transition-[opacity,background-color,color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
+                    className="text-muted/70 motion-normal hover:bg-danger/10 hover:text-danger focus-visible:ring-focus ease-standard opacity-0 transition-[opacity,background-color,color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
                     aria-label={t('remove_from_history')}
                   >
                     <AppIcon icon={Delete02Icon} size={14} />
@@ -307,8 +374,7 @@ function PdfRecentListItem({
                 className="h-full transition-[width] duration-300"
                 style={{
                   width: `${Math.min(100, progressPercent)}%`,
-                  backgroundColor:
-                    'color-mix(in oklch, var(--selection-color-source, var(--accent)) 75%, transparent)'
+                  backgroundColor: 'color-mix(in oklch, var(--accent) 75%, transparent)'
                 }}
               />
             </div>

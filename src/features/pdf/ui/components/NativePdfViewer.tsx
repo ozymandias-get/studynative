@@ -125,8 +125,10 @@ import '@features/pdf/native/nativePdfTextLayer.css'
 
 import type { NativePdfController } from '@features/pdf/native/useNativePdfController'
 
-import { InlineSpinner } from '@shared/ui/components/primitives'
+import { Button, InlineSpinner } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
+import { AlertCircleIcon, RefreshIcon } from '@hugeicons/core-free-icons'
 import type { CSSProperties, RefObject } from 'react'
 
 import NativePdfContinuousFlow from './NativePdfContinuousFlow'
@@ -139,6 +141,8 @@ interface NativePdfViewerProps {
   searchLayerRef: RefObject<HTMLDivElement | null>
   t: (key: string) => string
   tt: (key: string) => string
+  /** Reloads the current document from the error shell. */
+  onRetry?: () => void
 }
 
 /**
@@ -166,7 +170,8 @@ function NativePdfViewer({
   annotationLayerRef,
   searchLayerRef,
   t,
-  tt
+  tt,
+  onRetry
 }: NativePdfViewerProps) {
   const {
     status,
@@ -181,6 +186,7 @@ function NativePdfViewer({
     pageDimensions,
     documentKey,
     jumpToPage,
+    activeMatchLocation,
     loadError,
     renderError
   } = controller
@@ -215,11 +221,22 @@ function NativePdfViewer({
     return (
       <div
         data-native-pdf-error
-        className="bg-surface flex h-full items-center justify-center p-8 text-center text-red-400"
+        role="alert"
+        className="bg-surface flex h-full flex-col items-center justify-center gap-3 p-8 text-center"
       >
-        <p>
-          {t('pdf_load_error')}: {errorMessage || t('error_unknown_error')}
+        <div className="bg-danger/10 flex size-10 items-center justify-center rounded-full">
+          <AppIcon icon={AlertCircleIcon} size={20} className="text-danger" />
+        </div>
+        <h3 className="text-sn-16 text-foreground font-semibold">{t('pdf_load_error')}</h3>
+        <p className="text-sn-12 text-danger max-w-md leading-relaxed break-words">
+          {errorMessage || t('error_unknown_error')}
         </p>
+        {onRetry && (
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <AppIcon icon={RefreshIcon} size={14} />
+            <span>{tt('try_again')}</span>
+          </Button>
+        )}
       </div>
     )
   }
@@ -228,13 +245,13 @@ function NativePdfViewer({
     return (
       <div
         data-native-pdf-loading
-        className="bg-surface flex h-full min-h-[12rem] w-full items-center justify-center"
+        role="status"
+        aria-busy="true"
+        aria-live="polite"
+        className="bg-surface flex h-full min-h-[12rem] w-full flex-col items-center justify-center gap-3 p-6"
       >
-        <InlineSpinner
-          size="xl"
-          className="border-amber-500/25 border-t-amber-500"
-          aria-label={tt('loading')}
-        />
+        <InlineSpinner size="xl" className="text-accent" aria-label={tt('loading')} />
+        <span className="text-sn-12 text-muted">{tt('loading')}</span>
       </div>
     )
   }
@@ -247,13 +264,18 @@ function NativePdfViewer({
         totalPages={totalPages}
         currentPage={currentPage}
         scale={scale}
+        fitScale={fitScale}
+        isFitMode={isFitMode}
         pageWidth={pageDimensions?.width ?? 612}
         pageHeight={pageDimensions?.height ?? 792}
         pageUserUnit={pageUserUnit}
         documentKey={documentKey}
         jumpToPage={jumpToPage}
         searchQuery={controller.searchQuery}
+        activeMatch={activeMatchLocation}
         onPageMatchCountChange={controller.reportContinuousPageMatchCount}
+        errorLabel={t('pdf_load_error')}
+        retryLabel={tt('try_again')}
       />
     )
   }

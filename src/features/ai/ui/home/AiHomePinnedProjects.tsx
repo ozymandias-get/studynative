@@ -46,7 +46,7 @@ const AiHomePinnedProjects = memo(function AiHomePinnedProjects({
         const letterFallback = (
           <span
             aria-hidden
-            className="border-accent/20 from-accent/20 to-accent/5 text-accent text-sn-13 flex size-full items-center justify-center rounded-[inherit] border bg-gradient-to-br font-bold uppercase"
+            className="border-accent/25 bg-accent/10 text-accent text-sn-13 flex size-full items-center justify-center rounded-[inherit] border font-bold uppercase"
           >
             {project.name.charAt(0)}
           </span>
@@ -60,7 +60,7 @@ const AiHomePinnedProjects = memo(function AiHomePinnedProjects({
             fallback={letterFallback}
             title={project.name}
             titleAccessory={
-              <AppIcon icon={PinIcon} size={12} className="text-accent/70 ml-auto shrink-0" />
+              <AppIcon icon={PinIcon} size={12} className="text-accent/70 ms-auto shrink-0" />
             }
             metaIcon={<AppIcon icon={Link02Icon} size={12} className="shrink-0" />}
             metaText={siteName}

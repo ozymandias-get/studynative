@@ -473,6 +473,8 @@ interface NativePdfSearchHighlightOptions {
   /** Becomes the element's `title`, trimmed. */
   keyword: string
   reducedMotion: boolean
+  /** Logical match highlighted as the current navigation target. */
+  activeMatchIndex?: number | null
 }
 
 /**
@@ -515,6 +517,15 @@ export function renderNativePdfSearchHighlights(
     const matchValue = String(highlight.matchIndex)
     if (element.getAttribute('data-native-pdf-search-match') !== matchValue) {
       element.setAttribute('data-native-pdf-search-match', matchValue)
+    }
+    const isActiveMatch =
+      options.activeMatchIndex != null && highlight.matchIndex === options.activeMatchIndex
+    if (isActiveMatch) {
+      if (!element.hasAttribute('data-native-pdf-search-active')) {
+        element.setAttribute('data-native-pdf-search-active', '')
+      }
+    } else if (element.hasAttribute('data-native-pdf-search-active')) {
+      element.removeAttribute('data-native-pdf-search-active')
     }
     const style = element.style
     const left = `${highlight.rect.left}px`

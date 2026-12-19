@@ -18,5 +18,8 @@
   "sort_recent_list": "Sort history",
   "choose_new_location": "Choose new location for this PDF",
   "choose_new_location_short": "Relink",
-  "relink_file_mismatch": "Selected file ({new}) doesn't match original ({original}). Open anyway?"
+  "relink_file_mismatch": "Selected file ({new}) doesn't match original ({original}). Open anyway?",
+  "clear_recent_confirm": "Clear all reading history?",
+  "clear_recent_confirm_desc": "All recent files will be removed from the list. You can undo this.",
+  "recent_history_cleared": "Reading history cleared"
 }

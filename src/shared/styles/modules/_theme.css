@@ -79,6 +79,13 @@
     --danger: oklch(0.66 0.19 25);
     --danger-foreground: oklch(0.15 0.02 25);
 
+    /* PDF search highlights share one warm family instead of a fixed yellow
+       fill with an unrelated blue inner border. */
+    --search-highlight-bg: color-mix(in oklch, var(--warning) 32%, transparent);
+    --search-highlight-ring: color-mix(in oklch, var(--warning) 55%, var(--foreground));
+    --search-highlight-active-bg: color-mix(in oklch, var(--warning) 58%, transparent);
+    --search-highlight-active-ring: var(--foreground);
+
     /* Crisp dark hairlines for pitch-black surfaces */
     --border: oklch(0.24 0.006 285.8);
     --border-secondary: oklch(0.295 0.008 285.8);
@@ -119,6 +126,10 @@
        scrollbar density is ours (the HeroUI thumb is tuned for its own rail). */
     --app-scrollbar-thumb: oklch(0.345 0.009 285.8);
     --app-scrollbar-thumb-hover: oklch(0.46 0.01 285.8);
+
+    /* Native Electron titlebar height. Fixed px on purpose: Windows draws 36px
+       caption buttons regardless of the rem root font scale. */
+    --app-titlebar-height: 36px;
 
     --skeleton-animation: shimmer;
     --tooltip-delay: 300ms;

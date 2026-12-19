@@ -144,7 +144,9 @@ describe('PdfToolbar', () => {
     fireEvent.click(getByTestId('pdf-toolbar-more'))
     expect(screen.getByRole('menu')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'pdf_pan_mode' }))
+    const panItem = screen.getByRole('menuitemcheckbox', { name: 'pdf_pan_mode' })
+    expect(panItem).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(panItem)
     expect(onTogglePanMode).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 
@@ -159,7 +161,11 @@ describe('PdfToolbar', () => {
     const trigger = getByTestId('pdf-toolbar-more')
     fireEvent.click(trigger)
 
-    const items = screen.getAllByRole('menuitem')
+    const items = [
+      ...screen
+        .getByRole('menu')
+        .querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"]')
+    ]
     expect(items[0]).toHaveFocus()
 
     fireEvent.keyDown(items[0], { key: 'ArrowDown' })
@@ -182,7 +188,10 @@ describe('PdfToolbar', () => {
     fireEvent.click(trigger)
     expect(screen.getByRole('menu')).toBeInTheDocument()
 
-    fireEvent.keyDown(screen.getAllByRole('menuitem')[0], { key: 'Escape' })
+    const firstItem = screen
+      .getByRole('menu')
+      .querySelector<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"]')!
+    fireEvent.keyDown(firstItem, { key: 'Escape' })
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
@@ -194,7 +203,10 @@ describe('PdfToolbar', () => {
     document.addEventListener('keydown', documentKeyDown)
 
     fireEvent.click(getByTestId('pdf-toolbar-more'))
-    fireEvent.keyDown(screen.getAllByRole('menuitem')[0], { key: 'Escape' })
+    const firstItem = screen
+      .getByRole('menu')
+      .querySelector<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"]')!
+    fireEvent.keyDown(firstItem, { key: 'Escape' })
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(documentKeyDown).not.toHaveBeenCalled()
@@ -220,10 +232,12 @@ describe('PdfToolbar', () => {
       fireEvent.click(getByTestId('pdf-toolbar-more'))
 
       const menu = screen.getByRole('menu')
-      expect(menu).toHaveClass('top-full')
+      expect(menu.parentElement).toBe(document.body)
+      expect(menu).toHaveClass('fixed')
+      expect(Number.parseFloat(menu.style.top)).toBeGreaterThan(24)
       // The trigger sits near the left edge, so a left-aligned menu is fully
       // on screen; right-aligning it to the trigger would hang it off-window.
-      expect(menu).toHaveClass('start-0')
+      expect(Number.parseFloat(menu.style.left)).toBe(8)
     } finally {
       rectSpy.mockRestore()
     }
@@ -247,7 +261,7 @@ describe('PdfToolbar', () => {
       fireEvent.click(getByTestId('pdf-toolbar-more'))
 
       const menu = screen.getByRole('menu')
-      expect(menu).toHaveClass('end-0')
+      expect(Number.parseFloat(menu.style.left)).toBe(728)
     } finally {
       rectSpy.mockRestore()
     }
@@ -299,16 +313,18 @@ describe('PdfToolbar', () => {
 
       fireEvent.click(getByTestId('pdf-toolbar-more'))
 
-      // The scale stays visible in both layouts.
-      expect(screen.getByText('125%')).toBeInTheDocument()
+      // The scale stays visible in both layouts as a clickable preset trigger.
+      expect(screen.getAllByText('125%').length).toBeGreaterThan(0)
+      expect(screen.getByRole('button', { name: 'zoom_level' })).toBeInTheDocument()
 
       if (isNarrow) {
         expect(screen.getByRole('menuitem', { name: 'zoom_out' })).toBeInTheDocument()
         expect(screen.getByRole('menuitem', { name: 'zoom_in' })).toBeInTheDocument()
         expect(screen.queryByLabelText('zoom_out')).not.toBeInTheDocument()
-        // The search is open in these tests; in a narrow toolbar it gets the
-        // row instead of sharing it with page navigation.
-        expect(screen.queryByLabelText('prev_page')).not.toBeInTheDocument()
+        // The compact menu, auto-send pill and page navigation stay reachable
+        // while the narrow search field is open.
+        expect(screen.getByLabelText('prev_page')).toBeInTheDocument()
+        expect(screen.getByTestId('ai-auto-send-pill')).toBeInTheDocument()
       } else {
         expect(screen.queryByRole('menuitem', { name: 'zoom_out' })).not.toBeInTheDocument()
         expect(screen.queryByRole('menuitem', { name: 'zoom_in' })).not.toBeInTheDocument()

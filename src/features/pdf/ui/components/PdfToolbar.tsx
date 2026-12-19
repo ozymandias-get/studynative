@@ -17,7 +17,6 @@ import {
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { pdfZoomPercent } from '../../constants/pdfZoom'
 import { usePdfSearchStore } from '../hooks/usePdfSearchStore'
 import PdfPageNav, { type PdfPageNavigationProps } from './PdfPageNav'
 import PdfSearchBar from './PdfSearchBar'
@@ -48,6 +47,9 @@ interface PdfToolbarProps extends PdfPageNavigationProps {
   clearHighlights: () => void
   /** Matches painted by the renderer for the current query; `0` when unknown. */
   matchCount?: number
+  activeMatchIndex?: number
+  onNextMatch?: () => void
+  onPreviousMatch?: () => void
   ZoomIn: ZoomComponent
   ZoomOut: ZoomComponent
   CurrentScale: CurrentScaleComponent
@@ -84,6 +86,9 @@ function PdfToolbar({
   highlight,
   clearHighlights,
   matchCount = 0,
+  activeMatchIndex,
+  onNextMatch,
+  onPreviousMatch,
   ZoomIn,
   ZoomOut,
   CurrentScale,
@@ -123,6 +128,8 @@ function PdfToolbar({
     searchDebounceRef.current = null
   }, [])
   const [isNarrowToolbar, setIsNarrowToolbar] = useState(false)
+  const [isSearchPending, setIsSearchPending] = useState(false)
+  const [fallbackMatchIndex, setFallbackMatchIndex] = useState(0)
   const toolbarRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -144,6 +151,7 @@ function PdfToolbar({
     const previousDocumentId = documentIdRef.current
     documentIdRef.current = documentId
     cancelPendingSearchHighlight()
+    setIsSearchPending(false)
     resetSearchForOwner(previousDocumentId)
     clearHighlights()
   }, [documentId, resetSearchForOwner, clearHighlights, cancelPendingSearchHighlight])
@@ -163,7 +171,10 @@ function PdfToolbar({
   const scheduleHighlight = useCallback(
     (keyword: string) => {
       cancelPendingSearchHighlight()
+      setIsSearchPending(true)
       searchDebounceRef.current = setTimeout(() => {
+        searchDebounceRef.current = null
+        setIsSearchPending(false)
         if (keyword.trim()) {
           highlight(keyword, { caseSensitive: isCaseSensitive, wholeWord: isWholeWord })
         } else {
@@ -177,6 +188,7 @@ function PdfToolbar({
   const handleSearch = useCallback(() => {
     const keyword = searchKeywordRef.current
     cancelPendingSearchHighlight()
+    setIsSearchPending(false)
     if (keyword.trim()) {
       highlight(keyword, { caseSensitive: isCaseSensitive, wholeWord: isWholeWord })
     }
@@ -191,14 +203,34 @@ function PdfToolbar({
     const currentKeyword = searchKeywordRef.current
     if (!currentKeyword.trim()) return
     cancelPendingSearchHighlight()
+    setIsSearchPending(false)
     highlight(currentKeyword, { caseSensitive: isCaseSensitive, wholeWord: isWholeWord })
   }, [isCaseSensitive, isWholeWord, highlight, cancelPendingSearchHighlight])
 
   const handleClearSearch = useCallback(() => {
     cancelPendingSearchHighlight()
+    setIsSearchPending(false)
     resetSearchForOwner(documentId)
     clearHighlights()
   }, [resetSearchForOwner, documentId, clearHighlights, cancelPendingSearchHighlight])
+
+  useEffect(() => {
+    setFallbackMatchIndex(0)
+  }, [documentId, isCaseSensitive, isWholeWord, searchKeyword])
+
+  const resolvedActiveMatchIndex = activeMatchIndex ?? fallbackMatchIndex
+  const resolvedOnNextMatch =
+    onNextMatch ??
+    (() =>
+      setFallbackMatchIndex((previous) =>
+        matchCount > 0 ? (Math.min(previous, matchCount - 1) + 1) % matchCount : 0
+      ))
+  const resolvedOnPreviousMatch =
+    onPreviousMatch ??
+    (() =>
+      setFallbackMatchIndex((previous) =>
+        matchCount > 0 ? (Math.min(previous, matchCount - 1) - 1 + matchCount) % matchCount : 0
+      ))
 
   const handleOpenSearch = useCallback(() => openSearch(documentId), [openSearch, documentId])
 
@@ -209,6 +241,7 @@ function PdfToolbar({
       // highlights must disappear with the text (same as the panel's X).
       if (!keyword) {
         cancelPendingSearchHighlight()
+        setIsSearchPending(false)
         clearHighlights()
         return
       }
@@ -232,14 +265,7 @@ function PdfToolbar({
           zoom and search stay reachable. Container queries follow the viewer
           width, not the app window, so the compact layout also applies when
           the reader sits in a narrow split pane. */}
-      <div
-        className={cn(
-          'relative flex min-w-0 shrink-0 items-center gap-1',
-          // While searching in a narrow panel, give the query the row instead
-          // of competing with the secondary tool buttons.
-          isSearchOpen && isNarrowToolbar && 'hidden'
-        )}
-      >
+      <div className="relative flex min-w-0 shrink-0 items-center gap-1">
         <Toolbar
           aria-label={t('pdf_toolbar_label')}
           className="flex min-w-0 items-center gap-0.5 @max-[560px]:hidden"
@@ -261,14 +287,14 @@ function PdfToolbar({
             </WithTooltip>
           )}
           {onToggleWheelPageTurn && (
-            <WithTooltip label={isWheelPageTurnEnabled ? t('pdf_page_mode') : t('pdf_flow_mode')}>
+            <WithTooltip label={isWheelPageTurnEnabled ? t('pdf_flow_mode') : t('pdf_page_mode')}>
               <ToggleButton
                 isIconOnly
                 size="sm"
                 variant="ghost"
                 isSelected={isWheelPageTurnEnabled}
                 onChange={() => onToggleWheelPageTurn()}
-                aria-label={isWheelPageTurnEnabled ? t('pdf_page_mode') : t('pdf_flow_mode')}
+                aria-label={isWheelPageTurnEnabled ? t('pdf_flow_mode') : t('pdf_page_mode')}
                 className={PDF_TOOLBAR_MODE_CLASS}
                 data-testid="pdf-wheel-mode-toggle"
               >
@@ -339,6 +365,10 @@ function PdfToolbar({
           onSearch={handleSearch}
           onClear={handleClearSearch}
           matchCount={matchCount}
+          activeMatchIndex={resolvedActiveMatchIndex}
+          onNextMatch={resolvedOnNextMatch}
+          onPreviousMatch={resolvedOnPreviousMatch}
+          isPending={isSearchPending}
           caseSensitive={isCaseSensitive}
           wholeWord={isWholeWord}
           onToggleCaseSensitive={toggleCaseSensitive}
@@ -347,34 +377,21 @@ function PdfToolbar({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
-        {!(isSearchOpen && isNarrowToolbar) && (
-          <PdfPageNav
-            currentPage={currentPage}
-            totalPages={totalPages}
-            documentId={documentId}
-            onPreviousPage={onPreviousPage}
-            onNextPage={onNextPage}
-            onJumpToPage={onJumpToPage}
-          />
-        )}
+        <PdfPageNav
+          currentPage={currentPage}
+          totalPages={totalPages}
+          documentId={documentId}
+          onPreviousPage={onPreviousPage}
+          onNextPage={onNextPage}
+          onJumpToPage={onJumpToPage}
+        />
         {isNarrowToolbar ? (
-          // Keep the current scale visible while the zoom buttons move into
-          // the compact menu; losing the readout forced a menu visit just to
-          // check the scale.
-          <CurrentScale>
-            {(props: { scale: number }) => {
-              const pct = pdfZoomPercent(props.scale)
-              const label = t('zoom_level', { value: pct })
-              return (
-                <span
-                  className="text-sn-11 text-foreground border-border/80 bg-surface-secondary/70 inline-flex h-7 min-w-[40px] items-center justify-center rounded-md border px-1.5 text-center font-medium tabular-nums select-none"
-                  aria-label={label}
-                >
-                  {pct}%
-                </span>
-              )
-            }}
-          </CurrentScale>
+          <PdfZoomControls
+            ZoomIn={ZoomIn}
+            ZoomOut={ZoomOut}
+            CurrentScale={CurrentScale}
+            percentageOnly
+          />
         ) : (
           <PdfZoomControls ZoomIn={ZoomIn} ZoomOut={ZoomOut} CurrentScale={CurrentScale} />
         )}

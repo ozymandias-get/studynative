@@ -42,13 +42,16 @@ interface PdfTabStripCapacity {
 
 /** Width spent on controls and gaps before any tab pill. */
 export function getPdfTabStripChromeWidth(hasHome: boolean, hasOverflow = true): number {
+  // Row order: [home], tabs, [overflow], focus, add. Count only the gaps that
+  // actually exist between rendered items (one extra gap disappears when the
+  // overflow control is absent).
+  const gapCount = (hasHome ? 2 : 1) + (hasOverflow ? 1 : 0) + 1
   return (
     (hasHome ? HOME_BUTTON_WIDTH : 0) +
     ADD_BUTTON_WIDTH +
     FOCUS_BUTTON_WIDTH +
     (hasOverflow ? OVERFLOW_BUTTON_WIDTH : 0) +
-    // Home/tabs/overflow/focus/add sit in one row; keep the same gap as CSS.
-    (hasHome ? 4 : 3) * PDF_TAB_GAP
+    gapCount * PDF_TAB_GAP
   )
 }
 

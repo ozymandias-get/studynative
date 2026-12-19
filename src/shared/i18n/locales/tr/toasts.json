@@ -17,6 +17,7 @@
   "toast_clipboard_failed": "Metin panoya kopyalanamadı",
   "toast_capture_failed": "Ekran görüntüsü alınamadı",
   "toast_capture_cancelled": "Sayfa değiştiği için yakalama iptal edildi; yeniden deneyin.",
+  "toast_capture_selection_too_small": "Seçilen alan yakalamak için çok küçük. Daha büyük bir dikdörtgen sürükleyin.",
   "toast_pdf_history_save_failed": "PDF okuma geçmişi kaydedilemedi; son konum uygulama kapanınca kaybolabilir.",
   "toast_settings_save_failed": "Bir ayar diske kaydedilemedi; uygulama yeniden başlatıldığında eski değere dönebilir.",
   "toast_recent_work_save_failed": "Son AI çalışması kaydedilemedi; yeniden başlatmada görünmeyebilir.",
@@ -51,5 +52,7 @@
     "warning": {
       "title": "Uyarı"
     }
-  }
+  },
+  "toast_recent_work_removed": "\"{document}\" geçmişten kaldırıldı",
+  "toast_pinned_project_removed": "\"{name}\" sabitlerden kaldırıldı"
 }

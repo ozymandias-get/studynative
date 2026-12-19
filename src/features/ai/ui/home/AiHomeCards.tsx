@@ -1,6 +1,7 @@
 import type { GridDragReorderState } from '@shared/hooks/useGridDragReorder'
 
 import { type DragEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { AiSiteMap } from '../../model/home'
 import GridCard from './aiHomeCards/GridCard'
@@ -13,8 +14,12 @@ interface AiHomeCardGridProps {
   /** Current favorites; drives the star state on each card. */
   favoriteModelIds?: ReadonlySet<string>
   ids: string[]
+  /** Marks catalogue entries that are not enabled yet. */
+  inactive?: boolean
   onOpenModel: (id: string) => void
   onToggleFavorite?: (id: string, previousControl?: HTMLElement) => void
+  /** Search results disable drag and keyboard reordering. */
+  reorderable?: boolean
 }
 
 const AiHomeCardGrid = memo<AiHomeCardGridProps>(function AiHomeCardGrid({
@@ -24,9 +29,12 @@ const AiHomeCardGrid = memo<AiHomeCardGridProps>(function AiHomeCardGrid({
   dragState,
   favoriteModelIds,
   ids,
+  inactive = false,
   onOpenModel,
-  onToggleFavorite
+  onToggleFavorite,
+  reorderable = true
 }: AiHomeCardGridProps) {
+  const { t } = useTranslation()
   const [reorderAnnouncement, setReorderAnnouncement] = useState('')
   const gridStyle = useMemo(() => ({ gridTemplateColumns: cardColumns }), [cardColumns])
   const visibleIds = useMemo(() => ids.filter((id) => Boolean(aiSites[id])), [aiSites, ids])
@@ -121,16 +129,32 @@ const AiHomeCardGrid = memo<AiHomeCardGridProps>(function AiHomeCardGrid({
 
   const handleCardMove = useCallback(
     (itemId: string, delta: -1 | 1) => {
+      if (!reorderable) return
       const fromIndex = visibleIds.indexOf(itemId)
+      if (fromIndex === -1) return
       const toIndex = fromIndex + delta
-      moveGridItem(itemId, delta, visibleIds)
-      if (fromIndex !== -1 && toIndex >= 0 && toIndex < visibleIds.length) {
-        const site = aiSites[itemId]
-        const name = site?.displayName || site?.name || itemId
-        setReorderAnnouncement(`${name} (${toIndex + 1} / ${visibleIds.length})`)
+      const site = aiSites[itemId]
+      const name = site?.displayName || site?.name || itemId
+      if (toIndex < 0 || toIndex >= visibleIds.length) {
+        setReorderAnnouncement(
+          t('ai_home.reorder_boundary', {
+            name,
+            position: fromIndex + 1,
+            count: visibleIds.length
+          })
+        )
+        return
       }
+      moveGridItem(itemId, delta, visibleIds)
+      setReorderAnnouncement(
+        t('ai_home.reorder_announcement', {
+          name,
+          position: toIndex + 1,
+          count: visibleIds.length
+        })
+      )
     },
-    [aiSites, moveGridItem, visibleIds]
+    [aiSites, moveGridItem, reorderable, t, visibleIds]
   )
 
   return (
@@ -138,7 +162,7 @@ const AiHomeCardGrid = memo<AiHomeCardGridProps>(function AiHomeCardGrid({
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {reorderAnnouncement}
       </span>
-      <div className="grid gap-2.5 contain-content" style={gridStyle}>
+      <div className="grid gap-2.5" style={gridStyle}>
         {visibleIds.map((id) => {
           const site = aiSites[id]
           if (!site) return null
@@ -149,6 +173,8 @@ const AiHomeCardGrid = memo<AiHomeCardGridProps>(function AiHomeCardGrid({
               isDragging={dragState.draggingId === id}
               isDropTarget={dragState.dragOverId === id}
               isFavorite={favoriteModelIds?.has(id) ?? false}
+              isInactive={inactive}
+              isReorderable={reorderable}
               itemId={id}
               onClick={onOpenModel}
               onDragEnd={dragState.handleDragEnd}
@@ -156,7 +182,7 @@ const AiHomeCardGrid = memo<AiHomeCardGridProps>(function AiHomeCardGrid({
               onDragOver={handleCardDragOver}
               onDragStart={handleCardDragStart}
               onDrop={handleCardDrop}
-              onMove={handleCardMove}
+              onMove={reorderable ? handleCardMove : undefined}
               onToggleFavorite={onToggleFavorite}
               site={site}
             />

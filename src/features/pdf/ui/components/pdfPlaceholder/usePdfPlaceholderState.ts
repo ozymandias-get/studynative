@@ -1,4 +1,5 @@
 import { useToastActions } from '@app/providers'
+import { useConfirmDialog } from '@shared/hooks'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -24,6 +25,7 @@ export function usePdfPlaceholderState({
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const { addToast } = useToastActions()
+  const { confirm, props: confirmProps } = useConfirmDialog()
   const [searchQuery, setSearchQuery] = useState('')
   const [sortMode, setSortMode] = useState<SortMode>('recent')
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false)
@@ -73,7 +75,10 @@ export function usePdfPlaceholderState({
     [recentItemsWithIndex, searchQuery, sortMode, language]
   )
 
-  const groupedItems = useMemo(() => groupRecentItems(processedItems), [processedItems])
+  const groupedItems = useMemo(
+    () => groupRecentItems(processedItems, sortMode),
+    [processedItems, sortMode]
+  )
 
   const setRecentPathInvalid = useCallback((path: string, isInvalid: boolean) => {
     setInvalidPaths((prev) => {
@@ -127,15 +132,38 @@ export function usePdfPlaceholderState({
     [addToast, onClearResumePdf, onRestoreResumePdf, setRecentPathInvalid]
   )
 
-  const handleClearAll = useCallback(() => {
+  const handleClearAll = useCallback(async () => {
     if (!onClearResumePdf) return
+    const isConfirmed = await confirm({
+      title: t('clear_recent_confirm'),
+      description: t('clear_recent_confirm_desc'),
+      variant: 'destructive'
+    })
+    if (!isConfirmed) return
+    const removedItems = [...recentItemsWithIndex]
     onClearResumePdf()
     setInvalidPaths(new Set<string>())
-  }, [onClearResumePdf])
+    addToast({
+      type: 'info',
+      message: 'recent_history_cleared',
+      duration: 7000,
+      ...(onRestoreResumePdf
+        ? {
+            actionLabel: 'undo',
+            onAction: () => {
+              for (const item of [...removedItems].reverse()) {
+                onRestoreResumePdf(item, item.originalIndex)
+              }
+            }
+          }
+        : {})
+    })
+  }, [addToast, confirm, onClearResumePdf, onRestoreResumePdf, recentItemsWithIndex, t])
 
   const toggleMobileSearch = useCallback(() => {
+    if (isMobileSearchOpen) setSearchQuery('')
     setIsMobileSearchOpen((isPreviousMobileSearchOpen) => !isPreviousMobileSearchOpen)
-  }, [])
+  }, [isMobileSearchOpen])
 
   return {
     t,
@@ -149,6 +177,7 @@ export function usePdfPlaceholderState({
     isMobileSearchOpen,
     shouldShowAdvancedControls:
       recentItems.length > 6 || searchQuery.length > 0 || sortMode !== 'recent',
+    confirmProps,
     setSearchQuery,
     setSortMode,
     toggleMobileSearch,

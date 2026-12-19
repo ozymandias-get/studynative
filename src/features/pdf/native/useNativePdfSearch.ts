@@ -134,6 +134,8 @@ interface UseNativePdfSearchOptions {
   currentPage: number
   /** The viewport scale the runs were rendered at. */
   scale: number
+  /** Logical match highlighted as the active search navigation target. */
+  activeMatchIndex?: number
   /**
    * True once the current page's text layer has finished rendering.
    *
@@ -149,6 +151,7 @@ export function useNativePdfSearch({
   documentKey,
   currentPage,
   scale,
+  activeMatchIndex = 0,
   textLayerReady: isTextLayerReady
 }: UseNativePdfSearchOptions): NativePdfSearchHandle {
   const [keyword, setKeyword] = useState('')
@@ -213,7 +216,8 @@ export function useNativePdfSearch({
       })
       renderNativePdfSearchHighlights(layer, highlights, {
         keyword,
-        reducedMotion: prefersReducedMotion()
+        reducedMotion: prefersReducedMotion(),
+        activeMatchIndex
       })
       setSearchError(null)
       setMatchCount(matches.length)
@@ -237,7 +241,8 @@ export function useNativePdfSearch({
     isTextLayerReady,
     keyword,
     isCaseSensitive,
-    isWholeWord
+    isWholeWord,
+    activeMatchIndex
   ])
 
   const query = useMemo<NativePdfSearchQuery>(

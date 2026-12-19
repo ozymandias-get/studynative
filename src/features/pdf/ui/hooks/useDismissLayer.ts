@@ -3,8 +3,8 @@ import { useEffect, useRef } from 'react'
 interface UseDismissLayerOptions {
   /** Layer visibility; listeners bind only while this is `true`. */
   isOpen: boolean
-  /** Resolves the layer element at event time (`null` before mount / after teardown). */
-  getContainer: () => HTMLElement | null
+  /** Resolves the layer element(s) at event time (`null` before mount / after teardown). */
+  getContainer: () => HTMLElement | Array<HTMLElement | null> | null
   /** Called on an outside press (and on scroll/resize when those are enabled). */
   onDismiss: () => void
   /**
@@ -71,8 +71,9 @@ export function useDismissLayer({
 
     const handleOutsidePress = (event: MouseEvent) => {
       const container = getContainerRef.current()
-      if (container && container.contains(event.target as Node)) return
-      if (!container && !shouldDismissWhenContainerMissing) return
+      const containers = Array.isArray(container) ? container : [container]
+      if (containers.some((element) => element?.contains(event.target as Node))) return
+      if (containers.every((element) => !element) && !shouldDismissWhenContainerMissing) return
       onDismissRef.current()
     }
     document.addEventListener(eventType, handleOutsidePress, shouldCapture)

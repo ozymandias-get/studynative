@@ -20,15 +20,18 @@
 
 /* Hide the default 300×150 empty canvas border/shadow until the first page render commits its real dimensions, then reveal smoothly. */
 
-[data-native-pdf-page] {
-  transition:
-    opacity var(--duration-slow) var(--ease-standard),
-    transform var(--duration-slow) var(--ease-standard);
+@media (prefers-reduced-motion: no-preference) {
+  [data-native-pdf-page] {
+    transition:
+      opacity var(--duration-slow) var(--ease-standard),
+      transform var(--duration-slow) var(--ease-standard);
+  }
 }
 
-[data-native-pdf-page]:has(> [data-native-pdf-canvas]:not([width])) {
-  opacity: 0;
-  transform: translateY(6px) scale(0.992);
+@media (prefers-reduced-motion: reduce) {
+  [data-native-pdf-page] {
+    transition: none;
+  }
 }
 
 .pdf-viewer-container [data-native-pdf-scroll] {

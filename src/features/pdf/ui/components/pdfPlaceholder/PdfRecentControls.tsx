@@ -1,4 +1,4 @@
-import { IconButton, WithTooltip } from '@shared/ui/components/primitives'
+import { Button, IconButton, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { ListBox, SearchField, Select } from '@heroui/react'
@@ -39,6 +39,11 @@ function PdfRecentControls({
     (sortValue: string) => onSortModeChange(sortValue as SortMode),
     [onSortModeChange]
   )
+  const handleToggleMobileSearch = useCallback(() => {
+    if (isMobileSearchOpen && searchQuery.trim().length > 0) onSearchQueryChange('')
+    onToggleMobileSearch()
+  }, [isMobileSearchOpen, onSearchQueryChange, onToggleMobileSearch, searchQuery])
+  const hasActiveSearch = searchQuery.trim().length > 0
 
   return (
     <>
@@ -60,14 +65,16 @@ function PdfRecentControls({
           )}
         </div>
         {recentCount > 0 && canClear && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={onClearAll}
-            className="text-sn-11 text-muted hover:text-danger hover:bg-danger/10 focus-visible:ring-focus rounded-md px-2 py-1 font-medium transition-colors"
+            className="text-sn-11 text-muted hover:text-danger hover:bg-danger/10 focus-visible:ring-focus h-auto rounded-md px-2 py-1 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
             aria-label={t('clear_recent')}
           >
             {t('clear_recent')}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -81,16 +88,23 @@ function PdfRecentControls({
               type="button"
               variant="outline"
               size="compact"
-              onClick={onToggleMobileSearch}
+              onClick={handleToggleMobileSearch}
               aria-pressed={isMobileSearchOpen}
-              className={`@min-[440px]:hidden ${
-                isMobileSearchOpen
+              className={`relative @min-[440px]:hidden ${
+                isMobileSearchOpen || hasActiveSearch
                   ? 'bg-surface-secondary border-border-secondary text-foreground'
                   : 'text-muted'
               }`}
               aria-label={t('search_recent')}
             >
               <AppIcon icon={Search01Icon} size={14} />
+              {hasActiveSearch && (
+                <span
+                  aria-hidden
+                  data-search-active=""
+                  className="bg-accent absolute end-1 top-1 size-1.5 rounded-full"
+                />
+              )}
             </IconButton>
           </WithTooltip>
 
@@ -101,18 +115,21 @@ function PdfRecentControls({
               fullWidth
               value={searchQuery}
               onChange={onSearchQueryChange}
+              onClear={() => onSearchQueryChange('')}
               aria-label={t('search_recent')}
             >
-              <SearchField.Group className="border-border/80 bg-surface hover:border-border-secondary focus-within:border-border-tertiary h-8 w-full rounded-lg transition-colors">
+              <SearchField.Group className="border-border/80 bg-surface hover:border-border-secondary focus-within:border-border-tertiary focus-within:ring-focus h-8 w-full rounded-lg border transition-colors focus-within:ring-2">
                 <SearchField.SearchIcon className="text-muted ms-2.5 size-3.5" />
                 <SearchField.Input
                   placeholder={t('search_recent_placeholder')}
                   className="text-sn-12 min-w-0 px-1.5"
                 />
-                <SearchField.ClearButton
-                  aria-label={t('clear')}
-                  className="text-muted hover:text-foreground me-1"
-                />
+                {searchQuery && (
+                  <SearchField.ClearButton
+                    aria-label={t('clear')}
+                    className="text-muted hover:text-foreground me-1"
+                  />
+                )}
               </SearchField.Group>
             </SearchField>
           </div>

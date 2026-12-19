@@ -20,5 +20,10 @@
   "pdf_more_tools": "More tools",
   "pdf_toolbar_label": "PDF view tools",
   "pdf_selection_menu_label": "Selection actions",
-  "pdf_add_to_draft": "Add to Draft"
+  "pdf_add_to_draft": "Add to Draft",
+  "first_page_reached": "Already on the first page",
+  "last_page_reached": "Already on the last page",
+  "go_to_page": "Go to page",
+  "search_previous_match": "Previous match",
+  "search_next_match": "Next match"
 }

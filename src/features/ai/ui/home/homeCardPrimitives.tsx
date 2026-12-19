@@ -13,7 +13,7 @@ export { syncTruncatedTitle }
  */
 export function getHomeCardGridClass(count: number): string {
   if (count <= 2) return 'grid grid-cols-1 gap-2.5'
-  return 'grid grid-cols-1 gap-2.5 @min-[540px]:grid-cols-2 @min-[880px]:grid-cols-3'
+  return 'grid grid-cols-1 gap-2.5 @min-[620px]:grid-cols-2 @min-[960px]:grid-cols-3'
 }
 
 /**
@@ -44,7 +44,7 @@ export function HomeCardAccentGlow({ accent, isActive = false }: HomeCardAccentG
           : 'opacity-0 group-focus-within/magic:opacity-100 group-hover/magic:opacity-100'
       )}
       style={{
-        background: `radial-gradient(150px circle at 1.75rem 50%, color-mix(in srgb, ${accent} 12%, transparent), transparent 72%)`
+        background: `radial-gradient(150px circle at 1.75rem 50%, color-mix(in oklch, ${accent} 12%, transparent), transparent 72%)`
       }}
     />
   )
@@ -67,8 +67,8 @@ export function HomeCardIconTile({ accent, icon, fallback }: HomeCardIconTilePro
       style={
         {
           color: accent,
-          backgroundColor: `color-mix(in srgb, ${accent} 13%, transparent)`,
-          '--tw-ring-color': `color-mix(in srgb, ${accent} 24%, transparent)`
+          backgroundColor: `color-mix(in oklch, ${accent} 13%, transparent)`,
+          '--tw-ring-color': `color-mix(in oklch, ${accent} 24%, transparent)`
         } as CSSProperties
       }
     >

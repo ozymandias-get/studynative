@@ -9,7 +9,7 @@ import {
 } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
-import { Cancel01Icon } from '@hugeicons/core-free-icons'
+import { Delete02Icon } from '@hugeicons/core-free-icons'
 import {
   memo,
   type MouseEvent,
@@ -39,6 +39,8 @@ interface HomeCardShellProps {
   metaIcon: ReactNode
   metaText: string
   metaTitle?: string
+  /** Extra line shown in the card tooltip (for example an exact timestamp). */
+  accessoryTitle?: string
   openLabel: string
   removeLabel: string
   openAttribute: 'data-pinned-open' | 'data-recent-open'
@@ -61,6 +63,7 @@ const HomeCardShell = memo(function HomeCardShell({
   metaIcon,
   metaText,
   metaTitle,
+  accessoryTitle,
   openLabel,
   removeLabel,
   openAttribute,
@@ -95,7 +98,8 @@ const HomeCardShell = memo(function HomeCardShell({
   const tooltipMeta = showsMetaTitle ? (metaTitle as string) : metaText
   const hasTitleTooltip = truncated.title
   const hasMetaTooltip = showsMetaTitle || truncated.meta
-  const hasTooltip = hasTitleTooltip || hasMetaTooltip
+  const hasAccessoryTooltip = Boolean(accessoryTitle)
+  const hasTooltip = hasTitleTooltip || hasMetaTooltip || hasAccessoryTooltip
 
   return (
     <div className="group relative rounded-xl">
@@ -138,6 +142,7 @@ const HomeCardShell = memo(function HomeCardShell({
                 <span className="flex flex-col gap-0.5">
                   {hasTitleTooltip && <span>{title}</span>}
                   {hasMetaTooltip && <span>{tooltipMeta}</span>}
+                  {hasAccessoryTooltip && <span>{accessoryTitle}</span>}
                 </span>
               </TooltipContent>
             </Tooltip>
@@ -153,9 +158,9 @@ const HomeCardShell = memo(function HomeCardShell({
                   variant="ghost"
                   onClick={(event) => onRemove(event, index)}
                   aria-label={removeLabel}
-                  className="text-muted hover:bg-danger/10 hover:text-danger motion-normal focus-visible:ring-focus absolute end-2 top-1/2 -translate-y-1/2 opacity-0 transition-[opacity,color,background-color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
+                  className="text-muted hover:bg-danger/10 hover:text-danger motion-normal focus-visible:ring-focus absolute end-2 top-1/2 -translate-y-1/2 opacity-0 transition-[opacity,color,background-color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
                 >
-                  <AppIcon icon={Cancel01Icon} size={14} />
+                  <AppIcon icon={Delete02Icon} size={14} />
                 </IconButton>
               </TooltipTrigger>
               <TooltipContent side="top">{removeLabel}</TooltipContent>

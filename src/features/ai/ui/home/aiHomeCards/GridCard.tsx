@@ -4,7 +4,7 @@ import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/comp
 import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { ArrowUpRight01Icon, StarIcon } from '@hugeicons/core-free-icons'
-import { type CSSProperties, type DragEvent, type KeyboardEvent, memo, useRef } from 'react'
+import { type DragEvent, type KeyboardEvent, memo, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { AiSiteMap } from '../../../model/home'
@@ -12,25 +12,18 @@ import { safeAiAccentColor } from '../../../model/home'
 import {
   HOME_CARD_BODY_BUTTON_CLASS,
   HomeCardAccentGlow,
-  HomeCardIconTile,
-  syncTruncatedTitle
+  HomeCardIconTile
 } from '../homeCardPrimitives'
-
-/**
- * Reserving the same minimum height for every card keeps the grid rows on one
- * baseline instead of letting a shorter label shrink its row. `1.625rem` covers
- * the vertical padding plus the text top margin; `38px` is the fixed text stack
- * and border.
- */
-const AI_HOME_GRID_CARD_MIN_HEIGHT: CSSProperties = {
-  minHeight: 'calc(1.625rem + 38px)'
-}
 
 interface GridCardProps {
   isActive: boolean
   isDragging: boolean
   isDropTarget?: boolean
   isFavorite?: boolean
+  /** Catalogue entries can be opened to enable them, but stay visually dimmed. */
+  isInactive?: boolean
+  /** Search results are read-only snapshots; reordering there would mutate the catalogue. */
+  isReorderable?: boolean
   itemId: string
   onClick: (itemId: string) => void
   onDragEnd: () => void
@@ -48,6 +41,8 @@ const GridCard = memo<GridCardProps>(function GridCard({
   isDragging,
   isDropTarget = false,
   isFavorite = false,
+  isInactive = false,
+  isReorderable = true,
   itemId,
   onClick,
   onDragEnd,
@@ -61,6 +56,8 @@ const GridCard = memo<GridCardProps>(function GridCard({
 }: GridCardProps) {
   const { t } = useTranslation()
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const [isTitleTruncated, setIsTitleTruncated] = useState(false)
   const accent = safeAiAccentColor(site.color)
   const displayName = site.displayName || site.name || itemId
   const favoriteActionLabel = `${t(isFavorite ? 'remove_favorite_model' : 'add_favorite_model')}: ${displayName}`
@@ -77,8 +74,22 @@ const GridCard = memo<GridCardProps>(function GridCard({
     </span>
   )
 
+  useLayoutEffect(() => {
+    const titleElement = titleRef.current
+    if (!titleElement) return
+    const measure = () => {
+      const next = titleElement.scrollWidth > titleElement.clientWidth
+      setIsTitleTruncated((previous) => (previous === next ? previous : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(titleElement)
+    return () => observer.disconnect()
+  }, [displayName])
+
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (!onMove || !event.altKey || event.ctrlKey || event.metaKey) return
+    if (!isReorderable || !onMove || !event.altKey || event.ctrlKey || event.metaKey) return
     const isPrevious = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
     const isNext = event.key === 'ArrowRight' || event.key === 'ArrowDown'
     if (!isPrevious && !isNext) return
@@ -94,15 +105,17 @@ const GridCard = memo<GridCardProps>(function GridCard({
   return (
     <div
       role="presentation"
-      draggable
-      onDragStart={() => onDragStart(itemId)}
-      onDragOver={(event) => onDragOver(itemId, event)}
-      onDragLeave={onDragLeave ? (event) => onDragLeave(itemId, event) : undefined}
-      onDrop={onDrop}
-      onDragEnd={onDragEnd}
+      draggable={isReorderable ? true : undefined}
+      onDragStart={isReorderable ? () => onDragStart(itemId) : undefined}
+      onDragOver={isReorderable ? (event) => onDragOver(itemId, event) : undefined}
+      onDragLeave={isReorderable && onDragLeave ? (event) => onDragLeave(itemId, event) : undefined}
+      onDrop={isReorderable ? onDrop : undefined}
+      onDragEnd={isReorderable ? onDragEnd : undefined}
+      data-inactive={isInactive ? '' : undefined}
+      className={cn(isReorderable && 'cursor-grab active:cursor-grabbing')}
       style={{ opacity: isDragging ? 0.4 : 1 }}
     >
-      <div className="relative h-full">
+      <div className={cn('relative h-full', isInactive && 'opacity-70')}>
         <MagicCard
           className={cn(
             'h-full rounded-xl',
@@ -113,41 +126,55 @@ const GridCard = memo<GridCardProps>(function GridCard({
                 : ''
           )}
         >
-          <Button
-            ref={buttonRef}
-            type="button"
-            variant="ghost"
-            onClick={() => onClick(itemId)}
-            onKeyDown={handleKeyDown}
-            // Keep the button's accessible name focused on the platform title
-            // while displaying the domain line cleanly below it.
-            aria-label={displayName}
-            // The card that belongs to an open tab is visually marked; name that
-            // state so it is not colour/ring-only.
-            aria-current={isActive ? 'true' : undefined}
-            aria-keyshortcuts={
-              onMove ? 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown' : undefined
-            }
-            style={AI_HOME_GRID_CARD_MIN_HEIGHT}
-            className={cn(
-              'group',
-              HOME_CARD_BODY_BUTTON_CLASS,
-              onToggleFavorite ? 'pe-20' : 'pe-12'
-            )}
-          >
-            <HomeCardAccentGlow accent={accent} isActive={isActive} />
-            <div className="relative flex w-full min-w-0 items-center gap-3">
-              <HomeCardIconTile accent={accent} icon={icon} fallback={letterFallback} />
-              <div className="min-w-0 flex-1">
-                <h3
-                  className="text-sn-13 text-foreground truncate font-semibold"
-                  onMouseEnter={(event) => syncTruncatedTitle(event.currentTarget, displayName)}
-                >
-                  {displayName}
-                </h3>
-              </div>
-            </div>
-          </Button>
+          <Tooltip disabled={!isTitleTruncated}>
+            <TooltipTrigger asChild>
+              <Button
+                ref={buttonRef}
+                type="button"
+                variant="ghost"
+                onClick={() => onClick(itemId)}
+                onKeyDown={handleKeyDown}
+                // Keep the button's accessible name focused on the platform title
+                // while displaying the domain line cleanly below it.
+                aria-label={displayName}
+                // The card that belongs to an open tab is visually marked; name that
+                // state so it is not colour/ring-only.
+                aria-current={isActive ? 'true' : undefined}
+                aria-keyshortcuts={
+                  isReorderable && onMove
+                    ? 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown'
+                    : undefined
+                }
+                className={cn(
+                  'group',
+                  HOME_CARD_BODY_BUTTON_CLASS,
+                  isReorderable && 'cursor-grab active:cursor-grabbing',
+                  onToggleFavorite ? 'pe-20' : 'pe-12'
+                )}
+              >
+                <HomeCardAccentGlow accent={accent} isActive={isActive} />
+                <div className="relative flex w-full min-w-0 items-center gap-3">
+                  <HomeCardIconTile accent={accent} icon={icon} fallback={letterFallback} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <h3
+                        ref={titleRef}
+                        className="text-sn-13 text-foreground min-w-0 flex-1 truncate font-semibold"
+                      >
+                        {displayName}
+                      </h3>
+                      {isInactive && (
+                        <span className="text-sn-10 border-border bg-default text-muted shrink-0 rounded-full border px-1.5 py-0.5 font-medium">
+                          {t('model_inactive')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">{displayName}</TooltipContent>
+          </Tooltip>
 
           {/* Status dot and disclosure arrow live in the reserved right gutter,
               clear of the absolutely positioned favourite control. */}
@@ -161,9 +188,9 @@ const GridCard = memo<GridCardProps>(function GridCard({
             {/* Always reserve the status slot so activating a card never
                 changes the text width or shifts the arrow. */}
             <span className="flex size-2 shrink-0 items-center justify-center">
-              {isActive && <span className="size-2 rounded-full" style={{ background: accent }} />}
+              {isActive && <span className="bg-success size-2 rounded-full" />}
             </span>
-            <div className="text-muted/60 group-hover/magic:text-foreground motion-normal opacity-0 transition-[opacity,color] group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:opacity-100">
+            <div className="text-muted/60 group-hover/magic:text-foreground motion-normal opacity-0 transition-[opacity,color] group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100">
               <AppIcon icon={ArrowUpRight01Icon} size={14} />
             </div>
           </div>
@@ -194,7 +221,7 @@ const GridCard = memo<GridCardProps>(function GridCard({
                     icon={StarIcon}
                     size={14}
                     fill={isFavorite ? 'currentColor' : 'none'}
-                    style={isFavorite ? { color: accent } : undefined}
+                    className={isFavorite ? 'text-warning' : undefined}
                   />
                 </button>
               </TooltipTrigger>
