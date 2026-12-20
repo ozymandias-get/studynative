@@ -53,14 +53,16 @@ function ReleaseNotes({ notes, t }: { notes: string; t: (key: string) => string 
         {notes}
       </p>
       {(isExpanded || isTruncated) && (
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="xs"
+          className="h-auto"
           onClick={() => setIsExpanded((expanded) => !expanded)}
           aria-expanded={isExpanded}
-          className="text-sn-10 text-accent hover:text-foreground focus-visible:ring-focus rounded font-medium underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none"
         >
           {isExpanded ? t('release_notes_show_less') : t('release_notes_show_more')}
-        </button>
+        </Button>
       )}
     </div>
   )

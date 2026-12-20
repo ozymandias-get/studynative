@@ -8,9 +8,11 @@ import { AppIcon } from '@ui/components/Icons'
 
 import { ToggleButton, Toolbar } from '@heroui/react'
 import {
+  Cancel01Icon,
   HandGripIcon,
   Layout01Icon,
   RefreshIcon,
+  Search01Icon,
   SidebarLeftIcon,
   SquareIcon
 } from '@hugeicons/core-free-icons'
@@ -128,16 +130,21 @@ function PdfToolbar({
     searchDebounceRef.current = null
   }, [])
   const [isNarrowToolbar, setIsNarrowToolbar] = useState(false)
+  const [isTightToolbar, setIsTightToolbar] = useState(false)
   const [isSearchPending, setIsSearchPending] = useState(false)
   const [fallbackMatchIndex, setFallbackMatchIndex] = useState(0)
   const toolbarRef = useRef<HTMLDivElement>(null)
+  const compactSearchTriggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const el = toolbarRef.current
     if (!el || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver((entries) => {
       const width = getResizeObserverInlineSize(entries)
-      if (width > 0) setIsNarrowToolbar(width < 420)
+      if (width > 0) {
+        setIsNarrowToolbar(width < 420)
+        setIsTightToolbar(width < 380)
+      }
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -259,7 +266,7 @@ function PdfToolbar({
       // açık tonunu (`bg-surface`) korur: iki yüzey bitişik olduğunda bile tek
       // kart gibi okunmamalı, aralarında kalan hava ikisini ayırır. Araç çubuğunun
       // içindeki kontrollerin görünümü değişmemiştir.
-      className="border-border/80 bg-surface @container relative flex h-11 w-full shrink-0 items-center justify-between gap-2 border-b px-2.5 select-none sm:gap-3 sm:px-3"
+      className="border-border/80 bg-surface @container relative flex h-11 w-full shrink-0 items-center justify-between gap-2 border-b px-2.5 select-none @min-[560px]:gap-3 @min-[560px]:px-3"
     >
       {/* Secondary controls yield first on narrow toolbars; page navigation,
           zoom and search stay reachable. Container queries follow the viewer
@@ -287,14 +294,14 @@ function PdfToolbar({
             </WithTooltip>
           )}
           {onToggleWheelPageTurn && (
-            <WithTooltip label={isWheelPageTurnEnabled ? t('pdf_flow_mode') : t('pdf_page_mode')}>
+            <WithTooltip label={isWheelPageTurnEnabled ? t('pdf_page_mode') : t('pdf_flow_mode')}>
               <ToggleButton
                 isIconOnly
                 size="sm"
                 variant="ghost"
                 isSelected={isWheelPageTurnEnabled}
                 onChange={() => onToggleWheelPageTurn()}
-                aria-label={isWheelPageTurnEnabled ? t('pdf_flow_mode') : t('pdf_page_mode')}
+                aria-label={isWheelPageTurnEnabled ? t('pdf_page_mode') : t('pdf_flow_mode')}
                 className={PDF_TOOLBAR_MODE_CLASS}
                 data-testid="pdf-wheel-mode-toggle"
               >
@@ -337,7 +344,9 @@ function PdfToolbar({
           )}
         </Toolbar>
 
-        <AutoSendTogglePill autoSend={isAutoSend} onToggleAutoSend={onToggleAutoSend} />
+        {!isTightToolbar && (
+          <AutoSendTogglePill autoSend={isAutoSend} onToggleAutoSend={onToggleAutoSend} />
+        )}
 
         {/* Narrow viewers keep the secondary tools in a menu instead of
             dropping them: page navigation, zoom and search remain inline. */}
@@ -350,31 +359,90 @@ function PdfToolbar({
           onTogglePanMode={onTogglePanMode}
           onReload={onReload}
           isNarrowToolbar={isNarrowToolbar}
+          showAutoSend={isTightToolbar}
+          autoSend={isAutoSend}
+          onToggleAutoSend={onToggleAutoSend}
           ZoomIn={ZoomIn}
           ZoomOut={ZoomOut}
-          CurrentScale={CurrentScale}
         />
       </div>
 
-      <div className="flex min-w-0 flex-1 items-center justify-center">
-        <PdfSearchBar
-          isOpen={isSearchOpen}
-          onToggle={handleOpenSearch}
-          keyword={searchKeyword}
-          onKeywordChange={handleKeywordChange}
-          onSearch={handleSearch}
-          onClear={handleClearSearch}
-          matchCount={matchCount}
-          activeMatchIndex={resolvedActiveMatchIndex}
-          onNextMatch={resolvedOnNextMatch}
-          onPreviousMatch={resolvedOnPreviousMatch}
-          isPending={isSearchPending}
-          caseSensitive={isCaseSensitive}
-          wholeWord={isWholeWord}
-          onToggleCaseSensitive={toggleCaseSensitive}
-          onToggleWholeWord={toggleWholeWord}
-        />
+      <div className="relative flex min-w-0 flex-1 items-center justify-center">
+        {isTightToolbar ? (
+          !isSearchOpen && (
+            <WithTooltip label={t('search')}>
+              <IconButton
+                ref={compactSearchTriggerRef}
+                type="button"
+                variant="ghost"
+                size="compact"
+                onClick={handleOpenSearch}
+                aria-label={t('search')}
+                data-testid="pdf-toolbar-search-open"
+                className={cn(PDF_TOOLBAR_IDLE_CLASS, 'motion-normal transition-colors')}
+              >
+                <AppIcon icon={Search01Icon} size={14} />
+              </IconButton>
+            </WithTooltip>
+          )
+        ) : (
+          <PdfSearchBar
+            isOpen={isSearchOpen}
+            onToggle={handleOpenSearch}
+            keyword={searchKeyword}
+            onKeywordChange={handleKeywordChange}
+            onSearch={handleSearch}
+            onClear={handleClearSearch}
+            matchCount={matchCount}
+            activeMatchIndex={resolvedActiveMatchIndex}
+            onNextMatch={resolvedOnNextMatch}
+            onPreviousMatch={resolvedOnPreviousMatch}
+            isPending={isSearchPending}
+            caseSensitive={isCaseSensitive}
+            wholeWord={isWholeWord}
+            onToggleCaseSensitive={toggleCaseSensitive}
+            onToggleWholeWord={toggleWholeWord}
+          />
+        )}
       </div>
+
+      {isTightToolbar && isSearchOpen && (
+        <div className="bg-surface z-popover absolute inset-0 flex items-center gap-1.5 px-2">
+          <div className="min-w-0 flex-1 [&>div]:max-w-none">
+            <PdfSearchBar
+              isOpen={isSearchOpen}
+              onToggle={handleOpenSearch}
+              hideClearButton
+              keyword={searchKeyword}
+              onKeywordChange={handleKeywordChange}
+              onSearch={handleSearch}
+              onClear={handleClearSearch}
+              matchCount={matchCount}
+              activeMatchIndex={resolvedActiveMatchIndex}
+              onNextMatch={resolvedOnNextMatch}
+              onPreviousMatch={resolvedOnPreviousMatch}
+              isPending={isSearchPending}
+              caseSensitive={isCaseSensitive}
+              wholeWord={isWholeWord}
+              onToggleCaseSensitive={toggleCaseSensitive}
+              onToggleWholeWord={toggleWholeWord}
+            />
+          </div>
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="compact"
+            onClick={() => {
+              handleClearSearch()
+              requestAnimationFrame(() => compactSearchTriggerRef.current?.focus())
+            }}
+            aria-label={t('close')}
+            className={cn(PDF_TOOLBAR_IDLE_CLASS, 'motion-normal transition-colors')}
+          >
+            <AppIcon icon={Cancel01Icon} size={14} />
+          </IconButton>
+        </div>
+      )}
 
       <div className="flex shrink-0 items-center gap-1.5">
         <PdfPageNav

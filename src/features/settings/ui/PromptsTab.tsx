@@ -286,7 +286,7 @@ const PromptsTab = memo(() => {
         >
           <Accordion.Item
             id="quick-prompts"
-            className="border-border/80 bg-surface hover:border-border-secondary rounded-2xl border transition-colors"
+            className="border-border/80 bg-surface rounded-2xl border transition-colors"
           >
             <PromptSectionHeader
               icon={<AppIcon icon={FlashIcon} size={16} />}
@@ -302,7 +302,7 @@ const PromptsTab = memo(() => {
 
           <Accordion.Item
             id="prompt-library"
-            className="border-border/80 bg-surface hover:border-border-secondary rounded-2xl border transition-colors"
+            className="border-border/80 bg-surface rounded-2xl border transition-colors"
           >
             <PromptSectionHeader
               icon={<AppIcon icon={LibraryIcon} size={16} />}
@@ -346,14 +346,16 @@ const PromptsTab = memo(() => {
                         <TooltipContent side="top">{selectedPrompt.text}</TooltipContent>
                       </Tooltip>
                       {(isSelectedPromptTruncated || isPromptExpanded) && (
-                        <button
+                        <Button
                           type="button"
+                          variant="link"
+                          size="xs"
                           onClick={() => setIsPromptExpanded((expanded) => !expanded)}
                           aria-expanded={isPromptExpanded}
-                          className="text-sn-10 text-accent hover:text-foreground focus-visible:ring-focus mt-1 rounded font-medium underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                          className="mt-1 font-medium"
                         >
                           {isPromptExpanded ? t('prompts_show_less') : t('prompts_show_more')}
-                        </button>
+                        </Button>
                       )}
                     </div>
                     <Button
@@ -372,7 +374,7 @@ const PromptsTab = memo(() => {
                 {/* Ekle — tek satır, projeye uygun minimal */}
                 <form
                   onSubmit={handleAddPrompt}
-                  className="border-border/80 bg-surface-secondary/40 focus-within:border-border-secondary focus-within:bg-surface-secondary/60 rounded-xl border p-3 transition-colors"
+                  className="border-border/80 bg-surface-secondary/40 focus-within:border-border-secondary focus-within:ring-focus focus-within:bg-surface-secondary/60 rounded-xl border p-3 transition-colors focus-within:ring-2"
                 >
                   <div className="mb-1.5 flex items-center gap-1.5 px-1">
                     <AppIcon icon={SparklesIcon} size={12} className="text-accent" />
@@ -417,14 +419,9 @@ const PromptsTab = memo(() => {
                     </p>
                   )}
                   <div className="border-border/70 mt-1.5 flex justify-end border-t pt-2">
-                    <Button
-                      type="submit"
-                      variant="secondary"
-                      size="sm"
-                      className="h-8 gap-1.5 rounded-lg px-3.5"
-                    >
+                    <Button type="submit" variant="default" size="sm" className="gap-1.5">
                       <AppIcon icon={Add01Icon} size={14} />
-                      <span className="text-sn-12">{t('add')}</span>
+                      {t('add')}
                     </Button>
                   </div>
                 </form>

@@ -138,9 +138,7 @@ const ChromeIntegrationSection = memo(function ChromeIntegrationSection({
                       disabled={isBusy}
                       className="self-start"
                     >
-                      <span className="text-sn-11 font-semibold">
-                        {t('ws_clear_all_retry_btn')}
-                      </span>
+                      {t('ws_clear_all_retry_btn')}
                     </Button>
                   </div>
                 )}

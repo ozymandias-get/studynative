@@ -167,7 +167,7 @@
 - `src/__tests__/app/ui/AiDraftLayer.test.tsx` — `renderer-tests` — Test suite: AiDraftLayer (3 evidence target(s)) (structural) — exports: — — tests: — — 177 lines
 - `src/__tests__/app/ui/AiSendComposer.test.tsx` — `renderer-tests` — Test suite: AiSendComposer (compact draft) (7 evidence target(s)) (structural) — exports: — — tests: — — 1682 lines
 - `src/__tests__/app/ui/CaptureChoiceMenu.test.tsx` — `renderer-tests` — Test suite: CaptureChoiceMenu (5 evidence target(s)) (structural) — exports: — — tests: — — 522 lines
-- `src/__tests__/app/ui/DraftOverflowMenu.test.tsx` — `renderer-tests` — Test suite: DraftOverflowMenu (3 evidence target(s)) (structural) — exports: — — tests: — — 126 lines
+- `src/__tests__/app/ui/DraftOverflowMenu.test.tsx` — `renderer-tests` — Test suite: DraftOverflowMenu (3 evidence target(s)) (structural) — exports: — — tests: — — 100 lines
 - `src/__tests__/app/ui/DraftSendControls.test.tsx` — `renderer-tests` — Test suite: DraftSendControls (2 evidence target(s)) (structural) — exports: — — tests: — — 79 lines
 - `src/__tests__/app/ui/FocusOverlay.test.tsx` — `renderer-tests` — Test suite: FocusOverlay (7 evidence target(s)) (structural) — exports: — — tests: — — 353 lines
 - `src/__tests__/app/ui/MainWorkspace.test.tsx` — `renderer-tests` — Test suite: MainWorkspace (5 evidence target(s)) (structural) — exports: — — tests: — — 106 lines
@@ -254,7 +254,7 @@
 - `src/__tests__/features/pdf/OverflowMenu.test.tsx` — `renderer-tests`/pdf — Test suite: OverflowMenu (4 evidence target(s)) (structural) — exports: — — tests: — — 127 lines
 - `src/__tests__/features/pdf/PdfInlineDraftComposer.test.tsx` — `renderer-tests`/pdf — Test suite: PdfInlineDraftComposer (1 evidence target(s)) (structural) — exports: — — tests: — — 188 lines
 - `src/__tests__/features/pdf/PdfPageNav.test.tsx` — `renderer-tests`/pdf — Test suite: PdfPageNav (2 evidence target(s)) (structural) — exports: — — tests: — — 183 lines
-- `src/__tests__/features/pdf/PdfSearchBar.test.tsx` — `renderer-tests`/pdf — Test suite: PdfSearchBar (2 evidence target(s)) (structural) — exports: — — tests: — — 220 lines
+- `src/__tests__/features/pdf/PdfSearchBar.test.tsx` — `renderer-tests`/pdf — Test suite: PdfSearchBar (2 evidence target(s)) (structural) — exports: — — tests: — — 213 lines
 - `src/__tests__/features/pdf/PdfTabItem.test.tsx` — `renderer-tests`/pdf — Test suite: PdfTabItem (2 evidence target(s)) (structural) — exports: — — tests: — — 93 lines
 - `src/__tests__/features/pdf/PdfTabStrip.test.tsx` — `renderer-tests`/pdf — Test suite: PdfTabStrip focus control (4 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
 - `src/__tests__/features/pdf/PdfToolbar.test.tsx` — `renderer-tests`/pdf — Test suite: PdfToolbar (3 evidence target(s)) (structural) — exports: — — tests: — — 472 lines
@@ -373,7 +373,7 @@
 - `src/__tests__/features/settings/settingsDirtyGuard.test.ts` — `renderer-tests`/settings — Test suite: settings dirty guard (1 evidence target(s)) (structural) — exports: — — tests: — — 54 lines
 - `src/__tests__/features/settings/settingsTabRegistry.test.ts` — `renderer-tests`/settings — Test suite: settings tab registry (2 evidence target(s)) (structural) — exports: — — tests: — — 64 lines
 - `src/__tests__/features/settings/siteSessions/ExtensionPairingDialog.test.tsx` — `renderer-tests`/settings — Test suite: ExtensionPairingDialog (5 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
-- `src/__tests__/features/settings/siteSessions/ExtensionProfileSelector.test.tsx` — `renderer-tests`/settings — Test suite: ExtensionProfileSelector (7 evidence target(s)) (structural) — exports: — — tests: — — 419 lines
+- `src/__tests__/features/settings/siteSessions/ExtensionProfileSelector.test.tsx` — `renderer-tests`/settings — Test suite: ExtensionProfileSelector (7 evidence target(s)) (structural) — exports: — — tests: — — 422 lines
 - `src/__tests__/features/settings/siteSessions/SiteSessionCard.test.tsx` — `renderer-tests`/settings — Test suite: SiteSessionCard (3 evidence target(s)) (structural) — exports: — — tests: — — 146 lines
 - `src/__tests__/features/settings/siteSessions/extensionMagicSelectorUi.test.ts` — `renderer-tests`/settings — Test suite: Side Panel Magic Selector UI & state consistency (8 evidence target(s)) (structural) — exports: — — tests: — — 498 lines
 - `src/__tests__/features/settings/siteSessions/extensionPopupSync.test.ts` — `renderer-tests`/settings — Test suite: extension popup import feedback (2 evidence target(s)) (structural) — exports: — — tests: — — 313 lines

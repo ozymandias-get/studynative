@@ -39,12 +39,12 @@ const AiSiteLoader = memo(function AiSiteLoader({ modelId, iconKey, siteName }: 
       aria-busy="true"
       aria-label={`${platformName} — ${loadingLabel}`}
       data-testid="ai-site-loader"
-      className="bg-surface absolute inset-0 z-10 flex items-center justify-center"
+      className="bg-surface z-overlay absolute inset-0 flex items-center justify-center"
     >
       <div className="flex flex-col items-center gap-3">
         <span
           aria-hidden
-          className="border-border bg-surface ring-border shadow-overlay flex size-16 items-center justify-center rounded-2xl border ring-1 motion-safe:animate-pulse [&_svg]:size-9"
+          className="border-border bg-surface shadow-overlay flex size-16 items-center justify-center rounded-2xl border motion-safe:animate-pulse [&_svg]:size-9"
         >
           {icon ?? (
             <span className="text-sn-18 text-foreground font-bold uppercase">{initial}</span>

@@ -175,6 +175,7 @@ function AiOverflowMenu({
       isOpen={isOverflowOpen}
       onToggleOpen={onToggleOpen}
       label={moreLabel}
+      menuId="ai"
       placement={menuPlacement}
       triggerSize="compact"
       tooltipSide="top"

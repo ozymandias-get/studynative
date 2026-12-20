@@ -102,10 +102,7 @@ function SiteSessionCard({
           </div>
         </div>
 
-        <div
-          className="flex shrink-0 flex-col items-end gap-1.5"
-          aria-busy={isClearing || undefined}
-        >
+        <div className="flex shrink-0 items-center gap-2" aria-busy={isClearing || undefined}>
           <label htmlFor={switchId} className="text-sn-11 text-muted cursor-pointer font-medium">
             {t('ws_toggle_label')}
           </label>

@@ -281,7 +281,7 @@ const AiSession = memo(
         inert={!isActive}
         aria-hidden={!isActive || undefined}
       >
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="relative isolate flex min-h-0 flex-1 flex-col">
           {isSleeping ? (
             <SleepPlaceholderView
               onWakeUp={handleWakeUp}
@@ -301,7 +301,7 @@ const AiSession = memo(
             redirect hop ended the flag before the first reveal.
           */}
           {!hasLoadedOnce && !error && isActive && !isSleeping && (
-            <BlurFade duration={0.3} className="absolute inset-0 z-10">
+            <BlurFade duration={0.3} className="z-overlay absolute inset-0">
               <AiSiteLoader
                 modelId={tab.modelId}
                 iconKey={siteConfig?.icon}
@@ -317,7 +317,7 @@ const AiSession = memo(
                   role="status"
                   aria-busy="true"
                   aria-label={t('loading')}
-                  className="bg-surface/80 absolute inset-0 z-10 flex items-center justify-center"
+                  className="bg-surface/80 z-overlay absolute inset-0 flex items-center justify-center"
                 >
                   <InlineSpinner size="lg" className="text-accent" />
                 </div>

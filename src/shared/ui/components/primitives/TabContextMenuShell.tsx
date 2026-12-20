@@ -42,7 +42,7 @@ export function TabContextMenuShell({
     <div
       ref={setMenuRef}
       id={id}
-      className="z-dropdown fixed"
+      className="z-popover fixed"
       style={{
         left: position?.left ?? contextMenu.x,
         top: position?.top ?? contextMenu.y

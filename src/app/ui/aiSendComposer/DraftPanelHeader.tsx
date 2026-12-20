@@ -30,9 +30,9 @@ interface DraftPanelHeaderProps {
 /**
  * Panelin A katmanı — başlık: ikon rozeti + ad + sayı rozeti tek hizada okunur.
  *
- * `relative z-[2]` açılan taşma menüsünü, alttaki kaydırılabilir gövdenin
- * üstünde tutar. Yalnızca sunumdur: gönderim durumu ve kapanış kararı
- * çağırandan prop olarak gelir, burada hiçbir state tutulmaz.
+ * `relative` keeps the header above the scrollable body beneath it while the
+ * overflow menu portals out of the panel. Presentation only: send state and the
+ * close decision arrive as props, no state is kept here.
  */
 function DraftPanelHeader({
   feedback,
@@ -47,7 +47,7 @@ function DraftPanelHeader({
   const { t } = useTranslation()
 
   return (
-    <header className="border-border relative z-[2] flex h-10 shrink-0 items-center gap-2 rounded-t-2xl border-b px-3.5">
+    <header className="border-border relative flex h-10 min-w-0 shrink-0 items-center gap-2 rounded-t-2xl border-b px-3.5">
       <span
         style={
           feedback !== 'error' && feedback !== 'incomplete'
@@ -73,36 +73,37 @@ function DraftPanelHeader({
           <AppIcon icon={SparklesIcon} size={14} />
         )}
       </span>
-      <p className="text-sn-12 text-foreground tracking-sn-tight shrink-0 font-semibold">
-        {t('ai_draft_badge')}
-      </p>
-      <span
-        style={
-          totalItems > 0
-            ? {
-                color: 'var(--accent)',
-                backgroundColor: 'color-mix(in oklch, var(--accent) 14%, transparent)'
-              }
-            : undefined
-        }
-        className={cn(
-          'text-sn-10 shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums transition-colors',
-          totalItems > 0 ? 'bg-default text-accent' : 'text-muted bg-surface'
-        )}
-      >
-        {t('ai_draft_content_count', { count: totalItems })}
-      </span>
-      <span className="flex-1" />
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <p className="text-sn-12 text-foreground tracking-sn-tight min-w-0 truncate font-semibold">
+          {t('ai_draft_badge')}
+        </p>
+        <span
+          style={
+            totalItems > 0
+              ? {
+                  color: 'var(--accent)',
+                  backgroundColor: 'color-mix(in oklch, var(--accent) 14%, transparent)'
+                }
+              : undefined
+          }
+          className={cn(
+            'text-sn-10 shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums transition-colors',
+            totalItems > 0 ? 'bg-default text-accent' : 'text-muted bg-surface'
+          )}
+        >
+          {t('ai_draft_content_count', { count: totalItems })}
+        </span>
+      </div>
       {firstPage !== null && onJumpToFirstPage && (
         <WithTooltip label={t('ai_draft_jump_first_page', { page: firstPage })}>
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             onClick={onJumpToFirstPage}
             aria-label={t('ai_draft_jump_first_page', { page: firstPage })}
             data-testid="ai-draft-panel-jump-first-page"
-            className="text-sn-11 border-border/80 bg-surface-secondary text-muted hover:border-border-secondary hover:bg-surface-tertiary hover:text-foreground h-7 shrink-0 gap-1 rounded-full border px-2.5 font-medium tabular-nums transition-colors"
+            className="text-sn-11 border-border/80 bg-surface-secondary text-muted hover:border-border-secondary hover:bg-surface-tertiary hover:text-foreground shrink-0 gap-1 rounded-full border px-2.5 font-medium tabular-nums transition-colors"
           >
             <AppIcon icon={ArrowTurnBackwardIcon} size={12} />
             <span>{t('ai_draft_first_page_short', { page: firstPage })}</span>

@@ -12,7 +12,7 @@ import {
   LinkSquare02Icon,
   Tick02Icon
 } from '@hugeicons/core-free-icons'
-import { memo, type ReactNode, useCallback } from 'react'
+import { memo, type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type ToastVariant = 'accent' | 'success' | 'warning' | 'danger'
@@ -192,6 +192,8 @@ const ToastItem = memo(function ToastItem({
 }: ToastItemProps) {
   const { t } = useTranslation()
   const isError = toast.type === 'error'
+  const messageRef = useRef<HTMLDivElement>(null)
+  const [isMessageOverflowing, setIsMessageOverflowing] = useState(false)
 
   const title = toast.title
     ? toast.params
@@ -200,6 +202,25 @@ const ToastItem = memo(function ToastItem({
     : t(`toast.${toast.type}.title`)
 
   const message = toast.params ? t(toast.message, toast.params) : t(toast.message)
+
+  // Diagnostics only become a tab stop when the capped message area really
+  // scrolls; short toasts and success confirmations stay passive text.
+  useLayoutEffect(() => {
+    const element = messageRef.current
+    if (!element || toast.type === 'success') {
+      setIsMessageOverflowing(false)
+      return
+    }
+    const measure = () => {
+      const next = element.scrollHeight > element.clientHeight + 1
+      setIsMessageOverflowing((previous) => (previous === next ? previous : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [message, toast.type])
 
   const handleClose = useCallback(() => {
     toast.onDismiss?.()
@@ -248,8 +269,9 @@ const ToastItem = memo(function ToastItem({
           {title}
         </HeroToast.Title>
         <HeroToast.Description
+          ref={messageRef}
           data-testid="toast-message"
-          tabIndex={toast.type === 'success' ? undefined : 0}
+          tabIndex={isMessageOverflowing ? 0 : undefined}
           className={cn(
             'text-sn-12 text-muted focus-visible:ring-focus rounded-sm leading-relaxed break-words focus-visible:ring-2 focus-visible:outline-none',
             // Success confirmations stay a compact preview; diagnostics keep

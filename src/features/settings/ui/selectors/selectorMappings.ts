@@ -10,8 +10,8 @@ export function getHealthTone(health: SelectorHealthState): HealthTone {
   switch (health) {
     case 'ready':
       return {
-        badge: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400',
-        icon: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400',
+        badge: 'border-success/25 bg-success/10 text-success',
+        icon: 'border-success/25 bg-success/10 text-success',
         border: 'border-border bg-surface-secondary hover:border-border-secondary hover:bg-default'
       }
     case 'migrated':
@@ -22,8 +22,8 @@ export function getHealthTone(health: SelectorHealthState): HealthTone {
       }
     case 'repaired':
       return {
-        badge: 'border-sky-500/25 bg-sky-500/10 text-sky-400',
-        icon: 'border-sky-500/25 bg-sky-500/10 text-sky-400',
+        badge: 'border-accent/25 bg-accent/10 text-accent',
+        icon: 'border-accent/25 bg-accent/10 text-accent',
         border: 'border-border bg-surface-secondary hover:border-border-secondary hover:bg-default'
       }
     case 'needs_repick':

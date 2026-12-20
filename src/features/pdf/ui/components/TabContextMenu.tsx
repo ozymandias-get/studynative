@@ -2,7 +2,7 @@ import type { PdfTab } from '@features/pdf/hooks/types'
 
 import { MenuItem, MenuSurface } from '@app/components/ui/menu'
 import { useMenuKeyboardNavigation } from '@app/components/ui/useMenuKeyboardNavigation'
-import { useContextMenuPosition } from '@shared/hooks'
+import { useContextMenuPosition, useNativeViewOcclusion } from '@shared/hooks'
 import { TabContextMenuShell } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
@@ -32,6 +32,9 @@ function TabContextMenu({
   // pointer keeps the normal viewport collision clamp from pushing it above
   // the strip or over the cursor.
   const position = useContextMenuPosition(contextMenu, menuRef)
+  // A Drive tab renders a managed native view under the strip; release it while
+  // the menu is open so it cannot paint above the portalled menu surface.
+  useNativeViewOcclusion(Boolean(contextMenu && tab), 'pdf')
 
   if (!contextMenu || !tab) return null
 

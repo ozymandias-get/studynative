@@ -105,7 +105,7 @@ const PlatformSessionSection = memo(function PlatformSessionSection({
             onClick={onManageGoogle}
             className="mt-1 self-start"
           >
-            <span className="text-sn-11 font-semibold">{t('ws_google_shared_manage_btn')}</span>
+            {t('ws_google_shared_manage_btn')}
           </Button>
         </div>
       </div>

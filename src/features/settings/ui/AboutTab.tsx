@@ -34,7 +34,7 @@ const AboutTab = memo(
       <div className="pb-4">
         <Card
           variant="default"
-          className="border-border/80 bg-surface hover:border-border-secondary flex flex-col gap-0 rounded-2xl border p-0 shadow-none transition-colors"
+          className="border-border/80 bg-surface flex flex-col gap-0 rounded-2xl border p-0 shadow-none"
         >
           <AppInfoSection t={t} appVersion={appVersion} />
 

@@ -45,7 +45,7 @@ function AutoSendTogglePill({
             aria-label={isAutoSend ? t('auto_send_on') : t('auto_send_off')}
           />
         </WithTooltip>
-        <span className="text-sn-11 text-muted font-medium @max-[48rem]:hidden">
+        <span className="text-sn-11 text-muted font-medium @max-[34rem]:hidden">
           {t('ai_send_mode_auto')}
         </span>
         <span

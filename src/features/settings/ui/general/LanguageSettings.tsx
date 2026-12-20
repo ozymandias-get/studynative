@@ -38,10 +38,6 @@ const LanguageSettings = memo(() => {
             className="group motion-normal ease-standard border-border not-data-[selected]:hover:bg-surface-secondary data-[selected]:border-accent/60 data-[selected]:bg-surface-secondary focus-visible:ring-focus flex w-full cursor-pointer items-center gap-3 rounded-xl border p-3.5 text-start transition-colors focus-visible:ring-2 focus-visible:outline-none"
           >
             <Radio.Content className="flex w-full items-center gap-3">
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
-
               <SettingsRowIcon>
                 <span className="flex h-5 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[3px]">
                   <LanguageFlag code={lang.code} />
@@ -54,19 +50,14 @@ const LanguageSettings = memo(() => {
                 </span>
                 <span className="text-muted text-sn-12 mt-0.5 block truncate">{lang.name}</span>
               </div>
+
+              <Radio.Control className="ms-auto shrink-0">
+                <Radio.Indicator />
+              </Radio.Control>
             </Radio.Content>
           </Radio>
         ))}
       </RadioGroup>
-
-      <div className="border-border border-t pt-4">
-        <p className="text-muted text-sn-12">
-          {t('current_language')}:{' '}
-          <span className="text-foreground font-semibold">
-            {currentLanguage?.nativeName || language}
-          </span>
-        </p>
-      </div>
     </SettingsSection>
   )
 })

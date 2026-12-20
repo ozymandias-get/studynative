@@ -92,7 +92,7 @@ function ContextMenu({ x, y, items, onClose, triggerRef, boundsRef }: ContextMen
   return createPortal(
     <div
       ref={setMenuRef}
-      className={`z-dropdown fixed origin-top-left ${isReady ? '' : 'opacity-0'}`}
+      className={`z-popover fixed origin-top-left ${isReady ? '' : 'opacity-0'}`}
       style={{
         top: adjustedPosition.y,
         left: adjustedPosition.x

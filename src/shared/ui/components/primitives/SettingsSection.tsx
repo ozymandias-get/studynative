@@ -1,9 +1,10 @@
-import { cn, syncTruncatedTitle } from '@shared/lib/uiUtils'
+import { cn } from '@shared/lib/uiUtils'
 
 import { Card } from '@heroui/react'
-import { memo, type ReactNode } from 'react'
+import { memo, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 
 import { SettingsRowIcon } from './SettingsRow'
+import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 
 interface SettingsSectionProps {
   children: ReactNode
@@ -29,11 +30,28 @@ function SettingsSection({
   action,
   className = ''
 }: SettingsSectionProps) {
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const [isTitleTruncated, setIsTitleTruncated] = useState(false)
+
+  useLayoutEffect(() => {
+    const titleElement = titleRef.current
+    if (!titleElement) return
+    const measure = () => {
+      const next = titleElement.scrollWidth > titleElement.clientWidth
+      setIsTitleTruncated((previous) => (previous === next ? previous : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(titleElement)
+    return () => observer.disconnect()
+  }, [title])
+
   return (
     <Card
       variant="default"
       className={cn(
-        'border-border/80 bg-surface hover:border-border-secondary flex flex-col gap-3.5 rounded-2xl border p-4 shadow-none transition-colors',
+        'border-border/80 bg-surface flex flex-col gap-3.5 rounded-2xl border p-4 shadow-none',
         className
       )}
     >
@@ -41,12 +59,14 @@ function SettingsSection({
         {icon && <SettingsRowIcon>{icon}</SettingsRowIcon>}
 
         <div className="min-w-0 flex-1">
-          <h3
-            className="text-sn-13 text-foreground truncate font-semibold"
-            onMouseEnter={(e) => syncTruncatedTitle(e.currentTarget, title)}
-          >
-            {title}
-          </h3>
+          <Tooltip disabled={!isTitleTruncated}>
+            <TooltipTrigger asChild>
+              <h3 ref={titleRef} className="text-sn-13 text-foreground truncate font-semibold">
+                {title}
+              </h3>
+            </TooltipTrigger>
+            <TooltipContent side="top">{title}</TooltipContent>
+          </Tooltip>
           {detail && <p className="text-sn-12 text-muted mt-0.5 line-clamp-2">{detail}</p>}
         </div>
 

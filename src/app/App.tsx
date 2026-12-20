@@ -190,7 +190,7 @@ function App() {
             <div
               role="status"
               aria-label={t('loading')}
-              className="z-modal bg-background fixed inset-0 flex items-center justify-center"
+              className="z-modal bg-background fixed inset-x-0 top-[var(--app-titlebar-height)] bottom-0 flex items-center justify-center"
             >
               <InlineSpinner size="xl" className="text-accent" aria-hidden />
               <span className="sr-only">{t('loading')}</span>

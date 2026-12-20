@@ -142,10 +142,6 @@
   letter-spacing: -0.02em;
   font-weight: 700;
   color: var(--foreground);
-  background: linear-gradient(105deg, var(--foreground) 0%, var(--muted) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 
 .aesthetic-error-boundary .err-message {
@@ -169,7 +165,6 @@
   margin: 2px 0 0;
   font-size: var(--text-sn-11);
   letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -203,11 +198,15 @@
 
 .aesthetic-error-boundary .err-details .err-chevron {
   flex-shrink: 0;
-  transition: transform var(--duration-slow) ease;
+  transition: rotate var(--duration-slow) ease;
 }
 
 .aesthetic-error-boundary .err-details[open] .err-chevron {
-  transform: rotate(90deg);
+  rotate: 90deg;
+}
+
+[dir='rtl'] .aesthetic-error-boundary .err-details:not([open]) .err-chevron {
+  rotate: 180deg;
 }
 
 .aesthetic-error-boundary .err-details summary:hover {

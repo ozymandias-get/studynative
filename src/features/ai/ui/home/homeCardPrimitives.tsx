@@ -22,7 +22,7 @@ export function getHomeCardGridClass(count: number): string {
  * neutralising HeroUI's ghost hover/pressed grey fill and active scale shrink.
  */
 export const HOME_CARD_BODY_BUTTON_CLASS =
-  'relative flex h-auto w-full items-center justify-start overflow-hidden rounded-xl border-0 bg-transparent p-3 pe-12 text-left [--button-bg-hover:transparent] [--button-bg-pressed:transparent] hover:bg-transparent active:scale-100 data-[hovered=true]:bg-transparent data-[pressed=true]:scale-100 data-[pressed=true]:bg-transparent md:h-auto'
+  'relative flex h-auto w-full items-center justify-start overflow-hidden rounded-xl border-0 bg-transparent p-3 pe-12 text-start [--button-bg-hover:transparent] [--button-bg-pressed:transparent] hover:bg-transparent active:scale-100 data-[hovered=true]:bg-transparent data-[pressed=true]:scale-100 data-[pressed=true]:bg-transparent md:h-auto'
 
 interface HomeCardAccentGlowProps {
   accent: string
@@ -38,13 +38,13 @@ export function HomeCardAccentGlow({ accent, isActive = false }: HomeCardAccentG
     <span
       aria-hidden
       className={cn(
-        'motion-normal ease-standard pointer-events-none absolute inset-0 transition-opacity motion-reduce:hidden',
+        'motion-normal ease-standard pointer-events-none absolute inset-0 transition-opacity [--home-card-glow-x:1.75rem] motion-reduce:hidden rtl:[--home-card-glow-x:calc(100%_-_1.75rem)]',
         isActive
           ? 'opacity-65 group-focus-within/magic:opacity-100 group-hover/magic:opacity-100'
           : 'opacity-0 group-focus-within/magic:opacity-100 group-hover/magic:opacity-100'
       )}
       style={{
-        background: `radial-gradient(150px circle at 1.75rem 50%, color-mix(in oklch, ${accent} 12%, transparent), transparent 72%)`
+        background: `radial-gradient(150px circle at var(--home-card-glow-x) 50%, color-mix(in oklch, ${accent} 12%, transparent), transparent 72%)`
       }}
     />
   )

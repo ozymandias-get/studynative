@@ -18,9 +18,9 @@ const AiErrorView = memo(({ error, onRetry, aiName }: AiErrorViewProps) => {
     <div
       role="alert"
       aria-live="assertive"
-      className="animate-surface-in motion-slower bg-surface absolute inset-0 z-10 flex items-center justify-center overflow-y-auto"
+      className="animate-surface-in motion-slower bg-surface z-overlay absolute inset-0 flex justify-center overflow-y-auto"
     >
-      <div className="flex max-w-sm flex-col items-center gap-4 p-8 text-center">
+      <div className="my-auto flex max-w-sm flex-col items-center gap-4 p-8 text-center">
         {/* The glyph is a quiet marker, not the message: a calmer 48px disc so
             the eye lands on the title first. */}
         <div className="bg-danger/10 flex h-12 w-12 items-center justify-center rounded-full">

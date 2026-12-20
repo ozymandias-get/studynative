@@ -219,15 +219,13 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 aria-invalid={!!labelError}
                 aria-describedby={labelError ? `preset-label-error-${preset.key}` : undefined}
               />
-              {labelError && (
-                <span
-                  id={`preset-label-error-${preset.key}`}
-                  role="alert"
-                  className="text-danger text-sn-11 block px-1"
-                >
-                  {t(labelError)}
-                </span>
-              )}
+              <span
+                id={`preset-label-error-${preset.key}`}
+                role={labelError ? 'alert' : undefined}
+                className="text-danger text-sn-11 block min-h-[1.125rem] px-1"
+              >
+                {labelError ? t(labelError) : null}
+              </span>
             </div>
             <div className="space-y-1">
               <Label
@@ -255,10 +253,10 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 variant="ghost"
                 size="sm"
                 onClick={handleReset}
-                className="text-muted hover:text-foreground h-7 shrink-0 gap-1.5 px-3"
+                className="text-muted hover:text-foreground shrink-0 gap-1.5 px-3"
               >
                 <AppIcon icon={RotateLeft01Icon} size={14} />
-                <span className="text-sn-11">{t('reset')}</span>
+                <span>{t('reset')}</span>
               </Button>
             )}
             <Button
@@ -266,19 +264,19 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               variant="ghost"
               size="sm"
               onClick={cancelEditor}
-              className="text-muted hover:text-foreground h-7 shrink-0 px-3"
+              className="text-muted hover:text-foreground shrink-0 px-3"
             >
-              <span className="text-sn-11">{t('cancel')}</span>
+              {t('cancel')}
             </Button>
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={closeEditor}
-              className="h-7 shrink-0 gap-1.5 px-3"
+              className="shrink-0 gap-1.5 px-3"
             >
               <AppIcon icon={Tick02Icon} size={14} />
-              <span className="text-sn-11">{t('preset_done')}</span>
+              <span>{t('preset_done')}</span>
             </Button>
           </div>
         </div>

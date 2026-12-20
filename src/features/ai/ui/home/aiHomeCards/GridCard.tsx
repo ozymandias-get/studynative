@@ -115,7 +115,7 @@ const GridCard = memo<GridCardProps>(function GridCard({
       className={cn(isReorderable && 'cursor-grab active:cursor-grabbing')}
       style={{ opacity: isDragging ? 0.4 : 1 }}
     >
-      <div className={cn('relative h-full', isInactive && 'opacity-70')}>
+      <div className="relative h-full">
         <MagicCard
           className={cn(
             'h-full rounded-xl',
@@ -126,108 +126,108 @@ const GridCard = memo<GridCardProps>(function GridCard({
                 : ''
           )}
         >
-          <Tooltip disabled={!isTitleTruncated}>
-            <TooltipTrigger asChild>
-              <Button
-                ref={buttonRef}
-                type="button"
-                variant="ghost"
-                onClick={() => onClick(itemId)}
-                onKeyDown={handleKeyDown}
-                // Keep the button's accessible name focused on the platform title
-                // while displaying the domain line cleanly below it.
-                aria-label={displayName}
-                // The card that belongs to an open tab is visually marked; name that
-                // state so it is not colour/ring-only.
-                aria-current={isActive ? 'true' : undefined}
-                aria-keyshortcuts={
-                  isReorderable && onMove
-                    ? 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown'
-                    : undefined
-                }
-                className={cn(
-                  'group',
-                  HOME_CARD_BODY_BUTTON_CLASS,
-                  isReorderable && 'cursor-grab active:cursor-grabbing',
-                  onToggleFavorite ? 'pe-20' : 'pe-12'
-                )}
-              >
-                <HomeCardAccentGlow accent={accent} isActive={isActive} />
-                <div className="relative flex w-full min-w-0 items-center gap-3">
-                  <HomeCardIconTile accent={accent} icon={icon} fallback={letterFallback} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <h3
-                        ref={titleRef}
-                        className="text-sn-13 text-foreground min-w-0 flex-1 truncate font-semibold"
-                      >
-                        {displayName}
-                      </h3>
-                      {isInactive && (
-                        <span className="text-sn-10 border-border bg-default text-muted shrink-0 rounded-full border px-1.5 py-0.5 font-medium">
-                          {t('model_inactive')}
-                        </span>
-                      )}
+          <div className="flex h-full items-center">
+            <Tooltip disabled={!isTitleTruncated}>
+              <TooltipTrigger asChild>
+                <Button
+                  ref={buttonRef}
+                  type="button"
+                  variant="ghost"
+                  onClick={() => onClick(itemId)}
+                  onKeyDown={handleKeyDown}
+                  // Keep the button's accessible name focused on the platform title
+                  // while displaying the domain line cleanly below it.
+                  aria-label={displayName}
+                  // The card that belongs to an open tab is visually marked; name that
+                  // state so it is not colour/ring-only.
+                  aria-current={isActive ? 'true' : undefined}
+                  aria-keyshortcuts={
+                    isReorderable && onMove
+                      ? 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown'
+                      : undefined
+                  }
+                  className={cn(
+                    'group',
+                    HOME_CARD_BODY_BUTTON_CLASS,
+                    'w-auto min-w-0 flex-1',
+                    onToggleFavorite ? 'pe-2' : 'pe-3',
+                    isReorderable && 'cursor-grab active:cursor-grabbing'
+                  )}
+                >
+                  <HomeCardAccentGlow accent={accent} isActive={isActive} />
+                  <div className="relative flex min-w-0 flex-1 items-center gap-3">
+                    <span className={cn('shrink-0', isInactive && 'opacity-70')}>
+                      <HomeCardIconTile accent={accent} icon={icon} fallback={letterFallback} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <h3
+                          ref={titleRef}
+                          className="text-sn-13 text-foreground min-w-0 flex-1 truncate font-semibold"
+                        >
+                          {displayName}
+                        </h3>
+                        {isInactive && (
+                          <span className="text-sn-10 border-border bg-default text-muted shrink-0 rounded-full border px-1.5 py-0.5 font-medium">
+                            {t('model_inactive')}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top">{displayName}</TooltipContent>
-          </Tooltip>
 
-          {/* Status dot and disclosure arrow live in the reserved right gutter,
-              clear of the absolutely positioned favourite control. */}
-          <div
-            aria-hidden
-            className={cn(
-              'pointer-events-none absolute top-1/2 z-[1] flex -translate-y-1/2 items-center gap-2',
-              onToggleFavorite ? 'end-11' : 'end-3'
-            )}
-          >
-            {/* Always reserve the status slot so activating a card never
-                changes the text width or shifts the arrow. */}
-            <span className="flex size-2 shrink-0 items-center justify-center">
-              {isActive && <span className="bg-success size-2 rounded-full" />}
-            </span>
-            <div className="text-muted/60 group-hover/magic:text-foreground motion-normal opacity-0 transition-[opacity,color] group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100">
-              <AppIcon icon={ArrowUpRight01Icon} size={14} />
-            </div>
-          </div>
-
-          {onToggleFavorite && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  data-favorite-toggle={itemId}
-                  aria-pressed={isFavorite}
-                  aria-label={favoriteActionLabel}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    // Adding or removing a favorite can move the card to another
-                    // grid. Only a keyboard-focused control needs its focus handed
-                    // to the platform's new star; a pointer click must not pull
-                    // focus back later.
-                    const previousControl =
-                      document.activeElement === event.currentTarget
-                        ? event.currentTarget
-                        : undefined
-                    onToggleFavorite(itemId, previousControl)
-                  }}
-                  className="text-muted/70 group-hover/magic:text-muted hover:text-foreground hover:bg-default focus-visible:ring-focus motion-normal absolute end-2 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                >
-                  <AppIcon
-                    icon={StarIcon}
-                    size={14}
-                    fill={isFavorite ? 'currentColor' : 'none'}
-                    className={isFavorite ? 'text-warning' : undefined}
-                  />
-                </button>
+                  {/* Status dot and disclosure arrow stay inside the clickable
+                      button body so the full card width opens the platform. */}
+                  <div
+                    aria-hidden
+                    className="pointer-events-none relative z-[1] flex shrink-0 items-center gap-2"
+                  >
+                    <span className="flex size-2 shrink-0 items-center justify-center">
+                      {isActive && <span className="bg-success size-2 rounded-full" />}
+                    </span>
+                    <div className="text-muted/60 group-hover/magic:text-foreground motion-normal opacity-0 transition-[opacity,color] group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100">
+                      <AppIcon icon={ArrowUpRight01Icon} size={14} />
+                    </div>
+                  </div>
+                </Button>
               </TooltipTrigger>
-              <TooltipContent side="top">{favoriteActionLabel}</TooltipContent>
+              <TooltipContent side="top">{displayName}</TooltipContent>
             </Tooltip>
-          )}
+
+            {onToggleFavorite && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    data-favorite-toggle={itemId}
+                    aria-pressed={isFavorite}
+                    aria-label={favoriteActionLabel}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      // Adding or removing a favorite can move the card to another
+                      // grid. Only a keyboard-focused control needs its focus handed
+                      // to the platform's new star; a pointer click must not pull
+                      // focus back later.
+                      const previousControl =
+                        document.activeElement === event.currentTarget
+                          ? event.currentTarget
+                          : undefined
+                      onToggleFavorite(itemId, previousControl)
+                    }}
+                    className="text-muted/70 group-hover/magic:text-muted hover:text-foreground hover:bg-default focus-visible:ring-focus motion-normal ms-0.5 me-2 flex size-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  >
+                    <AppIcon
+                      icon={StarIcon}
+                      size={14}
+                      fill={isFavorite ? 'currentColor' : 'none'}
+                      className={isFavorite ? 'text-warning' : undefined}
+                    />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top">{favoriteActionLabel}</TooltipContent>
+              </Tooltip>
+            )}
+          </div>
         </MagicCard>
       </div>
     </div>

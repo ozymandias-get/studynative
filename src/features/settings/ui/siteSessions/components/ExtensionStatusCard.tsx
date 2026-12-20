@@ -112,13 +112,13 @@ function ExtensionStatusCard({
           {extensionInfo?.paired && extensionInfo.status !== 'connected' && (
             <Button
               type="button"
-              variant="link"
+              variant="outline"
               size="xs"
               // Any supported site makes the extension talk to the app; Gemini
               // is the one the button has always opened, and the label says so.
               onClick={() => getElectronApi()?.openExternal('https://gemini.google.com/app')}
               aria-label={`${t('ws_extension_wake_btn')} (${t('opens_in_new_tab')})`}
-              className="text-warning hover:text-foreground focus-visible:ring-focus gap-1.5 focus-visible:ring-2 focus-visible:outline-none @max-[420px]:flex-1"
+              className="text-warning hover:text-foreground gap-1.5 @max-[420px]:flex-1"
             >
               <span className="text-sn-11 font-semibold">{t('ws_extension_wake_btn')}</span>
               <ExternalLinkIcon className="size-3.5" />

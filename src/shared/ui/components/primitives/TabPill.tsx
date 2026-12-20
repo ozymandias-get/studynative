@@ -14,7 +14,7 @@ function TabPillActiveIndicator() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-y-1.5 left-0 w-0.5 rounded-full"
+      className="pointer-events-none absolute inset-y-1.5 start-0 w-0.5 rounded-full"
       style={{ backgroundColor: 'var(--accent)' }}
     />
   )
@@ -39,7 +39,7 @@ export const TabPill = React.forwardRef<HTMLButtonElement, TabPillProps>(functio
       className={cn(
         TAB_PILL_BASE,
         isActive ? TAB_PILL_ACTIVE : TAB_PILL_INACTIVE,
-        hasControls && 'pr-10',
+        hasControls && 'pe-10',
         className
       )}
       {...props}
@@ -101,7 +101,7 @@ export function TabPillContainer({
       className={cn(
         TAB_PILL_BASE,
         isActive ? TAB_PILL_ACTIVE : TAB_PILL_INACTIVE,
-        'pr-10',
+        'pe-10',
         className
       )}
       {...props}

@@ -10,7 +10,7 @@
  * a second bordered card.
  */
 import { formatBytes } from '@shared/lib/formatUtils'
-import { InlineSpinner } from '@shared/ui/components/primitives'
+import { Button, InlineSpinner } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { HardDriveIcon } from '@hugeicons/core-free-icons'
@@ -56,13 +56,9 @@ function TotalCacheSection({
           <span role="alert" className="text-sn-11 text-danger flex items-center gap-2">
             {t('cache_measure_failed')}
             {onRetry && (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="focus-visible:ring-focus cursor-pointer rounded underline underline-offset-2 focus-visible:ring-2 focus-visible:outline-none"
-              >
+              <Button type="button" variant="link" size="xs" onClick={onRetry}>
                 {t('try_again')}
-              </button>
+              </Button>
             )}
           </span>
         ) : (

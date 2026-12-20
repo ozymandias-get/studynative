@@ -2,7 +2,7 @@ import { useToastActions } from '@app/providers'
 import { useIsAnyPdfViewOccluded } from '@shared/hooks'
 import { useManagedContentView } from '@shared/hooks/aiContent/useManagedContentView'
 import { registerDomSlot, unregisterDomSlot } from '@shared/lib/domSlot'
-import { Button } from '@shared/ui/components/primitives'
+import { Button, IconButton, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { Skeleton } from '@heroui/react'
@@ -89,19 +89,22 @@ function GoogleDrivePanel({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={reload} className="text-sn-12">
-            <AppIcon icon={RefreshIcon} size={14} />
-            {reloadLabel}
-          </Button>
+          <WithTooltip label={reloadLabel}>
+            <IconButton
+              type="button"
+              size="compact"
+              variant="ghost"
+              onClick={reload}
+              aria-label={reloadLabel}
+              className="text-muted hover:bg-surface-secondary hover:text-foreground rounded-lg"
+            >
+              <AppIcon icon={RefreshIcon} size={14} />
+            </IconButton>
+          </WithTooltip>
         </div>
-        {/* Soft inner edge between the themed chrome and the embedded page. */}
-        <div
-          aria-hidden
-          className="from-surface/70 pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-b to-transparent"
-        />
       </div>
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative isolate min-h-0 flex-1">
         <div
           ref={setHostElement}
           className="h-full w-full"
@@ -114,7 +117,7 @@ function GoogleDrivePanel({
             role="status"
             aria-busy="true"
             aria-live="polite"
-            className="bg-surface pointer-events-none absolute inset-0 z-10 flex flex-col gap-5 overflow-hidden p-5"
+            className="bg-surface z-overlay pointer-events-none absolute inset-0 flex flex-col gap-5 overflow-hidden p-5"
           >
             <span className="sr-only">{t('loading')}</span>
             <div className="flex items-center gap-3">
@@ -143,8 +146,11 @@ function GoogleDrivePanel({
         )}
 
         {error && (
-          <div className="bg-surface absolute inset-0 z-20 flex items-center justify-center">
-            <div className="flex max-w-sm flex-col items-center gap-4 p-8 text-center">
+          <div
+            role="alert"
+            className="bg-surface z-overlay absolute inset-0 flex justify-center overflow-y-auto"
+          >
+            <div className="my-auto flex max-w-sm flex-col items-center gap-4 p-8 text-center">
               <div className="bg-danger/10 flex h-12 w-12 items-center justify-center rounded-full">
                 <AppIcon icon={AlertCircleIcon} size={24} className="text-danger" />
               </div>
@@ -168,7 +174,7 @@ function GoogleDrivePanel({
         )}
 
         {isInteractionBlocked && !error && (
-          <div className="pointer-events-auto absolute inset-0 z-10 bg-transparent" />
+          <div className="z-overlay pointer-events-auto absolute inset-0 bg-transparent" />
         )}
       </div>
 

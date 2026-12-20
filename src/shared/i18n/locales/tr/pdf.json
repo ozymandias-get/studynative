@@ -6,6 +6,7 @@
   "pdf_thumbnails": "Sayfa küçük resimleri",
   "pdf_page_mode": "Sayfa sayfa",
   "pdf_flow_mode": "Sürekli akış",
+  "pdf_wheel_page_turn": "Tekerlekle sayfa çevir",
   "pdf_pan_mode": "El — sayfayı sürükleyerek kaydır (gerekirse önce yakınlaştır)",
   "pdf_pan_mode_active": "Kaydırma Modu Aktif",
   "pdf_pan_mode_exit_hint": "Çıkmak için ESC",

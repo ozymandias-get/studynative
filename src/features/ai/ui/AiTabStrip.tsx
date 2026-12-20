@@ -233,13 +233,12 @@ function AiTabStrip({
         />
 
         <div className="flex shrink-0">
-          {/* Mirror the PDF focus control at the right edge: the tooltip opens
-              into the strip band instead of asking to flip over the content. */}
+          {/* Tooltips drop below the strip so they never cover neighbouring
+              tabs or the overflow trigger, and collision handling stays on. */}
           <ToolbarButton
             icon={SettingsToolbarIcon}
             tooltip={t('settings')}
-            tooltipSide="left"
-            tooltipAvoidCollisions={false}
+            tooltipSide="bottom"
             size="compact"
             onClick={handleOpenSettings}
           />
@@ -250,8 +249,7 @@ function AiTabStrip({
             <ToolbarButton
               icon={FocusToolbarIcon}
               tooltip={t('ai_focus')}
-              tooltipSide="left"
-              tooltipAvoidCollisions={false}
+              tooltipSide="bottom"
               size="compact"
               onClick={handleToggleFocus}
             />

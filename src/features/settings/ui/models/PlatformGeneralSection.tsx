@@ -2,8 +2,9 @@ import { GOOGLE_AI_WEB_SESSION_PARTITION } from '@shared-core/constants/googleAi
 import type { AiPlatform } from '@shared-core/types'
 
 import { Button, InlineSpinner, WithTooltip } from '@shared/ui/components/primitives'
-import { RefreshIcon, TrashIcon } from '@ui/components/Icons'
+import { AppIcon, TrashIcon } from '@ui/components/Icons'
 
+import { RotateLeft01Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 interface PlatformGeneralSectionProps {
@@ -67,7 +68,7 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
                 onClick={onSetDefault}
                 className="shrink-0"
               >
-                <span className="text-sn-11 font-semibold">{t('set_as_default')}</span>
+                {t('set_as_default')}
               </Button>
             </WithTooltip>
           )}
@@ -102,7 +103,7 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
           </div>
           <Button
             type="button"
-            variant="outline"
+            variant="destructive-outline"
             size="sm"
             disabled={isClearingData}
             aria-busy={isClearingData}
@@ -112,9 +113,9 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
             {isClearingData ? (
               <InlineSpinner className="size-3.5" aria-hidden />
             ) : (
-              <RefreshIcon className="h-3.5 w-3.5" />
+              <AppIcon icon={RotateLeft01Icon} size={14} />
             )}
-            <span className="text-sn-11 font-semibold">{t('reset')}</span>
+            {t('reset')}
           </Button>
         </div>
 
@@ -140,7 +141,7 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
               ) : (
                 <TrashIcon className="h-3.5 w-3.5" />
               )}
-              <span className="text-sn-11 font-semibold">{t('delete')}</span>
+              {t('delete')}
             </Button>
           </div>
         )}

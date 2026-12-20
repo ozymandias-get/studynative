@@ -2,7 +2,7 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3288** (public: **2286**, internal: **1002**)
+Toplam sembol: **3289** (public: **2287**, internal: **1002**)
 
 ## Tur dagilimi
 
@@ -11,7 +11,7 @@ Toplam sembol: **3288** (public: **2286**, internal: **1002**)
 | Function      | 1793 |
 | Component     | 273  |
 | Interface     | 242  |
-| Constant      | 233  |
+| Constant      | 234  |
 | ReExport      | 197  |
 | Hook          | 163  |
 | Type          | 128  |
@@ -29,7 +29,7 @@ Toplam sembol: **3288** (public: **2286**, internal: **1002**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3288   |
+| `undefined` | 3289   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -63,7 +63,7 @@ Toplam sembol: **3288** (public: **2286**, internal: **1002**)
 
 ### `src/features/ai/aiViewSurface.ts`
 
-- `AiViewSurface` — ReExport (line 8) -> `src/features/ai/ui/AiViewSurface.tsx:299`
+- `AiViewSurface` — ReExport (line 8) -> `src/features/ai/ui/AiViewSurface.tsx:302`
 
 ### `src/features/ai/viewState.ts`
 
@@ -95,11 +95,11 @@ Toplam sembol: **3288** (public: **2286**, internal: **1002**)
 - `AI_DRAFT_SLOT_ID` — ReExport (line 73) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:6`
 - `PdfDraftSlot` — ReExport (line 74) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:56`
 - `SelectionMenuFeedback` — TypeReExport (line 76, type-only) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:35`
-- `PdfInlineDraftComposer` — ReExport (line 77) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:595`
+- `PdfInlineDraftComposer` — ReExport (line 77) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:591`
 
 ### `src/features/pdf/viewer.ts`
 
-- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:309`
+- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:322`
 - `PdfViewer` — ReExport (line 9) -> `src/features/pdf/ui/components/PdfViewer.tsx:132`
 
 ### `src/features/pdf/types.ts`
@@ -119,11 +119,11 @@ Toplam sembol: **3288** (public: **2286**, internal: **1002**)
 
 ### `src/features/screenshot/tool.ts`
 
-- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:409`
+- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:410`
 
 ### `src/features/onboarding/index.ts`
 
-- `LanguageSelectionDialog` — ReExport (line 1) -> `src/features/onboarding/ui/LanguageSelectionDialog.tsx:191`
+- `LanguageSelectionDialog` — ReExport (line 1) -> `src/features/onboarding/ui/LanguageSelectionDialog.tsx:197`
 
 ### `src/app/providers/ai-context/index.ts`
 
@@ -162,11 +162,11 @@ Toplam sembol: **3288** (public: **2286**, internal: **1002**)
 - `InlineSpinner` — ReExport (line 5) -> `src/shared/ui/components/primitives/InlineSpinner.tsx:21`
 - `ListItemCard` — ReExport (line 6) -> `src/shared/ui/components/primitives/ListItemCard.tsx:74`
 - `SettingsRowIcon` — ReExport (line 7) -> `src/shared/ui/components/primitives/SettingsRow.tsx:9`
-- `SettingsSection` — ReExport (line 8) -> `src/shared/ui/components/primitives/SettingsSection.tsx:61`
+- `SettingsSection` — ReExport (line 8) -> `src/shared/ui/components/primitives/SettingsSection.tsx:81`
 - `SettingsTabIcon` — ReExport (line 9) -> `src/shared/ui/components/primitives/SettingsTabIcon.tsx:29`
 - `SettingsTabIntro` — ReExport (line 10) -> `src/shared/ui/components/primitives/SettingsTabIntro.tsx:40`
 - `TabContextMenuShell` — ReExport (line 11) -> `src/shared/ui/components/primitives/TabContextMenuShell.tsx:32`
-- `TabOverflowMenuShell` — ReExport (line 12) -> `src/shared/ui/components/primitives/TabOverflowMenuShell.tsx:35`
+- `TabOverflowMenuShell` — ReExport (line 12) -> `src/shared/ui/components/primitives/TabOverflowMenuShell.tsx:45`
 - `TabPill` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:29`
 - `TabPillContainer` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:90`
 - `TabPillIcon` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:53`

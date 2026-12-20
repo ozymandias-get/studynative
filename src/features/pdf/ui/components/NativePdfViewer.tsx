@@ -224,16 +224,21 @@ function NativePdfViewer({
         role="alert"
         className="bg-surface flex h-full flex-col items-center justify-center gap-3 p-8 text-center"
       >
-        <div className="bg-danger/10 flex size-10 items-center justify-center rounded-full">
-          <AppIcon icon={AlertCircleIcon} size={20} className="text-danger" />
+        <div className="bg-danger/10 flex h-12 w-12 items-center justify-center rounded-full">
+          <AppIcon icon={AlertCircleIcon} size={24} className="text-danger" />
         </div>
         <h3 className="text-sn-16 text-foreground font-semibold">{t('pdf_load_error')}</h3>
-        <p className="text-sn-12 text-danger max-w-md leading-relaxed break-words">
+        <p className="text-sn-12 text-muted max-w-full leading-relaxed break-words">
           {errorMessage || t('error_unknown_error')}
         </p>
         {onRetry && (
-          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-            <AppIcon icon={RefreshIcon} size={14} />
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-2 flex items-center gap-2 rounded-full px-6 py-2"
+            onClick={onRetry}
+          >
+            <AppIcon icon={RefreshIcon} size={16} />
             <span>{tt('try_again')}</span>
           </Button>
         )}

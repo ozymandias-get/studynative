@@ -1,5 +1,5 @@
 import { Button, InlineSpinner, WithTooltip } from '@shared/ui/components/primitives'
-import { LoaderIcon, RefreshIcon, TrashIcon } from '@ui/components/Icons'
+import { RefreshIcon, TrashIcon } from '@ui/components/Icons'
 
 import { memo } from 'react'
 
@@ -44,13 +44,11 @@ const SelectorActionBar = memo(function SelectorActionBar({
           className="gap-2 rounded-lg"
         >
           {validation.status === 'loading' ? (
-            <LoaderIcon className="h-3.5 w-3.5" />
+            <InlineSpinner className="size-3.5" aria-hidden />
           ) : (
             <RefreshIcon className="h-3.5 w-3.5" />
           )}
-          <span className="text-sn-11 font-semibold">
-            {t(canTestOnCurrentTab ? 'selectors_test_current_tab' : 'selectors_open_tab_and_test')}
-          </span>
+          {t(canTestOnCurrentTab ? 'selectors_test_current_tab' : 'selectors_open_tab_and_test')}
         </Button>
       </WithTooltip>
 
@@ -70,7 +68,7 @@ const SelectorActionBar = memo(function SelectorActionBar({
           ) : (
             <TrashIcon className="h-3.5 w-3.5" />
           )}
-          <span className="text-sn-11 font-semibold">{t('reset')}</span>
+          {t('reset')}
         </Button>
       )}
     </div>

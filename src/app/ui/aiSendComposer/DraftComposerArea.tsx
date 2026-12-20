@@ -70,7 +70,7 @@ function DraftComposerArea({
           disabled={isSending}
         />
         <span className="flex-1" />
-        <div className="ml-auto shrink-0">
+        <div className="ms-auto shrink-0">
           <DraftSendButton
             autoSend={isAutoSend}
             onSend={onSubmit}

@@ -232,7 +232,7 @@ function ExtensionProfileSelector({
           <p
             role="status"
             aria-live="polite"
-            className="text-sn-11 text-warning bg-warning/10 border-warning/20 rounded-lg border px-3 py-2 leading-relaxed"
+            className="text-sn-11 text-warning bg-warning/10 border-warning/25 rounded-lg border px-3 py-2 leading-relaxed"
           >
             {t('ws_profile_none_selected')}
           </p>

@@ -10,10 +10,10 @@ import { AppIcon } from '@ui/components/Icons'
 import {
   Add01Icon,
   AlertCircleIcon,
-  ArrowUp02Icon,
   Cancel01Icon,
   Loading03Icon,
   MoreHorizontalIcon,
+  SentIcon,
   SparklesIcon,
   Tick02Icon
 } from '@hugeicons/core-free-icons'
@@ -371,7 +371,7 @@ function PdfInlineDraftComposer({
         transform: nudge ? `translate(${nudge.x}px, ${nudge.y}px)` : undefined
       }}
       className={cn(
-        'z-tooltip motion-normal border-border bg-overlay text-foreground shadow-overlay focus-within:border-border-secondary fixed rounded-xl border transition-opacity',
+        'z-popover motion-normal border-border bg-overlay text-foreground shadow-overlay focus-within:border-border-secondary fixed rounded-xl border transition-opacity',
         isScrolling ? 'pointer-events-none opacity-0' : 'opacity-100'
       )}
       onKeyDown={handleSurfaceKeyDown}
@@ -443,16 +443,12 @@ function PdfInlineDraftComposer({
                   onClick={handleSend}
                   aria-label={`${t('send_to_ai')} (Enter)`}
                   data-testid="pdf-selection-send"
-                  style={{
-                    backgroundColor: 'var(--accent)',
-                    color: 'var(--accent-foreground)'
-                  }}
-                  className="size-7 rounded-lg shadow-[var(--surface-shadow)] hover:brightness-105"
+                  className="bg-foreground text-background hover:bg-foreground/90 size-7 rounded-full shadow-[var(--surface-shadow)]"
                 >
                   {isWorking ? (
                     <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
                   ) : (
-                    <AppIcon icon={ArrowUp02Icon} size={15} strokeWidth={2} />
+                    <AppIcon icon={SentIcon} size={14} strokeWidth={2} />
                   )}
                 </Button>
               </WithTooltip>
@@ -538,8 +534,8 @@ function PdfInlineDraftComposer({
                     style={overflowMaxHeight ? { maxHeight: overflowMaxHeight } : undefined}
                     onKeyDown={handleOverflowMenuKeyDown}
                     className={cn(
-                      'border-border bg-overlay shadow-overlay custom-scrollbar absolute z-10 min-w-[10.5rem] overflow-y-auto rounded-xl border p-1',
-                      overflowAlign === 'end' ? 'right-0' : 'left-0',
+                      'border-border bg-overlay shadow-overlay custom-scrollbar z-popover absolute min-w-[10.5rem] overflow-y-auto rounded-xl border p-1',
+                      overflowAlign === 'end' ? 'end-0' : 'start-0',
                       overflowDirection === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
                     )}
                   >

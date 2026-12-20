@@ -5,6 +5,7 @@ import {
   pdfZoomPercent
 } from '@features/pdf/constants/pdfZoom'
 
+import { MenuSeparator } from '@app/components/ui/menu'
 import { cn } from '@shared/lib/uiUtils'
 import {
   Button,
@@ -69,10 +70,7 @@ function ZoomLimitButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span
-          tabIndex={isAtLimit ? 0 : undefined}
-          className="inline-flex items-center justify-center"
-        >
+        <span className="inline-flex items-center justify-center">
           <IconButton
             variant="ghost"
             size="compact"
@@ -152,7 +150,7 @@ function PdfZoomControls({
                       </Button>
                     )
                   })}
-                  <div aria-hidden className="bg-border mx-1.5 my-1 h-px" />
+                  <MenuSeparator aria-hidden />
                   {(
                     [
                       ['fitWidth', t('fit_width')],

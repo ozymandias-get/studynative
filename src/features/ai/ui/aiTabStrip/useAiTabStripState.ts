@@ -275,8 +275,12 @@ export function useAiTabStripState({
       if (contextMenu && contextMenuRef.current && !contextMenuRef.current.contains(target)) {
         setContextMenu(null)
       }
-      if (isOverflowOpen && overflowRef.current && !overflowRef.current.contains(target)) {
-        setIsOverflowOpen(false)
+      if (isOverflowOpen && overflowRef.current) {
+        const target = event.target as Node
+        const isInsideOverflow =
+          overflowRef.current.contains(target) ||
+          (target instanceof Element && Boolean(target.closest('[data-tab-overflow-menu="ai"]')))
+        if (!isInsideOverflow) setIsOverflowOpen(false)
       }
     }
     const handleKeyDown = (event: KeyboardEvent) => {

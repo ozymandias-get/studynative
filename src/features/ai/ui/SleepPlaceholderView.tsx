@@ -1,4 +1,5 @@
 import { BlurFade } from '@app/components/ui/blur-fade'
+import { Button } from '@shared/ui/components/primitives'
 import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { Moon02Icon } from '@hugeicons/core-free-icons'
@@ -18,7 +19,7 @@ function SleepPlaceholderViewImpl({ onWakeUp, t, aiName, iconKey }: SleepPlaceho
   return (
     <div className="bg-surface flex flex-1 items-center justify-center overflow-hidden p-6">
       <BlurFade duration={0.35} className="w-full max-w-sm">
-        <div className="border-border bg-surface-secondary shadow-overlay motion-normal hover:border-border-secondary hover:bg-surface-tertiary flex flex-col items-center rounded-2xl border px-8 py-7 text-center transition-colors">
+        <div className="border-border bg-surface-secondary shadow-overlay flex flex-col items-center rounded-2xl border px-8 py-7 text-center">
           {aiName && (
             <span className="text-sn-11 text-muted mb-4 flex max-w-full items-center gap-1.5">
               <span className="border-border bg-default flex size-5 shrink-0 items-center justify-center rounded-md border">
@@ -36,13 +37,15 @@ function SleepPlaceholderViewImpl({ onWakeUp, t, aiName, iconKey }: SleepPlaceho
           <p className="text-sn-12 text-muted mt-1 block max-w-xs leading-relaxed">
             {t('ai_session.sleep_description')}
           </p>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={onWakeUp}
-            className="text-sn-12 motion-normal focus-visible:ring-focus border-border bg-default text-foreground hover:bg-default-hover mt-4 inline-flex cursor-pointer items-center rounded-full border px-4 py-1.5 font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset active:scale-[0.98] motion-reduce:transform-none"
+            className="mt-4 rounded-full px-4 font-semibold"
           >
             {t('ai_session.wake_action')}
-          </button>
+          </Button>
         </div>
       </BlurFade>
     </div>

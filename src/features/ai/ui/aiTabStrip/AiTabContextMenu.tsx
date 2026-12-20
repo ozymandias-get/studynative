@@ -3,7 +3,9 @@ import { useMenuKeyboardNavigation } from '@app/components/ui/useMenuKeyboardNav
 import type { Tab } from '@app/providers/ai-context'
 import { useContextMenuPosition, useNativeViewOcclusion } from '@shared/hooks'
 import { TabContextMenuShell } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, type RefObject } from 'react'
 
 import type { ContextMenuState } from './types'
@@ -51,6 +53,8 @@ function AiTabContextMenu({
     >
       <MenuSurface className="min-w-[160px]">
         <MenuItem
+          danger
+          icon={<AppIcon icon={Cancel01Icon} size={16} className="text-danger" />}
           onClick={() => {
             onCloseTab(contextMenuTab.id)
             onDismiss()

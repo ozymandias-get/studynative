@@ -164,9 +164,9 @@ const PdfThumbnail = memo(function PdfThumbnail({
             type="button"
             onClick={handleRetry}
             aria-label={retryLabel}
-            className="border-border bg-overlay text-foreground hover:bg-default focus-visible:ring-focus text-sn-10 absolute inset-x-1 bottom-1 inline-flex h-6 items-center justify-center gap-1 rounded-md border px-1.5 font-medium shadow-[var(--overlay-shadow)] focus-visible:ring-2 focus-visible:outline-none"
+            className="border-border bg-overlay text-foreground hover:bg-default focus-visible:ring-focus shadow-overlay text-sn-10 absolute inset-x-1 bottom-1 inline-flex h-6 items-center justify-center gap-1 rounded-md border px-1.5 font-medium focus-visible:ring-2 focus-visible:outline-none"
           >
-            <AppIcon icon={RefreshIcon} size={10} />
+            <AppIcon icon={RefreshIcon} size={12} />
             <span className="truncate">{retryLabel}</span>
           </button>
         </WithTooltip>
@@ -268,7 +268,7 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({
     <aside
       aria-label={t('pdf_thumbnails')}
       data-testid="pdf-thumbnail-rail"
-      className="border-border bg-surface relative flex h-full min-h-0 w-[clamp(7rem,30%,9.75rem)] shrink-0 flex-col overflow-hidden border-r shadow-[var(--surface-shadow)]"
+      className="border-border bg-surface relative flex h-full min-h-0 w-[clamp(7rem,30%,9.75rem)] shrink-0 flex-col overflow-hidden border-e shadow-[var(--surface-shadow)]"
     >
       <div className="border-border flex shrink-0 items-center justify-between gap-1 border-b px-2 py-1.5">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -286,7 +286,7 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({
             variant="ghost"
             onClick={handleClose}
             aria-label={t('close')}
-            className="text-muted hover:bg-default hover:text-foreground size-6 shrink-0 rounded-md"
+            className="text-muted hover:bg-default hover:text-foreground shrink-0 rounded-md"
           >
             <AppIcon icon={Cancel01Icon} size={14} />
           </IconButton>

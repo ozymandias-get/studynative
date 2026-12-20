@@ -134,10 +134,8 @@ function DraftSendControls({
           />
           <WithTooltip label={statusLabel}>
             <span
-              tabIndex={0}
               className={cn(
                 'text-sn-11 max-w-[12rem] truncate font-medium',
-                'focus-visible:ring-focus rounded-sm focus-visible:ring-2 focus-visible:outline-none',
                 hasSecondaryAction && '@max-[24rem]:max-w-full',
                 statusTone
               )}
@@ -212,7 +210,7 @@ export function DraftSendButton({
         )}
       >
         {intent === 'sending' ? <InlineSpinner size="sm" /> : <AppIcon icon={sendIcon} size={14} />}
-        <span className="@max-[330px]:hidden">{label}</span>
+        <span className="max-w-[9rem] truncate @max-[330px]:hidden">{label}</span>
       </Button>
     </WithTooltip>
   )

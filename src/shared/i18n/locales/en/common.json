@@ -129,6 +129,7 @@
   "is_default_model": "Default Model",
   "set_as_default": "Set as Default",
   "pdf_focus": "Focus PDF",
+  "pdf_home": "PDF Home",
   "pdf_focus_no_doc": "Open a PDF to use focus",
   "ai_focus": "Focus AI",
   "ai_chat": "AI Chat",

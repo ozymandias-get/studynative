@@ -1,4 +1,4 @@
-import { MenuItem, MenuSurface } from '@app/components/ui/menu'
+import { MenuItem, MenuSeparator, MenuSurface } from '@app/components/ui/menu'
 import { useMenuKeyboardNavigation } from '@app/components/ui/useMenuKeyboardNavigation'
 import { cn } from '@shared/lib/uiUtils'
 import { IconButton, WithTooltip } from '@shared/ui/components/primitives'
@@ -9,6 +9,7 @@ import {
   Layout01Icon,
   MoreHorizontalIcon,
   RefreshIcon,
+  SentIcon,
   SidebarLeftIcon,
   SquareIcon,
   ZoomInIcon,
@@ -18,17 +19,16 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
-import {
-  isPdfZoomAtMaxScale,
-  isPdfZoomAtMinScale,
-  PDF_ZOOM_PRESET_PERCENTS,
-  pdfZoomPercent
-} from '../../constants/pdfZoom'
+import { isPdfZoomAtMaxScale, isPdfZoomAtMinScale } from '../../constants/pdfZoom'
 import { useDismissLayer } from '../hooks/useDismissLayer'
-import type { CurrentScaleComponent, ZoomComponent } from './PdfZoomControls'
+import type { ZoomComponent } from './PdfZoomControls'
 
 export const PDF_TOOLBAR_IDLE_CLASS =
   'border border-transparent text-muted hover:bg-surface-secondary hover:text-foreground'
+
+/** Shared style for the tiny icon buttons inside PDF toolbar fields. */
+export const PDF_TOOLBAR_MICRO_BUTTON_CLASS =
+  'text-muted hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-focus inline-flex size-6 shrink-0 items-center justify-center rounded transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30'
 
 /** Gap between the compact menu and its trigger, in pixels. */
 const MENU_GAP = 8
@@ -42,9 +42,12 @@ interface PdfToolbarCompactMenuProps {
   onTogglePanMode: () => void
   onReload?: () => void
   isNarrowToolbar: boolean
+  /** True below 380px, where the inline auto-send pill yields to the menu. */
+  showAutoSend?: boolean
+  autoSend?: boolean
+  onToggleAutoSend?: () => void
   ZoomIn: ZoomComponent
   ZoomOut: ZoomComponent
-  CurrentScale: CurrentScaleComponent
 }
 
 interface MenuPosition {
@@ -71,9 +74,11 @@ function PdfToolbarCompactMenu({
   onTogglePanMode,
   onReload,
   isNarrowToolbar,
+  showAutoSend: shouldShowAutoSend = false,
+  autoSend: isAutoSend = false,
+  onToggleAutoSend,
   ZoomIn,
-  ZoomOut,
-  CurrentScale
+  ZoomOut
 }: PdfToolbarCompactMenuProps) {
   const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
@@ -180,7 +185,7 @@ function PdfToolbarCompactMenu({
           <MenuSurface
             ref={setMenuRef}
             className={cn(
-              'z-dropdown custom-scrollbar fixed w-[min(12rem,calc(100vw_-_1rem))] overflow-y-auto overscroll-contain',
+              'z-popover custom-scrollbar fixed w-[min(12rem,calc(100vw_-_1rem))] overflow-y-auto overscroll-contain',
               !menuPosition && 'invisible'
             )}
             style={{
@@ -204,11 +209,7 @@ function PdfToolbarCompactMenu({
             {onToggleWheelPageTurn && (
               <MenuItem
                 icon={
-                  isWheelPageTurnEnabled ? (
-                    <AppIcon icon={SquareIcon} size={16} />
-                  ) : (
-                    <AppIcon icon={Layout01Icon} size={16} />
-                  )
+                  <AppIcon icon={isWheelPageTurnEnabled ? SquareIcon : Layout01Icon} size={16} />
                 }
                 checked={isWheelPageTurnEnabled}
                 onClick={() => {
@@ -216,7 +217,19 @@ function PdfToolbarCompactMenu({
                   close(true)
                 }}
               >
-                {isWheelPageTurnEnabled ? t('pdf_page_mode') : t('pdf_flow_mode')}
+                {t('pdf_wheel_page_turn')}
+              </MenuItem>
+            )}
+            {shouldShowAutoSend && onToggleAutoSend && (
+              <MenuItem
+                icon={<AppIcon icon={SentIcon} size={16} />}
+                checked={isAutoSend}
+                onClick={() => {
+                  onToggleAutoSend()
+                  close(true)
+                }}
+              >
+                {t('ai_send_mode_auto')}
               </MenuItem>
             )}
             <MenuItem
@@ -240,11 +253,11 @@ function PdfToolbarCompactMenu({
                 {t('ctx_reload')}
               </MenuItem>
             )}
-            {/* Below 420px the inline zoom group is hidden so search keeps usable
-                width; the same actions stay reachable here. */}
+            {/* The percentage trigger keeps presets/fit inline, so the compact
+                menu only adds the zoom steps that control does not expose. */}
             {isNarrowToolbar && (
               <>
-                <div role="separator" className="bg-default mx-1.5 my-1 h-px" />
+                <MenuSeparator aria-hidden />
                 <ZoomOut>
                   {(zoomProps) => {
                     const isAtMinScale = isPdfZoomAtMinScale(zoomProps.scale)
@@ -280,69 +293,6 @@ function PdfToolbarCompactMenu({
                   }}
                 </ZoomIn>
               </>
-            )}
-            {isNarrowToolbar && (
-              <CurrentScale>
-                {(scaleProps) => {
-                  const pct = pdfZoomPercent(scaleProps.scale)
-                  const fitMode = scaleProps.fitMode ?? null
-                  return (
-                    <>
-                      <div role="separator" className="bg-default mx-1.5 my-1 h-px" />
-                      {PDF_ZOOM_PRESET_PERCENTS.map((preset) => {
-                        const isActive = pct === preset && fitMode === null
-                        return (
-                          <MenuItem
-                            key={preset}
-                            checked={isActive}
-                            disabled={!scaleProps.zoomTo}
-                            className={
-                              isActive ? 'text-accent bg-default font-semibold' : undefined
-                            }
-                            onClick={() => {
-                              if (!scaleProps.zoomTo) return
-                              scaleProps.zoomTo(preset / 100)
-                              close(true)
-                            }}
-                          >
-                            {preset}%
-                          </MenuItem>
-                        )
-                      })}
-                      <MenuItem
-                        checked={fitMode === 'fitWidth'}
-                        disabled={!scaleProps.fitWidth}
-                        className={
-                          fitMode === 'fitWidth'
-                            ? 'text-accent bg-default font-semibold'
-                            : undefined
-                        }
-                        onClick={() => {
-                          if (!scaleProps.fitWidth) return
-                          scaleProps.fitWidth()
-                          close(true)
-                        }}
-                      >
-                        {t('fit_width')}
-                      </MenuItem>
-                      <MenuItem
-                        checked={fitMode === 'fitPage'}
-                        disabled={!scaleProps.fitPage}
-                        className={
-                          fitMode === 'fitPage' ? 'text-accent bg-default font-semibold' : undefined
-                        }
-                        onClick={() => {
-                          if (!scaleProps.fitPage) return
-                          scaleProps.fitPage()
-                          close(true)
-                        }}
-                      >
-                        {t('fit_page')}
-                      </MenuItem>
-                    </>
-                  )
-                }}
-              </CurrentScale>
             )}
           </MenuSurface>,
           document.body

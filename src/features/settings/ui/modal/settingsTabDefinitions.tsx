@@ -34,8 +34,8 @@ export const SETTINGS_TABS = [
     labelKey: 'prompts',
     descriptionKey: 'prompts_description',
     icon: MagicWand01Icon,
-    accent: 'from-amber-300/28 via-orange-200/12 to-transparent',
-    glow: '#f59e0b'
+    accent: 'from-warning/28 via-warning/12 to-transparent',
+    glow: 'var(--warning)'
   },
   {
     id: 'models',
@@ -43,8 +43,8 @@ export const SETTINGS_TABS = [
     labelKey: 'ai_platforms',
     descriptionKey: 'ai_platforms_description',
     icon: Robot01Icon,
-    accent: 'from-sky-300/28 via-cyan-200/12 to-transparent',
-    glow: '#38bdf8'
+    accent: 'from-success/28 via-success/12 to-transparent',
+    glow: 'var(--success)'
   },
   {
     id: 'ai-lifecycle',
@@ -52,8 +52,8 @@ export const SETTINGS_TABS = [
     labelKey: 'ai_lifecycle',
     descriptionKey: 'ai_lifecycle_description',
     icon: Activity01Icon,
-    accent: 'from-violet-300/28 via-purple-200/12 to-transparent',
-    glow: '#8b5cf6'
+    accent: 'from-accent/28 via-accent/12 to-transparent',
+    glow: 'var(--accent)'
   },
   {
     id: 'general',
@@ -61,8 +61,8 @@ export const SETTINGS_TABS = [
     labelKey: 'general',
     descriptionKey: 'general_description',
     icon: Settings02Icon,
-    accent: 'from-rose-300/28 via-red-200/10 to-transparent',
-    glow: '#fb7185'
+    accent: 'from-danger/28 via-danger/10 to-transparent',
+    glow: 'var(--danger)'
   },
   {
     id: 'about',
@@ -71,7 +71,7 @@ export const SETTINGS_TABS = [
     descriptionKey: 'about_description',
     icon: InformationCircleIcon,
     accent: 'from-foreground/20 via-border to-transparent',
-    glow: '#94a3b8'
+    glow: 'var(--muted)'
   }
 ] as const satisfies readonly SettingsTabMeta[]
 

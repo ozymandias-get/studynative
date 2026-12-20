@@ -83,30 +83,23 @@ describe('PdfSearchBar', () => {
     expect(onSearch).toHaveBeenCalledTimes(1)
   })
 
-  it('does not trigger the search button while IME composition is active', () => {
-    const onSearch = vi.fn()
+  it('leaves submission to Enter instead of rendering a duplicate submit button', () => {
     renderWithTooltip(
       <PdfSearchBar
         isOpen
         onToggle={vi.fn()}
         keyword="nihon"
         onKeywordChange={vi.fn()}
-        onSearch={onSearch}
+        onSearch={vi.fn()}
         onClear={vi.fn()}
       />
     )
 
-    const input = screen.getByDisplayValue('nihon')
-    fireEvent.compositionStart(input)
-    fireEvent.click(screen.getByRole('button', { name: 'search' }))
-    expect(onSearch).not.toHaveBeenCalled()
-
-    fireEvent.compositionEnd(input)
-    fireEvent.click(screen.getByRole('button', { name: 'search' }))
-    expect(onSearch).toHaveBeenCalledTimes(1)
+    expect(screen.getByDisplayValue('nihon')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'search' })).not.toBeInTheDocument()
   })
 
-  it('supports case-sensitive, whole-word, search button and clear button controls', () => {
+  it('supports case-sensitive, whole-word, Enter submission and clear button controls', () => {
     const onSearch = vi.fn()
     const onKeywordChange = vi.fn()
     const onToggleCaseSensitive = vi.fn()
@@ -126,7 +119,7 @@ describe('PdfSearchBar', () => {
       />
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'search' }))
+    fireEvent.keyDown(screen.getByDisplayValue('cell'), { key: 'Enter' })
     expect(onSearch).toHaveBeenCalledTimes(1)
 
     fireEvent.click(screen.getByRole('button', { name: 'search_match_case' }))

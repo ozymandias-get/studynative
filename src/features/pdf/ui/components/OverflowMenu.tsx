@@ -130,7 +130,10 @@ function OverflowMenu({
   // tab button is itself a tooltip trigger).
   useDismissLayer({
     isOpen,
-    getContainer: () => overflowRef.current,
+    getContainer: () => [
+      overflowRef.current,
+      document.querySelector<HTMLElement>('[data-tab-overflow-menu="pdf"]')
+    ],
     onDismiss: () => setIsOpen(false),
     onEscape: closeAndRestoreFocus
   })
@@ -152,7 +155,9 @@ function OverflowMenu({
       isOpen={isOpen}
       onToggleOpen={() => setIsOpen((isPreviousOpen) => !isPreviousOpen)}
       label={moreLabel}
+      menuId="pdf"
       placement={menuPlacement}
+      triggerSize="compact"
     >
       <MenuSurface
         ref={surfaceRef}

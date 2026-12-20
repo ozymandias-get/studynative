@@ -171,7 +171,9 @@ function AiVisibleTabButton({
                 <span
                   aria-hidden
                   data-ai-tab-status={statusKind}
-                  className={`ring-surface absolute -end-1 -bottom-1 size-1.5 rounded-full ring-2 ${
+                  className={`absolute -end-1 -bottom-1 size-1.5 rounded-full ring-2 ${
+                    isActive ? 'ring-surface-tertiary' : 'ring-surface group-hover:ring-default'
+                  } ${
                     statusKind === 'sleeping'
                       ? 'bg-warning'
                       : statusKind === 'active'

@@ -138,12 +138,17 @@ export function usePdfSelectionMenu({
   const anchorFromEndRect = useCallback(
     (endRect: { top: number; bottom: number; left: number; right: number }): MenuAnchor => {
       const containerRect = containerRef.current?.getBoundingClientRect() ?? null
+      // The floating AI draft dock overlays the bottom edge of the same scene.
+      // Reserve its measured height so the inline composer never lands on the
+      // dock or is clamped over the selected text.
+      const draftSlot = document.querySelector<HTMLElement>('[data-testid="pdf-ai-draft-slot"]')
+      const draftSlotHeight = draftSlot?.getBoundingClientRect().height ?? 0
       return computeSelectionMenuAnchor(
         endRect,
         containerRect
           ? {
               top: containerRect.top,
-              bottom: containerRect.bottom,
+              bottom: containerRect.bottom - draftSlotHeight,
               left: containerRect.left,
               right: containerRect.right
             }

@@ -352,7 +352,6 @@ function AiHomePage({ onOpenModel, onOpenRecent, onOpenPinned, onOpenSettings }:
                         variant="link"
                         size="xs"
                         onClick={() => setSearchQuery('')}
-                        className="text-sn-12 text-accent rounded-md px-2 py-1 font-medium underline-offset-4"
                       >
                         {t('ai_home.search_clear')}
                       </Button>

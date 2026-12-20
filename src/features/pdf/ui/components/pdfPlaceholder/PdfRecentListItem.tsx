@@ -215,7 +215,7 @@ function PdfRecentListItem({
           {isActive && (
             <span
               aria-hidden
-              className="motion-slow bg-accent absolute inset-y-2 left-0 w-0.5 rounded-full"
+              className="motion-slow bg-accent absolute inset-y-2 start-0 w-0.5 rounded-full"
             />
           )}
 
@@ -333,12 +333,12 @@ function PdfRecentListItem({
                 <WithTooltip label={t('continue_reading')}>
                   <Button
                     type="button"
-                    size="sm"
+                    size="icon-sm"
                     variant="ghost"
                     onClick={handleResumeButtonClick}
                     onPointerDown={(e) => e.stopPropagation()}
                     onMouseDown={(e) => e.stopPropagation()}
-                    className="text-muted motion-normal group-hover/magic:text-foreground group-focus-within/magic:text-foreground hover:bg-default hover:text-foreground ease-standard size-8 shrink-0 rounded-lg p-0 transition-[color,background-color]"
+                    className="text-muted motion-normal group-hover/magic:text-foreground group-focus-within/magic:text-foreground hover:bg-default hover:text-foreground ease-standard size-7 shrink-0 rounded-md p-0 transition-[color,background-color]"
                     aria-label={t('continue_reading')}
                   >
                     <AppIcon icon={PlayIcon} size={14} />

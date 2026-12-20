@@ -132,7 +132,7 @@ function DraftDockBar({
           aria-label={badgeLabel}
           aria-describedby={instructionLabel ? instructionsId : undefined}
           data-testid="ai-draft-badge"
-          className="group h-full min-w-0 flex-1 justify-start gap-2 rounded-full pr-2.5 pl-1 text-left"
+          className="group h-full min-w-0 flex-1 justify-start gap-2 rounded-full ps-1 pe-2.5 text-start"
         >
           <span
             style={
@@ -224,7 +224,7 @@ function DraftDockBar({
           <AppIcon
             icon={ArrowUp01Icon}
             size={14}
-            className="text-muted/70 group-hover:text-foreground ml-0.5 shrink-0 transition-transform group-hover:-translate-y-px"
+            className="text-muted/70 group-hover:text-foreground ms-0.5 shrink-0 transition-transform group-hover:-translate-y-px"
           />
         </Button>
       </WithTooltip>
@@ -273,7 +273,7 @@ function DraftDockBar({
             )}
             {/* Dar panelde etiket ikona iner; `aria-label` erişilebilir adı her
                 genişlikte korur, gönderim dar PDF panelinde de ulaşılabilir kalır. */}
-            <span className="@max-[24rem]:hidden">{sendLabel}</span>
+            <span className="max-w-[9rem] truncate @max-[24rem]:hidden">{sendLabel}</span>
           </Button>
         </WithTooltip>
       )}

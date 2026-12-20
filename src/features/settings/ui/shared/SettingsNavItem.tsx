@@ -64,7 +64,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
       {isActive && (
         <span
           aria-hidden
-          style={{ backgroundColor: 'var(--focus)' }}
+          style={{ backgroundColor: 'var(--accent)' }}
           className="pointer-events-none absolute inset-y-1.5 start-0 w-0.5 rounded-full"
         />
       )}

@@ -6,6 +6,7 @@
   "pdf_thumbnails": "Page thumbnails",
   "pdf_page_mode": "Page by page",
   "pdf_flow_mode": "Continuous scroll",
+  "pdf_wheel_page_turn": "Turn pages with wheel",
   "pdf_pan_mode": "Pan — drag to move the page (zoom in first if needed)",
   "pdf_pan_mode_active": "Pan mode active",
   "pdf_pan_mode_exit_hint": "Press ESC to exit",

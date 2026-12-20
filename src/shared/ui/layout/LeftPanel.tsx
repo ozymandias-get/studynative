@@ -51,7 +51,7 @@ const DropOverlay = ({ isVisible, t }: { isVisible: boolean; t: (key: string) =>
           <AppIcon icon={FileImportIcon} size={24} />
         </div>
         <div>
-          <h3 className="text-sn-13 text-foreground font-semibold tracking-tight">
+          <h3 className="text-sn-13 text-foreground tracking-sn-tight font-semibold">
             {t('drop_pdf_title')}
           </h3>
           <p className="text-sn-11 text-muted mt-0.5">{t('drop_pdf_desc')}</p>
@@ -100,7 +100,9 @@ function LeftPanel({
         <ErrorBoundary title={t('error_pdf_handler')}>
           <div className="relative flex h-full flex-1 flex-col overflow-hidden">
             {pdfTabs?.length > 0 && onSetActivePdfTab && onClosePdfTab && onMovePdfTab && (
-              <Suspense fallback={null}>
+              <Suspense
+                fallback={<div className="border-border/80 bg-surface h-11 shrink-0 border-b" />}
+              >
                 <PdfTabStrip
                   tabs={pdfTabs}
                   activeTabId={activePdfTabId}

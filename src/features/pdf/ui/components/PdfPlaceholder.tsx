@@ -90,7 +90,7 @@ function PdfPlaceholder({
                 {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */}
                 <div
                   onClick={handleDropSurfaceClick}
-                  className="group focus-within:border-accent/50 relative flex min-h-[260px] w-full cursor-pointer flex-col items-center justify-center gap-4 rounded-2xl bg-transparent px-6 py-8 text-center"
+                  className="group hover:bg-surface-secondary/40 relative flex min-h-[260px] w-full cursor-pointer flex-col items-center justify-center gap-4 rounded-2xl bg-transparent px-6 py-8 text-center transition-colors"
                 >
                   <span
                     aria-hidden
@@ -133,7 +133,7 @@ function PdfPlaceholder({
 
             {/* Recent Reading Section */}
             {canResume && (
-              <div className="border-border flex min-h-0 w-full flex-col gap-4 border-t pt-5 text-left @min-[680px]:border-s @min-[680px]:border-t-0 @min-[680px]:ps-4 @min-[680px]:pt-0">
+              <div className="border-border flex min-h-0 w-full flex-col gap-4 border-t pt-5 text-start @min-[680px]:border-s @min-[680px]:border-t-0 @min-[680px]:ps-4 @min-[680px]:pt-0">
                 <PdfRecentControls
                   t={t}
                   recentCount={recentItems.length}

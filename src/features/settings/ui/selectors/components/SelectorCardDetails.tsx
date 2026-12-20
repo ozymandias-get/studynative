@@ -1,7 +1,5 @@
 import type { AiSelectorConfig, SubmitMode } from '@shared-core/types'
 
-import { WithTooltip } from '@shared/ui/components/primitives'
-
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { memo } from 'react'
 
@@ -51,11 +49,9 @@ const SelectorCardDetails = memo(function SelectorCardDetails({
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <WithTooltip label={savedHost ?? undefined}>
-            <span dir="ltr" className="text-sn-13 text-foreground truncate font-semibold">
-              {savedHost || t('selectors_host_unavailable')}
-            </span>
-          </WithTooltip>
+          <span dir="ltr" className="text-sn-13 text-foreground truncate font-semibold">
+            {savedHost || t('selectors_host_unavailable')}
+          </span>
           {hasExistingTab && (
             <span className="text-sn-10 text-muted border-border/80 bg-surface shrink-0 rounded-full border px-2 py-0.5 font-medium">
               {t('selectors_tab_ready')}
@@ -66,7 +62,7 @@ const SelectorCardDetails = memo(function SelectorCardDetails({
         {selectorHealth === 'needs_repick' && (
           <p
             role="alert"
-            className="text-sn-12 border-warning/30 bg-warning-soft text-warning-soft-foreground rounded-lg border px-3 py-2 leading-relaxed"
+            className="text-sn-12 border-warning/25 bg-warning/10 text-warning rounded-lg border px-3 py-2 leading-relaxed"
           >
             {t('selectors_repick_warning')}
           </p>
@@ -107,7 +103,7 @@ const SelectorCardDetails = memo(function SelectorCardDetails({
             <ToggleButton
               key={option.value}
               id={option.value}
-              className="text-sn-12 text-muted data-[selected]:border-border-secondary data-[selected]:bg-surface-tertiary data-[selected]:text-foreground hover:bg-surface-tertiary hover:text-foreground h-auto rounded-lg border border-transparent px-3 py-1.5 font-medium data-[selected]:font-semibold"
+              className="text-sn-12 text-muted data-[selected]:border-border/80 data-[selected]:bg-surface data-[selected]:text-foreground hover:bg-surface-tertiary hover:text-foreground h-auto rounded-lg border border-transparent px-3 py-1.5 font-medium data-[selected]:font-semibold data-[selected]:shadow-xs"
             >
               {t(option.labelKey)}
             </ToggleButton>

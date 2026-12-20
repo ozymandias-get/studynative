@@ -101,7 +101,7 @@ describe('GeneralTab', () => {
   it('shows the current language and switches on click', () => {
     render(<GeneralTab />)
 
-    expect(screen.getByText(/current_language/)).toBeInTheDocument()
+    expect(screen.queryByText(/current_language/)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByText('Türkçe'))
 

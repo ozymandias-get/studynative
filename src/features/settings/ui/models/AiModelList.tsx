@@ -245,11 +245,11 @@ const AiModelList = memo(function AiModelList({
           aria-label={t('search_ai_placeholder')}
           className="text-sn-12 flex-1"
         >
-          <SearchField.Group className="border-border/80 bg-surface focus-within:border-border-secondary h-10 w-full rounded-xl border shadow-none transition-colors">
-            <SearchField.SearchIcon className="text-muted ms-3 size-4" />
+          <SearchField.Group className="border-border/80 bg-surface focus-within:border-border-secondary focus-within:ring-focus h-8 w-full rounded-lg border shadow-none transition-colors focus-within:ring-2">
+            <SearchField.SearchIcon className="text-muted ms-2.5 size-3.5" />
             <SearchField.Input
               placeholder={t('search_ai_placeholder')}
-              className="text-sn-13 min-w-0 px-2.5"
+              className="text-sn-12 min-w-0 px-2"
             />
             {searchQuery && (
               <SearchField.ClearButton
@@ -265,57 +265,48 @@ const AiModelList = memo(function AiModelList({
           aria-label={t('ai_platforms_title')}
           className="border-border/80 bg-surface flex shrink-0 items-center gap-1 rounded-xl border p-1"
         >
-          <WithTooltip label={`${t('ai_home.all_platforms_title')} (${modelsList.length})`}>
-            <button
-              type="button"
-              aria-pressed={filterMode === 'all'}
-              aria-label={`${t('ai_home.all_platforms_title')} (${modelsList.length})`}
-              onClick={() => setFilterMode('all')}
-              className={`text-sn-11 focus-visible:ring-focus inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${
-                filterMode === 'all'
-                  ? 'bg-surface-secondary text-foreground'
-                  : 'text-muted hover:text-foreground'
-              }`}
-            >
-              <span>{t('ai_home.filter_all')}</span>
-              <span className="tabular-nums">{modelsList.length}</span>
-            </button>
-          </WithTooltip>
-          <WithTooltip label={`${t('active_platforms')} (${enabledModelCount})`}>
-            <button
-              type="button"
-              aria-pressed={filterMode === 'active'}
-              aria-label={`${t('active_platforms')} (${enabledModelCount})`}
-              onClick={() => setFilterMode('active')}
-              className={`text-sn-11 focus-visible:ring-focus inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${
-                filterMode === 'active'
-                  ? 'bg-surface-secondary text-foreground'
-                  : 'text-muted hover:text-foreground'
-              }`}
-            >
-              <span aria-hidden className="bg-success size-1.5 rounded-full" />
-              <span>{t('ai_home.filter_active')}</span>
-              <span className="tabular-nums">{enabledModelCount}</span>
-            </button>
-          </WithTooltip>
+          <button
+            type="button"
+            aria-pressed={filterMode === 'all'}
+            onClick={() => setFilterMode('all')}
+            className={`text-sn-11 focus-visible:ring-focus inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${
+              filterMode === 'all'
+                ? 'bg-surface-secondary text-foreground'
+                : 'text-muted hover:text-foreground'
+            }`}
+          >
+            <span>{t('ai_home.filter_all')}</span>
+            <span className="tabular-nums">{modelsList.length}</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={filterMode === 'active'}
+            onClick={() => setFilterMode('active')}
+            className={`text-sn-11 focus-visible:ring-focus inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${
+              filterMode === 'active'
+                ? 'bg-surface-secondary text-foreground'
+                : 'text-muted hover:text-foreground'
+            }`}
+          >
+            <span aria-hidden className="bg-success size-1.5 rounded-full" />
+            <span>{t('ai_home.filter_active')}</span>
+            <span className="tabular-nums">{enabledModelCount}</span>
+          </button>
           {favoriteModels.length > 0 && (
-            <WithTooltip label={`${t('ai_home.favorites_title')} (${favoriteModels.length})`}>
-              <button
-                type="button"
-                aria-pressed={filterMode === 'favorites'}
-                aria-label={`${t('ai_home.favorites_title')} (${favoriteModels.length})`}
-                onClick={() => setFilterMode('favorites')}
-                className={`text-sn-11 focus-visible:ring-focus inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${
-                  filterMode === 'favorites'
-                    ? 'bg-surface-secondary text-foreground'
-                    : 'text-muted hover:text-foreground'
-                }`}
-              >
-                <AppIcon icon={StarIcon} size={12} className="text-warning fill-current" />
-                <span>{t('ai_home.filter_favorites')}</span>
-                <span className="tabular-nums">{favoriteModels.length}</span>
-              </button>
-            </WithTooltip>
+            <button
+              type="button"
+              aria-pressed={filterMode === 'favorites'}
+              onClick={() => setFilterMode('favorites')}
+              className={`text-sn-11 focus-visible:ring-focus inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${
+                filterMode === 'favorites'
+                  ? 'bg-surface-secondary text-foreground'
+                  : 'text-muted hover:text-foreground'
+              }`}
+            >
+              <AppIcon icon={StarIcon} size={12} className="text-warning fill-current" />
+              <span>{t('ai_home.filter_favorites')}</span>
+              <span className="tabular-nums">{favoriteModels.length}</span>
+            </button>
           )}
         </div>
       </div>
@@ -342,11 +333,9 @@ const AiModelList = memo(function AiModelList({
                   {expandedLabel}
                 </h3>
                 {expandedSite.url && (
-                  <WithTooltip label={expandedSite.url}>
-                    <p dir="ltr" className="text-sn-11 text-muted truncate">
-                      {expandedSite.url}
-                    </p>
-                  </WithTooltip>
+                  <p dir="ltr" className="text-sn-11 text-muted truncate">
+                    {expandedSite.url}
+                  </p>
                 )}
               </div>
             </div>
@@ -360,7 +349,7 @@ const AiModelList = memo(function AiModelList({
                   onClick={() => onToggleExpanded(expandedPlatformId)}
                   className="text-muted hover:bg-surface-secondary hover:text-foreground rounded-lg"
                 >
-                  <AppIcon icon={Cancel01Icon} size={16} />
+                  <AppIcon icon={Cancel01Icon} size={14} />
                 </IconButton>
               </WithTooltip>
             )}
@@ -384,9 +373,8 @@ const AiModelList = memo(function AiModelList({
                 setSearchQuery('')
                 setFilterMode('all')
               }}
-              className="focus-visible:ring-focus rounded-lg focus-visible:ring-2 focus-visible:outline-none"
             >
-              <span className="text-sn-11 font-semibold">{t('ai_home.clear_filters')}</span>
+              {t('ai_home.clear_filters')}
             </Button>
           </div>
         ) : (
@@ -457,7 +445,7 @@ const AiModelList = memo(function AiModelList({
                       variant="outline"
                       size="sm"
                       onClick={() => setShowInactive(false)}
-                      className="border-border/80 bg-surface hover:border-border-secondary hover:bg-surface-secondary focus-visible:ring-focus gap-2 rounded-full px-4 focus-visible:ring-2 focus-visible:outline-none"
+                      className="border-border/80 bg-surface hover:border-border-secondary hover:bg-surface-secondary gap-2 rounded-full px-4"
                     >
                       <AppIcon icon={ArrowDown01Icon} size={14} className="rotate-180" />
                       <span className="text-sn-12">{t('ai_home.hide_inactive_platforms')}</span>

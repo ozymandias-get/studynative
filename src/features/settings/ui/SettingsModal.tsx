@@ -2,9 +2,10 @@ import { ConfirmDialog } from '@app/components/ui/confirm-dialog'
 import { DialogBackdrop } from '@app/components/ui/dialog'
 import { Separator } from '@app/components/ui/separator'
 import { useConfirmDialog, useDialogBehavior } from '@shared/hooks'
-import { Button, SettingsRowIcon, WithTooltip } from '@shared/ui/components/primitives'
-import { CloseIcon, SettingsIcon } from '@ui/components/Icons'
+import { IconButton, SettingsRowIcon, WithTooltip } from '@shared/ui/components/primitives'
+import { AppIcon, SettingsIcon } from '@ui/components/Icons'
 
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -32,7 +33,6 @@ const SettingsModal = memo(function SettingsModal({
   const { t } = useTranslation()
 
   const dialogRef = useRef<HTMLDivElement>(null)
-  const closeButtonRef = useRef<HTMLButtonElement>(null)
 
   const hasUnsavedChanges = useHasDirtySettings()
   const { confirm, props: confirmProps } = useConfirmDialog()
@@ -61,7 +61,7 @@ const SettingsModal = memo(function SettingsModal({
     isOpen,
     onClose: handleRequestClose,
     dialogRef,
-    initialFocusRef: closeButtonRef
+    initialFocusRef: dialogRef
   })
 
   const { containerRef, isCompact } = useSettingsSidebarLayout(isOpen)
@@ -83,9 +83,10 @@ const SettingsModal = memo(function SettingsModal({
         <div
           ref={dialogRef}
           role="dialog"
+          tabIndex={-1}
           aria-modal="true"
           aria-labelledby="settings-dialog-title"
-          className="animate-surface-in border-border-secondary bg-background mx-2 flex h-[85dvh] max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border shadow-[var(--panel-shadow)] sm:mx-4"
+          className="animate-surface-in border-border-secondary bg-background shadow-overlay mx-2 flex h-[85dvh] max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border focus:outline-none sm:mx-4"
         >
           <div className="flex h-full min-h-0 flex-col">
             <header className="bg-background-secondary flex shrink-0 items-center justify-between px-5 py-3.5">
@@ -106,16 +107,15 @@ const SettingsModal = memo(function SettingsModal({
                 </div>
               </div>
               <WithTooltip label={t('close')}>
-                <Button
-                  ref={closeButtonRef}
+                <IconButton
+                  size="default"
                   variant="ghost"
-                  size="icon"
                   onClick={handleRequestClose}
                   aria-label={t('close')}
                   className="text-muted hover:bg-surface-secondary hover:text-foreground shrink-0 rounded-lg"
                 >
-                  <CloseIcon className="h-3.5 w-3.5" />
-                </Button>
+                  <AppIcon icon={Cancel01Icon} size={16} aria-hidden="true" />
+                </IconButton>
               </WithTooltip>
             </header>
 

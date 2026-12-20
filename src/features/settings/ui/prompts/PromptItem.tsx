@@ -62,10 +62,6 @@ function PromptItem({
   const moveDownLabel = `${t('move_down')}: ${promptLabel}`
   const pinLabel = `${t('pin_to_top')}: ${promptLabel}`
   const deleteLabel = `${t('delete')}: ${promptLabel}`
-  const hasOrdering = Boolean(onMoveUp || onMoveDown)
-  const actionCount = (hasOrdering ? 2 : 0) + (onPin ? 1 : 0) + 1
-  const reserveClass =
-    actionCount >= 4 ? 'pe-36' : actionCount === 3 ? 'pe-28' : actionCount === 2 ? 'pe-20' : 'pe-12'
 
   return (
     // The container only carries pointer drag; selection, pin, delete and the
@@ -100,10 +96,7 @@ function PromptItem({
         variant="ghost"
         aria-pressed={isSelected}
         onClick={() => onSelect(prompt.id)}
-        className={cn(
-          'h-auto w-full min-w-0 items-start justify-start gap-3 rounded-lg px-3 py-2.5 text-start whitespace-normal',
-          reserveClass
-        )}
+        className="h-auto min-w-0 flex-1 items-start justify-start gap-3 rounded-lg px-3 py-2.5 text-start whitespace-normal"
       >
         {isDraggable && (
           <AppIcon
@@ -134,7 +127,7 @@ function PromptItem({
         </span>
       </Button>
 
-      <div className="absolute end-2 top-2 flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1 self-start pe-1 pt-1.5">
         {(onMoveUp || onMoveDown) && (
           <>
             <WithTooltip label={moveUpLabel}>
@@ -144,7 +137,7 @@ function PromptItem({
                 variant="ghost"
                 disabled={!canMoveUp}
                 onClick={() => onMoveUp?.()}
-                className="text-muted hover:text-foreground -mt-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+                className="text-muted hover:text-foreground -mt-0.5 opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
                 aria-label={moveUpLabel}
               >
                 <AppIcon icon={ArrowUp02Icon} size={14} />
@@ -157,7 +150,7 @@ function PromptItem({
                 variant="ghost"
                 disabled={!canMoveDown}
                 onClick={() => onMoveDown?.()}
-                className="text-muted hover:text-foreground -mt-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+                className="text-muted hover:text-foreground -mt-0.5 opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
                 aria-label={moveDownLabel}
               >
                 <AppIcon icon={ArrowDown02Icon} size={14} />
@@ -173,7 +166,7 @@ function PromptItem({
               size="compact"
               variant="ghost"
               onClick={() => onPin(prompt.id)}
-              className="text-muted hover:text-accent -mt-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+              className="text-muted hover:text-accent -mt-0.5 opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
               aria-label={pinLabel}
             >
               <AppIcon icon={PinIcon} size={14} />
@@ -187,7 +180,7 @@ function PromptItem({
             size="compact"
             variant="ghost"
             onClick={() => onDelete(prompt.id)}
-            className="text-muted hover:bg-danger/10 hover:text-danger -me-1 -mt-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+            className="text-muted hover:bg-danger/10 hover:text-danger -me-1 -mt-0.5 opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
             aria-label={deleteLabel}
           >
             <AppIcon icon={Delete02Icon} size={14} />

@@ -201,11 +201,11 @@ const AddAiModelForm = memo(function AddAiModelForm({
             <div className="text-sn-12 flex justify-end">
               <Button
                 type="submit"
-                variant="secondary"
+                variant="default"
                 disabled={isAdding}
                 aria-busy={isAdding}
                 size="sm"
-                className="border-border-secondary bg-surface-tertiary text-foreground hover:bg-default-hover gap-1.5 border"
+                className="gap-1.5"
               >
                 {isAdding ? (
                   <>

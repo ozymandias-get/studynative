@@ -12,8 +12,7 @@ import {
   SettingsRowIcon,
   SettingsSection,
   SettingsTabIcon,
-  SettingsTabIntro,
-  WithTooltip
+  SettingsTabIntro
 } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
@@ -140,7 +139,9 @@ const AiLifecycleTab = memo(() => {
                 aria-pressed={sliderTone === label.key}
                 className={cn(
                   'focus-visible:ring-focus motion-normal max-w-full min-w-0 cursor-pointer truncate rounded px-1 py-0.5 transition-colors focus-visible:ring-2 focus-visible:outline-none',
-                  sliderTone === label.key ? `${label.activeClass} font-semibold` : 'text-muted/70'
+                  sliderTone === label.key
+                    ? `${label.activeClass} font-semibold`
+                    : 'text-muted/70 hover:text-foreground'
                 )}
               >
                 {t(label.labelKey)}
@@ -171,17 +172,16 @@ const AiLifecycleTab = memo(() => {
           {SLEEP_TIMEOUT_OPTIONS.map((option) => {
             const optionLabel = t(option.labelKey)
             return (
-              <WithTooltip key={option.value} label={optionLabel}>
-                <ToggleButton
-                  id={String(option.value)}
-                  aria-label={optionLabel}
-                  className="h-8 w-full min-w-0 justify-center overflow-hidden rounded-lg"
-                >
-                  <span className="text-sn-12 block truncate font-medium whitespace-nowrap">
-                    {optionLabel}
-                  </span>
-                </ToggleButton>
-              </WithTooltip>
+              <ToggleButton
+                key={option.value}
+                id={String(option.value)}
+                aria-label={optionLabel}
+                className="h-8 w-full min-w-0 justify-center overflow-hidden rounded-lg"
+              >
+                <span className="text-sn-12 block truncate font-medium whitespace-nowrap">
+                  {optionLabel}
+                </span>
+              </ToggleButton>
             )
           })}
         </ToggleButtonGroup>

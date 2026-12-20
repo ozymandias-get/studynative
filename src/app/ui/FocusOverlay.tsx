@@ -1,7 +1,6 @@
 import type { AiViewSurfaceState } from '@features/ai/viewState'
 
 import { Kbd } from '@app/components/ui/kbd'
-import { OVERLAY_FOCUS_TRANSFER_MS } from '@shared/constants/timingConstants'
 import { trapTabFocusInContainer, useIsAnyDialogOpen } from '@shared/hooks'
 import { InlineSpinner } from '@shared/ui/components/primitives'
 import ErrorBoundary from '@ui/components/ErrorBoundary'
@@ -212,12 +211,7 @@ function FocusOverlay({
   useEffect(() => {
     lastFocusedRef.current = (document.activeElement as HTMLElement | null) ?? null
     overlayRef.current?.focus({ preventScroll: true })
-    const focusTimer = window.setTimeout(
-      () => closeButtonRef.current?.focus({ preventScroll: true }),
-      OVERLAY_FOCUS_TRANSFER_MS
-    )
     return () => {
-      window.clearTimeout(focusTimer)
       const previous = lastFocusedRef.current
       if (previous && typeof previous.focus === 'function' && document.body.contains(previous)) {
         previous.focus()
@@ -308,6 +302,7 @@ function FocusOverlay({
                 <FocusPdfBody onRelinkPdf={onRelinkPdf} />
               ) : isAiSurfaceMounted ? (
                 <AiViewSurface
+                  isFocusMode
                   isResizing={isResizing}
                   isSurfaceActive={isAiSurfaceActive}
                   isRevealInProgress={!isRevealSettled}

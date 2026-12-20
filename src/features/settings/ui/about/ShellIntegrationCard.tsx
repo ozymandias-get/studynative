@@ -146,11 +146,10 @@ const ShellIntegrationCard = memo(() => {
               </span>
               <Button
                 type="button"
-                variant="ghost"
+                variant="link"
                 size="xs"
                 onClick={() => void runInstall()}
                 disabled={isPending || isFetching}
-                className="text-sn-11 text-accent hover:text-foreground h-auto px-1 py-0 underline underline-offset-2"
               >
                 {t('shell_integration_repair')}
               </Button>
@@ -162,13 +161,7 @@ const ShellIntegrationCard = memo(() => {
               <span role="alert" className="text-sn-11 text-danger font-medium">
                 {t('shell_integration_unknown')}
               </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => void refetch()}
-                className="text-sn-11 text-accent hover:text-foreground h-auto px-1 py-0 underline underline-offset-2"
-              >
+              <Button type="button" variant="link" size="xs" onClick={() => void refetch()}>
                 {t('try_again')}
               </Button>
             </div>

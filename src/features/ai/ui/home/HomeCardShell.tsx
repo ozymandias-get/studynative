@@ -158,7 +158,7 @@ const HomeCardShell = memo(function HomeCardShell({
                   variant="ghost"
                   onClick={(event) => onRemove(event, index)}
                   aria-label={removeLabel}
-                  className="text-muted hover:bg-danger/10 hover:text-danger motion-normal focus-visible:ring-focus absolute end-2 top-1/2 -translate-y-1/2 opacity-0 transition-[opacity,color,background-color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+                  className="text-muted hover:bg-danger/10 hover:text-danger motion-normal focus-visible:ring-focus absolute end-2 top-1/2 -translate-y-1/2 opacity-40 transition-[opacity,color,background-color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
                 >
                   <AppIcon icon={Delete02Icon} size={14} />
                 </IconButton>

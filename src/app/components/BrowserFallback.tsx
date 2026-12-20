@@ -43,7 +43,7 @@ function BrowserFallback() {
           <Button
             type="button"
             variant="ghost"
-            size="default"
+            size="lg"
             onClick={() => window.location.reload()}
             className="text-muted w-full gap-2"
           >

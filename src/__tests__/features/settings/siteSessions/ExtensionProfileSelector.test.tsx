@@ -130,7 +130,10 @@ describe('ExtensionProfileSelector', () => {
 
     expect(screen.getByText('Ana Chrome')).toBeInTheDocument()
     expect(screen.getByText('İş Chrome')).toBeInTheDocument()
-    expect(screen.getAllByText('ws_profile_selected')).toHaveLength(2)
+    expect(screen.getAllByText('ws_profile_selected')).toHaveLength(1)
+    expect(
+      within(rowFor('Ana Chrome')).queryByRole('button', { name: 'ws_profile_selected' })
+    ).not.toBeInTheDocument()
   })
 
   it('selects another profile when its button is pressed', () => {

@@ -61,7 +61,7 @@ function DraftNoteField({
           }
         }}
         placeholder={t('ai_draft_note_placeholder')}
-        className="custom-scrollbar field-sizing-content max-h-[8rem] min-h-[1.75rem] w-full resize-none rounded-none border-0 bg-transparent px-3 py-2 shadow-none focus-visible:border-transparent focus-visible:ring-0"
+        className="custom-scrollbar field-sizing-content max-h-[8rem] min-h-[1.75rem] w-full resize-none overscroll-contain rounded-none border-0 bg-transparent px-3 py-2 shadow-none focus-visible:border-transparent focus-visible:ring-0"
       />
     </>
   )

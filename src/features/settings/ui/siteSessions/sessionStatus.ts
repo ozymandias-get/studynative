@@ -14,9 +14,9 @@ export function getSiteSessionStatusDotTone(status: SiteSessionStatusCode): stri
     case 'imported':
     case 'imported_unverified':
     case 'manual_session':
-      return 'bg-sky-500'
+      return 'bg-accent'
     case 'extension_connected':
-      return 'bg-emerald-500'
+      return 'bg-success'
     case 'import_failed':
       return 'bg-danger'
     case 'sign_in_required':
@@ -25,7 +25,7 @@ export function getSiteSessionStatusDotTone(status: SiteSessionStatusCode): stri
     case 'permission_missing':
     case 'extension_missing':
     case 'extension_outdated':
-      return 'bg-amber-500'
+      return 'bg-warning'
     default:
       return 'bg-default'
   }

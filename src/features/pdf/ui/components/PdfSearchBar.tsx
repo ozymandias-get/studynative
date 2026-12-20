@@ -3,18 +3,17 @@ import { WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { SearchField, ToggleButton } from '@heroui/react'
-import {
-  AlertCircleIcon,
-  ArrowDown01Icon,
-  ArrowRight01Icon,
-  ArrowUp01Icon
-} from '@hugeicons/core-free-icons'
+import { AlertCircleIcon, ArrowDown01Icon, ArrowUp01Icon } from '@hugeicons/core-free-icons'
 import { type KeyboardEvent, memo, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { PDF_TOOLBAR_MICRO_BUTTON_CLASS } from './PdfToolbarCompactMenu'
 
 interface PdfSearchBarProps {
   isOpen: boolean
   onToggle: () => void
+  /** Compact layer already has its own close (X); hide the in-field clear. */
+  hideClearButton?: boolean
   keyword: string
   onKeywordChange: (keyword: string) => void
   onSearch: () => void
@@ -38,6 +37,7 @@ interface PdfSearchBarProps {
 function PdfSearchBar({
   isOpen,
   onToggle,
+  hideClearButton = false,
   keyword,
   onKeywordChange,
   onSearch,
@@ -178,7 +178,7 @@ function PdfSearchBar({
                     variant="ghost"
                     size="sm"
                     aria-label={t('search_match_case')}
-                    className="text-sn-10 text-muted hover:bg-surface-secondary hover:text-foreground data-[selected=true]:bg-surface-tertiary data-[selected=true]:text-foreground inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded px-1 font-semibold transition-colors @max-[480px]:hidden"
+                    className="text-sn-10 text-muted hover:bg-surface-secondary hover:text-foreground data-[selected=true]:bg-surface-tertiary data-[selected=true]:text-foreground inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded px-1 font-semibold transition-colors"
                   >
                     Aa
                   </ToggleButton>
@@ -192,7 +192,7 @@ function PdfSearchBar({
                     variant="ghost"
                     size="sm"
                     aria-label={t('search_whole_word')}
-                    className="text-sn-10 text-muted hover:bg-surface-secondary hover:text-foreground data-[selected=true]:bg-surface-tertiary data-[selected=true]:text-foreground inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded px-1 font-semibold transition-colors @max-[480px]:hidden"
+                    className="text-sn-10 text-muted hover:bg-surface-secondary hover:text-foreground data-[selected=true]:bg-surface-tertiary data-[selected=true]:text-foreground inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded px-1 font-semibold transition-colors"
                   >
                     W
                   </ToggleButton>
@@ -229,7 +229,7 @@ function PdfSearchBar({
                       onClick={() => resolvedOnPreviousMatch()}
                       disabled={displayedMatchCount === 0 || isPending}
                       aria-label={t('search_previous_match')}
-                      className="text-muted hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-focus inline-flex size-6 shrink-0 items-center justify-center rounded transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
+                      className={PDF_TOOLBAR_MICRO_BUTTON_CLASS}
                     >
                       <AppIcon icon={ArrowUp01Icon} size={12} />
                     </button>
@@ -240,7 +240,7 @@ function PdfSearchBar({
                       onClick={() => resolvedOnNextMatch()}
                       disabled={displayedMatchCount === 0 || isPending}
                       aria-label={t('search_next_match')}
-                      className="text-muted hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-focus inline-flex size-6 shrink-0 items-center justify-center rounded transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
+                      className={PDF_TOOLBAR_MICRO_BUTTON_CLASS}
                     >
                       <AppIcon icon={ArrowDown01Icon} size={12} />
                     </button>
@@ -248,31 +248,12 @@ function PdfSearchBar({
                 </>
               )}
 
-              {keyword ? (
+              {keyword && !hideClearButton ? (
                 <SearchField.ClearButton
                   aria-label={t('clear')}
                   className="text-muted hover:text-foreground"
                 />
               ) : null}
-
-              {hasQuery && (
-                <WithTooltip label={t('search')}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (isComposingRef.current) return
-                      if (keyword.trim()) {
-                        onSearch()
-                        resolvedOnNextMatch()
-                      }
-                    }}
-                    aria-label={t('search')}
-                    className="text-muted hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-focus inline-flex size-6 shrink-0 items-center justify-center rounded transition-colors focus-visible:ring-2 focus-visible:outline-none @max-[440px]:hidden"
-                  >
-                    <AppIcon icon={ArrowRight01Icon} size={12} />
-                  </button>
-                </WithTooltip>
-              )}
             </div>
           )}
         </SearchField.Group>

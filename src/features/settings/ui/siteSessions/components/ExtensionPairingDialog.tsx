@@ -3,7 +3,7 @@ import {
   useNativeMessagingStatusQuery
 } from '@platform/electron/api/useNativeMessagingApi'
 
-import { Dialog } from '@app/components/ui/dialog'
+import { Dialog, DialogFooter, DialogTitle } from '@app/components/ui/dialog'
 import { useClipboard } from '@shared/hooks/useClipboard'
 import { Button, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
@@ -52,6 +52,7 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
 
   const isConnected = extensionInfo?.status === 'connected'
   const isPaired = extensionInfo?.paired === true
+  const hasPairingError = !isLoading && !pairingCode
   const {
     installStatusKey,
     installedPaired: hasInstalledPaired,
@@ -59,11 +60,15 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
   } = extensionInstallView(installed, extensionInfo)
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} size="md" ariaLabelledBy={titleId}>
-      <div className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto p-6 text-start">
-        <h3 id={titleId} className="text-sn-16 text-foreground font-semibold">
-          {t('ws_extension_pairing_title')}
-        </h3>
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      size="md"
+      ariaLabelledBy={titleId}
+      panelClassName="px-6 py-5"
+    >
+      <div className="flex flex-col gap-4 text-start">
+        <DialogTitle id={titleId}>{t('ws_extension_pairing_title')}</DialogTitle>
         <p className="text-sn-13 text-muted leading-relaxed">{t('ws_extension_pairing_desc')}</p>
 
         <div className="flex flex-col gap-2">
@@ -165,7 +170,11 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
           <span className="text-sn-12 text-foreground font-semibold">
             {t('ws_extension_pairing_code_label')}
           </span>
-          <div className="border-border bg-surface flex items-center justify-between gap-2 rounded-lg border p-2">
+          <div
+            className={`flex items-center justify-between gap-2 rounded-lg border p-2 ${
+              hasPairingError ? 'border-danger/30 bg-danger/5' : 'border-border bg-surface'
+            }`}
+          >
             <span
               data-testid="pairing-code"
               dir="ltr"
@@ -173,7 +182,9 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
               // what tells a screen reader which of those happened.
               aria-live="polite"
               aria-busy={isLoading || undefined}
-              className="text-sn-12 text-muted min-w-0 flex-1 truncate font-mono select-all"
+              className={`text-sn-12 min-w-0 flex-1 truncate select-all ${
+                hasPairingError ? 'text-danger font-sans' : 'text-foreground font-mono'
+              }`}
             >
               {isLoading ? (
                 <>
@@ -238,9 +249,11 @@ function ExtensionPairingDialog({ open: isOpen, onClose }: ExtensionPairingDialo
               : t('ws_extension_pairing_status_waiting')}
         </p>
 
-        <Button type="button" variant="secondary" onClick={onClose} className="mt-1 w-full">
-          <span className="text-sn-12">{t('ws_extension_pairing_done_btn')}</span>
-        </Button>
+        <DialogFooter>
+          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+            {t('ws_extension_pairing_done_btn')}
+          </Button>
+        </DialogFooter>
       </div>
     </Dialog>
   )

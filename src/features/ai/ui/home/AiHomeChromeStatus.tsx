@@ -32,6 +32,9 @@ const AiHomeChromeStatus = memo(function AiHomeChromeStatus({
   const views = useMemo(() => siteSessionData?.views ?? [], [siteSessionData?.views])
   const labelRef = useRef<HTMLSpanElement>(null)
   const [isLabelTruncated, setIsLabelTruncated] = useState(false)
+  const hasEnabledSession = hasEnabledSiteSession(views)
+  const hasSessionNeedingAttention = hasSiteSessionNeedingAttention(views)
+  const label = hasSessionNeedingAttention ? t('ws_toolbar_attention') : t('ws_toolbar_title')
 
   const handleClick = useCallback(() => {
     onOpenSettings('models')
@@ -49,23 +52,20 @@ const AiHomeChromeStatus = memo(function AiHomeChromeStatus({
     const observer = new ResizeObserver(measure)
     observer.observe(labelElement)
     return () => observer.disconnect()
-  }, [views])
+  }, [views, label])
 
-  if (!hasEnabledSiteSession(views)) return null
-
-  const hasSessionNeedingAttention = hasSiteSessionNeedingAttention(views)
-  const label = hasSessionNeedingAttention ? t('ws_toolbar_attention') : t('ws_toolbar_title')
+  if (!hasEnabledSession) return null
 
   return (
     <WithTooltip label={label} disabled={!isLabelTruncated}>
       <Button
         type="button"
         variant="outline"
-        size="xs"
+        size="sm"
         onClick={handleClick}
         aria-label={label}
         className={cn(
-          'text-sn-12 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5',
+          'text-sn-12 inline-flex shrink-0 items-center gap-1.5 rounded-full',
           hasSessionNeedingAttention
             ? 'border-warning/35 bg-warning/10 text-warning hover:border-warning/55 hover:text-warning hover:bg-warning/15'
             : 'text-muted hover:text-foreground'

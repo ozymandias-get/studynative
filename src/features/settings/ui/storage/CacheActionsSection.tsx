@@ -51,9 +51,9 @@ function CacheActionsSection({
         onClick={onClear}
         disabled={isClearing}
         aria-busy={isClearing}
-        variant="secondary"
+        variant="destructive-outline"
         size="sm"
-        className="gap-1.5"
+        className="mt-3 gap-1.5"
       >
         {isClearing ? (
           <InlineSpinner size="xs" aria-hidden />

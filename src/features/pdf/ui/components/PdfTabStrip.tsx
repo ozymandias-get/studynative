@@ -1,7 +1,11 @@
 import { useAppearance } from '@app/providers'
 import { useTabStripReorder, useTabStripRoving } from '@shared/hooks'
 import { TabStripHomeButton, ToolbarButton } from '@shared/ui/components/primitives'
-import { TAB_STRIP_BAR_CLASS, TAB_STRIP_ROW_CLASS } from '@shared/ui/tabStripChrome'
+import {
+  TAB_STRIP_BAR_CLASS,
+  TAB_STRIP_DIVIDER_CLASS,
+  TAB_STRIP_ROW_CLASS
+} from '@shared/ui/tabStripChrome'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Maximize02Icon, PlusSignIcon } from '@hugeicons/core-free-icons'
@@ -72,6 +76,7 @@ function PdfTabStrip({
     tabs,
     activeTabId
   )
+  const focusMode = useAppearance((s) => s.focusMode)
   const toggleFocusMode = useAppearance((s) => s.toggleFocusMode)
   const rowRef = useRef<HTMLDivElement>(null)
   const contextMenuTriggerRef = useRef<HTMLElement | null>(null)
@@ -240,11 +245,15 @@ function PdfTabStrip({
     <div className={TAB_STRIP_BAR_CLASS}>
       <div ref={rowRef} className={TAB_STRIP_ROW_CLASS} {...rowDragHandlers}>
         {onHome && (
-          <TabStripHomeButton
-            isActive={isPdfHomeActive}
-            tooltip={t('ai_home.home')}
-            onClick={onHome}
-          />
+          <>
+            <TabStripHomeButton
+              isActive={isPdfHomeActive}
+              size="compact"
+              tooltip={t('pdf_home')}
+              onClick={onHome}
+            />
+            {tabs.length > 0 && <div className={TAB_STRIP_DIVIDER_CLASS} aria-hidden />}
+          </>
         )}
         <div
           role="tablist"
@@ -270,18 +279,21 @@ function PdfTabStrip({
 
         {overflowTabs.length > 0 && <OverflowMenu overflowTabs={overflowTabs} {...tabActions} />}
 
-        <div className="flex shrink-0">
-          {/* Same top-edge rule as the AI strip: keep the bubble in the DOM
-              strip band instead of asking it to flip over the content. */}
-          <ToolbarButton
-            icon={MaximizeToolbarIcon}
-            tooltip={isFocusable ? t('pdf_focus') : t('pdf_focus_no_doc')}
-            tooltipSide="left"
-            tooltipAvoidCollisions={false}
-            disabled={!isFocusable}
-            onClick={handleTogglePdfFocus}
-          />
-        </div>
+        {focusMode !== 'pdf' && (
+          <div className="flex shrink-0">
+            {/* Same top-edge rule as the AI strip: keep the bubble in the DOM
+                strip band instead of asking it to flip over the content. */}
+            <ToolbarButton
+              icon={MaximizeToolbarIcon}
+              tooltip={isFocusable ? t('pdf_focus') : t('pdf_focus_no_doc')}
+              tooltipSide="left"
+              tooltipAvoidCollisions={false}
+              size="compact"
+              disabled={!isFocusable}
+              onClick={handleTogglePdfFocus}
+            />
+          </div>
+        )}
 
         <div className="flex shrink-0">
           <ToolbarButton
@@ -289,6 +301,7 @@ function PdfTabStrip({
             tooltip={t('add_pdf')}
             tooltipSide="left"
             tooltipAvoidCollisions={false}
+            size="compact"
             onClick={onAddTab}
           />
         </div>

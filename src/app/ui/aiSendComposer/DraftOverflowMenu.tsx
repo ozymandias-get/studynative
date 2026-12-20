@@ -3,8 +3,7 @@ import { useConfirmDialog } from '@shared/hooks/useConfirmDialog'
 import { IconButton, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
-import { Dropdown, Label } from '@heroui/react'
-import { Delete02Icon, MoreHorizontalIcon } from '@hugeicons/core-free-icons'
+import { Delete02Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -88,47 +87,20 @@ function DraftOverflowMenu({
 
   return (
     <>
-      <Dropdown>
-        <WithTooltip label={t('ai_send_more_actions')}>
-          <IconButton
-            type="button"
-            variant="ghost"
-            size="compact"
-            aria-label={t('ai_send_more_actions')}
-            data-testid="ai-draft-overflow"
-            className="text-muted hover:text-foreground hover:bg-default shrink-0"
-          >
-            <AppIcon icon={MoreHorizontalIcon} size={16} />
-          </IconButton>
-        </WithTooltip>
-
-        <Dropdown.Popover
-          placement="bottom end"
-          offset={6}
-          className="w-52"
-          data-draft-portal="overflow"
-          data-escape-owned=""
+      <WithTooltip label={t('ai_send_clear_all')}>
+        <IconButton
+          type="button"
+          variant="ghost"
+          size="compact"
+          disabled={isDisabled || totalItems === 0}
+          aria-label={t('ai_send_clear_all')}
+          data-testid="ai-draft-overflow"
+          onClick={() => void handleRequestClear()}
+          className="text-muted hover:bg-danger/10 hover:text-danger shrink-0"
         >
-          <Dropdown.Menu
-            aria-label={t('ai_send_more_actions')}
-            data-testid="ai-draft-overflow-menu"
-            onAction={() => {
-              void handleRequestClear()
-            }}
-          >
-            <Dropdown.Item
-              id="clear-all"
-              textValue={t('ai_send_clear_all')}
-              variant="danger"
-              isDisabled={isDisabled || totalItems === 0}
-              data-testid="ai-draft-clear-all"
-            >
-              <AppIcon icon={Delete02Icon} size={14} className="shrink-0" />
-              <Label>{t('ai_send_clear_all')}</Label>
-            </Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
+          <AppIcon icon={Delete02Icon} size={14} />
+        </IconButton>
+      </WithTooltip>
 
       <ConfirmDialog {...confirmProps} />
     </>

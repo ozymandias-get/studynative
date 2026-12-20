@@ -386,8 +386,9 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
               dir="ltr"
               className={cn(
                 'screenshot-size-indicator tabular-nums',
+                isSelectionNearTop && isSelectionNearBottom && 'inside',
                 isSelectionNearBottom && !isSelectionNearTop && 'above',
-                isSelectionNearTop && 'below',
+                isSelectionNearTop && !isSelectionNearBottom && 'below',
                 indicatorHorizontalClass
               )}
             >

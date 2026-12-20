@@ -225,8 +225,14 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
                 role="status"
                 data-testid="pdf-pan-mode-badge"
                 data-pan-mode={isPanMode ? 'persistent' : 'temporary'}
-                style={{ position: 'absolute', right: '0.75rem', top: '0.75rem', zIndex: 6 }}
-                className="text-foreground text-sn-11 border-border bg-surface pointer-events-none flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium shadow-[var(--surface-shadow)]"
+                style={{
+                  position: 'absolute',
+                  top: '0.75rem',
+                  insetInline: 0,
+                  width: 'max-content',
+                  marginInline: 'auto'
+                }}
+                className="z-dropdown text-foreground text-sn-11 border-border bg-surface pointer-events-none flex items-center justify-center gap-1.5 rounded-full border px-2.5 py-1 font-medium shadow-[var(--surface-shadow)]"
               >
                 <AppIcon icon={HandGripIcon} size={14} className="shrink-0" />
                 <span>{tt(isPanMode ? 'pdf_pan_mode_active' : 'pdf_space_pan_active')}</span>

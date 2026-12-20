@@ -108,10 +108,12 @@ const AiModelRow = memo(function AiModelRow({
     <div
       role="group"
       aria-label={platformLabel}
-      className={`group/row relative flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 ${
+      className={`group/row relative flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 transition-colors ${
         isExpanded
           ? 'border-border-secondary bg-surface-secondary/70'
-          : 'border-border/80 bg-surface hover:border-border-secondary'
+          : isDisclosureEnabled
+            ? 'border-border/80 bg-surface hover:border-border-secondary hover:bg-surface-secondary/60'
+            : 'border-border/80 bg-surface'
       }`}
     >
       {isDisclosureEnabled && (
@@ -121,7 +123,7 @@ const AiModelRow = memo(function AiModelRow({
           aria-controls={`ai-platform-details-${modelKey}`}
           aria-label={`${t(isExpanded ? 'ai_platform_collapse' : 'ai_platform_expand')} — ${platformLabel}`}
           onClick={() => onToggleExpanded?.(modelKey)}
-          className="focus-visible:inset-ring-focus hover:bg-surface-secondary/60 absolute inset-0 z-0 h-full w-full cursor-pointer rounded-2xl focus-visible:inset-ring-2 focus-visible:outline-none"
+          className="focus-visible:ring-focus absolute inset-0 z-0 h-full w-full cursor-pointer rounded-2xl hover:bg-transparent focus-visible:ring-2 focus-visible:outline-none"
         />
       )}
 
@@ -150,24 +152,22 @@ const AiModelRow = memo(function AiModelRow({
             />
             <span className="sr-only">{isEnabled ? t('model_active') : t('model_inactive')}</span>
             {hostname && (
-              <WithTooltip label={hostname}>
-                {/* The span mirrors the row disclosure click without adding a Tab stop. */}
-                {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */}
-                <span
-                  dir="ltr"
-                  tabIndex={-1}
-                  onClick={(event) => {
-                    if (!isDisclosureEnabled) return
-                    event.stopPropagation()
-                    onToggleExpanded?.(modelKey)
-                  }}
-                  className={`text-muted pointer-events-auto min-w-0 truncate ${
-                    isDisclosureEnabled ? 'cursor-pointer' : ''
-                  }`}
-                >
-                  {hostname}
-                </span>
-              </WithTooltip>
+              // The span mirrors the row disclosure click without adding a Tab stop.
+              // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
+              <span
+                dir="ltr"
+                tabIndex={-1}
+                onClick={(event) => {
+                  if (!isDisclosureEnabled) return
+                  event.stopPropagation()
+                  onToggleExpanded?.(modelKey)
+                }}
+                className={`text-muted pointer-events-auto min-w-0 truncate ${
+                  isDisclosureEnabled ? 'cursor-pointer' : ''
+                }`}
+              >
+                {hostname}
+              </span>
             )}
           </div>
         </div>

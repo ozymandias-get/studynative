@@ -103,6 +103,11 @@ function PdfTabItem({
             isActive={isActive}
             tabIndex={isActive ? 0 : -1}
             onClick={handleActivate}
+            onAuxClick={(event) => {
+              if (event.button !== 1) return
+              event.preventDefault()
+              handleClose()
+            }}
             onContextMenu={(event) => onOpenContextMenu(event, tab.id)}
             aria-label={label}
             withControls

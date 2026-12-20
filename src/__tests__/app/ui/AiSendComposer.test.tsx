@@ -300,7 +300,6 @@ describe('AiSendComposer (compact draft)', () => {
     )
     fireEvent.click(screen.getByTestId('ai-draft-badge'))
     fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-    fireEvent.click(screen.getByTestId('ai-draft-clear-all'))
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'cancel' }))
@@ -315,12 +314,13 @@ describe('AiSendComposer (compact draft)', () => {
     )
     fireEvent.click(screen.getByTestId('ai-draft-badge'))
     fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-    fireEvent.click(screen.getByTestId('ai-draft-clear-all'))
     // Onay gelene kadar kuyruğa dokunulmaz.
     expect(onClearAll).not.toHaveBeenCalled()
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'ai_send_clear_all' }))
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', { name: 'ai_send_clear_all' })
+      )
     })
     expect(onClearAll).toHaveBeenCalledTimes(1)
   })
@@ -328,10 +328,7 @@ describe('AiSendComposer (compact draft)', () => {
   it('disables the clear action when there is nothing to clear', () => {
     renderComposer(<AiSendComposer items={[]} onClearAll={vi.fn()} onSend={vi.fn()} />)
     fireEvent.click(screen.getByTestId('ai-draft-badge'))
-    fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-    // React Aria renders menu rows as divs, so the disabled contract is
-    // aria-disabled rather than the native `disabled` property.
-    expect(screen.getByTestId('ai-draft-clear-all')).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByTestId('ai-draft-overflow')).toBeDisabled()
   })
 
   describe('collapsed pill', () => {
@@ -583,7 +580,6 @@ describe('AiSendComposer (compact draft)', () => {
       )
       fireEvent.click(screen.getByTestId('ai-draft-badge'))
       fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-      fireEvent.click(screen.getByTestId('ai-draft-clear-all'))
 
       const dialog = screen.getByRole('alertdialog')
       fireEvent.pointerDown(dialog)
@@ -866,7 +862,6 @@ describe('AiSendComposer (compact draft)', () => {
       )
       fireEvent.click(screen.getByTestId('ai-draft-badge'))
       fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-      fireEvent.click(screen.getByTestId('ai-draft-clear-all'))
 
       // Onay açıkken gönderim başlar…
       act(() => {
@@ -874,7 +869,11 @@ describe('AiSendComposer (compact draft)', () => {
       })
       // …ve eski onay kabul edilse bile kuyruk temizlenmez.
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'ai_send_clear_all' }))
+        fireEvent.click(
+          within(screen.getByRole('alertdialog')).getByRole('button', {
+            name: 'ai_send_clear_all'
+          })
+        )
       })
       expect(onClearAll).not.toHaveBeenCalled()
 
@@ -1124,7 +1123,7 @@ describe('AiSendComposer (compact draft)', () => {
 
       expect(screen.queryByRole('button', { name: /ai_send_remove_item/ })).not.toBeInTheDocument()
       fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-      expect(screen.getByTestId('ai-draft-clear-all')).toHaveAttribute('aria-disabled', 'true')
+      expect(screen.getByTestId('ai-draft-overflow')).toBeDisabled()
 
       await act(async () => {
         release({ success: true, stage: 'applied' })
@@ -1303,8 +1302,9 @@ describe('AiSendComposer (compact draft)', () => {
       expect(preview).toHaveTextContent('First long excerpt that is kept verbatim.')
       // Uzun önizleme metni kendi yüksekliğiyle sınırlanır ve içinde kaydırılır;
       // böylece not ve prompt alanını görüş dışına itmez.
-      expect(preview.querySelector('p')).toHaveClass('max-h-[min(10rem,28dvh)]')
+      expect(preview.querySelector('p')).toHaveClass('max-h-[min(8rem,24dvh)]')
       expect(preview.querySelector('p')).toHaveClass('overflow-y-auto')
+      expect(preview.querySelector('p')).toHaveClass('overscroll-contain')
       expect(toggles[0]).toHaveAttribute('aria-expanded', 'true')
 
       // Tek önizleme: ikinci chip birincinin yerine geçer.

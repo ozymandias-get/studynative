@@ -2,6 +2,7 @@ import { writeClipboardText } from '@shared/lib/clipboard'
 import { Logger } from '@shared/lib/logger'
 import { AppIcon } from '@ui/components/Icons'
 
+import { Kbd } from '@heroui/react'
 import { Alert02Icon, ArrowRight01Icon, Copy01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
 import i18next from 'i18next'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
@@ -184,6 +185,10 @@ function ErrorPanel({
   onRetry,
   onCopy
 }: ErrorPanelProps) {
+  const shortcutHint = translate('error_boundary_kbd_hint', { kbd: '__KBD__' })
+  const [hintBefore, hintAfter = ''] = shortcutHint.split('__KBD__')
+  const shortcutLabel = getPlatformShortcutHint().replaceAll('\u00A0', ' ').trim()
+
   return (
     <div className="aesthetic-error-boundary" data-testid="aesthetic-error-boundary">
       <div className="err-ambient" />
@@ -210,9 +215,11 @@ function ErrorPanel({
         </div>
 
         <p className="err-hint">
-          {translate('error_boundary_kbd_hint', {
-            kbd: getPlatformShortcutHint()
-          })}
+          {hintBefore}
+          <Kbd className="border-border bg-default text-muted text-sn-10 inline-flex h-4 min-w-4 items-center justify-center rounded-sm border px-1 font-mono leading-none font-medium">
+            {shortcutLabel}
+          </Kbd>
+          {hintAfter}
         </p>
 
         <div className="err-actions">
@@ -243,12 +250,7 @@ function ErrorPanel({
 
         <details className="err-details">
           <summary>
-            <AppIcon
-              icon={ArrowRight01Icon}
-              size={12}
-              aria-hidden="true"
-              className="err-chevron rtl:rotate-180"
-            />
+            <AppIcon icon={ArrowRight01Icon} size={12} aria-hidden="true" className="err-chevron" />
             {translate('technical_details')}
           </summary>
           <pre className="err-stack" dir="ltr" data-testid="error-boundary-stack">

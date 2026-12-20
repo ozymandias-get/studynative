@@ -68,9 +68,9 @@ function PdfRecentControls({
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             onClick={onClearAll}
-            className="text-sn-11 text-muted hover:text-danger hover:bg-danger/10 focus-visible:ring-focus h-auto rounded-md px-2 py-1 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            className="text-sn-11 text-muted hover:text-danger hover:bg-danger/10 rounded-md font-medium transition-colors"
             aria-label={t('clear_recent')}
           >
             {t('clear_recent')}

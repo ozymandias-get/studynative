@@ -292,6 +292,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
               <Button
                 variant="ghost"
                 size="sm"
+                className="me-auto"
                 onClick={() => !isSaving && setStep('tab')}
                 disabled={isSaving}
               >

@@ -255,9 +255,9 @@ function DraftItemChip({
   return (
     <li
       className={cn(
-        'group motion-normal flex h-8 shrink-0 items-center gap-1 rounded-lg border pr-0.5 pl-1 transition-[background-color,border-color]',
+        'group motion-normal flex h-8 shrink-0 items-center gap-1 rounded-lg border ps-1 pe-0.5 transition-[background-color,border-color]',
         isPreviewOpen
-          ? 'border-border-secondary bg-surface-secondary'
+          ? 'border-accent/50 bg-accent/10 text-foreground'
           : 'border-border bg-surface-secondary hover:bg-surface-tertiary'
       )}
       data-testid="ai-draft-item"
@@ -275,7 +275,7 @@ function DraftItemChip({
           aria-label={`${previewLabel} — ${accessibleName}`}
           aria-expanded={isPreviewOpen}
           aria-controls={isPreviewOpen ? previewControlsId : undefined}
-          className="flex h-full min-w-0 items-center gap-2 rounded-md px-1 text-left"
+          className="flex h-full min-w-0 items-center gap-2 rounded-md px-1 text-start"
         >
           <span
             className="text-muted text-sn-10 bg-surface flex size-4 shrink-0 items-center justify-center rounded-md font-semibold tabular-nums"
@@ -359,7 +359,7 @@ function DraftItemPreview({
     <div
       id={id}
       data-testid="ai-draft-preview"
-      className="border-border bg-surface mx-3 mt-1 mb-1 flex flex-col gap-2 rounded-xl border p-3"
+      className="border-border bg-surface-secondary/70 mx-3 mt-1 mb-1 flex flex-col gap-2 rounded-xl border p-3"
     >
       <div className="flex min-w-0 items-center gap-2">
         <span className="text-sn-10 text-muted tracking-sn-label shrink-0 font-semibold uppercase">
@@ -391,7 +391,7 @@ function DraftItemPreview({
       </div>
 
       {item.type === 'text' ? (
-        <p className="custom-scrollbar text-sn-12 text-foreground max-h-[min(10rem,28dvh)] overflow-y-auto pe-1 leading-relaxed break-words whitespace-pre-wrap">
+        <p className="custom-scrollbar text-sn-12 text-foreground max-h-[min(8rem,24dvh)] overflow-y-auto overscroll-contain pe-1 leading-relaxed break-words whitespace-pre-wrap">
           {item.text}
         </p>
       ) : (

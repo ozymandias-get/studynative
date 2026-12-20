@@ -82,8 +82,11 @@ const SettingsAccordionHeader = memo(function SettingsAccordionHeader({
           </div>
           {detail && (
             <Tooltip disabled={!isDetailTruncated}>
-              <TooltipTrigger className="mt-0.5 w-full">
-                <div ref={detailRef} className="text-sn-11 text-muted/90 line-clamp-1 w-full">
+              <TooltipTrigger asChild>
+                <div
+                  ref={detailRef}
+                  className="text-sn-11 text-muted/90 mt-0.5 line-clamp-1 w-full min-w-0"
+                >
                   {detail}
                 </div>
               </TooltipTrigger>

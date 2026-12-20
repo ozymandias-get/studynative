@@ -15,6 +15,8 @@ const AiHomePage = lazy(() => import('./AiHomePage'))
 
 interface AiViewSurfaceProps {
   isResizing: boolean
+  /** Full-bleed surface inside the focus overlay, matching the PDF focus body. */
+  isFocusMode?: boolean
   /**
    * Which React surface this instance is. Exactly one of the mounted surfaces
    * (workspace / focus overlay) is active at a time, and only the active one may
@@ -56,6 +58,7 @@ interface AiViewSurfaceProps {
  */
 function AiViewSurface({
   isResizing,
+  isFocusMode = false,
   isSurfaceActive,
   isRevealInProgress = false,
   surfaceState,
@@ -224,10 +227,10 @@ function AiViewSurface({
 
   const panelStyle = useMemo(
     () => ({
-      ...WORKSPACE_PANEL_STYLE,
+      ...(isFocusMode ? {} : WORKSPACE_PANEL_STYLE),
       pointerEvents: isResizing ? ('none' as const) : ('auto' as const)
     }),
-    [isResizing]
+    [isFocusMode, isResizing]
   )
 
   return (
@@ -247,9 +250,9 @@ function AiViewSurface({
           onOpenSettings={onOpenSettings}
         />
 
-        <div className="relative min-h-0 flex-1">
+        <div className="relative isolate min-h-0 flex-1">
           {isShowingHome && (
-            <div key="home" className="animate-surface-in absolute inset-0 z-10">
+            <div key="home" className="animate-surface-in z-overlay absolute inset-0">
               <Suspense
                 fallback={
                   <div
@@ -285,7 +288,7 @@ function AiViewSurface({
               // a `WebContentsView` is not part of the DOM's backdrop, so the
               // blur could only soften the panel's own empty shell while
               // costing a full-panel filter pass on every tab switch.
-              className="bg-surface pointer-events-none absolute inset-0 z-20"
+              className="bg-surface z-overlay pointer-events-none absolute inset-0"
             />
           )}
         </div>

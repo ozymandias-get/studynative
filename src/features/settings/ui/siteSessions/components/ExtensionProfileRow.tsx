@@ -199,7 +199,6 @@ function ExtensionProfileRow({
                   onSaveRename(profile, '')
                 }}
                 disabled={isProfileActionPending}
-                className="focus-visible:ring-focus focus-visible:ring-2 focus-visible:outline-none"
               >
                 <span className="text-sn-11">{t('ws_profile_rename_clear')}</span>
               </Button>
@@ -243,18 +242,18 @@ function ExtensionProfileRow({
                 <AppIcon icon={Delete02Icon} size={14} />
               </IconButton>
             </WithTooltip>
-            <Button
-              type="button"
-              variant={isSelected ? 'outline' : 'secondary'}
-              size="xs"
-              onClick={() => onSelect(profile.id)}
-              disabled={isSelected || isProfileActionPending}
-              className="shrink-0"
-            >
-              <span className="text-sn-11 font-semibold">
-                {isSelected ? t('ws_profile_selected') : t('ws_profile_select_btn')}
-              </span>
-            </Button>
+            {!isSelected && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => onSelect(profile.id)}
+                disabled={isProfileActionPending}
+                className="shrink-0"
+              >
+                <span className="text-sn-11 font-semibold">{t('ws_profile_select_btn')}</span>
+              </Button>
+            )}
           </>
         )}
       </div>

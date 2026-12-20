@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/components/p
 import { AppIcon } from '@ui/components/Icons'
 
 import { ListBox, Select } from '@heroui/react'
-import { File02Icon, FlashIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { File02Icon, FlashIcon } from '@hugeicons/core-free-icons'
 import { type CSSProperties, memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -80,7 +80,7 @@ function DraftSelectPopover({
   return (
     <Select.Popover
       data-escape-owned=""
-      placement="bottom start"
+      placement="top start"
       offset={4}
       data-draft-portal={portal}
       className={className}
@@ -200,7 +200,7 @@ function DraftPromptSection({
                   <AppIcon icon={preset.icon} size={14} className="text-muted shrink-0" />
                   <span className="truncate">{preset.label}</span>
                   {preset.isCustomized && (
-                    <AppIcon icon={Tick02Icon} size={12} className="text-accent shrink-0" />
+                    <span className="bg-accent size-1.5 shrink-0 rounded-full" aria-hidden />
                   )}
                 </span>
                 <ListBox.ItemIndicator />

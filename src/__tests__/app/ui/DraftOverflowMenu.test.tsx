@@ -22,50 +22,36 @@ describe('DraftOverflowMenu', () => {
     vi.clearAllMocks()
   })
 
-  it('opens the menu on the first item and keeps focus on the trigger', () => {
+  it('opens the confirmation directly from the compact delete control', async () => {
+    mockConfirm.mockResolvedValueOnce(false)
     render(<DraftOverflowMenu onClearAll={vi.fn()} totalItems={2} itemIds={['a', 'b']} />)
 
     const trigger = screen.getByTestId('ai-draft-overflow')
+    expect(trigger).toHaveAccessibleName('ai_send_clear_all')
+
     fireEvent.click(trigger)
 
-    expect(screen.getByTestId('ai-draft-overflow-menu')).toBeInTheDocument()
-    const item = screen.getByTestId('ai-draft-clear-all')
-    // React Aria menus use virtual focus: the trigger keeps DOM focus and the
-    // active row is marked as focused instead of becoming the activeElement.
-    expect(trigger).toHaveFocus()
-    expect(item).toHaveAttribute('data-focused', 'true')
-
-    fireEvent.keyDown(item, { key: 'Escape' })
-
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(1))
+    expect(mockConfirm.mock.calls[0][0]).toMatchObject({
+      title: 'ai_send_clear_all',
+      description: 'ai_send_clear_all_confirm'
+    })
     expect(screen.queryByTestId('ai-draft-overflow-menu')).not.toBeInTheDocument()
-    expect(trigger).toHaveFocus()
   })
 
-  it('keeps the menu open when a click lands inside it', () => {
-    render(<DraftOverflowMenu onClearAll={vi.fn()} totalItems={2} itemIds={['a', 'b']} />)
+  it('does not request confirmation when the queue is empty or disabled', () => {
+    const { rerender } = render(
+      <DraftOverflowMenu onClearAll={vi.fn()} totalItems={0} itemIds={[]} />
+    )
 
     fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-    fireEvent.pointerDown(screen.getByTestId('ai-draft-overflow-menu'))
+    expect(mockConfirm).not.toHaveBeenCalled()
 
-    expect(screen.getByTestId('ai-draft-overflow-menu')).toBeInTheDocument()
-  })
-
-  it('handles Escape in one layer and does not leak it to the surrounding dialog', () => {
-    const documentKeyDown = vi.fn()
-    document.addEventListener('keydown', documentKeyDown)
-
-    render(<DraftOverflowMenu onClearAll={vi.fn()} totalItems={2} itemIds={['a', 'b']} />)
+    rerender(
+      <DraftOverflowMenu onClearAll={vi.fn()} totalItems={2} itemIds={['a', 'b']} disabled />
+    )
     fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-
-    const item = screen.getByTestId('ai-draft-clear-all')
-    fireEvent.keyDown(item, { key: 'Escape' })
-
-    expect(screen.queryByTestId('ai-draft-overflow-menu')).not.toBeInTheDocument()
-    // The menu's handler stops the native event, so document listeners (the
-    // parent dialog's Escape handling) never see it.
-    expect(documentKeyDown).not.toHaveBeenCalled()
-
-    document.removeEventListener('keydown', documentKeyDown)
+    expect(mockConfirm).not.toHaveBeenCalled()
   })
 
   it('asks again instead of deleting drafts added while the dialog was open', async () => {
@@ -84,7 +70,6 @@ describe('DraftOverflowMenu', () => {
     )
 
     fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-    fireEvent.click(screen.getByTestId('ai-draft-clear-all'))
 
     // A draft is added while the confirmation is still open.
     rerender(<DraftOverflowMenu onClearAll={onClearAll} totalItems={2} itemIds={['a', 'b']} />)
@@ -107,19 +92,8 @@ describe('DraftOverflowMenu', () => {
     render(<DraftOverflowMenu onClearAll={onClearAll} totalItems={2} itemIds={['a', 'b']} />)
 
     fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-    fireEvent.click(screen.getByTestId('ai-draft-clear-all'))
 
     await waitFor(() => expect(onClearAll).toHaveBeenCalledTimes(1))
     expect(mockConfirm).toHaveBeenCalledTimes(1)
-  })
-
-  it('marks its popover with data-draft-portal so draft outside-pointer suppression does not dismiss it', () => {
-    render(<DraftOverflowMenu onClearAll={vi.fn()} totalItems={2} itemIds={['a', 'b']} />)
-
-    fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-
-    expect(
-      screen.getByTestId('ai-draft-overflow-menu').closest('[data-draft-portal="overflow"]')
-    ).not.toBeNull()
   })
 })
