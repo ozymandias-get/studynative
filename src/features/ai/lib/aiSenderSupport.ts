@@ -348,7 +348,16 @@ export function isContentUsable(
     return false
   }
   if (contentRef.current !== content) {
-    return false
+    // A shared content ref can point at the most recently scheduled tab while
+    // another pinned send is still using its own content. The owner can expose
+    // a liveness check covering every active pin so a sibling tab does not look
+    // like a destroyed webview.
+    const isPinnedContentAlive = (
+      contentRef as RefObject<AiContentController | null> & {
+        isContentAlive?: (content: AiContentController) => boolean
+      }
+    ).isContentAlive?.(content)
+    if (isPinnedContentAlive !== true) return false
   }
   return content.isDestroyed?.() !== true
 }

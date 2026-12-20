@@ -323,10 +323,16 @@ export function initUpdater() {
       }
 
       if (!pendingCheck) {
-        lastCheckTime = now
-        pendingCheck = runUpdateCheck().finally(() => {
-          pendingCheck = null
-        })
+        pendingCheck = runUpdateCheck()
+          .then((result) => {
+            // Only a completed check may arm the debounce: a network/HTTP/parse
+            // failure must be retryable right away, not cached as "no update".
+            if (result.error === undefined) lastCheckTime = Date.now()
+            return result
+          })
+          .finally(() => {
+            pendingCheck = null
+          })
       }
 
       const check = pendingCheck

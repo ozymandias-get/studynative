@@ -159,6 +159,7 @@ export function usePdfOpenActions({
           return 'not_found'
         }
       } catch (error) {
+        if (currentRequestId !== lastLoadRequestId.current) return 'cancelled'
         Logger.error('[usePdfOpenActions] Resume Error:', error)
         const code =
           error && typeof error === 'object' ? (error as { code?: string }).code : undefined

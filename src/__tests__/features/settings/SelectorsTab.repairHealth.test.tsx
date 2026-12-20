@@ -116,6 +116,49 @@ describe('platform selector self-healing health', () => {
     expect(summaries[0].textContent).not.toContain('fingerprint')
   })
 
+  it('shows each locator kind’s own repair timestamp and falls back to the legacy one', () => {
+    const first = renderHealth({
+      'openai.com': {
+        version: 2,
+        input: 'textarea[data-testid="ask"]',
+        button: 'button[data-testid="send"]',
+        sourceHostname: 'openai.com',
+        health: 'repaired',
+        lastRepair: {
+          repairedAt: 1_700_000_000_000,
+          inputRepairedAt: 1_700_000_000_000,
+          buttonRepairedAt: 1_700_086_400_000,
+          inputSelector: 'textarea[data-testid="ask"]',
+          buttonSelector: 'button[data-testid="send"]'
+        }
+      }
+    })
+
+    const summaries = screen.getAllByText(/selectors_repair_summary/)
+    expect(summaries).toHaveLength(2)
+    expect(summaries[0].textContent).not.toBe(summaries[1].textContent)
+    first.unmount()
+
+    renderHealth({
+      'openai.com': {
+        version: 2,
+        input: 'textarea[data-testid="ask"]',
+        button: 'button[data-testid="send"]',
+        sourceHostname: 'openai.com',
+        health: 'repaired',
+        lastRepair: {
+          repairedAt: 1_700_000_000_000,
+          inputSelector: 'textarea[data-testid="ask"]',
+          buttonSelector: 'button[data-testid="send"]'
+        }
+      }
+    })
+
+    const legacySummaries = screen.getAllByText(/selectors_repair_summary/)
+    expect(legacySummaries).toHaveLength(2)
+    expect(legacySummaries[0].textContent).toBe(legacySummaries[1].textContent)
+  })
+
   it('does not render a pending state for a fully promoted repair', () => {
     renderHealth(fullyRepairedSelectors())
 

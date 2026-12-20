@@ -111,8 +111,8 @@ async function flushOnce(): Promise<void> {
     const lines = entries.map(
       (e) => `[${e.timestamp}] [${e.level.toUpperCase()}] ${sanitize(String(e.message))}`
     )
-    let payload = lines.join('\n') + '\n'
-    let payloadBytes = Buffer.byteLength(payload, 'utf-8')
+    const payload = lines.join('\n') + '\n'
+    const payloadBytes = Buffer.byteLength(payload, 'utf-8')
 
     let existingBytes = 0
     try {
@@ -123,22 +123,27 @@ async function flushOnce(): Promise<void> {
     }
 
     if (existingBytes + payloadBytes > MAX_LOG_FILE_BYTES) {
-      // Rotate atomically: write the bounded newest tail to a temporary sibling
-      // and rename it over the daily log. Unlike truncating first, a failed
-      // write cannot destroy the day's existing log entries.
-      if (payloadBytes > MAX_LOG_FILE_BYTES) {
-        const buffer = Buffer.from(payload, 'utf-8')
-        let start = payloadBytes - MAX_LOG_FILE_BYTES
-        // Do not start in the middle of a UTF-8 code point.
-        while (start < buffer.length && (buffer[start] & 0xc0) === 0x80) {
-          start += 1
-        }
-        payload = buffer.subarray(start).toString('utf-8')
-        payloadBytes = Buffer.byteLength(payload, 'utf-8')
+      // Rotate atomically: keep the newest bounded tail of the existing day's
+      // log plus the new entries, write it to a temporary sibling and rename
+      // it over the daily log. Unlike truncating first, a failed write cannot
+      // destroy the day's existing log entries.
+      let existingBuffer = Buffer.alloc(0)
+      try {
+        const existingData = await fs.promises.readFile(logFile)
+        existingBuffer = Buffer.isBuffer(existingData) ? existingData : Buffer.from(existingData)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
       }
+      const combined = Buffer.concat([existingBuffer, Buffer.from(payload, 'utf-8')])
+      let start = Math.max(0, combined.length - MAX_LOG_FILE_BYTES)
+      // Do not start in the middle of a UTF-8 code point.
+      while (start < combined.length && (combined[start] & 0xc0) === 0x80) {
+        start += 1
+      }
+      const boundedPayload = combined.subarray(start)
       const tempFile = `${logFile}.${process.pid}.${Date.now()}.tmp`
       try {
-        await fs.promises.writeFile(tempFile, payload, 'utf-8')
+        await fs.promises.writeFile(tempFile, boundedPayload)
         await fs.promises.rename(tempFile, logFile)
       } catch (error) {
         await fs.promises.unlink(tempFile).catch((cleanupError: NodeJS.ErrnoException) => {

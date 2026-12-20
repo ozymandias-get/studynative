@@ -189,8 +189,10 @@ export function discoveryResolveTextEntry(el: Element | null): Element | null {
   if (!roleBox) return null
   // A click aimed at a button inside the wrapper stays a button.
   try {
-    const control = roleBox.querySelector('button, [role="button"], a')
-    if (control && !control.contains(el)) return null
+    const controls = roleBox.querySelectorAll('button, [role="button"], a')
+    for (const control of controls) {
+      if (control === el || control.contains(el)) return null
+    }
   } catch {
     // Ignore.
   }

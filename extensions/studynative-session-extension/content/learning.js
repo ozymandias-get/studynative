@@ -383,11 +383,16 @@
     const attempt = current.attempt
     if (!attempt || attempt.finished) return
     if (attempt.timer) window.clearTimeout(attempt.timer)
-    attempt.timer = window.setTimeout(() => {
-      if (!current.attempt || current.attempt !== attempt) return
-      attempt.timer = null
-      void evaluateSend(current, attempt)
-    }, ATTEMPT_SETTLE_MS)
+    const remaining = SEND_WINDOW_MS - Math.max(0, Date.now() - attempt.startedAt)
+    if (remaining <= 0) return
+    attempt.timer = window.setTimeout(
+      () => {
+        if (!current.attempt || current.attempt !== attempt) return
+        attempt.timer = null
+        void evaluateSend(current, attempt)
+      },
+      Math.min(ATTEMPT_SETTLE_MS, remaining)
+    )
   }
 
   /**
@@ -436,13 +441,14 @@
     // leaves no evidence behind for a later, unrelated interaction.
     attempt.windowTimer = window.setTimeout(() => {
       if (current.attempt !== attempt) return
-      clearAttempt(current)
+      attempt.windowTimer = null
+      void evaluateSend(current, attempt, true)
     }, SEND_WINDOW_MS)
     current.timers.push(attempt.windowTimer)
     return true
   }
 
-  async function evaluateSend(current, attempt) {
+  async function evaluateSend(current, attempt, isWindowExpired = false) {
     if (!active || active !== current || current.attempt !== attempt || attempt.finished) return
     if (String(location.href || '') !== attempt.startedHref && !attempt.newConversationBlock) {
       // A URL change without a new conversation block is a real navigation, not
@@ -464,10 +470,11 @@
       return
     }
     const elapsed = Date.now() - attempt.startedAt
-    if (elapsed < 0 || elapsed > SEND_WINDOW_MS) {
+    if (elapsed < 0) {
       clearAttempt(current)
       return
     }
+    const isFinal = isWindowExpired || elapsed >= SEND_WINDOW_MS
     // Evidence must still describe the same composer and conversation root.
     if (
       !attempt.inputElement ||
@@ -482,7 +489,11 @@
       clearAttempt(current)
       return
     }
-    if (!current.inputElement || !ENGINE.isComposerEmpty(current.inputElement)) return
+    if (!current.inputElement || !ENGINE.isComposerEmpty(current.inputElement)) {
+      if (!isFinal) return
+      clearAttempt(current)
+      return
+    }
 
     const inputBundle = attempt.inputBundle
     const buttonBundle = attempt.buttonBundle
@@ -530,13 +541,10 @@
     // unrelated to sending.
     const canConfirm = attempt.newConversationBlock && Boolean(attempt.buttonBundle)
     if (!canConfirm) {
-      if (attempt.kind === 'enter') {
-        sendToWorker({
-          type: 'selector_learning_incomplete',
-          sessionId: current.sessionId,
-          reason: 'enter_without_button_evidence'
-        })
-      }
+      // The composer may clear synchronously while the site adds the new user
+      // message only after a response/render tick. Keep the attempt alive until
+      // the observation window closes instead of discarding it at 350 ms.
+      if (!isFinal && !attempt.newConversationBlock) return
       clearAttempt(current)
       return
     }

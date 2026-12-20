@@ -171,6 +171,8 @@ const LAST_REPAIR_KEYS = new Set([
   'repairedAt',
   'inputSelector',
   'buttonSelector',
+  'inputRepairedAt',
+  'buttonRepairedAt',
   'baseInputSelector',
   'baseButtonSelector',
   'inputStrategy',
@@ -188,6 +190,18 @@ export function sanitizeLastRepair(value: unknown): SelectorLastRepair | null | 
   }
   const repairedAt = sanitizeBoundedNumber(raw.repairedAt, MAX_REPAIR_TIMESTAMP, 0)
   if (repairedAt === undefined) return undefined
+
+  let inputRepairedAt: number | undefined
+  if (raw.inputRepairedAt !== undefined) {
+    inputRepairedAt = sanitizeBoundedNumber(raw.inputRepairedAt, MAX_REPAIR_TIMESTAMP, 0)
+    if (inputRepairedAt === undefined) return undefined
+  }
+
+  let buttonRepairedAt: number | undefined
+  if (raw.buttonRepairedAt !== undefined) {
+    buttonRepairedAt = sanitizeBoundedNumber(raw.buttonRepairedAt, MAX_REPAIR_TIMESTAMP, 0)
+    if (buttonRepairedAt === undefined) return undefined
+  }
 
   // Only a *present* field can be invalid; an absent one simply stays absent,
   // so a record that only promoted the input stays valid.
@@ -226,6 +240,8 @@ export function sanitizeLastRepair(value: unknown): SelectorLastRepair | null | 
 
   return {
     repairedAt,
+    ...setIfDefined('inputRepairedAt', inputRepairedAt),
+    ...setIfDefined('buttonRepairedAt', buttonRepairedAt),
     ...setIfDefined('inputSelector', inputSelector ?? undefined),
     ...setIfDefined('buttonSelector', buttonSelector ?? undefined),
     ...setIfDefined('baseInputSelector', baseInputSelector),

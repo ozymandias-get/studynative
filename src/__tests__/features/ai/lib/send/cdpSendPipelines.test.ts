@@ -10,6 +10,7 @@ import type { AiContentController } from '@shared-core/types/aiContent'
 import { cancelContentSends } from '@features/ai/lib/aiSenderSupport'
 import { executeImageSendPipeline } from '@features/ai/lib/send/imageSendPipeline'
 import { executeTextSendPipeline } from '@features/ai/lib/send/textSendPipeline'
+import { reportSelectorRepair } from '@features/ai/lib/selectorRepair/reportSelectorRepair'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -398,6 +399,59 @@ describe('text pipeline CDP path', () => {
     const result = await executeTextSendPipeline(params)
 
     expect(result).toMatchObject({ success: false, error: 'submit_unverified', stage: 'partial' })
+    expect(reportSelectorRepair).not.toHaveBeenCalled()
+  })
+
+  it('does not report unconfirmed delivery as selector repair evidence', async () => {
+    const content = makeContent({
+      clickResult: {
+        success: true,
+        mode: 'click',
+        submitOutcome: 'delivery_unconfirmed',
+        diagnostics: {}
+      }
+    })
+    electronApiMocks.aiView.applyTextViaCdp.mockResolvedValue({ status: 'applied' })
+    const params = textParams(content, true)
+
+    const result = await executeTextSendPipeline(params)
+
+    expect(result).toMatchObject({ success: true, stage: 'uncertain' })
+    expect(reportSelectorRepair).not.toHaveBeenCalled()
+  })
+
+  it('does not report unconfirmed DOM-path delivery as selector repair evidence', async () => {
+    const content = makeContent({ omitComposerToken: true })
+    content.executeJavaScript.mockImplementation(async (script: string) => {
+      if (script.startsWith('/*focus:')) {
+        return {
+          success: true,
+          composerToken: null,
+          composerNodeId: 'qznode-fixed0001',
+          diagnostics: {}
+        }
+      }
+      if (script === '/*send*/') {
+        return {
+          success: true,
+          mode: 'mixed',
+          submitOutcome: 'delivery_unconfirmed',
+          diagnostics: {}
+        }
+      }
+      return { success: true, action: 'submit_ready', mode: 'mixed', diagnostics: {} }
+    })
+    const params = textParams(content, true)
+
+    const result = await executeTextSendPipeline(params)
+
+    expect(result).toMatchObject({
+      success: true,
+      stage: 'uncertain',
+      submitOutcome: 'delivery_unconfirmed'
+    })
+    expect(params.generateAutoSendScript).toHaveBeenCalledTimes(1)
+    expect(reportSelectorRepair).not.toHaveBeenCalled()
   })
 })
 

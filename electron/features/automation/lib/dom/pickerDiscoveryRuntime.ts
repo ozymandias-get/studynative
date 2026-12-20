@@ -137,9 +137,13 @@ export function discoveryCountOtherActiveComposers(
   /** Owner containment through open shadow-root hosts, not just light DOM. */
   const ownedByComposer = (el: Element): boolean => {
     if (!owner) return false
-    let node: Node | null = el
-    for (let depth = 0; node && depth < 16; depth += 1) {
+    let node: Element | null = el
+    for (let depth = 0; node && depth < 32; depth += 1) {
       if (node === owner) return true
+      if (node.parentElement) {
+        node = node.parentElement
+        continue
+      }
       const rootNode: Node | null =
         typeof node.getRootNode === 'function' ? node.getRootNode() : null
       node =

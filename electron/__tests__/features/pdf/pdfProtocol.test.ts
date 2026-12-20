@@ -265,6 +265,49 @@ describe('pdfProtocol handlers', () => {
     })
   })
 
+  it('invalidates a session permission when the file at the same path changed', async () => {
+    showOpenDialog.mockResolvedValue({
+      canceled: false,
+      filePaths: ['/outside/document.pdf']
+    })
+    const { registerPdfProtocolHandlers } = await import('../../../features/pdf/pdfProtocol.js')
+    registerPdfProtocolHandlers()
+
+    const selectHandler = getHandler(APP_CONFIG.IPC_CHANNELS.SELECT_PDF)
+    expect((await selectHandler?.({ sender: {} }, {}))?.ok).toBe(true)
+
+    // The path is the same, but the file now has a different identity.
+    stat.mockResolvedValue({ size: 999, mtimeMs: 1700000000001, isFile: () => true })
+    const getUrlHandler = getHandler(APP_CONFIG.IPC_CHANNELS.GET_PDF_STREAM_URL)
+    const result = await getUrlHandler?.({ sender: {} }, '/outside/document.pdf')
+
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'unauthorized', message: 'Pdf not in allowlist' }
+    })
+  })
+
+  it('refuses to reuse session approval in PDF_REGISTER_PATH when the file changed', async () => {
+    showOpenDialog.mockResolvedValue({
+      canceled: false,
+      filePaths: ['/outside/document.pdf']
+    })
+    const { registerPdfProtocolHandlers } = await import('../../../features/pdf/pdfProtocol.js')
+    registerPdfProtocolHandlers()
+
+    const selectHandler = getHandler(APP_CONFIG.IPC_CHANNELS.SELECT_PDF)
+    expect((await selectHandler?.({ sender: {} }, {}))?.ok).toBe(true)
+
+    stat.mockResolvedValue({ size: 999, mtimeMs: 1700000000001, isFile: () => true })
+    const registerHandler = getHandler(APP_CONFIG.IPC_CHANNELS.PDF_REGISTER_PATH)
+    const result = await registerHandler?.({ sender: {} }, '/outside/document.pdf')
+
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'unauthorized', message: 'Pdf not in allowlist' }
+    })
+  })
+
   it('does not trust legacy boolean allowlist entries', async () => {
     const normalized = path.normalize('/outside/legacy.pdf')
     read.mockResolvedValue({ [normalized]: true })

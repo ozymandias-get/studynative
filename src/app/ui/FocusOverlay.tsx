@@ -44,7 +44,6 @@ interface FocusOverlayProps {
 
 const SHELL_STYLE: CSSProperties = {
   contain: 'layout paint size',
-  border: '1px solid var(--border)',
   boxShadow: 'var(--overlay-shadow)',
   background: 'var(--surface)'
 }
@@ -92,10 +91,10 @@ function isVisibleOpenMenuLayer(element: Element): boolean {
 
 const BACKDROP_STYLE: CSSProperties = {
   position: 'fixed',
-  // The focus surface fills the workspace below the 36px app titlebar, not the
-  // native caption band. That keeps the Windows caption buttons outside this
-  // layer, so its header needs no extra right-side safe gutter.
-  top: '2.25rem',
+  // The focus surface fills the workspace below the fixed-px app titlebar, not
+  // the native caption band. That keeps the Windows caption buttons outside
+  // this layer, so its header needs no extra right-side safe gutter.
+  top: 'var(--app-titlebar-height)',
   right: 0,
   bottom: 0,
   left: 0,

@@ -180,7 +180,7 @@ describe('PdfSearchBar', () => {
     expect(screen.getByTestId('pdf-search-match-count')).toHaveTextContent('search_no_results')
   })
 
-  it('shows 0 without marking an empty query invalid, even with a stale count', () => {
+  it('hides the match counter for a blank query even with a stale count', () => {
     renderWithTooltip(
       <PdfSearchBar
         isOpen
@@ -193,7 +193,7 @@ describe('PdfSearchBar', () => {
       />
     )
 
-    expect(screen.getByTestId('pdf-search-match-count')).toHaveTextContent('0')
+    expect(screen.queryByTestId('pdf-search-match-count')).not.toBeInTheDocument()
     expect(screen.getByRole('searchbox')).not.toHaveAttribute('aria-invalid', 'true')
   })
 

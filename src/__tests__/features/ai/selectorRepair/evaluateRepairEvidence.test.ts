@@ -498,6 +498,97 @@ describe('evaluateSelectorRepairEvidence', () => {
     expect(result?.patch.input).toBeUndefined()
   })
 
+  it('keeps both locators in lastRepair when a pair promotes together', () => {
+    const stagedPair: AiSelectorConfig = {
+      ...BASE_CONFIG,
+      input: '#old-input',
+      button: '#old-button',
+      inputCandidates: ['#old-input'],
+      buttonCandidates: ['#old-button'],
+      inputFingerprint: { tag: 'textarea', dataTestId: 'ask' },
+      buttonFingerprint: { tag: 'button', dataTestId: 'send' },
+      repair: {
+        input: {
+          selector: 'textarea[data-testid="ask"]',
+          strategy: 'candidate',
+          confidenceScore: 95,
+          confidenceLevel: 'high',
+          firstSeenAt: NOW - 100,
+          lastSeenAt: NOW - 100,
+          successCount: 2,
+          consecutiveSuccessCount: 2,
+          sourceFingerprint: { tag: 'textarea', dataTestId: 'ask' }
+        },
+        button: {
+          selector: 'button[data-testid="send"]',
+          strategy: 'candidate',
+          confidenceScore: 95,
+          confidenceLevel: 'high',
+          firstSeenAt: NOW - 100,
+          lastSeenAt: NOW - 100,
+          successCount: 2,
+          consecutiveSuccessCount: 2,
+          sourceFingerprint: { tag: 'button', dataTestId: 'send' }
+        }
+      }
+    }
+
+    const result = evaluateSelectorRepairEvidence({
+      config: stagedPair,
+      diagnostics: executionDiagnostics({}, {}),
+      now: NOW
+    })
+
+    expect(result?.promoted).toBe(true)
+    expect(result?.patch.input).toBe('textarea[data-testid="ask"]')
+    expect(result?.patch.button).toBe('button[data-testid="send"]')
+    expect(result?.patch.lastRepair).toMatchObject({
+      inputSelector: 'textarea[data-testid="ask"]',
+      buttonSelector: 'button[data-testid="send"]',
+      inputRepairedAt: NOW,
+      buttonRepairedAt: NOW
+    })
+  })
+
+  it('keeps legacy per-kind repair timestamps when a different kind promotes', () => {
+    const stagedInputPromotion: AiSelectorConfig = {
+      ...BASE_CONFIG,
+      repair: {
+        input: {
+          selector: 'textarea[data-testid="ask"]',
+          strategy: 'candidate',
+          confidenceScore: 95,
+          confidenceLevel: 'high',
+          firstSeenAt: NOW - 100,
+          lastSeenAt: NOW - 100,
+          successCount: 2,
+          consecutiveSuccessCount: 2,
+          sourceFingerprint: { tag: 'textarea', dataTestId: 'ask' }
+        }
+      },
+      lastRepair: {
+        repairedAt: NOW - 1000,
+        buttonSelector: 'button#old',
+        buttonStrategy: 'candidate'
+      }
+    }
+
+    const result = evaluateSelectorRepairEvidence({
+      config: stagedInputPromotion,
+      diagnostics: executionDiagnostics(),
+      now: NOW
+    })
+
+    expect(result?.promoted).toBe(true)
+    expect(result?.patch.lastRepair).toMatchObject({
+      repairedAt: NOW,
+      inputRepairedAt: NOW,
+      inputSelector: 'textarea[data-testid="ask"]',
+      buttonRepairedAt: NOW - 1000,
+      buttonSelector: 'button#old'
+    })
+  })
+
   it('stays silent once the recovered selector is already the primary', () => {
     const alreadyPromoted: AiSelectorConfig = {
       ...BASE_CONFIG,

@@ -123,6 +123,45 @@ describe('sanitizeConfig repair metadata', () => {
     })
   })
 
+  it('keeps per-kind repair timestamps in lastRepair', () => {
+    const result = sanitizeConfig({
+      input: '#ask',
+      button: '#send',
+      lastRepair: {
+        repairedAt: 1_700_000_000_200,
+        inputRepairedAt: 1_700_000_000_100,
+        buttonRepairedAt: 1_700_000_000_200,
+        inputSelector: 'textarea[data-testid="ask"]',
+        buttonSelector: 'button[data-testid="send"]'
+      }
+    })
+
+    expect(result!.lastRepair).toEqual({
+      repairedAt: 1_700_000_000_200,
+      inputRepairedAt: 1_700_000_000_100,
+      buttonRepairedAt: 1_700_000_000_200,
+      inputSelector: 'textarea[data-testid="ask"]',
+      buttonSelector: 'button[data-testid="send"]'
+    })
+  })
+
+  it('rejects malformed per-kind repair timestamps', () => {
+    for (const badTimestamp of [-1, MAX_REPAIR_TIMESTAMP + 1, 'now', null]) {
+      expect(
+        sanitizeConfig({
+          input: '#ask',
+          lastRepair: { repairedAt: 1_700_000_000_000, inputRepairedAt: badTimestamp }
+        })
+      ).toBeNull()
+      expect(
+        sanitizeConfig({
+          input: '#ask',
+          lastRepair: { repairedAt: 1_700_000_000_000, buttonRepairedAt: badTimestamp }
+        })
+      ).toBeNull()
+    }
+  })
+
   it('rejects an unknown strategy enum value', () => {
     expect(
       sanitizeConfig({ input: '#ask', repair: { input: { ...VALID_CANDIDATE, strategy: 'gpt' } } })

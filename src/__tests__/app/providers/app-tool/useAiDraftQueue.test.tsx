@@ -252,6 +252,37 @@ describe('useAiDraftQueue', () => {
       expect(result.current.pendingAiItems).toHaveLength(3)
     })
 
+    it('resolves a fresh preview when a large image is restored by undo', async () => {
+      mockCreateObjectURL.mockReturnValueOnce('blob:first').mockReturnValueOnce('blob:restored')
+      const { result } = renderHook(() => useAiDraftQueue())
+      const largeDataUrl = `data:image/png;base64,${'QUJD'.repeat(500001)}`
+
+      act(() => {
+        result.current.queueImageForAi(largeDataUrl)
+      })
+      const id = result.current.pendingAiItems[0].id
+      act(() => {
+        result.current.removePendingAiItem(id)
+      })
+      // The still-running preview resolves after the item was removed and is revoked.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      })
+      expect(mockRevokeObjectURL).toHaveBeenCalledWith('blob:first')
+
+      const toast = useToastStore
+        .getState()
+        .toasts.find((entry) => entry.message === 'ai_draft_item_removed')
+      act(() => {
+        toast?.onAction?.()
+      })
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      })
+
+      expect(blobOf(result.current.pendingAiItems[0])).toBe('blob:restored')
+    })
+
     it('keeps an image source alive for the whole undo window', () => {
       vi.useFakeTimers()
       try {

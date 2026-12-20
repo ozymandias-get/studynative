@@ -131,6 +131,50 @@ describe('updater handlers', () => {
     }
   })
 
+  it('retries a failed check immediately instead of caching the error as no update', async () => {
+    hasTrustedIpcSender.mockReturnValue(true)
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        statusText: 'Server Error',
+        json: async () => ({})
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        json: async () => ({ tag_name: 'v1.0.0', body: 'Current' })
+      })
+    vi.stubGlobal('fetch', fetchMock)
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+
+    try {
+      const { initUpdater } = await import('../../core/updater.js')
+      initUpdater()
+      const checkHandler = getHandler(APP_CONFIG.IPC_CHANNELS.CHECK_FOR_UPDATES)
+
+      await expect(checkHandler?.({ sender: {} })).resolves.toEqual({
+        ok: true,
+        data: { available: false, error: 'HTTP 500' }
+      })
+      await expect(checkHandler?.({ sender: {} })).resolves.toEqual({
+        ok: true,
+        data: { available: false }
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      await expect(checkHandler?.({ sender: {} })).resolves.toEqual({
+        ok: true,
+        data: { available: false, cached: true }
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      nowSpy.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('debounces repeated checks even when the last check found no update', async () => {
     hasTrustedIpcSender.mockReturnValue(true)
     const fetchMock = vi.fn(async () => ({

@@ -163,11 +163,13 @@ async function restoreSnapshot(
   const newOnlyKeys = new Set(
     writes.map((write) => write.key).filter((key) => !snapshotKeys.has(key))
   )
+  // Remove the cookies added by the failed import before restoring the snapshot:
+  // the removal API targets URL + name and can also delete a restored namesake.
+  const hasBeenRemoved = await removeCookiesByKeys(targetSession, newOnlyKeys, allowedDomains)
   const restoredImport = await importExternalCookies(targetSession, [...snapshot], allowedDomains, {
     preserveCookieNames: [...preserveCookieNames],
     removeStaleCookies: false
   })
-  const hasBeenRemoved = await removeCookiesByKeys(targetSession, newOnlyKeys, allowedDomains)
   const hasSnapshotBeenRestored = await rollbackMatchesSnapshot(
     targetSession,
     snapshot,
@@ -329,7 +331,8 @@ export async function importExternalCookies(
       key: write.key,
       host,
       name: write.payload.name ?? '',
-      path: write.payload.path || '/'
+      path: write.payload.path || '/',
+      scope: packetScope(write.domain)
     })
   }
 

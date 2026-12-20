@@ -27,7 +27,10 @@ import { useLocalStorage } from './useLocalStorage'
 const PANEL_RESIZING_BODY_CLASS = 'panel-resizing'
 
 /** Width of the divider column; matches `.panel-resizer` in `_resizer.css`. */
-const DEFAULT_RESIZER_WIDTH = 10
+export const DEFAULT_RESIZER_WIDTH = 10
+/** Minimum widths shared with `PanelResizer` so its ARIA bounds match drag math. */
+export const DEFAULT_MIN_LEFT_PX = 300
+export const DEFAULT_MIN_RIGHT_PX = 400
 const WIDTH_CHANGE_THRESHOLD = 0.3
 
 function setBodyResizingState(isResizing: boolean) {
@@ -147,8 +150,8 @@ interface UsePanelResizeReturn {
 
 export function usePanelResize({
   initialWidth = 50,
-  minLeft = 300,
-  minRight = 400,
+  minLeft = DEFAULT_MIN_LEFT_PX,
+  minRight = DEFAULT_MIN_RIGHT_PX,
   storageKey,
   isReversed = false,
   resizerWidth = DEFAULT_RESIZER_WIDTH

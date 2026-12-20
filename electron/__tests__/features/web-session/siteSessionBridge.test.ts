@@ -657,7 +657,8 @@ describe('site session bridge', () => {
     expect(outcome).toMatchObject({
       storageWritten: 0,
       storageFailed: true,
-      storageUncertain: false
+      storageUncertain: false,
+      retryable: true
     })
     expect(recordResult).toHaveBeenCalledWith('deepseek', 'failed', 'storage_import_failed')
   })

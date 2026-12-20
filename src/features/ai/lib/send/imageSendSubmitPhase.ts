@@ -198,7 +198,6 @@ export async function executeImageSubmitPhase(
     return fail('autosend_failed_draft_saved')
   }
 
-  reportRepair()
   const submitOutcome = resolveSubmitOutcome(clickStep.scriptResult)
   // Submit-ready tek başına tüketim kanıtı değildir; dosyalar ancak teslimat
   // gözlemlendiğinde tüketilmiş sayılır.
@@ -217,6 +216,11 @@ export async function executeImageSubmitPhase(
         requestStartedAt
       )
     )
+  }
+  if (submitOutcome === 'observed') {
+    // Self-healing only learns from a confirmed delivery; an uncertain or
+    // blocked attempt must not earn promotion credit for the locators.
+    reportRepair()
   }
   onApplied()
 

@@ -217,18 +217,18 @@ describe('deleting a custom AI platform', () => {
     expect(sessions.has(KEPT_PARTITION)).toBe(false)
   })
 
-  it('wipes the session before it removes the platform record', async () => {
+  it('removes the platform record before wiping its session', async () => {
     await deletePlatform(DELETED_ID)
 
     expect(events).toEqual([
       `begin:${DELETED_ID}`,
       `destroy:${DELETED_ID}`,
+      'delete',
       'cache',
       'storage',
       'auth',
       'flush-storage',
       'flush-cookies',
-      'delete',
       `destroy:${DELETED_ID}`,
       `end:${DELETED_ID}`
     ])
@@ -268,7 +268,7 @@ describe('deleting a custom AI platform', () => {
     expect(deletionGuard.has(DELETED_ID)).toBe(false)
   })
 
-  it('keeps the platform when the session cannot be completely cleared', async () => {
+  it('reports a failure when the session cannot be completely cleared', async () => {
     sessionOf(DELETED_PARTITION).clearStorageData.mockRejectedValue(
       new Error('the partition is locked')
     )
@@ -276,7 +276,8 @@ describe('deleting a custom AI platform', () => {
     const result = await deletePlatform(DELETED_ID)
 
     expect(result).toMatchObject({ ok: false, error: { code: 'internal_error' } })
-    expect(deleteItem).not.toHaveBeenCalled()
+    expect(deleteItem).toHaveBeenCalledWith(DELETED_ID)
+    expect(forget).not.toHaveBeenCalled()
   })
 
   it('forgets the session switch only after the wipe and platform deletion succeed', async () => {
@@ -287,17 +288,18 @@ describe('deleting a custom AI platform', () => {
     const result = await deletePlatform(DELETED_ID)
 
     expect(result).toMatchObject({ ok: false, error: { code: 'internal_error' } })
-    expect(deleteItem).not.toHaveBeenCalled()
+    expect(deleteItem).toHaveBeenCalledTimes(1)
     expect(forget).not.toHaveBeenCalled()
   })
 
-  it('keeps the platform when the session switch cannot be forgotten', async () => {
+  it('reports a failure when the session switch cannot be forgotten', async () => {
     forget.mockRejectedValueOnce(new Error('the state file is locked'))
 
     const result = await deletePlatform(DELETED_ID)
 
     expect(result).toMatchObject({ ok: false, error: { code: 'internal_error' } })
-    expect(deleteItem).not.toHaveBeenCalled()
+    expect(deleteItem).toHaveBeenCalledTimes(1)
+    expect(forget).toHaveBeenCalledWith(`custom:${DELETED_ID}`)
   })
 
   it('removes the state of the deleted platform', async () => {
@@ -307,12 +309,17 @@ describe('deleting a custom AI platform', () => {
     expect(forget).not.toHaveBeenCalledWith(`custom:${KEPT_ID}`)
   })
 
-  it('does not report success when the platform record cannot be removed', async () => {
+  it('does not report success or touch the session when the platform record cannot be removed', async () => {
     deleteItem.mockResolvedValueOnce(false)
 
     const result = await deletePlatform(DELETED_ID)
 
     expect(result).toMatchObject({ ok: false, error: { code: 'internal_error' } })
+    // The record survived, so its session, import switch and origin binding
+    // must survive too; otherwise a retry cannot find the platform again.
+    expect(sessions.has(DELETED_PARTITION)).toBe(false)
+    expect(forget).not.toHaveBeenCalled()
+    expect(unregisterCustomPlatformOrigin).not.toHaveBeenCalled()
   })
 })
 

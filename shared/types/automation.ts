@@ -145,6 +145,8 @@ export interface SelectorLastRepair {
   repairedAt: number
   inputSelector?: string | null
   buttonSelector?: string | null
+  inputRepairedAt?: number
+  buttonRepairedAt?: number
   baseInputSelector?: string | null
   baseButtonSelector?: string | null
   inputStrategy?: AutomationLookupStrategy | null

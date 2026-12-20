@@ -713,6 +713,110 @@ describe('automationScripts', () => {
       expect(result.diagnostics.textVerifyResult).toBe('verified')
     })
 
+    it('replaces existing content when the replace path falls back to raw DOM insertion', async () => {
+      document.body.innerHTML = `
+              <div role="textbox" contenteditable="true" id="composer">old draft</div>
+              <button id="send" type="button">Send</button>
+          `
+      const composer = document.getElementById('composer') as HTMLDivElement
+      const payload = 'B'.repeat(2100)
+      const originalExec = Object.getOwnPropertyDescriptor(document, 'execCommand')
+      Object.defineProperty(document, 'execCommand', { configurable: true, value: undefined })
+      try {
+        const script = generateAutoSendScript(
+          { input: '#composer', button: '#send', submitMode: 'click' },
+          payload,
+          false,
+          false
+        )
+        const result = await window.eval(script)
+
+        expect(result.success).toBe(true)
+        expect(result.action).toBe('input_only')
+        expect(composer.textContent).toBe(payload)
+        expect(composer.textContent).not.toContain('old draft')
+      } finally {
+        if (originalExec) Object.defineProperty(document, 'execCommand', originalExec)
+        else Reflect.deleteProperty(document, 'execCommand')
+      }
+    }, 15000)
+
+    it('does not fall through to a second write after a partial chunked execCommand', async () => {
+      document.body.innerHTML = `
+              <div role="textbox" contenteditable="true" id="composer"></div>
+              <button id="send" type="button">Send</button>
+          `
+      const composer = document.getElementById('composer') as HTMLDivElement
+      const payload = 'A'.repeat(2100)
+      const originalExec = Object.getOwnPropertyDescriptor(document, 'execCommand')
+      let calls = 0
+      Object.defineProperty(document, 'execCommand', {
+        configurable: true,
+        value: vi.fn((_command: string, _ui: boolean, text: string) => {
+          calls += 1
+          if (calls === 1) {
+            composer.textContent = (composer.textContent ?? '') + text
+            return true
+          }
+          return false
+        })
+      })
+      try {
+        const script = generateAutoSendScript(
+          { input: '#composer', button: '#send', submitMode: 'click' },
+          payload,
+          false,
+          true
+        )
+        const result = await window.eval(script)
+
+        expect(result.success).toBe(false)
+        expect(result.error).toBe('text_input_partial')
+        expect(calls).toBe(2)
+        expect(composer.textContent).toBe('A'.repeat(800))
+      } finally {
+        if (originalExec) Object.defineProperty(document, 'execCommand', originalExec)
+        else Reflect.deleteProperty(document, 'execCommand')
+      }
+    }, 15000)
+
+    it('stops a large paste before writing when the run is aborted', async () => {
+      document.body.innerHTML = `
+              <div role="textbox" contenteditable="true" id="composer"></div>
+              <button id="send" type="button">Send</button>
+          `
+      const composer = document.getElementById('composer') as HTMLDivElement
+      const payload = 'C'.repeat(2100)
+      const originalExec = Object.getOwnPropertyDescriptor(document, 'execCommand')
+      const execSpy = vi.fn((_command: string, _ui: boolean, text: string) => {
+        composer.textContent = (composer.textContent ?? '') + text
+        return true
+      })
+      Object.defineProperty(document, 'execCommand', { configurable: true, value: execSpy })
+      try {
+        const script = generateAutoSendScript(
+          { input: '#composer', button: '#send', submitMode: 'click' },
+          payload,
+          false,
+          true
+        )
+        const timer = setTimeout(() => {
+          ;(
+            window as Window & { __studynativeAbortController?: AbortController }
+          ).__studynativeAbortController?.abort()
+        }, 30)
+        const result = await window.eval(script)
+        clearTimeout(timer)
+
+        expect(result.success).toBe(false)
+        expect(execSpy).not.toHaveBeenCalled()
+        expect(composer.textContent).toBe('')
+      } finally {
+        if (originalExec) Object.defineProperty(document, 'execCommand', originalExec)
+        else Reflect.deleteProperty(document, 'execCommand')
+      }
+    }, 15000)
+
     it('does not submit when the run is aborted during the pre-submit wait', async () => {
       document.body.innerHTML = `
               <textarea id="input"></textarea>

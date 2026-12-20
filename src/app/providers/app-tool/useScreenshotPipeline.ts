@@ -153,8 +153,8 @@ export function useScreenshotPipeline({
   )
   const pendingFullPageTextRef = useRef<PendingFullPageTextCapture | null>(null)
 
-  /** Kaynağını hâlâ okuyan (gönderimde olan) yakalamalar. */
-  const retainedSourceIdsRef = useRef<Set<CaptureId>>(new Set())
+  /** Kaynağını hâlâ okuyan (gönderimde olan) yakalamalar; kimlik başına sayaç. */
+  const retainedSourceIdsRef = useRef<Map<CaptureId, number>>(new Map())
   /** Gönderim bittiği için iptali ertelenen kaynaklar: `id → url`. */
   const deferredRevocationsRef = useRef<Map<CaptureId, string>>(new Map())
 
@@ -175,7 +175,7 @@ export function useScreenshotPipeline({
    */
   const dropCaptureSource = useCallback((id: CaptureId, dataUrl: string) => {
     if (!dataUrl.startsWith('blob:')) return
-    if (retainedSourceIdsRef.current.has(id)) {
+    if ((retainedSourceIdsRef.current.get(id) ?? 0) > 0) {
       deferredRevocationsRef.current.set(id, dataUrl)
       return
     }
@@ -287,7 +287,8 @@ export function useScreenshotPipeline({
    * iptal edilmez. Çağıran, işlem bitince `releaseCaptureSource` ile eşleştirir.
    */
   const retainCaptureSource = useCallback((id: CaptureId) => {
-    retainedSourceIdsRef.current.add(id)
+    const retained = retainedSourceIdsRef.current
+    retained.set(id, (retained.get(id) ?? 0) + 1)
   }, [])
 
   /**
@@ -299,7 +300,13 @@ export function useScreenshotPipeline({
    */
   const releaseCaptureSource = useCallback(
     (id: CaptureId) => {
-      retainedSourceIdsRef.current.delete(id)
+      const retained = retainedSourceIdsRef.current
+      const remaining = (retained.get(id) ?? 0) - 1
+      if (remaining > 0) {
+        retained.set(id, remaining)
+        return
+      }
+      retained.delete(id)
       const url = deferredRevocationsRef.current.get(id)
       if (url === undefined) return
       deferredRevocationsRef.current.delete(id)

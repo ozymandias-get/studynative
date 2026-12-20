@@ -120,6 +120,7 @@ export interface IncomingCookieIdentity {
   host: string
   name: string
   path: string
+  scope?: 'host' | 'domain'
 }
 
 /**
@@ -143,7 +144,10 @@ function doesRemovalConflictWithIncoming(
 ): boolean {
   const existingPath = existing.path || '/'
   return incoming.some((cookie) => {
-    if (cookie.name !== existing.name || cookie.host !== host) return false
+    if (cookie.name !== existing.name) return false
+    const coversRemovalHost =
+      cookie.host === host || (cookie.scope === 'domain' && host.endsWith(`.${cookie.host}`))
+    if (!coversRemovalHost) return false
     return (
       isCookiePathPrefix(cookie.path, existingPath) || isCookiePathPrefix(existingPath, cookie.path)
     )

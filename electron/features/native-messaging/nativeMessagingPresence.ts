@@ -253,6 +253,7 @@ export function runLivenessTick(host: ExtensionPresenceHost, now: number): void 
       return
     }
 
+    let hasDisconnected = false
     if (host._connectionStatus === 'connected') {
       host._connectionStatus = 'connecting'
       host._waitingSince = now
@@ -265,14 +266,16 @@ export function runLivenessTick(host: ExtensionPresenceHost, now: number): void 
       if (waitingElapsed > RECONNECT_GRACE_MS) {
         host._connectionStatus = 'disconnected'
         host._waitingSince = null
+        hasDisconnected = true
       }
     }
-    if (hasLostOne) host.broadcastExtensionDisconnected()
+    if (hasLostOne || hasDisconnected) host.broadcastExtensionDisconnected()
     return
   }
 
   const elapsed = Math.max(0, now - host._extensionLastSeenAt)
   let hasLostLegacyConnection = false
+  let hasLegacyDisconnected = false
 
   if (host._connectionStatus === 'connected' && elapsed > LIVENESS_TIMEOUT_MS) {
     host._connectionStatus = 'connecting'
@@ -284,8 +287,9 @@ export function runLivenessTick(host: ExtensionPresenceHost, now: number): void 
     if (waitingElapsed > RECONNECT_GRACE_MS) {
       host._connectionStatus = 'disconnected'
       host._waitingSince = null
+      hasLegacyDisconnected = true
     }
   }
 
-  if (hasLostLegacyConnection) host.broadcastExtensionDisconnected()
+  if (hasLostLegacyConnection || hasLegacyDisconnected) host.broadcastExtensionDisconnected()
 }

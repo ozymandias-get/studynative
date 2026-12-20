@@ -13,6 +13,7 @@ import { EventEmitter } from 'node:events'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  MAX_SELECTOR_READ_SIZE,
   SELECTOR_REQUEST_ID_HEADER,
   SELECTOR_TRANSFER_PATH,
   selectorSitesSigningPayload,
@@ -618,6 +619,54 @@ describe('selector bridge routes', () => {
     const response = await send(request, body)
     expect(response.status).toBe(413)
     expect(saveAiConfigPatch).not.toHaveBeenCalled()
+  })
+
+  it('flushes the 413 before ending an oversized socket without resetting it', async () => {
+    let status: number | null = null
+    let body: unknown = null
+    let headersSent = false
+    let writableEnded = false
+    let onFlushed: (() => void) | undefined
+    const response = {
+      setHeader: vi.fn(),
+      writeHead: vi.fn((value: number) => {
+        status = value
+        headersSent = true
+      }),
+      end: vi.fn((chunk?: string, callback?: () => void) => {
+        writableEnded = true
+        body = JSON.parse(chunk ?? 'null')
+        onFlushed = callback
+      }),
+      get headersSent() {
+        return headersSent
+      },
+      get writableEnded() {
+        return writableEnded
+      }
+    }
+    const request = createRequest({
+      method: 'POST',
+      url: SELECTOR_TRANSFER_PATH,
+      headers: { [SELECTOR_REQUEST_ID_HEADER]: REQUEST_ID }
+    })
+    const destroy = vi.fn()
+    Object.assign(request, { destroy })
+    const socketEnd = request.socket.end as ReturnType<typeof vi.fn>
+
+    expect(handleSelectorBridgeRequest(request as never, response as never, MANAGER, PROFILE)).toBe(
+      true
+    )
+    request.emit('data', Buffer.alloc(MAX_SELECTOR_READ_SIZE + 1, 0x61))
+
+    expect(status).toBe(413)
+    expect(body).toEqual({ error: 'packet_too_large' })
+    expect(destroy).not.toHaveBeenCalled()
+    expect(socketEnd).not.toHaveBeenCalled()
+
+    onFlushed?.()
+    expect(socketEnd).toHaveBeenCalledTimes(1)
+    expect(destroy).not.toHaveBeenCalled()
   })
 
   it('removes its body listeners after a request finishes', async () => {

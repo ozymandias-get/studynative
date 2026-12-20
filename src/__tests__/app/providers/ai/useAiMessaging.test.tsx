@@ -12,7 +12,7 @@ const mockWaitForContentReady = vi.fn(async () => true)
 
 vi.mock('@features/ai', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@features/ai')>()),
-  useAiSender: () => mockUseAiSender()
+  useAiSender: (...args: unknown[]) => mockUseAiSender(...args)
 }))
 
 vi.mock('@app/providers/ai/aiContentSendReadiness', () => ({
@@ -20,6 +20,7 @@ vi.mock('@app/providers/ai/aiContentSendReadiness', () => ({
 }))
 
 import { useAiMessaging } from '@app/providers/ai/useAiMessaging'
+import { isContentUsable } from '@features/ai/lib/aiSenderSupport'
 
 const PNG = 'data:image/png;base64,iVBORw0KGgo='
 
@@ -71,6 +72,82 @@ beforeEach(() => {
 })
 
 describe('useAiMessaging — web content sends', () => {
+  it('keeps an in-flight send usable when another tab is pinned concurrently', async () => {
+    const controllerA = {
+      executeJavaScript: vi.fn(),
+      getURL: vi.fn(() => 'https://chatgpt.com/'),
+      isDestroyed: () => false
+    } as unknown as AiContentController
+    const controllerB = {
+      executeJavaScript: vi.fn(),
+      getURL: vi.fn(() => 'https://claude.ai/'),
+      isDestroyed: () => false
+    } as unknown as AiContentController
+    const activeTab: ActiveTab = { id: 'tab-a', modelId: 'chatgpt' }
+    let releaseA!: () => void
+    let releaseB!: () => void
+    const gateA = new Promise<void>((resolve) => {
+      releaseA = resolve
+    })
+    const gateB = new Promise<void>((resolve) => {
+      releaseB = resolve
+    })
+    mockUseAiSender.mockImplementation((ref: unknown) => {
+      const contentRef = ref as Parameters<typeof isContentUsable>[0]
+      return {
+        sendTextToAI: vi.fn(async (text: string) => {
+          const scheduled = contentRef.current
+          await (text === 'A' ? gateA : gateB)
+          const usable = scheduled
+            ? isContentUsable(
+                contentRef as Parameters<typeof isContentUsable>[0] & {
+                  isContentAlive?: (content: AiContentController) => boolean
+                },
+                scheduled
+              )
+            : false
+          return { success: usable, ...(usable ? {} : { error: 'webview_destroyed' }) }
+        }),
+        sendImageToAI: vi.fn(),
+        sendBulkToAI: vi.fn(),
+        cancelOngoing: vi.fn()
+      }
+    })
+    const getContentController = vi.fn((tabId?: string) => {
+      if (tabId === 'tab-a') return controllerA
+      if (tabId === 'tab-b') return controllerB
+      return activeTab.id === 'tab-a' ? controllerA : controllerB
+    })
+    const { result } = renderHook(() =>
+      useAiMessaging({
+        getContentController,
+        getActiveTab: () => activeTab,
+        currentAI: 'chatgpt',
+        activeTabId: activeTab.id,
+        autoSend: false,
+        aiRegistry: {},
+        showWarning: vi.fn(),
+        openAiWorkspace: vi.fn()
+      })
+    )
+
+    let sendA!: Promise<{ success: boolean; error?: string }>
+    await act(async () => {
+      sendA = result.current.sendTextToAI('A')
+    })
+    activeTab.id = 'tab-b'
+    activeTab.modelId = 'claude'
+    let sendB!: Promise<{ success: boolean; error?: string }>
+    await act(async () => {
+      sendB = result.current.sendTextToAI('B')
+    })
+
+    releaseA()
+    await expect(sendA).resolves.toMatchObject({ success: true })
+    releaseB()
+    await expect(sendB).resolves.toMatchObject({ success: true })
+  })
+
   it('sends text through the managed content pipeline', async () => {
     mockSendText.mockResolvedValue({ success: true, mode: 'auto_click' })
     const { result, openAiWorkspace } = renderMessaging()

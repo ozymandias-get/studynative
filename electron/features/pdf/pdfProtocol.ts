@@ -25,10 +25,21 @@ interface PDFData {
   /** Refreshed on every stream request so long-lived tabs are not evicted. */
   lastAccessAt: number
 }
+
+interface PdfFileIdentity {
+  size: number
+  mtimeMs: number
+}
+
 const pdfRegistry = new Map<string, PDFData>()
 
-/** Paths opened this session via PDF_REGISTER_PATH (drop/resume); not persisted. */
-const sessionAllowedPdfPaths = new Set<string>()
+/**
+ * Paths opened this session via PDF_REGISTER_PATH (drop/resume) or the file
+ * picker; not persisted. Each entry remembers the identity of the file that
+ * was approved, so replacing the file at the same path does not inherit the
+ * session permission.
+ */
+const sessionAllowedPdfPaths = new Map<string, PdfFileIdentity>()
 const MAX_SESSION_ALLOWED_PDF_PATHS = 128
 
 /**
@@ -158,7 +169,7 @@ function runCleanup() {
     // sides go through the same key here, or every Windows path with a capital
     // letter looks dead and loses its permission.
     const activePaths = new Set([...pdfRegistry.values()].map((d) => normalizeAllowlistKey(d.path)))
-    for (const allowedPath of sessionAllowedPdfPaths) {
+    for (const allowedPath of sessionAllowedPdfPaths.keys()) {
       if (!activePaths.has(allowedPath)) {
         sessionAllowedPdfPaths.delete(allowedPath)
       }
@@ -360,7 +371,6 @@ export function registerPdfProtocol() {
         // and matches the missing-file response below.
         return new Response('Unknown PDF id', { status: 404 })
       }
-      pdfData.lastAccessAt = Date.now()
 
       const filePath = pdfData.path
       // Open the file first and read its metadata from the descriptor: the
@@ -399,6 +409,10 @@ export function registerPdfProtocol() {
           await closeFileDescriptor(fileDescriptor)
           return new Response('Forbidden', { status: 403 })
         }
+
+        // Refresh the idle timer only after authorization: a refused request
+        // must not keep a stale registry entry alive.
+        pdfData.lastAccessAt = Date.now()
 
         if (requestOrigin && requestOrigin !== 'null') {
           headers['Access-Control-Allow-Origin'] = requestOrigin
@@ -439,16 +453,42 @@ function normalizeAllowlistKey(filePath: string): string {
   return process.platform === 'win32' ? normalized.toLowerCase() : normalized
 }
 
+function fileIdentityMatches(
+  identity: PdfFileIdentity,
+  stats: { size: number; mtimeMs: number }
+): boolean {
+  return identity.size === stats.size && identity.mtimeMs === stats.mtimeMs
+}
+
+function getSessionAllowedPdfIdentity(filePath: string): PdfFileIdentity | undefined {
+  const normalized = path.normalize(filePath)
+  return (
+    sessionAllowedPdfPaths.get(normalizeAllowlistKey(filePath)) ??
+    sessionAllowedPdfPaths.get(normalized)
+  )
+}
+
+function hasValidSessionAllowedPdfPath(
+  filePath: string,
+  stats: { size: number; mtimeMs: number }
+): boolean {
+  const identity = getSessionAllowedPdfIdentity(filePath)
+  return identity !== undefined && fileIdentityMatches(identity, stats)
+}
+
 /**
  * Adds a session-scoped permission with a hard cap. Re-adding refreshes the
  * entry and evicts the oldest permission instead of growing without bound.
  */
-function addSessionAllowedPdfPath(filePath: string): void {
+function addSessionAllowedPdfPath(
+  filePath: string,
+  stats: { size: number; mtimeMs: number }
+): void {
   const key = normalizeAllowlistKey(filePath)
   sessionAllowedPdfPaths.delete(key)
-  sessionAllowedPdfPaths.add(key)
+  sessionAllowedPdfPaths.set(key, { size: stats.size, mtimeMs: stats.mtimeMs })
   while (sessionAllowedPdfPaths.size > MAX_SESSION_ALLOWED_PDF_PATHS) {
-    const oldest = sessionAllowedPdfPaths.values().next().value
+    const oldest = sessionAllowedPdfPaths.keys().next().value
     if (typeof oldest !== 'string') break
     sessionAllowedPdfPaths.delete(oldest)
   }
@@ -506,8 +546,20 @@ export function registerPdfProtocolHandlers() {
     const normalized = path.normalize(filePath)
     const allowlistKey = normalizeAllowlistKey(filePath)
 
-    if (sessionAllowedPdfPaths.has(allowlistKey) || sessionAllowedPdfPaths.has(normalized)) {
-      return true
+    const sessionIdentity = getSessionAllowedPdfIdentity(filePath)
+    if (sessionIdentity) {
+      try {
+        const stats = await fs.promises.stat(normalized)
+        if (fileIdentityMatches(sessionIdentity, stats)) return true
+        Logger.warn(
+          '[PDFProtocol] The session-allowlisted file changed on disk; asking for it again.'
+        )
+      } catch {
+        // A file that cannot be stat'ed cannot prove its identity; fall
+        // through so the persistent check fails closed as well.
+      }
+      sessionAllowedPdfPaths.delete(allowlistKey)
+      sessionAllowedPdfPaths.delete(normalized)
     }
 
     const manager = getAllowListManager()
@@ -570,7 +622,7 @@ export function registerPdfProtocolHandlers() {
           return failure('internal_error', 'The PDF permission could not be saved.')
         }
         const normalized = path.normalize(filePath)
-        addSessionAllowedPdfPath(normalized)
+        addSessionAllowedPdfPath(normalized, stats)
 
         // Register the NORMALIZED path so the protocol handler and the
         // allowlist resolve to the same key (avoids duplicate registry
@@ -650,9 +702,6 @@ export function registerPdfProtocolHandlers() {
           return failure('invalid_input', 'Not a PDF file')
         }
 
-        const rawKey = normalizeAllowlistKey(filePath)
-        const realKey = normalizeAllowlistKey(realPath)
-
         // SECURITY: Only paths the main process observed (shell-open) or paths
         // that already carry user approval (file picker in this session or a
         // verified persistent allowlist entry) may gain a session permission.
@@ -660,8 +709,8 @@ export function registerPdfProtocolHandlers() {
         const hasMainProcessEvidence =
           isShellObservedPdfPath(filePath) ||
           isShellObservedPdfPath(realPath) ||
-          sessionAllowedPdfPaths.has(rawKey) ||
-          sessionAllowedPdfPaths.has(realKey) ||
+          hasValidSessionAllowedPdfPath(filePath, stats) ||
+          hasValidSessionAllowedPdfPath(realPath, stats) ||
           (await hasValidPersistentAllowlistEntry(filePath, stats)) ||
           (await hasValidPersistentAllowlistEntry(realPath, stats))
         if (!hasMainProcessEvidence) {
@@ -671,7 +720,7 @@ export function registerPdfProtocolHandlers() {
 
         // Session-only: the restore flow re-registers the path after restart
         // (via the verified persistent allowlist), so this never persists.
-        addSessionAllowedPdfPath(realPath)
+        addSessionAllowedPdfPath(realPath, stats)
 
         const normalized = path.normalize(realPath)
 

@@ -1,6 +1,6 @@
 import type { AiPlatform } from '@shared-core/types'
 
-import { IconButton, SettingsRowIcon } from '@shared/ui/components/primitives'
+import { IconButton, SettingsRowIcon, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon, GridIcon } from '@ui/components/Icons'
 
 import { ArrowRight01Icon, StarIcon } from '@hugeicons/core-free-icons'
@@ -175,13 +175,24 @@ const AiModelRow = memo(function AiModelRow({
           </IconButton>
         )}
 
-        <SettingsToggleSwitch
-          aria-label={platformLabel}
-          checked={isEnabled}
-          onChange={() => !isLastModel && onToggle(modelKey)}
-          disabled={isLastModel}
-          className="pointer-events-auto"
-        />
+        {isLastModel ? (
+          <WithTooltip label={t('ai_last_model_protection')}>
+            <SettingsToggleSwitch
+              aria-label={platformLabel}
+              checked={isEnabled}
+              onChange={() => !isLastModel && onToggle(modelKey)}
+              disabled
+              className="pointer-events-auto"
+            />
+          </WithTooltip>
+        ) : (
+          <SettingsToggleSwitch
+            aria-label={platformLabel}
+            checked={isEnabled}
+            onChange={() => onToggle(modelKey)}
+            className="pointer-events-auto"
+          />
+        )}
 
         {isDisclosureEnabled && (
           <AppIcon

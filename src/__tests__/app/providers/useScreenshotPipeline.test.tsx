@@ -230,6 +230,31 @@ describe('useScreenshotPipeline', () => {
     })
   })
 
+  it('keeps a blob source until every retain of the same capture is released', async () => {
+    const { result } = renderHook(() => useScreenshotPipeline({ queueImageForAi, queueTextForAi }))
+    await act(async () => {
+      await result.current.handleCapture('blob:shared', null)
+    })
+    const captureId = result.current.pendingAreaCapture!.id
+
+    act(() => {
+      result.current.retainCaptureSource(captureId)
+      result.current.retainCaptureSource(captureId)
+      result.current.dismissPendingArea()
+    })
+    expect(revokeObjectURL).not.toHaveBeenCalledWith('blob:shared')
+
+    act(() => {
+      result.current.releaseCaptureSource(captureId)
+    })
+    expect(revokeObjectURL).not.toHaveBeenCalledWith('blob:shared')
+
+    act(() => {
+      result.current.releaseCaptureSource(captureId)
+    })
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:shared')
+  })
+
   /**
    * Tek sahiplik: alan ve tam sayfa **aynı anda** bekleyemez.
    *

@@ -250,6 +250,43 @@ describe('usePdfSelection', () => {
     errorSpy.mockRestore()
   })
 
+  it('stays silent when a superseded resume rejects after a newer resume succeeded', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    window.localStorage.setItem(
+      STORAGE_KEYS.LAST_PDF_READING,
+      JSON.stringify([
+        { name: 'a.pdf', path: '/a.pdf', page: 1, totalPages: 1 },
+        { name: 'b.pdf', path: '/b.pdf', page: 1, totalPages: 1 }
+      ])
+    )
+    resetReadingProgressStore()
+
+    let rejectFirst!: (reason: unknown) => void
+    mockRegisterPdfPathMutate
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectFirst = reject
+          })
+      )
+      .mockResolvedValueOnce({ name: 'b.pdf', path: '/b.pdf' })
+
+    const { result } = renderHook(() => usePdfSelection(), { wrapper: createWrapper() })
+
+    let first!: Promise<unknown>
+    await act(async () => {
+      first = result.current.resumeLastPdf('/a.pdf')
+      await result.current.resumeLastPdf('/b.pdf')
+    })
+    await act(async () => {
+      rejectFirst(new Error('stale resume failure'))
+      await first
+    })
+
+    expect(mockShowError).not.toHaveBeenCalled()
+    errorSpy.mockRestore()
+  })
+
   it('retrieves last reading info', async () => {
     const data = { name: 'info.pdf', path: '/info.pdf', page: 10, totalPages: 20 }
     window.localStorage.setItem(STORAGE_KEYS.LAST_PDF_READING, JSON.stringify(data))

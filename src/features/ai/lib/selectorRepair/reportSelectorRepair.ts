@@ -131,16 +131,23 @@ function hasFieldLocatorMoved(
   // locator is unchanged; fail closed so stale evidence cannot overwrite the
   // latest persisted selection.
   if (!sendTime) return true
+  const candidatesKey = kind === 'input' ? 'inputCandidates' : 'buttonCandidates'
+  const fpKey = kind === 'input' ? 'inputFingerprint' : 'buttonFingerprint'
+  // Built-in platforms inherit their default locators from the registry. A
+  // persisted override that never touched this locator carries no keys for it
+  // (`preserveAbsentLocators`), while the send-time snapshot includes the
+  // defaults. Treat that absent group as unchanged instead of a re-pick.
+  const hasPersistedField =
+    latest[kind] !== undefined || latest[candidatesKey] !== undefined || latest[fpKey] !== undefined
+  if (!hasPersistedField) return false
   // An inherited locator is `null` on the send-time snapshot (the registry
   // materialises `selectors.input: null`) and absent on the persisted config
   // (`preserveAbsentLocators`). Those describe the same state; comparing them
   // raw made every auto-discovered config look like it had been re-picked.
   if ((sendTime[kind] ?? null) !== (latest[kind] ?? null)) return true
-  const candidatesKey = kind === 'input' ? 'inputCandidates' : 'buttonCandidates'
   if (!isStableDeepEqual(sendTime[candidatesKey] ?? null, latest[candidatesKey] ?? null)) {
     return true
   }
-  const fpKey = kind === 'input' ? 'inputFingerprint' : 'buttonFingerprint'
   return !isStableDeepEqual(sendTime[fpKey] ?? null, latest[fpKey] ?? null)
 }
 

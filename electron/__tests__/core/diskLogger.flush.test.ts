@@ -13,17 +13,32 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const appendFileMock = vi.fn()
 const mkdirMock = vi.fn()
+const statMock = vi.fn()
+const readFileMock = vi.fn()
+const writeFileMock = vi.fn()
+const renameMock = vi.fn()
+const unlinkMock = vi.fn()
 
 vi.mock('fs', () => ({
   default: {
     promises: {
       mkdir: (...args: unknown[]) => mkdirMock(...args),
-      appendFile: (...args: unknown[]) => appendFileMock(...args)
+      appendFile: (...args: unknown[]) => appendFileMock(...args),
+      stat: (...args: unknown[]) => statMock(...args),
+      readFile: (...args: unknown[]) => readFileMock(...args),
+      writeFile: (...args: unknown[]) => writeFileMock(...args),
+      rename: (...args: unknown[]) => renameMock(...args),
+      unlink: (...args: unknown[]) => unlinkMock(...args)
     }
   },
   promises: {
     mkdir: (...args: unknown[]) => mkdirMock(...args),
-    appendFile: (...args: unknown[]) => appendFileMock(...args)
+    appendFile: (...args: unknown[]) => appendFileMock(...args),
+    stat: (...args: unknown[]) => statMock(...args),
+    readFile: (...args: unknown[]) => readFileMock(...args),
+    writeFile: (...args: unknown[]) => writeFileMock(...args),
+    rename: (...args: unknown[]) => renameMock(...args),
+    unlink: (...args: unknown[]) => unlinkMock(...args)
   }
 }))
 
@@ -63,6 +78,11 @@ describe('diskLogger', () => {
     totalLogged = 0
     appendFileMock.mockReset().mockResolvedValue(undefined)
     mkdirMock.mockReset().mockResolvedValue(undefined)
+    statMock.mockReset().mockResolvedValue(undefined)
+    readFileMock.mockReset().mockResolvedValue(Buffer.alloc(0))
+    writeFileMock.mockReset().mockResolvedValue(undefined)
+    renameMock.mockReset().mockResolvedValue(undefined)
+    unlinkMock.mockReset().mockResolvedValue(undefined)
   })
 
   it('is a no-op before initLogger, and after initLogger without a userDataPath', async () => {
@@ -180,6 +200,29 @@ describe('diskLogger', () => {
 
     expect(appendFileMock).toHaveBeenCalledTimes(2)
     expect(appendFileMock.mock.calls[1][1] as string).toContain('second')
+  })
+
+  it('keeps the newest tail of the existing day when the daily log rotates', async () => {
+    const { initLogger, flushToDisk } = await import('../../core/diskLogger.js')
+    initLogger({ userDataPath: '/ud' })
+
+    const maxBytes = 10 * 1024 * 1024
+    const existing = Buffer.alloc(maxBytes - 10, 0x61)
+    Buffer.from('OLD-TAIL-MARKER\n').copy(existing, existing.length - 16)
+    statMock.mockResolvedValue({ size: existing.length })
+    readFileMock.mockResolvedValue(existing)
+
+    pushEntry('info', 'NEW-ENTRY')
+    await flushToDisk()
+
+    expect(appendFileMock).not.toHaveBeenCalled()
+    expect(writeFileMock).toHaveBeenCalledTimes(1)
+    expect(renameMock).toHaveBeenCalledTimes(1)
+    const written = writeFileMock.mock.calls[0][1] as Buffer
+    expect(written.length).toBeLessThanOrEqual(maxBytes)
+    const text = written.toString('utf8')
+    expect(text).toContain('OLD-TAIL-MARKER')
+    expect(text).toContain('NEW-ENTRY')
   })
 
   it('keeps entries pending when the write fails so they are retried', async () => {

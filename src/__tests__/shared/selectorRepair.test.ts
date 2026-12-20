@@ -525,6 +525,32 @@ describe('isRepairFlapping', () => {
     ).toBe(false)
   })
 
+  it('does not let one locator kind’s fresh repair timestamp block the other kind', () => {
+    const lastRepair = {
+      repairedAt: NOW,
+      inputSelector: '#new-primary',
+      buttonSelector: '#old-button',
+      inputRepairedAt: NOW,
+      buttonRepairedAt: NOW - REPAIR_FLAP_WINDOW_MS - 1
+    }
+    expect(
+      isRepairFlapping({
+        lastRepair,
+        kind: 'button',
+        candidateSelector: '#another-button',
+        now: NOW
+      })
+    ).toBe(false)
+    expect(
+      isRepairFlapping({
+        lastRepair,
+        kind: 'input',
+        candidateSelector: '#another-input',
+        now: NOW
+      })
+    ).toBe(true)
+  })
+
   it('does not block without any prior repair', () => {
     expect(
       isRepairFlapping({ lastRepair: null, kind: 'input', candidateSelector: '#x', now: NOW })

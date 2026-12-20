@@ -134,19 +134,27 @@ export function useAiMessaging({
   // The send target is pinned when preparation starts, not when readiness
   // resolves. Switching AI tabs while the content is loading must not redirect
   // the in-flight send (or its diagnostics/recording) to the new active tab.
-  const pinnedTargetRef = useRef<PinnedSendTarget | null>(null)
-  const contentRefProxy = useMemo(
-    () => ({
-      get current() {
-        const pinned = pinnedTargetRef.current
-        if (pinned) {
-          return pinned.tabId ? getContentController(pinned.tabId) : getContentController()
+  const pinnedTargetsRef = useRef<Map<symbol, PinnedSendTarget>>(new Map())
+  const selectedPinTokenRef = useRef<symbol | null>(null)
+  const contentRefProxy = useMemo(() => {
+    const resolvePinned = (pinned: PinnedSendTarget): AiContentController | null =>
+      pinned.tabId ? getContentController(pinned.tabId) : getContentController()
+    return {
+      get current(): AiContentController | null {
+        const selectedToken = selectedPinTokenRef.current
+        const selected = selectedToken ? pinnedTargetsRef.current.get(selectedToken) : undefined
+        if (selected) return resolvePinned(selected)
+        const latest = [...pinnedTargetsRef.current.values()].at(-1)
+        return latest ? resolvePinned(latest) : getContentController()
+      },
+      isContentAlive(content: AiContentController): boolean {
+        for (const pinned of pinnedTargetsRef.current.values()) {
+          if (resolvePinned(pinned) === content) return true
         }
-        return getContentController()
+        return false
       }
-    }),
-    [getContentController]
-  )
+    }
+  }, [getContentController])
   const {
     sendTextToAI: rawSendText,
     sendImageToAI: rawSendImage,
@@ -156,11 +164,27 @@ export function useAiMessaging({
 
   const pinTarget = useCallback((tabId: string | undefined): symbol => {
     const token = Symbol('ai-send-target')
-    pinnedTargetRef.current = { tabId, token }
+    pinnedTargetsRef.current.set(token, { tabId, token })
+    selectedPinTokenRef.current = token
     return token
   }, [])
   const releasePin = useCallback((token: symbol) => {
-    if (pinnedTargetRef.current?.token === token) pinnedTargetRef.current = null
+    pinnedTargetsRef.current.delete(token)
+    if (selectedPinTokenRef.current === token) selectedPinTokenRef.current = null
+  }, [])
+  /**
+   * Runs the synchronous start of one send with its own pin selected. The
+   * content ref is read before the first await, so restoring the selection
+   * immediately keeps concurrent prepares from redirecting this send.
+   */
+  const runWithPinnedTarget = useCallback(<T>(token: symbol, run: () => Promise<T>): Promise<T> => {
+    const previous = selectedPinTokenRef.current
+    selectedPinTokenRef.current = token
+    try {
+      return run()
+    } finally {
+      selectedPinTokenRef.current = previous
+    }
   }, [])
 
   /** `waitForContentReady` + ölçüm: ek IPC/log yok, yalnızca süre kaydı. */
@@ -270,12 +294,13 @@ export function useAiMessaging({
       const context = await prepareContentSend('Content did not become ready in time')
       if (!context) return { success: false, error: 'webview_not_ready' }
       try {
-        return finalizeContentSend(await rawSendText(text, options), context, options)
+        const result = await runWithPinnedTarget(context.pinToken, () => rawSendText(text, options))
+        return finalizeContentSend(result, context, options)
       } finally {
         releasePin(context.pinToken)
       }
     },
-    [finalizeContentSend, prepareContentSend, rawSendText, releasePin]
+    [finalizeContentSend, prepareContentSend, rawSendText, releasePin, runWithPinnedTarget]
   )
 
   const sendImageToAI = useCallback(
@@ -285,12 +310,15 @@ export function useAiMessaging({
       )
       if (!context) return { success: false, error: 'webview_not_ready' }
       try {
-        return finalizeContentSend(await rawSendImage(imageData, options), context, options)
+        const result = await runWithPinnedTarget(context.pinToken, () =>
+          rawSendImage(imageData, options)
+        )
+        return finalizeContentSend(result, context, options)
       } finally {
         releasePin(context.pinToken)
       }
     },
-    [finalizeContentSend, prepareContentSend, rawSendImage, releasePin]
+    [finalizeContentSend, prepareContentSend, rawSendImage, releasePin, runWithPinnedTarget]
   )
 
   /**
@@ -312,12 +340,15 @@ export function useAiMessaging({
         return { success: false, error: 'bulk_not_supported' }
       }
       try {
-        return finalizeContentSend(await rawSendBulk(imageDataUrls, options), context, options)
+        const result = await runWithPinnedTarget(context.pinToken, () =>
+          rawSendBulk(imageDataUrls, options)
+        )
+        return finalizeContentSend(result, context, options)
       } finally {
         releasePin(context.pinToken)
       }
     },
-    [finalizeContentSend, prepareContentSend, rawSendBulk, releasePin]
+    [finalizeContentSend, prepareContentSend, rawSendBulk, releasePin, runWithPinnedTarget]
   )
 
   return {

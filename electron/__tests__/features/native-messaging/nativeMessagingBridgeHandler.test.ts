@@ -1069,6 +1069,57 @@ describe('the bridge of the site session', () => {
     })
   })
 
+  it('does not let an unauthenticated repair request clear the challenge throttle', async () => {
+    manager.isProfileRevoked = () => true
+    const issueRepairChallenge = vi.fn(() => 'challenge-abc')
+    manager.issueRepairChallenge = issueRepairChallenge
+
+    const first = await fetch(`http://127.0.0.1:${port}/api/health`, {
+      headers: profileHeaders()
+    })
+    await expect(first.json()).resolves.toMatchObject({ repairChallenge: 'challenge-abc' })
+    expect(issueRepairChallenge).toHaveBeenCalledTimes(1)
+
+    const refused = await fetch(`http://127.0.0.1:${port}${PROFILE_REPAIR_PATH}`, {
+      method: 'GET',
+      headers: profileHeaders()
+    })
+    expect(refused.status).toBe(405)
+
+    const unsigned = await fetch(`http://127.0.0.1:${port}${PROFILE_REPAIR_PATH}`, {
+      method: 'POST',
+      headers: { ...profileHeaders(), 'x-hmac-signature': 'a'.repeat(64) },
+      body: JSON.stringify({ challenge: 'challenge-abc' })
+    })
+    expect(unsigned.status).toBe(401)
+
+    const malformed = await fetch(`http://127.0.0.1:${port}${PROFILE_REPAIR_PATH}`, {
+      method: 'POST',
+      headers: profileHeaders(),
+      body: '{'
+    })
+    expect(malformed.status).toBe(400)
+
+    const second = await fetch(`http://127.0.0.1:${port}/api/health`, {
+      headers: profileHeaders()
+    })
+    await expect(second.json()).resolves.toMatchObject({ repairChallenge: 'challenge-abc' })
+    expect(issueRepairChallenge).toHaveBeenCalledTimes(1)
+
+    manager.isProfileRevoked = () => false
+    const healthy = await fetch(`http://127.0.0.1:${port}/api/health`, {
+      headers: profileHeaders()
+    })
+    expect(healthy.status).toBe(200)
+
+    manager.isProfileRevoked = () => true
+    const third = await fetch(`http://127.0.0.1:${port}/api/health`, {
+      headers: profileHeaders()
+    })
+    await expect(third.json()).resolves.toMatchObject({ repairChallenge: 'challenge-abc' })
+    expect(issueRepairChallenge).toHaveBeenCalledTimes(1)
+  })
+
   it('does not repair a revoked profile with an unsigned challenge', async () => {
     manager.isProfileRevoked = () => true
     const body = JSON.stringify({ challenge: 'challenge-abc' })

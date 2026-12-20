@@ -94,7 +94,8 @@ export function Dialog({
           panelSizeClasses[size],
           'animate-surface-in border-border bg-overlay border',
           'shadow-overlay',
-          size !== 'fullscreen' && 'max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl',
+          size !== 'fullscreen' &&
+            'custom-scrollbar max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl',
           panelClassName
         )}
       >

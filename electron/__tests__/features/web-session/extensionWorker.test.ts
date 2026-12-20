@@ -746,6 +746,40 @@ describe('the extension worker', () => {
     expect(worker.read<string[]>('[...pendingSiteIds]')).toEqual([])
   })
 
+  it('counts retries against the per-site limit when a retry timer is already pending', async () => {
+    const worker = createHarness()
+    await worker.settle()
+
+    const outcome = worker.read<{
+      retry: number
+      refused: number
+      attempts: string[]
+      pending: string[]
+      hasTimer: boolean
+    }>(`(() => {
+      const summary = { retry: 0, refused: 0 }
+      const siteId = 'chatgpt'
+      queueRetry(siteId, summary)
+      queueRetry(siteId, summary)
+      queueRetry(siteId, summary)
+      queueRetry(siteId, summary)
+      return {
+        ...summary,
+        attempts: [...siteRetryAttempts.keys()],
+        pending: [...pendingSiteIds],
+        hasTimer: retryTimer !== null
+      }
+    })()`)
+
+    expect(outcome).toEqual({
+      retry: 3,
+      refused: 1,
+      attempts: [],
+      pending: [],
+      hasTimer: true
+    })
+  })
+
   it('does not retry a refusal that can never succeed', async () => {
     const worker = createHarness()
     await worker.settle()

@@ -66,7 +66,7 @@ const AddAiModelForm = memo(function AddAiModelForm({
 
   const handleAddAi = async (e: FormEvent) => {
     e.preventDefault()
-    if (!validateForm()) return
+    if (isAdding || !validateForm()) return
 
     try {
       const result = await addCustomAi({
@@ -111,6 +111,7 @@ const AddAiModelForm = memo(function AddAiModelForm({
                   <Input
                     id={nameId}
                     value={newAiName}
+                    disabled={isAdding}
                     onChange={(e) => {
                       setNewAiName(e.target.value)
                       if (nameError) setNameError(validateName(e.target.value))
@@ -146,6 +147,7 @@ const AddAiModelForm = memo(function AddAiModelForm({
                   <Input
                     id={urlId}
                     value={newAiUrl}
+                    disabled={isAdding}
                     onChange={(e) => {
                       setNewAiUrl(e.target.value)
                       if (urlError) setUrlError(validateUrl(e.target.value))

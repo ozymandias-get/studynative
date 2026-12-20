@@ -128,6 +128,36 @@ describe('behavioral learning content script', () => {
     expect(serialized).not.toContain('assistant reply')
   })
 
+  it('keeps the observation window open for a delayed new user message', async () => {
+    const { editor, send, conversation } = buildPage()
+    for (const listener of listeners) {
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-delayed' })
+    }
+
+    editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
+    editor.textContent = 'mesaj'
+    editor.dispatchEvent(trusted(new InputEvent('input', { bubbles: true, composed: true })))
+    send.dispatchEvent(trusted(new MouseEvent('click', { bubbles: true })))
+    editor.textContent = ''
+
+    await new Promise((resolve) => window.setTimeout(resolve, 900))
+    const bubble = document.createElement('article')
+    bubble.setAttribute('data-message-author-role', 'user')
+    bubble.textContent = 'mesaj'
+    conversation.appendChild(bubble)
+
+    await new Promise((resolve) => window.setTimeout(resolve, 900))
+
+    expect(sent.some((entry) => entry.type === 'selector_learned_pair')).toBe(true)
+    expect(
+      sent.some(
+        (entry) =>
+          entry.type === 'selector_learning_incomplete' &&
+          entry.reason === 'enter_without_button_evidence'
+      )
+    ).toBe(false)
+  }, 10000)
+
   it('does not invent a button after an Enter-only interaction without evidence', async () => {
     const { editor } = buildPage()
     for (const listener of listeners) {

@@ -64,7 +64,11 @@ import {
 import { acceptSiteSessionPacket } from '../../../features/web-session/siteSessionBridge.js'
 import { invalidateSiteSessionListCache } from '../../../features/web-session/siteSessionListCache.js'
 import { partitionExistsOnDisk } from '../../../features/web-session/siteSessionPartitions.js'
-import { clearQuarantineMarker } from '../../../features/web-session/siteSessionQuarantine.js'
+import {
+  clearQuarantineMarker,
+  readQuarantineMarker,
+  writeQuarantineMarker
+} from '../../../features/web-session/siteSessionQuarantine.js'
 import { CHATGPT_TARGET as CHATGPT } from './siteSessionTestHelpers.js'
 
 const DEEPSEEK = {
@@ -336,16 +340,29 @@ describe('SiteSessionService', () => {
     expect(clearStorageData).not.toHaveBeenCalled()
   })
 
-  it('does not report a recovery while the quarantine marker survives', async () => {
+  it('does not write the switch or report a recovery while the quarantine marker survives', async () => {
     const { service, config } = makeService({ enabled: false })
     vi.mocked(clearQuarantineMarker).mockResolvedValueOnce(false)
 
     const result = await service.setEnabled('chatgpt', true)
 
     expect(result).toEqual({ success: false, error: 'write_failed' })
-    // The switch is written first, but the recovery is only reported when the
-    // durable quarantine marker is actually gone.
-    expect(config.setEnabled).toHaveBeenCalledWith('chatgpt', true)
+    // The marker cannot be removed, so the config must stay untouched: writing
+    // enabled=true/quarantined=false first would leave the disk contradicting
+    // the returned failure.
+    expect(config.setEnabled).not.toHaveBeenCalled()
+  })
+
+  it('restores the quarantine marker when the switch write fails after the marker was cleared', async () => {
+    const { service, config } = makeService({ enabled: false })
+    vi.mocked(readQuarantineMarker).mockResolvedValueOnce('present')
+    config.setEnabled.mockRejectedValueOnce(new Error('the disk is full'))
+
+    const result = await service.setEnabled('chatgpt', true)
+
+    expect(result.success).toBe(false)
+    expect(result.error).toBe('write_failed')
+    expect(writeQuarantineMarker).toHaveBeenCalledWith('chatgpt', 'recovery_config_write_failed')
   })
 
   it('tells the user when the switch could not be written', async () => {

@@ -8,22 +8,67 @@ import { Button } from '@shared/ui/components/primitives'
 import { AppIcon, LanguageFlag } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
-import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
-import { memo, useCallback, useId, useRef, useState } from 'react'
+import { ArrowRight01Icon, Loading03Icon } from '@hugeicons/core-free-icons'
+import { memo, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function LanguageSelectionDialog() {
-  const { isOnboardingDone, languages, setLanguage, completeOnboarding } = useLanguage()
-  const { t } = useTranslation()
+  const { isOnboardingDone, languages, language, setLanguage, completeOnboarding } = useLanguage()
+  const { t, i18n } = useTranslation()
   const [selectedLang, setSelectedLang] = useState<string | null>(null)
+  const [isContinuing, setIsContinuing] = useState(false)
+  const [loadedLanguages, setLoadedLanguages] = useState<Record<string, boolean>>({})
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
+  const activeLanguage = selectedLang ?? language ?? 'en'
+
+  useEffect(() => {
+    if (typeof i18n?.loadLanguages !== 'function') return
+    const codes = Object.values(languages).map((lang) => lang.code)
+    let isCancelled = false
+    void Promise.all(
+      codes.map((code) =>
+        i18n.loadLanguages(code).then(
+          () => code,
+          () => null
+        )
+      )
+    ).then((loadedCodes) => {
+      if (isCancelled) return
+      setLoadedLanguages((previous) => {
+        const next = { ...previous }
+        for (const code of loadedCodes) {
+          if (code) next[code] = true
+        }
+        return next
+      })
+    })
+    return () => {
+      isCancelled = true
+    }
+  }, [i18n, languages])
+
+  const isLanguageReady = (code: string) =>
+    loadedLanguages[code] === true ||
+    typeof i18n?.loadLanguages !== 'function' ||
+    i18n?.hasResourceBundle?.(code, 'translation') === true
+
+  const titleLanguage = isLanguageReady(activeLanguage) ? activeLanguage : 'en'
+  const onboardingTitle = t('onboarding_language_title', { lng: titleLanguage })
+  const continueLabel = isLanguageReady(activeLanguage)
+    ? t('continue', { lng: activeLanguage })
+    : t('continue')
 
   const handleContinue = useCallback(async () => {
-    if (!selectedLang) return
-    await setLanguage(selectedLang)
-    completeOnboarding()
-  }, [selectedLang, setLanguage, completeOnboarding])
+    if (!selectedLang || isContinuing) return
+    setIsContinuing(true)
+    try {
+      await setLanguage(selectedLang)
+      completeOnboarding()
+    } finally {
+      setIsContinuing(false)
+    }
+  }, [selectedLang, isContinuing, setLanguage, completeOnboarding])
 
   const isVisible = !isOnboardingDone
 
@@ -53,16 +98,13 @@ export function LanguageSelectionDialog() {
             className="animate-surface-in border-border bg-overlay text-foreground shadow-overlay mx-4 w-full max-w-md rounded-2xl border p-6 text-center outline-none"
           >
             <h2 id={titleId} className="text-sn-20 text-foreground font-semibold">
-              {t('onboarding_language_title', { lng: 'en' })}
+              {onboardingTitle}
             </h2>
-            <p className="text-sn-13 text-muted mt-1">
-              {t('onboarding_language_title', { lng: 'tr' })}
-            </p>
 
             <RadioGroup
               value={selectedLang ?? ''}
               onChange={(value) => setSelectedLang(value)}
-              aria-label={t('onboarding_language_title', { lng: 'en' })}
+              aria-label={onboardingTitle}
               className="mt-6 flex flex-col gap-2.5"
             >
               {Object.values(languages).map((lang, index) => {
@@ -103,12 +145,17 @@ export function LanguageSelectionDialog() {
             <Button
               type="button"
               onClick={handleContinue}
-              disabled={!selectedLang}
+              disabled={!selectedLang || isContinuing}
+              aria-busy={isContinuing || undefined}
               size="default"
               className="mt-6 w-full font-semibold"
             >
-              {t('continue')}
-              <AppIcon icon={ArrowRight01Icon} size={14} className="shrink-0" />
+              {continueLabel}
+              <AppIcon
+                icon={isContinuing ? Loading03Icon : ArrowRight01Icon}
+                size={14}
+                className={isContinuing ? 'shrink-0 animate-spin' : 'shrink-0'}
+              />
             </Button>
           </div>
         </DialogBackdrop>

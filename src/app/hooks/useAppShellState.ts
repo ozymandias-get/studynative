@@ -1,6 +1,7 @@
 import { useAppearance, useUpdate } from '@app/providers'
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { useAiSurfaceMount, usePanelResize } from '@shared/hooks'
+import { DEFAULT_MIN_LEFT_PX, DEFAULT_MIN_RIGHT_PX } from '@shared/hooks/usePanelResize'
 
 import { useCallback, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -23,8 +24,8 @@ export function useAppShellState() {
 
   const panelResize = usePanelResize({
     initialWidth: 50,
-    minLeft: 300,
-    minRight: 400,
+    minLeft: DEFAULT_MIN_LEFT_PX,
+    minRight: DEFAULT_MIN_RIGHT_PX,
     storageKey: STORAGE_KEYS.LEFT_PANEL_WIDTH,
     isReversed: isLayoutSwapped
   })

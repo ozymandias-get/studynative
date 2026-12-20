@@ -85,7 +85,8 @@ function useMenuKeyboardNavigation(
         openerRef.current =
           document.activeElement instanceof HTMLElement ? document.activeElement : null
 
-        const enabledItemSelector = '[role="menuitem"]:not([disabled])'
+        const enabledItemSelector =
+          '[role="menuitem"]:not([disabled]), [role="menuitemcheckbox"]:not([disabled])'
         const getItems = () => [...element.querySelectorAll<HTMLElement>(enabledItemSelector)]
 
         const restoreFocusToOpener = () => {

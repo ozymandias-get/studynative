@@ -94,6 +94,26 @@ describe('window/permissionPolicy', () => {
       expect(d.granted).toBe(true)
     })
 
+    it('denies when requestingUrl and requestingOrigin disagree', () => {
+      const d = ask({
+        permission: 'notifications',
+        requestingUrl: 'https://chatgpt.com/',
+        requestingOrigin: 'https://evil.com'
+      })
+      expect(d.granted).toBe(false)
+      expect(d.reason).toBe('origin_not_registered')
+    })
+
+    it('denies a malformed requestingOrigin even with a trusted requestingUrl', () => {
+      const d = ask({
+        permission: 'notifications',
+        requestingUrl: 'https://chatgpt.com/',
+        requestingOrigin: 'http://chatgpt.com'
+      })
+      expect(d.granted).toBe(false)
+      expect(d.reason).toBe('malformed_origin')
+    })
+
     it('accepts a subdomain of the registered host', () => {
       const d = ask({ permission: 'notifications', requestingUrl: 'https://api.chatgpt.com/' })
       expect(d.granted).toBe(true)

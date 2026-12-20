@@ -481,7 +481,10 @@ async function handleSiteSessionPacket(
     importSucceeded: hasImportSucceeded,
     rolledBack: isRolledBack === true,
     rollbackFailed: hasRollbackFailed === true,
-    retryable: !isSessionUnverified && !hasWrittenSomething && !isStorageReportedIncomplete,
+    retryable:
+      !isSessionUnverified &&
+      !isStorageReportedIncomplete &&
+      (!hasWrittenSomething || hasStorageFailed),
     ...(staleCookiesKept !== undefined ? { staleCookiesKept } : {}),
     ...(packet.storage
       ? {

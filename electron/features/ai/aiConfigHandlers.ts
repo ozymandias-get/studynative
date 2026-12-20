@@ -68,12 +68,14 @@ function filterStaleRepairPatch(
 
   if (incoming.lastRepair) {
     const repairedAt = incoming.lastRepair.repairedAt
+    const inputRepairedAt = incoming.lastRepair.inputRepairedAt ?? repairedAt
+    const buttonRepairedAt = incoming.lastRepair.buttonRepairedAt ?? repairedAt
     if (incoming.lastRepair.inputSelector) {
       if (incoming.lastRepair.baseInputSelector !== undefined) {
         if (incoming.lastRepair.baseInputSelector !== (existing?.input ?? null)) {
           staleFields.add('input')
         }
-      } else if (existingTs && repairedAt < existingTs) {
+      } else if (existingTs && inputRepairedAt < existingTs) {
         // Legacy repair records carry no base selector. Only their own
         // timestamp can prove they predate the current locator; unrelated
         // config writes are excluded below when a base selector exists.
@@ -85,7 +87,7 @@ function filterStaleRepairPatch(
         if (incoming.lastRepair.baseButtonSelector !== (existing?.button ?? null)) {
           staleFields.add('button')
         }
-      } else if (existingTs && repairedAt < existingTs) {
+      } else if (existingTs && buttonRepairedAt < existingTs) {
         staleFields.add('button')
       }
     }
@@ -196,6 +198,7 @@ function filterStaleRepairPatch(
     if (cleaned.lastRepair) {
       const {
         inputSelector: _i,
+        inputRepairedAt: _it,
         baseInputSelector: _bi,
         inputStrategy: _is,
         ...rest
@@ -212,6 +215,7 @@ function filterStaleRepairPatch(
     if (cleaned.lastRepair) {
       const {
         buttonSelector: _b,
+        buttonRepairedAt: _bt,
         baseButtonSelector: _bb,
         buttonStrategy: _bs,
         ...rest

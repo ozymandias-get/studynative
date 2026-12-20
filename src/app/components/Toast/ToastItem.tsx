@@ -252,18 +252,17 @@ const ToastItem = memo(function ToastItem({
         >
           {renderToastMessage(message, handleOpenExternal)}
         </HeroToast.Description>
+        {toast.actionLabel && (
+          <HeroToast.ActionButton
+            variant="ghost"
+            size="sm"
+            onPress={handleAction}
+            className="text-sn-11 text-accent mt-1 h-auto justify-start self-start px-0 underline underline-offset-2 hover:bg-transparent hover:opacity-80"
+          >
+            {t(toast.actionLabel)}
+          </HeroToast.ActionButton>
+        )}
       </HeroToast.Content>
-
-      {toast.actionLabel && (
-        <HeroToast.ActionButton
-          variant="ghost"
-          size="sm"
-          onPress={handleAction}
-          className="text-sn-11 text-accent mt-1.5 h-auto justify-start px-0 underline underline-offset-2 hover:bg-transparent hover:opacity-80"
-        >
-          {t(toast.actionLabel)}
-        </HeroToast.ActionButton>
-      )}
 
       <HeroToast.CloseButton
         aria-label={t('close_notification')}

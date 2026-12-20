@@ -68,10 +68,10 @@ function ExtensionStatusCard({
   const dotColor = (info: NativeMessagingExtensionInfo | null): string => {
     if (!info) return 'bg-default'
     if (info.status === 'connected') {
-      return info.paired ? 'bg-emerald-500' : 'bg-amber-500'
+      return info.paired ? 'bg-success' : 'bg-warning'
     }
     if (info.status === 'error') return 'bg-danger'
-    if (info.status === 'connecting') return 'bg-amber-500'
+    if (info.status === 'connecting') return 'bg-warning'
     return 'bg-default'
   }
 
@@ -117,7 +117,7 @@ function ExtensionStatusCard({
               // Any supported site makes the extension talk to the app; Gemini
               // is the one the button has always opened, and the label says so.
               onClick={() => getElectronApi()?.openExternal('https://gemini.google.com/app')}
-              className="text-amber-400 hover:text-amber-300 @max-[420px]:flex-1"
+              className="text-warning hover:text-foreground @max-[420px]:flex-1"
             >
               <span className="text-sn-11 font-semibold">{t('ws_extension_wake_btn')}</span>
             </Button>
@@ -163,14 +163,14 @@ function ExtensionStatusCard({
         <div
           className={`mt-3 flex flex-col gap-2 rounded-xl border p-3 ${
             hasInstalledPaired
-              ? 'border-emerald-500/20 bg-emerald-500/[0.04]'
-              : 'border-amber-500/25 bg-amber-500/[0.04]'
+              ? 'border-success/20 bg-success/[0.04]'
+              : 'border-warning/25 bg-warning/[0.04]'
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span
               className={`text-sn-11 font-semibold ${
-                hasInstalledPaired ? 'text-emerald-400' : 'text-amber-400'
+                hasInstalledPaired ? 'text-success' : 'text-warning'
               }`}
             >
               {t('ws_extension_install_ready')} · v{installed.version}
@@ -203,7 +203,7 @@ function ExtensionStatusCard({
           <p className="text-sn-11 text-muted leading-relaxed">{t('ws_extension_install_hint')}</p>
           <p className="text-sn-11 text-muted leading-relaxed">{t(installStatusKey)}</p>
           {installed.refreshed && hasInstalledLoaded && (
-            <p className="text-sn-11 leading-relaxed text-amber-400">
+            <p className="text-sn-11 text-warning leading-relaxed">
               {t('ws_extension_install_reload_hint')}
             </p>
           )}

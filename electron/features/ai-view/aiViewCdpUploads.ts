@@ -77,14 +77,15 @@ export function sweepCdpUploadLeases(nowMs: number = Date.now()): void {
     const isOwnerGone = !entry
     const isDocumentReplaced = entry !== null && documentTokenOf(entry) !== lease.documentToken
     const hardCapAge = nowMs - lease.createdAt
-    const isPastHardCap = hardCapAge < 0 || hardCapAge > CDP_UPLOAD_HARD_CAP_MS
+    const isPastHardCap = Number.isFinite(hardCapAge) && hardCapAge > CDP_UPLOAD_HARD_CAP_MS
     // Yalnızca tüketimi kanıtlanmış kira erken silinebilir; bekleyen taslak
     // ve belirsiz sonuçların dosyası belge/view/sert sınır kurallarına tabidir.
-    const releasedAge = lease.releasedAt === null ? 0 : nowMs - lease.releasedAt
+    const releasedAge = lease.releasedAt === null ? null : nowMs - lease.releasedAt
     const isConsumedAndSettled =
       lease.disposition === 'consumed' &&
-      lease.releasedAt !== null &&
-      (releasedAge < 0 || releasedAge > CDP_UPLOAD_CONSUMED_GRACE_MS)
+      releasedAge !== null &&
+      Number.isFinite(releasedAge) &&
+      releasedAge > CDP_UPLOAD_CONSUMED_GRACE_MS
     if (isOwnerGone || isDocumentReplaced || isPastHardCap || isConsumedAndSettled) {
       void deleteLease(lease)
     }
@@ -120,7 +121,9 @@ export async function sweepStaleCdpUploadDirectories(): Promise<void> {
     try {
       const info = await stat(directory)
       const age = Date.now() - info.mtimeMs
-      if (age < 0 || age > CDP_UPLOAD_HARD_CAP_MS) {
+      // A negative age means the clock moved backwards relative to the
+      // directory timestamp; do not treat it as an ancient orphan.
+      if (Number.isFinite(age) && age > CDP_UPLOAD_HARD_CAP_MS) {
         await rm(directory, { recursive: true, force: true })
       }
     } catch (error) {

@@ -258,6 +258,49 @@ describe('direct selector transfer', () => {
     })
   })
 
+  it('marks a same-identity refresh as an update during a pair transfer', async () => {
+    const existing = storedConfig({
+      input: null,
+      inputCandidates: null,
+      inputFingerprint: null,
+      repair: {
+        input: {
+          selector: '#composer',
+          strategy: 'candidate',
+          confidenceScore: 80,
+          confidenceLevel: 'medium',
+          firstSeenAt: 1,
+          lastSeenAt: 2,
+          successCount: 1,
+          consecutiveSuccessCount: 1,
+          origin: 'discovery',
+          sourceFingerprint: INPUT_FINGERPRINT
+        }
+      }
+    })
+    const deps = createIngest({ configs: { 'chatgpt.com': existing } })
+    const result = await deps.ingest(
+      pairPayload({
+        input: {
+          selector: '#composer',
+          candidates: ['#composer', 'textarea[data-testid="prompt"]'],
+          fingerprint: INPUT_FINGERPRINT,
+          sourceUrl: 'https://chatgpt.com/'
+        }
+      })
+    )
+
+    expect(result).toMatchObject({ status: 'saved', field: 'pair' })
+    const patch = deps.savePatch.mock.calls[0]![1]
+    expect(patch.repair?.input).toMatchObject({
+      selector: '#composer',
+      origin: 'manual',
+      candidates: ['#composer', 'textarea[data-testid="prompt"]'],
+      successCount: 1
+    })
+    expect(patch.repairIntent).toMatchObject({ input: 'update', button: 'update' })
+  })
+
   it('does not rewrite an identical repeated transfer', async () => {
     const existing = storedConfig({
       sourceUrl: 'https://chatgpt.com/',

@@ -342,6 +342,10 @@ function applyField(
       candidates: candidateSelectors(bundle),
       sourceFingerprint: bundle.fingerprint
     }
+    // The refreshed candidate must still be marked as an intentional update:
+    // in a pair transfer the other field sets its intent, and without this one
+    // the config merger would discard this field as untouched.
+    repairIntent[field] = 'update'
     return
   }
 

@@ -9,7 +9,7 @@
 
 .screenshot-esc-hint {
   position: fixed;
-  top: 20px;
+  top: calc(var(--app-titlebar-height) + 16px);
   right: 20px;
   padding: 8px 16px;
   border: 1px solid var(--border);
@@ -70,4 +70,15 @@
 .screenshot-size-indicator.above {
   top: auto;
   bottom: calc(100% + 8px);
+}
+
+.screenshot-size-indicator.at-left {
+  left: 0;
+  transform: none;
+}
+
+.screenshot-size-indicator.at-right {
+  right: 0;
+  left: auto;
+  transform: none;
 }

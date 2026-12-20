@@ -275,7 +275,13 @@ function hasSameClipboardContent(a: ClipboardSnapshotData, b: ClipboardSnapshotD
   )
 }
 
-/** İki ham biçim listesi aynı türleri aynı baytlarla taşıyor mu? */
+/**
+ * İki ham biçim listesi aynı türleri aynı baytlarla taşıyor mu?
+ *
+ * Aynı `type` birden fazla kez bulunabilir; her eleman listenin henüz
+ * eşleşmemiş bir elemanıyla tüketilir, böylece ikinci bir girdi birincinin
+ * yerine geçemez.
+ */
 function hasSameExtraFlavours(
   a: ClipboardExtraFlavour[] | undefined,
   b: ClipboardExtraFlavour[] | undefined
@@ -283,10 +289,15 @@ function hasSameExtraFlavours(
   const listA = a ?? []
   const listB = b ?? []
   if (listA.length !== listB.length) return false
-  return listA.every((flavourA) => {
-    const flavourB = listB.find((flavour) => flavour.type === flavourA.type)
-    return flavourB !== undefined && flavourA.bytes.equals(flavourB.bytes)
-  })
+  const unmatched = [...listB]
+  for (const flavourA of listA) {
+    const matchIndex = unmatched.findIndex(
+      (flavour) => flavour.type === flavourA.type && flavour.bytes.equals(flavourA.bytes)
+    )
+    if (matchIndex === -1) return false
+    unmatched.splice(matchIndex, 1)
+  }
+  return true
 }
 
 function hasClipboardContent(data: ClipboardSnapshotData): boolean {

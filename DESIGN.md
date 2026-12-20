@@ -174,8 +174,8 @@ Inter Variable. The app scale is intentionally compact:
 
 | Token        | Size | Use                          |
 | ------------ | ---- | ---------------------------- |
-| `text-sn-10` | 11px | Micro labels, keyboard hints |
-| `text-sn-11` | 12px | Captions, badges             |
+| `text-sn-10` | 10px | Micro labels, keyboard hints |
+| `text-sn-11` | 11px | Captions, badges             |
 | `text-sn-12` | 12px | Secondary UI text            |
 | `text-sn-13` | 13px | Default control/body         |
 | `text-sn-14` | 14px | Reading body                 |

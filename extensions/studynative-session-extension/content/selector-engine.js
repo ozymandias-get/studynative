@@ -556,8 +556,10 @@ var StudyNativeSelectorEngine = (function () {
   }
   if (!roleBox) return null;
   try {
-    const control = roleBox.querySelector('button, [role="button"], a');
-    if (control && !control.contains(el)) return null;
+    const controls = roleBox.querySelectorAll('button, [role="button"], a');
+    for (const control of controls) {
+      if (control === el || control.contains(el)) return null;
+    }
   } catch {
   }
   try {
@@ -909,8 +911,12 @@ var StudyNativeSelectorEngine = (function () {
   const ownedByComposer = (el) => {
     if (!owner) return false;
     let node = el;
-    for (let depth = 0; node && depth < 16; depth += 1) {
+    for (let depth = 0; node && depth < 32; depth += 1) {
       if (node === owner) return true;
+      if (node.parentElement) {
+        node = node.parentElement;
+        continue;
+      }
       const rootNode = typeof node.getRootNode === "function" ? node.getRootNode() : null;
       node = rootNode && rootNode.nodeType === 11 && rootNode.host ? rootNode.host : null;
     }

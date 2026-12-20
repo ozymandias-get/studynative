@@ -264,6 +264,10 @@ export function usePdfCaptureActions({
               Logger.warn('[PdfCapture] renderPageToImageFallback returned null')
             }
           } catch (renderErr) {
+            if (!isCurrentCapture()) {
+              notifyCancelled()
+              return
+            }
             Logger.warn(
               '[PdfCapture] renderPageToImageFallback failed, falling back to canvas:',
               renderErr
@@ -326,8 +330,16 @@ export function usePdfCaptureActions({
                 return
               }
             } catch (error) {
+              if (!isCurrentCapture()) {
+                notifyCancelled()
+                return
+              }
               Logger.warn('[PdfCapture] Direct PDF render fallback failed:', error)
             }
+          }
+          if (!isCurrentCapture()) {
+            notifyCancelled()
+            return
           }
           showError('toast_capture_failed')
           return
@@ -350,7 +362,10 @@ export function usePdfCaptureActions({
           }
         }
 
-        if (!isCurrentCapture()) return
+        if (!isCurrentCapture()) {
+          notifyCancelled()
+          return
+        }
 
         // Prefer a synchronous data URL for the queue: it keeps both dataUrl
         // and a lightweight blobUrl for preview, and avoids the later
@@ -366,7 +381,10 @@ export function usePdfCaptureActions({
           // `toBlob` keeps the encoder off the main thread; `toDataURL` here
           // would block scrolling and clicks for the whole encode.
           const dataUrl = await encodeCanvasToDataUrl(targetCanvas, mime, quality)
-          if (!isCurrentCapture()) return
+          if (!isCurrentCapture()) {
+            notifyCancelled()
+            return
+          }
           if (dataUrl) {
             onFullPageCapture(dataUrl, buildFullPageMeta(pageAtCaptureTime), actionPoint)
             isQueued = true
@@ -387,6 +405,7 @@ export function usePdfCaptureActions({
           }
           if (!isCurrentCapture()) {
             URL.revokeObjectURL(result.blobUrl)
+            notifyCancelled()
             return
           }
           // Ownership of the blob URL passes with the hand-off; if the queue

@@ -198,6 +198,7 @@ const updateReadingProgress = (update: ReadingProgressUpdate): void => {
 }
 
 const upsertLastReadingInfo = (info: LastReadingInfo): void => {
+  flushPendingDebounce()
   const current = useReadingProgressStore.getState().recentReadingInfo
   persistRecentReadingInfo(upsertRecentHistory(current, info))
 }
@@ -212,6 +213,7 @@ const upsertLastReadingInfo = (info: LastReadingInfo): void => {
  * An explicit page change still goes through `updateReadingProgress`.
  */
 const recordPdfOpened = (info: { name: string; path: string; lastOpenedAt?: number }): void => {
+  flushPendingDebounce()
   const current = useReadingProgressStore.getState().recentReadingInfo
   const existing = current.find((entry) => isSamePdfPath(entry.path, info.path))
   const nextInfo: LastReadingInfo = existing

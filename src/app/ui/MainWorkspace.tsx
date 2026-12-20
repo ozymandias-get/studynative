@@ -103,7 +103,10 @@ function MainWorkspace({
         onKeyboardResize={onKeyboardResize}
       />
 
-      <div className="relative flex min-w-[280px] flex-1 flex-col sm:min-w-[320px] lg:min-w-[350px]">
+      {/* Minimum panel widths live in the resize hook (300px/400px); a CSS
+          min-width here would force overflow when the window is narrower than
+          those bounds plus the workspace gutters. */}
+      <div className="relative flex min-w-0 flex-1 flex-col">
         <Suspense fallback={<PanelLoadingPlaceholder withPanelChrome />}>
           {isAiSurfaceMounted ? (
             <AiViewSurface

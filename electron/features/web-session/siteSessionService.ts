@@ -50,7 +50,11 @@ import {
   writeCachedSiteSessionList
 } from './siteSessionListCache.js'
 import { withSiteSessionLock } from './siteSessionLock.js'
-import { clearQuarantineMarker } from './siteSessionQuarantine.js'
+import {
+  clearQuarantineMarker,
+  readQuarantineMarker,
+  writeQuarantineMarker
+} from './siteSessionQuarantine.js'
 import { deriveSiteSessionStatus } from './siteSessionStatus.js'
 import {
   buildSiteSessionTargets,
@@ -196,15 +200,34 @@ export class SiteSessionService {
         if (!isEnabled) return this.switchOff(target)
         try {
           // Switching the site on is the user's explicit recovery from a
-          // quarantine. Write the config first: if that write fails, the
-          // durable marker has to survive so the site stays safely quarantined.
-          await this.deps.config.setEnabled(siteId, true)
+          // quarantine. Remove the durable marker first: if that removal
+          // fails, the config must stay untouched so the site remains
+          // quarantined in both places. If the config write then fails, put
+          // the marker back so a restart cannot skip the quarantine.
+          const hadQuarantineMarker = (await readQuarantineMarker(siteId)) !== 'absent'
           if (!(await clearQuarantineMarker(siteId))) {
             Logger.warn(
               `[SiteSession] The quarantine marker of "${siteId}" could not be removed; ` +
                 'the site stays quarantined until the marker can be removed.'
             )
             return { success: false, error: 'write_failed' }
+          }
+          try {
+            await this.deps.config.setEnabled(siteId, true)
+          } catch (error) {
+            if (hadQuarantineMarker) {
+              const hasRestoredMarker = await writeQuarantineMarker(
+                siteId,
+                'recovery_config_write_failed'
+              )
+              if (!hasRestoredMarker) {
+                Logger.warn(
+                  `[SiteSession] The quarantine marker of "${siteId}" could not be restored ` +
+                    'after the switch write failed.'
+                )
+              }
+            }
+            throw error
           }
           clearSiteSessionQuarantine(siteId)
           return { success: true }

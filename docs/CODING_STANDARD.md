@@ -235,14 +235,15 @@ Proje, Tailwind v4 `@theme` ile tanımlanmış merkezi bir token sistemine sahip
 
 **Z-index tokenları** (`src/shared/styles/index.css`):
 
-| Token                                     | Değer           | Kullanım                      |
-| ----------------------------------------- | --------------- | ----------------------------- |
-| `--z-negative-2` / `--z-negative-1`       | -2 / -1         | Glow / panel gölge katmanları |
-| `--z-panel-resizer`                       | 40              | Panel divider                 |
-| `--z-dropdown` / `--z-overlay`            | 100 / 200       | Menü / overlay katmanı        |
-| `--z-modal` / `--z-toast` / `--z-tooltip` | 300 / 400 / 500 | Modal / toast / tooltip       |
+| Token                               | Değer     | Kullanım                      |
+| ----------------------------------- | --------- | ----------------------------- |
+| `--z-negative-2` / `--z-negative-1` | -2 / -1   | Glow / panel gölge katmanları |
+| `--z-panel-resizer`                 | 40        | Panel divider                 |
+| `--z-dropdown` / `--z-overlay`      | 100 / 200 | Menü / overlay katmanı        |
+| `--z-modal` / `--z-popover`         | 300 / 350 | Modal / modal üstü popover    |
+| `--z-toast` / `--z-tooltip`         | 400 / 500 | Toast / tooltip               |
 
-`@utility` sınıfları: `z-dropdown`, `z-overlay`, `z-modal`, `z-toast`, `z-tooltip`
+`@utility` sınıfları: `z-dropdown`, `z-overlay`, `z-modal`, `z-popover`, `z-toast`, `z-tooltip`
 
 **Transition süre tokenları:**
 

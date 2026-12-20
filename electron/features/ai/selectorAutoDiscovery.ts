@@ -301,7 +301,8 @@ async function runDiscovery(
   const now = Date.now()
   if (!options.force) {
     const previous = lastAttemptAt.get(hostname)
-    if (previous && now - previous < DISCOVERY_ATTEMPT_COOLDOWN_MS) {
+    const elapsed = previous === undefined ? null : now - previous
+    if (elapsed !== null && elapsed >= 0 && elapsed < DISCOVERY_ATTEMPT_COOLDOWN_MS) {
       return { status: 'cooldown', hostname }
     }
   }

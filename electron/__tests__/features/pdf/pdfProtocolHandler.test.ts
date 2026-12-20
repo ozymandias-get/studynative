@@ -378,6 +378,31 @@ describe('local-pdf:// protocol handler', () => {
       expect(createReadStreamMock).not.toHaveBeenCalled()
     })
 
+    it('does not let a refused request refresh the idle access timer', async () => {
+      vi.useFakeTimers()
+      try {
+        vi.setSystemTime(new Date(0))
+        const mod = await loadAndRegister()
+        const streamUrl = await registerTestPdf('/test/file.pdf', { size: 1000 })
+
+        vi.setSystemTime(new Date(23 * 60 * 60 * 1000))
+        const refused = await getProtocolHandler()(
+          makeRequest(streamUrl, { origin: 'https://evil.com' })
+        )
+        expect(refused.status).toBe(403)
+
+        vi.setSystemTime(new Date(25 * 60 * 60 * 1000))
+        mod.startPdfCleanupInterval()
+        await vi.advanceTimersByTimeAsync(10 * 60 * 1000)
+        mod.stopPdfCleanupInterval()
+
+        const expired = await getProtocolHandler()(makeRequest(streamUrl))
+        expect(expired.status).toBe(404)
+      } finally {
+        vi.useRealTimers()
+      }
+    }, 15000)
+
     it('returns 403 for a crafted localhost.evil.com origin (exact hostname match only)', async () => {
       await loadAndRegister()
       const streamUrl = await registerTestPdf('/test/file.pdf', { size: 1000 })

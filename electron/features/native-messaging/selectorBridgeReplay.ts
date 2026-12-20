@@ -40,7 +40,10 @@ const inFlightRequests = new Map<string, InFlightEntry>()
 
 function pruneRequestIds(now: number): void {
   for (const [key, entry] of answeredRequests) {
-    if (now >= entry.at && now - entry.at <= SELECTOR_REQUEST_TTL_MS) continue
+    const age = now - entry.at
+    // A negative age means the wall clock moved backwards: keep the entry
+    // until the clock catches up instead of forgetting all replay guards.
+    if (age < 0 || age <= SELECTOR_REQUEST_TTL_MS) continue
     answeredRequests.delete(key)
   }
   // A long-running app must not grow this map without a bound.

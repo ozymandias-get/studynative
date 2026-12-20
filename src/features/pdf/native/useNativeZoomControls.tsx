@@ -37,6 +37,7 @@ interface NativeZoomControlsSource {
   zoomTo?: (scale: number) => void
   fit?: () => void
   fitWidth?: () => void
+  fitMode?: 'fitWidth' | 'fitPage' | null
 }
 
 interface NativeZoomControls {
@@ -46,7 +47,7 @@ interface NativeZoomControls {
 }
 
 export function useNativeZoomControls(source: NativeZoomControlsSource): NativeZoomControls {
-  const { scale, zoomIn, zoomOut, zoomTo, fit, fitWidth } = source
+  const { scale, zoomIn, zoomOut, zoomTo, fit, fitWidth, fitMode } = source
   const scaleRef = useRef(scale)
   scaleRef.current = scale
 
@@ -68,9 +69,10 @@ export function useNativeZoomControls(source: NativeZoomControlsSource): NativeZ
           scale,
           ...(zoomTo ? { zoomTo } : {}),
           ...(fit ? { fitPage: fit } : {}),
-          ...(fitWidth ? { fitWidth } : {})
+          ...(fitWidth ? { fitWidth } : {}),
+          ...(fitMode ? { fitMode } : {})
         }),
-    [scale, zoomTo, fit, fitWidth]
+    [scale, zoomTo, fit, fitWidth, fitMode]
   )
 
   return useMemo(() => ({ ZoomIn, ZoomOut, CurrentScale }), [ZoomIn, ZoomOut, CurrentScale])

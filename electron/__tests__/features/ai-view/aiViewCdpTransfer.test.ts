@@ -46,6 +46,8 @@ const {
 } = await import('../../../features/ai-view/aiViewCdpUploads.js')
 const { parseCdpTextRequest } = await import('../../../features/ai-view/aiViewContract.js')
 const { acquireCdpDebugger } = await import('../../../features/ai-view/aiViewCdpSession.js')
+const { focusCheckExpression, payloadScanExpression, resolveFieldExpression } =
+  await import('../../../features/ai-view/aiViewCdpTextScripts.js')
 import type { WebContents } from 'electron'
 type ManagedAiView = import('../../../features/ai-view/aiViewState.js').ManagedAiView
 
@@ -1106,6 +1108,35 @@ describe('applyImageViaCdp', () => {
     })
   })
 
+  it('does not sweep live or consumed leases when the clock moved backwards', async () => {
+    const control: FakeDebuggerControl = {
+      fieldText: '',
+      probeChange: 1,
+      probeFiles: 1,
+      probeAttachments: 1
+    }
+    let seenFilePath: string | undefined
+    control.onSetFiles = ({ files }) => {
+      seenFilePath = files[0]
+    }
+    const { fakeDebugger } = installEntry({ control })
+    wireImageEvaluate(fakeDebugger, control)
+
+    const result = await applyImageViaCdp({ viewId: 'tab-1', imageDataUrl: PNG_DATA_URL })
+    expect(result.status).toBe('applied')
+
+    // Saat geriye gitti: hard-cap yaşı negatif, kira silinmemeli.
+    sweepCdpUploadLeases(Date.now() - 2 * 24 * 60 * 60_000)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(existsSync(seenFilePath as string)).toBe(true)
+
+    expect(releaseCdpUpload(result.uploadToken as string, 'consumed')).toBe(true)
+    // Tüketim grace yaşı da negatif: sweep yine silmemeli.
+    sweepCdpUploadLeases(Date.now() - 2 * 60_000)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(existsSync(seenFilePath as string)).toBe(true)
+  })
+
   it('does not count a generic new attachment over an existing baseline as evidence', async () => {
     const control: FakeDebuggerControl = {
       fieldText: '',
@@ -1256,6 +1287,42 @@ describe('debugger session ownership', () => {
 
     await expect(session.sendCommand('Test.hang', {}, 20)).rejects.toThrow('cdp_command_timeout')
     await expect(session.evaluate('salt-okuma')).resolves.toEqual({ ok: true })
+    await expect(
+      session.evaluate(
+        '(() => {\n    const __studynativeFocusCheck = true;\n    return true;\n})()'
+      )
+    ).resolves.toEqual({ ok: true })
+    await expect(
+      session.evaluate('// const __studynativeFocusCheck = true;\ndocument.title = "x";')
+    ).rejects.toThrow('cdp_session_unverified')
+    await expect(session.evaluate('"const __studynativeFocusCheck = true;"')).rejects.toThrow(
+      'cdp_session_unverified'
+    )
+    await expect(
+      session.evaluate(
+        '(() => {\n    const __studynativeFocusCheck = true;\n    document.title = "x";\n})()'
+      )
+    ).rejects.toThrow('cdp_session_unverified')
+    for (const body of [
+      'el.classList.add("x");',
+      'Object.assign(el, { title: "x" });',
+      'el.dataset.preview = "x";',
+      'arr[0] = 1;',
+      '++el.pending;'
+    ]) {
+      await expect(
+        session.evaluate(`(() => {\n    const __studynativeFocusCheck = true;\n    ${body}\n})()`)
+      ).rejects.toThrow('cdp_session_unverified')
+    }
+    await expect(session.evaluate(focusCheckExpression('token', 'node-id', null))).resolves.toEqual(
+      { ok: true }
+    )
+    await expect(session.evaluate(resolveFieldExpression('token', 'node-id'))).resolves.toEqual({
+      ok: true
+    })
+    await expect(
+      session.evaluate(payloadScanExpression('token', 'node-id', 'payload'))
+    ).resolves.toEqual({ ok: true })
     await expect(session.evaluateMutating('el.focus()')).rejects.toThrow('cdp_session_unverified')
     await session.dispose()
   }, 15000)
@@ -1356,5 +1423,17 @@ describe('stale upload directory sweep', () => {
 
     expect(existsSync(staleDirectory)).toBe(false)
     expect(existsSync(freshDirectory)).toBe(true)
+  })
+
+  it('keeps a future-dated directory when the clock moved backwards', async () => {
+    const futureDirectory = cdpUploadDirectory('orphan-future-clock-fixture')
+    mkdirSync(futureDirectory, { recursive: true })
+    writeFileSync(`${futureDirectory}/image.png`, 'future')
+    const future = new Date(Date.now() + 60 * 60_000)
+    utimesSync(futureDirectory, future, future)
+
+    await sweepStaleCdpUploadDirectories()
+
+    expect(existsSync(futureDirectory)).toBe(true)
   })
 })

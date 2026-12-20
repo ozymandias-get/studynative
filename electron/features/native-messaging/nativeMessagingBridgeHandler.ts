@@ -168,8 +168,9 @@ export function createBridgeRequestHandler(manager: unknown) {
       return
     }
     if (pathname === PROFILE_REPAIR_PATH) {
-      if (profile.id) repairChallenges.delete(profile.id)
-      void handleProfileRepair(req, res, manager, profile)
+      void handleProfileRepair(req, res, manager, profile, () => {
+        if (profile.id) repairChallenges.delete(profile.id)
+      })
       return
     }
 
@@ -219,14 +220,11 @@ export function createBridgeRequestHandler(manager: unknown) {
           challenge = mgr.issueRepairChallenge?.(profile.id) ?? null
           if (challenge) {
             repairChallenges.set(profile.id, { challenge, issuedAt: now })
-          } else {
-            repairChallenges.delete(profile.id)
           }
         }
         answerHealth({ [PROFILE_REVOKED_ERROR]: true, repairChallenge: challenge })
         return
       }
-      if (profile.id) repairChallenges.delete(profile.id)
       // The health probe is unsigned, so it must not record a protocol
       // version for any profile (or the legacy slot): a forged local request
       // could otherwise overwrite the real extension version.
@@ -486,7 +484,8 @@ async function handleProfileRepair(
   req: IncomingMessage,
   res: ServerResponse,
   manager: unknown,
-  profile: RequestProfile
+  profile: RequestProfile,
+  onAuthenticated?: () => void
 ): Promise<void> {
   const read = await readProfileEndpointField(req, res, profile, 'challenge')
   if (!read) return
@@ -511,6 +510,10 @@ async function handleProfileRepair(
   ) {
     return
   }
+
+  // Only a request that passed method, body and HMAC validation may clear the
+  // health challenge throttle for this profile.
+  onAuthenticated?.()
 
   const outcome = await mgr.repairProfile(profileId, challenge)
   if (!outcome.success) {

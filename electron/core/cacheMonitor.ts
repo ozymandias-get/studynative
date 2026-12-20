@@ -251,10 +251,11 @@ export async function collectExpiredFiles(
   const now = Date.now()
   return allFiles.filter((f) => {
     const age = now - f.mtimeMs
-    // NTFS can report a file's mtime a few milliseconds ahead of Date.now()
-    // right after creation. Only a larger negative age indicates a clock
-    // rollback and must expire like an old entry.
-    return age < -1000 || age > maxAgeMs
+    // A future timestamp means the wall clock moved backwards (or NTFS reports
+    // a few ms ahead right after creation). Never expire a file for that: its
+    // age is non-negative only once the clock has caught up, matching the log
+    // retention rule in diskLogger.
+    return Number.isFinite(age) && age >= 0 && age > maxAgeMs
   })
 }
 

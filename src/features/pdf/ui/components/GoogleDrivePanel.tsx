@@ -6,7 +6,7 @@ import { Button } from '@shared/ui/components/primitives'
 import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { Skeleton } from '@heroui/react'
-import { Alert02Icon, RefreshIcon } from '@hugeicons/core-free-icons'
+import { AlertCircleIcon, RefreshIcon } from '@hugeicons/core-free-icons'
 import { memo, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -114,7 +114,7 @@ function GoogleDrivePanel({
             role="status"
             aria-busy="true"
             aria-live="polite"
-            className="bg-surface pointer-events-none absolute inset-0 z-10 flex flex-col gap-5 p-5"
+            className="bg-surface pointer-events-none absolute inset-0 z-10 flex flex-col gap-5 overflow-hidden p-5"
           >
             <span className="sr-only">{t('loading')}</span>
             <div className="flex items-center gap-3">
@@ -143,20 +143,27 @@ function GoogleDrivePanel({
         )}
 
         {error && (
-          <div className="bg-surface absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-6 text-center">
-            <div className="bg-danger/10 flex size-10 items-center justify-center rounded-full">
-              <AppIcon icon={Alert02Icon} size={20} className="text-danger" />
+          <div className="bg-surface absolute inset-0 z-20 flex items-center justify-center">
+            <div className="flex max-w-sm flex-col items-center gap-4 p-8 text-center">
+              <div className="bg-danger/10 flex h-12 w-12 items-center justify-center rounded-full">
+                <AppIcon icon={AlertCircleIcon} size={24} className="text-danger" />
+              </div>
+              <h3 className="text-sn-16 text-foreground font-semibold">
+                {t('ai_error_title', { name: title })}
+              </h3>
+              <p className="text-sn-12 text-muted leading-relaxed break-words">{error}</p>
+              {handleRetry && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2 flex items-center gap-2 rounded-full px-6 py-2"
+                  onClick={handleRetry}
+                >
+                  <AppIcon icon={RefreshIcon} size={16} />
+                  <span>{reloadLabel}</span>
+                </Button>
+              )}
             </div>
-            <h3 className="text-sn-14 text-foreground font-semibold">
-              {t('ai_error_title', { name: title })}
-            </h3>
-            <p className="text-sn-12 text-muted max-w-sm break-words">{error}</p>
-            {handleRetry && (
-              <Button type="button" variant="outline" size="sm" onClick={handleRetry}>
-                <AppIcon icon={RefreshIcon} size={14} />
-                {reloadLabel}
-              </Button>
-            )}
           </div>
         )}
 

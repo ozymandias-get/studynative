@@ -319,17 +319,27 @@ function promoteLocator(params: {
   // Record the promotion. `lastRepair` is the only durable trace of it, and two
   // things depend on it: the flapping guard on the *next* drift, and the
   // "Auto-repaired" state the Settings panel shows. The other locator's entry is
-  // preserved because input and button promote independently.
+  // preserved because input and button promote independently. Each kind gets its
+  // own timestamp so promoting one never resets the flap window of the other.
+  const previousRepair = config.lastRepair ?? null
   const lastRepair = {
-    ...(config.lastRepair ?? {}),
+    ...(previousRepair ?? {}),
     repairedAt: now,
     ...(kind === 'input'
       ? {
+          inputRepairedAt: now,
+          ...(previousRepair?.buttonSelector && previousRepair.buttonRepairedAt === undefined
+            ? { buttonRepairedAt: previousRepair.repairedAt }
+            : {}),
           inputSelector: promoted.primary,
           baseInputSelector: currentPrimary ?? null,
           inputStrategy: candidate.strategy
         }
       : {
+          buttonRepairedAt: now,
+          ...(previousRepair?.inputSelector && previousRepair.inputRepairedAt === undefined
+            ? { inputRepairedAt: previousRepair.repairedAt }
+            : {}),
           buttonSelector: promoted.primary,
           baseButtonSelector: currentPrimary ?? null,
           buttonStrategy: candidate.strategy
@@ -412,7 +422,13 @@ export function evaluateSelectorRepairEvidence(
       shouldPersist = true
     }
 
-    const promotion = promoteLocator({ config, kind, candidate: evaluated.candidate, now })
+    const promotionConfig: AiSelectorConfig = { ...config, ...patch }
+    const promotion = promoteLocator({
+      config: promotionConfig,
+      kind,
+      candidate: evaluated.candidate,
+      now
+    })
     if (promotion.blocked) {
       reasons[kind] = 'flapping_repair'
       shouldRepick = true

@@ -286,6 +286,34 @@ describe('extension selector transfer lifecycle', () => {
     expect(worker.posts).toHaveLength(0)
   })
 
+  it('reports different sites sharing hostname and path prefix as ambiguous', async () => {
+    const sharedSite = {
+      hostname: 'chatgpt.com',
+      hosts: ['chatgpt.com'],
+      fields: ['input', 'button']
+    }
+    const worker = createWorkerSandbox({
+      answerSelectorSites: () => ({
+        status: 200,
+        body: {
+          version: 1,
+          sites: [
+            { siteId: 'site-a', displayName: 'A', ...sharedSite },
+            {
+              siteId: 'site-b',
+              displayName: 'B',
+              pathPrefix: '/c',
+              ...sharedSite
+            },
+            { siteId: 'site-c', displayName: 'C', pathPrefix: '/c', ...sharedSite }
+          ]
+        }
+      })
+    })
+    const started = await worker.send({ type: 'selector_start', tabId: 7, field: 'input' })
+    expect(started).toEqual({ success: false, error: 'ambiguous_site' })
+  })
+
   it('rejects an expired session', async () => {
     const worker = createWorkerSandbox()
     const started = await worker.send({ type: 'selector_start', tabId: 7, field: 'input' })

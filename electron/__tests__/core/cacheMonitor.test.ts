@@ -94,6 +94,17 @@ describe('collectExpiredFiles', () => {
     expect(expired.some((entry) => entry.absolutePath.endsWith('old.txt'))).toBe(true)
   })
 
+  it('does not expire a file whose mtime is in the future after a clock rollback', async () => {
+    const futureFile = path.join(tempDir, 'future.txt')
+    writeFileSync(futureFile, 'future')
+    const future = new Date(Date.now() + 60_000)
+    utimesSync(futureFile, future, future)
+
+    const expired = await collectExpiredFiles(tempDir, userDataPath, 1_000)
+
+    expect(expired.some((entry) => entry.absolutePath === futureFile)).toBe(false)
+  })
+
   it('collects files at every depth but never returns a directory entry', async () => {
     const subDir = path.join(tempDir, 'subdir')
     mkdirSync(subDir)

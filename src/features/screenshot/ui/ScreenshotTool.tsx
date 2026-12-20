@@ -215,6 +215,7 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
       const rect = getSelectionRect(startPosRef.current, endPosRef.current)
       if (rect.width < MIN_SELECTION_SIZE || rect.height < MIN_SELECTION_SIZE) {
         resetSelection()
+        showError('toast_capture_selection_too_small')
         onClose()
         return
       }
@@ -288,6 +289,13 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
   const isSelectionNearBottom =
     typeof window !== 'undefined' &&
     selectionRect.top + selectionRect.height > window.innerHeight - 48
+  const indicatorHorizontalClass =
+    typeof window !== 'undefined' && selectionRect.left < 72
+      ? 'at-left'
+      : typeof window !== 'undefined' &&
+          window.innerWidth - (selectionRect.left + selectionRect.width) < 72
+        ? 'at-right'
+        : undefined
 
   return (
     <div
@@ -296,7 +304,7 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
       aria-label={t('screenshot_select_area')}
       tabIndex={-1}
       ref={overlayRef}
-      className="screenshot-overlay focus:outline-none"
+      className="screenshot-overlay focus-visible:inset-ring-focus focus-visible:inset-ring-2 focus-visible:outline-none"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onMouseDown={handleMouseDown}
@@ -345,8 +353,14 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
               height: selectionRect.height
             }}
           >
-            <div className={cn('screenshot-size-indicator', isSelectionNearBottom && 'above')}>
-              {Math.round(selectionRect.width)} x {Math.round(selectionRect.height)}
+            <div
+              className={cn(
+                'screenshot-size-indicator',
+                isSelectionNearBottom && 'above',
+                indicatorHorizontalClass
+              )}
+            >
+              {Math.round(selectionRect.width)} × {Math.round(selectionRect.height)}
             </div>
           </div>
         </>

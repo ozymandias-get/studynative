@@ -400,6 +400,26 @@ describe('importExternalCookies', () => {
     expect(remove).not.toHaveBeenCalled()
   })
 
+  it('keeps the stale host cookie when an imported parent-domain namesake could be removed by it', async () => {
+    get.mockResolvedValue([
+      {
+        name: 'SID',
+        domain: 'gemini.google.com',
+        path: '/',
+        secure: true,
+        hostOnly: true
+      }
+    ])
+    const result = await importExternalCookies(
+      fakeSession(),
+      [{ name: 'SID', value: 'new', domain: '.google.com', secure: true }],
+      ['.google.com']
+    )
+
+    expect(remove).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ imported: 1, failed: 0, staleCookiesKept: 1 })
+  })
+
   it('keeps a cookie whose scope the session does not report', async () => {
     // Without the flag the two scopes cannot be told apart: the cookie is
     // kept rather than deleting a session the user may still need.
@@ -753,6 +773,35 @@ describe('importExternalCookies', () => {
       })
       expect([...jar.keys()]).toEqual(['chatgpt.com::old-session::/::domain'])
       expect(jar.get('chatgpt.com::old-session::/::domain')?.value).toBe('old')
+    })
+
+    it('removes cookies added by a failed import before restoring the snapshot namesake', async () => {
+      const { session, jar } = jarSession({ failFlush: 1 })
+      jar.set('chatgpt.com::session::/::domain', {
+        ...PREVIOUS,
+        name: 'session',
+        value: 'old',
+        httpOnly: false,
+        sameSite: 'unspecified'
+      })
+
+      // The import replaces the domain namesake with a host-only cookie of the
+      // same name. The rollback's URL+name removal also targets the snapshot
+      // cookie, so the removal has to happen before the snapshot is restored.
+      const result = await importExternalCookies(
+        session,
+        [{ name: 'session', value: 'new', domain: 'chatgpt.com', secure: true }],
+        ALLOWED,
+        { rollbackOnPartialFailure: true }
+      )
+
+      expect(result).toMatchObject({
+        rolledBack: true,
+        rollbackFailed: false,
+        flushFailed: true
+      })
+      expect([...jar.keys()]).toEqual(['chatgpt.com::session::/::domain'])
+      expect(jar.get('chatgpt.com::session::/::domain')?.value).toBe('old')
     })
 
     it('reports a rollback that could not be flushed as unverified', async () => {

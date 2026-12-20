@@ -80,6 +80,10 @@ export async function loadWindowState(): Promise<WindowState> {
 export async function saveWindowState(window: BrowserWindow | null) {
   try {
     if (!window || window.isDestroyed()) return
+    // A minimized window reports OS icon coordinates on Windows instead of its
+    // restored bounds. Keep the last saved state rather than overwriting it
+    // with those synthetic values.
+    if (typeof window.isMinimized === 'function' && window.isMinimized()) return
 
     const isMaximized = window.isMaximized()
     const bounds = isMaximized ? window.getNormalBounds() : window.getBounds()

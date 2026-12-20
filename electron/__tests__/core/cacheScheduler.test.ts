@@ -123,9 +123,40 @@ describe('cacheScheduler', () => {
       expect(mockRunQuickCheck).toHaveBeenCalledWith(12345)
     })
 
-    it('runs the idle sweep when auto-clean is triggered, not a no-op quick check', async () => {
+    it('runs the idle sweep when the recommendation names a cleanup action', async () => {
       // Warning pressure is below the hard cap, so runQuickCheck() deletes
       // nothing; the auto-clean path must still perform the idle sweep.
+      const { shouldTriggerAutoClean } = await import('@electron/core/smartCachePolicy')
+      vi.mocked(shouldTriggerAutoClean).mockReturnValueOnce(true)
+
+      mockMeasureSmartBreakdown.mockResolvedValueOnce({
+        total: 777,
+        chromiumCache: 0,
+        codeCache: 0,
+        gpuCache: 0,
+        partitionCaches: {},
+        tempFiles: 0,
+        pressureLevel: 'warning' as const,
+        pressurePercentage: 80,
+        recommendation: {
+          action: 'clean_cold',
+          reason: 'warning_over_partition_limit',
+          targetPartitions: ['chatgpt'],
+          estimatedFreeBytes: 100
+        },
+        partitionDetails: []
+      })
+
+      startCacheScheduler()
+      vi.advanceTimersByTime(SMART_TICK_MS)
+      await vi.advanceTimersByTimeAsync(0)
+      await Promise.resolve()
+
+      expect(mockRunIdleCleanup).toHaveBeenCalledTimes(1)
+      expect(mockRunQuickCheck).not.toHaveBeenCalled()
+    })
+
+    it('does not run the idle sweep when the policy recommendation is none', async () => {
       const { shouldTriggerAutoClean } = await import('@electron/core/smartCachePolicy')
       vi.mocked(shouldTriggerAutoClean).mockReturnValueOnce(true)
 
@@ -152,8 +183,35 @@ describe('cacheScheduler', () => {
       await vi.advanceTimersByTimeAsync(0)
       await Promise.resolve()
 
-      expect(mockRunIdleCleanup).toHaveBeenCalledTimes(1)
-      expect(mockRunQuickCheck).not.toHaveBeenCalled()
+      expect(mockRunIdleCleanup).not.toHaveBeenCalled()
+    })
+
+    it('does not start the auto-clean cooldown when the fallback quick check frees nothing', async () => {
+      // Earlier tests may have marked a cleanup; move past the cooldown so
+      // this test starts from a clean throttle window.
+      vi.setSystemTime(Date.now() + 11 * 60 * 1000)
+      mockMeasureSmartBreakdown.mockRejectedValueOnce(new Error('measurement failed'))
+      mockRunQuickCheck.mockResolvedValueOnce({
+        filesDeleted: 0,
+        bytesFreed: 0,
+        errors: 0,
+        duration: 0
+      })
+
+      startCacheScheduler()
+      vi.advanceTimersByTime(SMART_TICK_MS)
+      await vi.advanceTimersByTimeAsync(0)
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(mockRunQuickCheck).toHaveBeenCalledTimes(1)
+
+      vi.advanceTimersByTime(SMART_TICK_MS)
+      await vi.advanceTimersByTimeAsync(0)
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(mockRunQuickCheck).toHaveBeenCalledTimes(2)
     })
 
     it('drives the smart check from a single timer', async () => {

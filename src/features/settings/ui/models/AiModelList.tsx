@@ -271,7 +271,7 @@ const AiModelList = memo(function AiModelList({
                     : 'text-muted hover:text-foreground'
                 }`}
               >
-                <AppIcon icon={StarIcon} size={12} className="fill-current text-amber-400" />
+                <AppIcon icon={StarIcon} size={12} className="text-warning fill-current" />
                 {favoriteModels.length}
               </button>
             )}
@@ -336,7 +336,7 @@ const AiModelList = memo(function AiModelList({
             <section className="flex flex-col gap-2.5">
               <div className={SECTION_HEADER_CLASS}>
                 <span className={SECTION_ICON_CLASS}>
-                  <AppIcon icon={StarIcon} size={14} className="text-amber-500" />
+                  <AppIcon icon={StarIcon} size={14} className="text-warning" />
                 </span>
                 <h3 className={SECTION_TITLE_CLASS}>{t('ai_home.favorites_title')}</h3>
                 <span className={SECTION_COUNT_CLASS}>{favoriteIds.length}</span>

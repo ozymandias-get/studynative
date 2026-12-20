@@ -225,6 +225,21 @@ beforeEach(() => {
 })
 
 describe('discoverSelectorsForHost', () => {
+  it('does not stay in cooldown when the clock moves backwards', async () => {
+    let now = Date.now()
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now)
+    try {
+      const first = await discoverSelectorsForHost('chatgpt.com')
+      expect(first.status).toBe('detected')
+
+      now -= 60_000
+      const second = await discoverSelectorsForHost('chatgpt.com')
+      expect(second.status).not.toBe('cooldown')
+    } finally {
+      nowSpy.mockRestore()
+    }
+  })
+
   it('stages the discovered pair as candidates instead of making it primary', async () => {
     const outcome = await discoverSelectorsForHost('chatgpt.com')
 

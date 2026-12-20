@@ -217,6 +217,35 @@ describe('selector repair durability', () => {
     expect(store.read(HOST)?.input).toBe('#gone')
   })
 
+  it('K: keeps accruing evidence when a built-in platform override omits inherited locators', async () => {
+    const builtInSendTime: AiSelectorConfig = {
+      version: 2,
+      input: '#default-input',
+      button: '#default-button',
+      inputCandidates: ['#default-input'],
+      buttonCandidates: ['#default-button'],
+      submitMode: 'mixed'
+    }
+    store = createRepairStore({ initial: { [HOST]: { version: 2 } } })
+    mockGetElectronApi.mockReturnValue(store)
+
+    const sendBuiltIn = () =>
+      reportSelectorRepair({
+        aiConfig: builtInSendTime,
+        currentUrl: URL,
+        diagnostics: recoveredTextSend(),
+        queryClient,
+        configCache
+      })
+
+    await sendBuiltIn()
+    expect(store.read(HOST)?.repair?.input?.consecutiveSuccessCount).toBe(1)
+    await sendBuiltIn()
+    expect(store.read(HOST)?.repair?.input?.consecutiveSuccessCount).toBe(2)
+    await sendBuiltIn()
+    expect(store.read(HOST)?.input).toBe('textarea[data-testid="ask"]')
+  })
+
   it('J2: a failed send never learns, even when an earlier script succeeded', async () => {
     // The image pipeline's failure shape: the prompt was inserted (input really
     // used) but the click failed, so the overall send is a failure and nothing

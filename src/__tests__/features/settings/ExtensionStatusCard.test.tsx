@@ -48,19 +48,14 @@ describe('ExtensionStatusCard', () => {
     [
       { status: 'connected', paired: false },
       'ws_extension_status_unpaired',
-      '.bg-amber-500',
-      '.bg-emerald-500'
+      '.bg-warning',
+      '.bg-success'
     ],
-    [
-      { status: 'connected', paired: true },
-      'ws_extension_status_connected',
-      '.bg-emerald-500',
-      null
-    ],
+    [{ status: 'connected', paired: true }, 'ws_extension_status_connected', '.bg-success', null],
     [
       { status: 'connecting', paired: false, userHint: 'waiting' },
       'ws_extension_status_waiting',
-      '.bg-amber-500',
+      '.bg-warning',
       null
     ]
   ])(
@@ -132,8 +127,8 @@ describe('ExtensionStatusCard', () => {
 
     expect(await findByText(/ws_extension_install_ready/)).toBeInTheDocument()
     expect(await findByText('ws_extension_install_status_load')).toBeInTheDocument()
-    expect(container.querySelector('.border-amber-500\\/25')).toBeInTheDocument()
-    expect(container.querySelector('.border-emerald-500\\/20')).not.toBeInTheDocument()
+    expect(container.querySelector('.border-warning\\/25')).toBeInTheDocument()
+    expect(container.querySelector('.border-success\\/20')).not.toBeInTheDocument()
     expect(screen.queryByText('ws_extension_install_reload_hint')).not.toBeInTheDocument()
   })
 

@@ -77,13 +77,15 @@ async function runSmartForegroundCheck(): Promise<void> {
 
     // Akıllı otomatik temizlik tetikleme
     const autoConfig = getAutoCleanConfig()
-    if (shouldTriggerAutoClean(pressure, autoConfig)) {
+    if (
+      shouldTriggerAutoClean(pressure, autoConfig) &&
+      breakdown.recommendation?.action !== 'none'
+    ) {
       if (isAutoCleaning) return
       Logger.info(`[CacheScheduler] Auto-clean triggered (pressure=${pressure.level})`)
-      // `shouldTriggerAutoClean` is only true from the warning watermark up.
-      // At warning the total is below the hard cap, so `runQuickCheck` would
-      // delete nothing while still starting the cooldown; the idle sweep is
-      // what actually clears expired files at that level.
+      // `shouldTriggerAutoClean` is only true from the warning watermark up,
+      // and the policy says 'none' while warning without an over-limit cold
+      // partition; only act when the recommendation names a cleanup.
       const didRun = await runLockedIdleCleanup('Auto-clean cleanup')
       if (didRun) markAutoCleanExecuted()
       return
@@ -107,8 +109,10 @@ async function runSmartForegroundCheck(): Promise<void> {
     if (isAutoCleanCooldownActive()) return
     isAutoCleaning = true
     try {
-      await runQuickCheck()
-      markAutoCleanExecuted()
+      const fallbackResult = await runQuickCheck()
+      if (fallbackResult && (fallbackResult.filesDeleted > 0 || fallbackResult.bytesFreed > 0)) {
+        markAutoCleanExecuted()
+      }
     } catch (fallbackError) {
       Logger.error('[CacheScheduler] Fallback quick check failed:', fallbackError)
     } finally {

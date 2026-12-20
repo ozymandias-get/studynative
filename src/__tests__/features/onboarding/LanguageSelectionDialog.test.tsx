@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockSetLanguage = vi.fn().mockResolvedValue(undefined)
@@ -35,9 +35,11 @@ import { LanguageSelectionDialog } from '@features/onboarding/ui/LanguageSelecti
 describe('LanguageSelectionDialog', () => {
   beforeEach(() => {
     languageState.isOnboardingDone = false
+    mockSetLanguage.mockReset().mockResolvedValue(undefined)
+    mockCompleteOnboarding.mockClear()
   })
 
-  it('renders two language options and gates continue on a selection', () => {
+  it('renders two language options and gates continue on a selection', async () => {
     render(<LanguageSelectionDialog />)
 
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
@@ -46,10 +48,10 @@ describe('LanguageSelectionDialog', () => {
     expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled()
 
     fireEvent.click(screen.getByText('Türkçe'))
-    expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Devam Et' })).toBeEnabled())
   })
 
-  it('moves the selection with arrow keys and enables the continue button', () => {
+  it('moves the selection with arrow keys and enables the continue button', async () => {
     render(<LanguageSelectionDialog />)
     const radios = screen.getAllByRole('radio')
     expect(radios).toHaveLength(2)
@@ -58,18 +60,42 @@ describe('LanguageSelectionDialog', () => {
     fireEvent.keyDown(radios[0], { key: 'ArrowDown' })
 
     expect(radios[1]).toBeChecked()
-    expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Devam Et' })).toBeEnabled())
   })
 
   it('saves the selected language and completes onboarding on continue', async () => {
     render(<LanguageSelectionDialog />)
     fireEvent.click(screen.getByText('Türkçe'))
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    const continueButton = await screen.findByRole('button', { name: 'Devam Et' })
+    fireEvent.click(continueButton)
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(mockSetLanguage).toHaveBeenCalledWith('tr')
       expect(mockCompleteOnboarding).toHaveBeenCalled()
     })
+  })
+
+  it('disables continue while saving and ignores a second click', async () => {
+    let resolveLanguage: (() => void) | undefined
+    mockSetLanguage.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveLanguage = resolve
+        })
+    )
+    render(<LanguageSelectionDialog />)
+    fireEvent.click(screen.getByText('Türkçe'))
+    const continueButton = await screen.findByRole('button', { name: 'Devam Et' })
+
+    fireEvent.click(continueButton)
+    fireEvent.click(continueButton)
+
+    expect(mockSetLanguage).toHaveBeenCalledTimes(1)
+    expect(continueButton).toBeDisabled()
+    expect(continueButton).toHaveAttribute('aria-busy', 'true')
+
+    resolveLanguage?.()
+    await waitFor(() => expect(mockCompleteOnboarding).toHaveBeenCalledTimes(1))
   })
 
   // The dialog is the app's only entry gate, so it has to be unmountable: a

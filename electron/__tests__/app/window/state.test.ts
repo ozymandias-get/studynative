@@ -68,6 +68,21 @@ describe('window/state', () => {
     })
   })
 
+  it('does not overwrite saved bounds while the window is minimized', async () => {
+    const module = await import('../../../app/window/state.js')
+    const mockWindow = {
+      isDestroyed: () => false,
+      isMinimized: () => true,
+      isMaximized: () => false,
+      getBounds: () => ({ width: 160, height: 28, x: -32000, y: -32000 }),
+      getNormalBounds: () => ({ width: 1111, height: 777, x: 20, y: 30 })
+    } as never
+
+    await module.saveWindowState(mockWindow)
+
+    expect(writeMock).not.toHaveBeenCalled()
+  })
+
   it('logs a warning when the state write reports failure', async () => {
     const module = await import('../../../app/window/state.js')
     const { Logger } = await import('../../../core/logger.js')

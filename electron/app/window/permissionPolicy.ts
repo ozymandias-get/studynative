@@ -371,17 +371,36 @@ export function evaluateWebPermission(request: WebPermissionRequest): WebPermiss
     return deny('subframe_denied')
   }
 
-  const host = hostnameOf(request.requestingUrl) ?? hostnameOf(request.requestingOrigin)
+  const requestingUrlHost = hostnameOf(request.requestingUrl)
+  const requestingOriginHost = hostnameOf(request.requestingOrigin)
+  if (request.requestingUrl !== undefined && !requestingUrlHost) {
+    return deny('malformed_origin')
+  }
+  if (request.requestingOrigin !== undefined && !requestingOriginHost) {
+    return deny('malformed_origin')
+  }
+  const host = requestingUrlHost ?? requestingOriginHost
   if (!host) return deny('malformed_origin')
 
-  let isOriginTrusted = false
-  for (const trusted of trustedHosts) {
-    if (doesHostMatch(host, trusted)) {
-      isOriginTrusted = true
-      break
+  // Both fields can be present on a real request; neither may mask the other.
+  // Every supplied host must be trusted for this partition, and when both are
+  // supplied they must agree on the host.
+  const suppliedHosts = [requestingUrlHost, requestingOriginHost].filter(
+    (candidate): candidate is string => candidate !== null
+  )
+  for (const suppliedHost of suppliedHosts) {
+    let isSuppliedHostTrusted = false
+    for (const trusted of trustedHosts) {
+      if (doesHostMatch(suppliedHost, trusted)) {
+        isSuppliedHostTrusted = true
+        break
+      }
     }
+    if (!isSuppliedHostTrusted) return deny('origin_not_registered')
   }
-  if (!isOriginTrusted) return deny('origin_not_registered')
+  if (requestingUrlHost && requestingOriginHost && requestingUrlHost !== requestingOriginHost) {
+    return deny('malformed_origin')
+  }
 
   if (PASSIVE_PERMISSIONS.has(permission)) {
     return { granted: true, reason: 'allowed_passive', requiresConsent: false }

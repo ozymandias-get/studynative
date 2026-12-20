@@ -853,6 +853,49 @@ describe('aiConfigHandlers', () => {
     )
   })
 
+  it('uses per-kind repair timestamps to drop only the stale locator repair', async () => {
+    const now = Date.now()
+    managerState.data = {
+      'chatgpt.com': {
+        version: 2,
+        input: '#picked-input',
+        button: '#picked-button',
+        health: 'ready',
+        repair: null,
+        timestamp: now + 5000
+      }
+    }
+
+    const { saveAiConfigPatch } = await import('../../../features/ai/aiConfigHandlers.js')
+    const saved = await saveAiConfigPatch('chatgpt.com', {
+      version: 2,
+      input: '#fresh-repaired-input',
+      button: '#stale-repaired-button',
+      health: 'repaired',
+      lastRepair: {
+        repairedAt: now + 10000,
+        inputRepairedAt: now + 10000,
+        buttonRepairedAt: now,
+        inputSelector: '#fresh-repaired-input',
+        buttonSelector: '#stale-repaired-button',
+        inputStrategy: 'candidate',
+        buttonStrategy: 'candidate'
+      }
+    })
+
+    expect(saved).toBe(true)
+    const updated = managerState.data['chatgpt.com'] as Record<string, unknown>
+    expect(updated.input).toBe('#fresh-repaired-input')
+    expect(updated.button).toBe('#picked-button')
+    expect(updated.lastRepair).toMatchObject({
+      repairedAt: now + 10000,
+      inputRepairedAt: now + 10000,
+      inputSelector: '#fresh-repaired-input'
+    })
+    expect(updated.lastRepair).not.toHaveProperty('buttonSelector')
+    expect(updated.lastRepair).not.toHaveProperty('buttonRepairedAt')
+  })
+
   it('does not reject a repair based on the current locator because an unrelated write advanced the timestamp', async () => {
     const now = Date.now()
     managerState.data = {

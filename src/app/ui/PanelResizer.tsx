@@ -1,20 +1,23 @@
 import {
+  DEFAULT_MIN_LEFT_PX,
+  DEFAULT_MIN_RIGHT_PX,
+  DEFAULT_RESIZER_WIDTH
+} from '@shared/hooks/usePanelResize'
+
+import {
   forwardRef,
   type KeyboardEvent as ReactKeyboardEvent,
   memo,
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
+  useRef,
   useState
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** Fixed pixel step for keyboard-driven resizing (ArrowLeft/ArrowRight). */
 const RESIZE_KEY_STEP_PX = 32
-/** Mirrors `usePanelResize` defaults so the separator advertises real bounds. */
-const DEFAULT_MIN_LEFT_PX = 300
-const DEFAULT_MIN_RIGHT_PX = 400
-const DEFAULT_RESIZER_WIDTH_PX = 10
 
 interface PanelResizerProps {
   panelWidthPercent: number
@@ -47,7 +50,7 @@ const PanelResizer = memo(
       isResizeReversed = false,
       minLeftPx = DEFAULT_MIN_LEFT_PX,
       minRightPx = DEFAULT_MIN_RIGHT_PX,
-      resizerWidthPx = DEFAULT_RESIZER_WIDTH_PX,
+      resizerWidthPx = DEFAULT_RESIZER_WIDTH,
       onPointerDown,
       onPointerMove,
       onPointerUp,
@@ -55,28 +58,67 @@ const PanelResizer = memo(
       onDoubleClick,
       onKeyboardResize
     },
-    ref
+    forwardedRef
   ) {
     const { t } = useTranslation()
+    const nodeRef = useRef<HTMLDivElement | null>(null)
     const [viewportWidth, setViewportWidth] = useState(() =>
       typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1200
     )
 
+    const setNodeRef = useCallback(
+      (node: HTMLDivElement | null) => {
+        nodeRef.current = node
+        if (typeof forwardedRef === 'function') forwardedRef(node)
+        else if (forwardedRef) forwardedRef.current = node
+      },
+      [forwardedRef]
+    )
+
     useEffect(() => {
       if (typeof window === 'undefined') return
+
+      const measureContainerWidth = () => {
+        const parent = nodeRef.current?.parentElement
+        if (!parent) {
+          return window.innerWidth > 0 ? window.innerWidth : 1200
+        }
+        const rect = parent.getBoundingClientRect()
+        const style = window.getComputedStyle(parent)
+        const paddingX =
+          (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0)
+        const contentWidth = rect.width - paddingX
+        if (contentWidth > 0) return contentWidth
+        return window.innerWidth > 0 ? window.innerWidth : 1200
+      }
+
       const handleResize = () => {
-        if (window.innerWidth > 0) setViewportWidth(window.innerWidth)
+        const nextWidth = measureContainerWidth()
+        if (nextWidth > 0) setViewportWidth(nextWidth)
       }
       handleResize()
       window.addEventListener('resize', handleResize)
-      return () => window.removeEventListener('resize', handleResize)
+
+      const parent = nodeRef.current?.parentElement
+      const observer =
+        parent && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null
+      if (parent && observer) observer.observe(parent)
+
+      return () => {
+        window.removeEventListener('resize', handleResize)
+        observer?.disconnect()
+      }
     }, [])
 
+    const safeViewportWidth = Math.max(1, viewportWidth)
     const effectiveResizerWidth = Math.max(0, resizerWidthPx)
-    const safeMinLeft = Math.min(minLeftPx, Math.max(0, viewportWidth - effectiveResizerWidth))
-    const safeMaxLeft = Math.max(safeMinLeft, viewportWidth - minRightPx - effectiveResizerWidth)
-    const minPercent = Math.round((safeMinLeft / viewportWidth) * 100)
-    const maxPercent = Math.round((safeMaxLeft / viewportWidth) * 100)
+    const safeMinLeft = Math.min(minLeftPx, Math.max(0, safeViewportWidth - effectiveResizerWidth))
+    const safeMaxLeft = Math.max(
+      safeMinLeft,
+      safeViewportWidth - minRightPx - effectiveResizerWidth
+    )
+    const minPercent = Math.round((safeMinLeft / safeViewportWidth) * 100)
+    const maxPercent = Math.round((safeMaxLeft / safeViewportWidth) * 100)
 
     const handleKeyDown = useCallback(
       (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -98,7 +140,7 @@ const PanelResizer = memo(
 
     return (
       <div
-        ref={ref}
+        ref={setNodeRef}
         role="separator"
         aria-label={t('resize')}
         aria-orientation="vertical"

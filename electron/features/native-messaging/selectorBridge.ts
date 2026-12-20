@@ -160,18 +160,22 @@ function readBoundedBody(
       if (isSettled) return
       if (chunk.length > MAX_SELECTOR_READ_SIZE - size) {
         // Nothing past the read budget is kept or hashed; the answer is final.
+        // Let the response finish flushing before ending the socket: destroying
+        // it while the client is still writing produces a reset that hides 413.
         chunks.length = 0
         try {
-          sendJson(res, STATUS_PICK_TOO_LARGE, { error: 'packet_too_large' })
-          req.socket?.end()
+          if (!res.headersSent && !res.writableEnded) {
+            res.writeHead(STATUS_PICK_TOO_LARGE, { 'Content-Type': 'application/json' })
+            res.end(JSON.stringify({ error: 'packet_too_large' }), () => {
+              try {
+                req.socket?.end()
+              } catch {
+                // The peer may already have closed the socket.
+              }
+            })
+          }
         } catch {
           // Response may already be closed.
-        } finally {
-          try {
-            req.destroy?.()
-          } catch {
-            // The peer may already have closed the socket.
-          }
         }
         finish({ tooLarge: true })
         return

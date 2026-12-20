@@ -143,27 +143,105 @@ const READ_ONLY_SCRIPT_MARKERS = [
 const SIMPLE_READ_ONLY_EXPRESSION =
   /^(?:[A-Za-z_$][\w$]*|\d+(?:\.\d+)?)(?:\s*[-+*/%<>&|^~]\s*(?:[A-Za-z_$][\w$]*|\d+(?:\.\d+)?))*$/
 
-const FORBIDDEN_READ_ONLY_PATTERN =
-  /(?:setAttribute|removeAttribute|addEventListener|removeEventListener|setSelectionRange|removeAllRanges|addRange|appendChild|removeChild|replaceChild|insertBefore|dispatchEvent|innerHTML|outerHTML|insertAdjacentHTML|\.focus\s*\(|\.blur\s*\(|\.click\s*\(|\.remove\s*\(|\.reset\s*\(|\.submit\s*\(|\.write\s*\(|\.writeText\s*\(|\.execCommand\s*\(|\.insert(?:Adjacent|Before|After)?\s*\(|\.delete\s*\(|delete\s+[\w$.[\]]|\.replace(?:With|Children)\s*\(|\.append\s*\(|\.prepend\s*\(|\.before\s*\(|\.after\s*\(|window\s*\[|localStorage|sessionStorage|indexedDB|document\.cookie|document\.write|postMessage|sendBeacon|fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|eval\s*\(|Function\s*\(|setTimeout\s*\(|setInterval\s*\(|requestAnimationFrame\s*\(|\blocation\b|\bhistory\b|\bnavigator\b|\.value\s*=|\.files\s*=|\.checked\s*=|\.textContent\s*=|\.innerText\s*=)/
+const LIST_LIKE_METHODS =
+  '(?:setAttribute|removeAttribute|setAttributeNode|removeAttributeNode|toggleAttribute|addEventListener|removeEventListener|setSelectionRange|removeAllRanges|addRange|appendChild|removeChild|replaceChild|replaceChildren|replaceWith|insertBefore|insertAdjacentHTML|insertAdjacentText|insertAdjacentElement|dispatchEvent|innerHTML|outerHTML|\\.\\s*focus\\s*\\(|\\.\\s*blur\\s*\\(|\\.\\s*click\\s*\\(|\\.\\s*remove\\s*\\(|\\.\\s*reset\\s*\\(|\\.\\s*submit\\s*\\(|\\.\\s*write\\s*\\(|\\.\\s*writeText\\s*\\(|\\.\\s*execCommand\\s*\\(|\\.\\s*insert(?:Adjacent|Before|After)?\\s*\\(|\\.\\s*delete\\s*\\(|\\.\\s*append\\s*\\(|\\.\\s*prepend\\s*\\(|\\.\\s*before\\s*\\(|\\.\\s*after\\s*\\(|\\.\\s*setRangeText\\s*\\(|\\.\\s*setCustomValidity\\s*\\(|\\.\\s*setProperty\\s*\\(|\\.\\s*removeProperty\\s*\\(|\\.\\s*classList\\b|\\.\\s*showPicker\\s*\\(|\\.\\s*requestFullscreen\\s*\\(|\\.\\s*exitFullscreen\\s*\\(|\\.\\s*setPointerCapture\\s*\\(|\\.\\s*releasePointerCapture\\s*\\()'
 
-function stripStringLiterals(source: string): string {
-  return source.replaceAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, "''")
+const ASSIGNMENT_OPERATORS =
+  '(?:\\+\\+|--|=(?!=)|\\+=|-=|\\*\\*=|\\*=|/=|%=|\\?\\?=|&&=|\\|\\|=|&=|\\^=|<<=|>>=|>>>=)'
+
+const FORBIDDEN_READ_ONLY_PATTERN = new RegExp(
+  '(?:' +
+    LIST_LIKE_METHODS +
+    "|window\\s*\\[|localStorage|sessionStorage|indexedDB|document\\.cookie|document\\.write|postMessage|sendBeacon|fetch\\s*\\(|XMLHttpRequest|WebSocket|EventSource|eval\\s*\\(|Function\\s*\\(|setTimeout\\s*\\(|setInterval\\s*\\(|requestAnimationFrame\\s*\\(|\\blocation\\b|\\bhistory\\b|\\bnavigator\\b|\\bdelete\\s+[\\w$.[\\]]|\\.\\s*(?:value|files|checked|textContent|innerText)\\s*=(?!=)|\\bObject\\s*\\.\\s*(?:assign|defineProperty|defineProperties|setPrototypeOf|freeze|seal|preventExtensions)\\b|\\bObject\\s*\\[|\\bReflect\\s*\\.\\s*(?:set|deleteProperty|defineProperty|setPrototypeOf)\\b|\\bReflect\\s*\\[|\\[\\s*''\\s*\\]|\\.\\s*[A-Za-z_$][\\w$]*\\s*" +
+    ASSIGNMENT_OPERATORS +
+    '|\\s*\\[[^\\]\\n]{1,120}\\]\\s*' +
+    ASSIGNMENT_OPERATORS +
+    '|(?:\\+\\+|--)\\s*[A-Za-z_$][\\w$]*\\s*(?:\\.\\s*[A-Za-z_$]|\\[)|\\[[^\\]\\n]{0,120}\\]\\s*\\()'
+)
+
+function stripNonCode(source: string): string {
+  let result = ''
+  let index = 0
+  let previousSignificant = ''
+  const isRegexStart = (char: string): boolean =>
+    char === '' || '([{,;:=!?&|+-*%^~<>'.includes(char)
+  while (index < source.length) {
+    const char = source[index]
+    const next = source[index + 1]
+    if (char === '/' && next === '/') {
+      index += 2
+      while (index < source.length && source[index] !== '\n' && source[index] !== '\r') index++
+      result += ' '
+      continue
+    }
+    if (char === '/' && next === '*') {
+      index += 2
+      while (index < source.length && !(source[index] === '*' && source[index + 1] === '/')) {
+        index++
+      }
+      index += 2
+      result += ' '
+      continue
+    }
+    if (char === "'" || char === '"' || char === '`') {
+      const quote = char
+      index++
+      while (index < source.length) {
+        if (source[index] === '\\') {
+          index += 2
+          continue
+        }
+        if (source[index] === quote) {
+          index++
+          break
+        }
+        index++
+      }
+      result += "''"
+      previousSignificant = 'x'
+      continue
+    }
+    if (char === '/' && isRegexStart(previousSignificant)) {
+      index++
+      let inCharacterClass = false
+      while (index < source.length) {
+        const current = source[index]
+        if (current === '\\') {
+          index += 2
+          continue
+        }
+        if (current === '[') inCharacterClass = true
+        else if (current === ']') inCharacterClass = false
+        else if (current === '/' && !inCharacterClass) {
+          index++
+          break
+        } else if (current === '\n' || current === '\r') {
+          break
+        }
+        index++
+      }
+      result += "''"
+      previousSignificant = 'x'
+      continue
+    }
+    result += char
+    if (!/\s/.test(char)) previousSignificant = char
+    index++
+  }
+  return result
 }
 
-/**
- * Quarantined views must only run fixed read-only probes. The generated text
- * probes carry an explicit marker and must not contain mutation primitives;
- * simple scalar expressions are accepted so pure status reads keep working.
- */
 function isReadOnlyQuarantinedExpression(expression: string): boolean {
   const trimmed = expression.trim()
-  const hasMarker = READ_ONLY_SCRIPT_MARKERS.some(
-    (marker) => trimmed.startsWith(`(() => {\n    ${marker}`) || trimmed.includes(marker)
-  )
+  const hasTemplateLiteral = trimmed.includes('`')
+  const code = stripNonCode(trimmed)
+  const hasMarker =
+    !hasTemplateLiteral &&
+    READ_ONLY_SCRIPT_MARKERS.some((marker) => code.startsWith(`(() => {\n    ${marker}`))
   if (hasMarker) {
-    return !FORBIDDEN_READ_ONLY_PATTERN.test(stripStringLiterals(trimmed))
+    return !FORBIDDEN_READ_ONLY_PATTERN.test(code)
   }
-  return SIMPLE_READ_ONLY_EXPRESSION.test(trimmed) && !trimmed.includes('__studynative')
+  return SIMPLE_READ_ONLY_EXPRESSION.test(trimmed) && !code.includes('__studynative')
 }
 
 export interface CdpDebuggerSession {

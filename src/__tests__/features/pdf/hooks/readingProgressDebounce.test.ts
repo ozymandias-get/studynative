@@ -69,6 +69,48 @@ describe('reading progress debounce', () => {
     expect(result.current.getRecentReadingInfo()).toEqual([])
   })
 
+  it('keeps a newly opened document first even when an older page update was pending', () => {
+    const { result } = renderHook(() => useReadingProgressPersistence())
+
+    act(() => {
+      result.current.updateReadingProgress({ path: '/a.pdf', page: 4 })
+    })
+    act(() => {
+      result.current.recordPdfOpened({ path: '/b.pdf', name: 'b.pdf', lastOpenedAt: 2_000 })
+    })
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+
+    const history = result.current.getRecentReadingInfo()
+    expect(history[0]?.path).toBe('/b.pdf')
+    expect(history.find((entry) => entry.path === '/a.pdf')?.page).toBe(4)
+  })
+
+  it('keeps an upserted document first even when an older page update was pending', () => {
+    const { result } = renderHook(() => useReadingProgressPersistence())
+
+    act(() => {
+      result.current.updateReadingProgress({ path: '/a.pdf', page: 4 })
+    })
+    act(() => {
+      result.current.upsertLastReadingInfo({
+        name: 'b.pdf',
+        path: '/b.pdf',
+        page: 1,
+        totalPages: 0,
+        lastOpenedAt: 2_000
+      })
+    })
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+
+    const history = result.current.getRecentReadingInfo()
+    expect(history[0]?.path).toBe('/b.pdf')
+    expect(history.find((entry) => entry.path === '/a.pdf')?.page).toBe(4)
+  })
+
   it('does not reset a stored page when the document is opened again', () => {
     const { result } = renderHook(() => useReadingProgressPersistence())
 

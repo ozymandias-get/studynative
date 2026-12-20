@@ -281,6 +281,17 @@ export function registerAiRegistryHandlers() {
         }
 
         try {
+          // Remove the platform record first. The session wipe and the
+          // site-session switch removal cannot be undone, so a failed record
+          // write must leave both of them intact for a retry.
+          const isDeleted = await manager.deleteItem(id)
+          if (!isDeleted) {
+            return failure('internal_error', 'The AI platform could not be removed.')
+          }
+          // The record is gone and will not come back; stop trusting its
+          // partition origin immediately even if a later cleanup step fails.
+          unregisterCustomPlatformOrigin(partition)
+
           // Only this custom platform's dedicated partition is touched. The
           // shared Google partition and every other AI partition stay untouched.
           if (!(await wipeCustomPlatformSession(partition))) {
@@ -291,18 +302,10 @@ export function registerAiRegistryHandlers() {
           }
 
           // The session-import switch is keyed by the custom site id the older
-          // builds used. Forget it before the platform record is deleted: a
-          // failed write then leaves the record and the retry path intact,
-          // instead of reporting a failure after the platform is already gone.
+          // builds used. Forget it only after the wipe succeeded; the platform
+          // record is already gone, so a failure is reported and the next
+          // launch has no stale switch left to act on.
           await forgetDeletedPlatformSession(`custom:${id}`)
-
-          const isDeleted = await manager.deleteItem(id)
-          if (!isDeleted) {
-            return failure('internal_error', 'The AI platform could not be removed.')
-          }
-          // The record is gone and will not come back; stop trusting its
-          // partition origin immediately even if a later cleanup step fails.
-          unregisterCustomPlatformOrigin(partition)
 
           // An attach that resolved before the record was deleted can still land
           // after the first destroy. Close it too, so it cannot keep writing into

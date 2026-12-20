@@ -348,9 +348,10 @@ export function useAiDraftQueue(onReject?: () => void) {
           const current = itemsRef.current
           const index = current.findIndex((item) => item.id === draftId)
           const item = index === -1 ? null : current[index]
-          if (!item || item.type !== 'image') {
+          if (!item || item.type !== 'image' || item.blobUrl) {
             // Öğe artık kuyrukta değil (kaldırıldı, temizlendi ya da **başarıyla
-            // gönderildi**): kullanılmayacak URL'i hemen geri al.
+            // gönderildi**) veya başka bir çözüm önizlemeyi zaten atadı:
+            // kullanılmayacak URL'i hemen geri al.
             revokeBlobUrl(url)
             return
           }
@@ -465,6 +466,9 @@ export function useAiDraftQueue(onReject?: () => void) {
           const next = [...now]
           next.splice(Math.min(Math.max(index, 0), next.length), 0, removed)
           commit(next)
+          if (removed.type === 'image' && removed.dataUrl && !removed.blobUrl) {
+            resolveLargePreview(removed.id, removed.dataUrl)
+          }
         }
       })
 
@@ -476,7 +480,7 @@ export function useAiDraftQueue(onReject?: () => void) {
         toastId ? { deferSourceReleaseFor: toastId } : undefined
       )
     },
-    [commit]
+    [commit, resolveLargePreview]
   )
 
   const clearPendingAiItems = useCallback(() => {

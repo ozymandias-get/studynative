@@ -52,21 +52,22 @@ const SELECTOR_SESSION_STATES = ['active', 'sending', 'saved', 'cancelled', 'ret
 function normalizeSelectorSites(value) {
   if (!Array.isArray(value)) return []
   const sites = []
-  const seen = new Set()
+  const seenSiteIds = new Set()
   for (const entry of value) {
     if (!entry || typeof entry !== 'object') continue
     const siteId = typeof entry.siteId === 'string' ? entry.siteId.trim() : ''
     const hostname = typeof entry.hostname === 'string' ? entry.hostname.trim().toLowerCase() : ''
     if (!siteId || !hostname) continue
+    // Two different sites may share one hostname and path prefix (for example
+    // two custom AI entries). They must both survive normalization so the
+    // matcher can report the storage conflict instead of silently picking the
+    // first one; only duplicate ids are collapsed.
+    if (seenSiteIds.has(siteId)) continue
+    seenSiteIds.add(siteId)
     const pathPrefix =
       typeof entry.pathPrefix === 'string' && entry.pathPrefix.trim()
         ? entry.pathPrefix.trim().replace(/\/+$/, '')
         : ''
-    // One host may carry several sites below different paths; the host alone is
-    // not their identity.
-    const key = `${hostname}\n${pathPrefix}`
-    if (seen.has(key)) continue
-    seen.add(key)
     const hosts = []
     if (Array.isArray(entry.hosts)) {
       for (const host of entry.hosts) {

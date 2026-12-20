@@ -48,7 +48,11 @@ function resolveRow(config: AiSelectorConfig | null, kind: SelectorRepairKind): 
     hasLocator,
     repaired: isRepaired,
     confidenceLevel: isRepaired ? (staged?.confidenceLevel ?? 'high') : null,
-    repairedAt: isRepaired ? (lastRepair?.repairedAt ?? null) : null,
+    repairedAt: isRepaired
+      ? ((kind === 'input'
+          ? (lastRepair?.inputRepairedAt ?? lastRepair?.repairedAt)
+          : (lastRepair?.buttonRepairedAt ?? lastRepair?.repairedAt)) ?? null)
+      : null,
     awaitingPromotion: Boolean(staged)
   }
 }

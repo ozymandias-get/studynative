@@ -6,14 +6,15 @@ import { usePdfCaptureActions } from '@features/pdf/capture/usePdfCaptureActions
 const mocks = vi.hoisted(() => ({
   renderPageToImageFallback: vi.fn(),
   findPageCanvas: vi.fn<() => HTMLCanvasElement | null>(() => null),
-  showError: vi.fn()
+  showError: vi.fn(),
+  showInfo: vi.fn()
 }))
 const { renderPageToImageFallback } = mocks
 const onFullPageCapture = vi.fn()
 const revokeObjectURL = vi.fn()
 
 vi.mock('@app/providers', () => ({
-  useToastActions: () => ({ showError: mocks.showError, showInfo: vi.fn() })
+  useToastActions: () => ({ showError: mocks.showError, showInfo: mocks.showInfo })
 }))
 
 vi.mock('@features/pdf/capture/findPageCanvas', () => ({
@@ -267,6 +268,7 @@ describe('usePdfCaptureActions', () => {
       mocks.findPageCanvas.mockReset()
       mocks.findPageCanvas.mockReturnValue(null)
       mocks.showError.mockReset()
+      mocks.showInfo.mockReset()
       vi.stubGlobal('URL', Object.assign(URL, { revokeObjectURL }))
       createObjectURL = vi.fn(() => 'blob:canvas-blob')
       Object.defineProperty(URL, 'createObjectURL', {
@@ -835,6 +837,42 @@ describe('usePdfCaptureActions', () => {
 
         expect(signals).toHaveLength(1)
         expect(signals[0].aborted).toBe(true)
+      })
+
+      it('stops the fallback ladder when a cancelled render rejects', async () => {
+        let rejectRender!: (error: Error) => void
+        mocks.renderPageToImageFallback.mockImplementation(
+          () =>
+            new Promise((_resolve, reject) => {
+              rejectRender = reject
+            })
+        )
+        const { result, rerender } = renderHook(
+          ({ pdfUrl }) =>
+            usePdfCaptureActions({
+              currentPage: 4,
+              onFullPageCapture,
+              startScreenshot,
+              pdfUrl
+            }),
+          { initialProps: { pdfUrl: 'blob:cancel-pdf' } }
+        )
+
+        let capture!: Promise<void>
+        act(() => {
+          capture = result.current.handleFullPageScreenshot()
+        })
+        await settle()
+        rerender({ pdfUrl: 'blob:other-pdf' })
+        await act(async () => {
+          rejectRender(new Error('render aborted'))
+          await capture
+        })
+
+        expect(mocks.renderPageToImageFallback).toHaveBeenCalledTimes(1)
+        expect(mocks.findPageCanvas).not.toHaveBeenCalled()
+        expect(mocks.showInfo).toHaveBeenCalledWith('toast_capture_cancelled')
+        expect(mocks.showError).not.toHaveBeenCalled()
       })
     })
   })

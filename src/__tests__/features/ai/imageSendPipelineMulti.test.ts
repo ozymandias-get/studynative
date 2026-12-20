@@ -4,6 +4,7 @@ import { cancelContentSends } from '@features/ai/lib/aiSenderSupport'
 import { resolveSendOutcome } from '@app/ui/aiSendComposer/sendOutcome'
 import { executeImageSendPipeline } from '@features/ai/lib/send/imageSendPipeline'
 import { nowMs } from '@features/ai/lib/send/sendDiagnostics'
+import { reportSelectorRepair } from '@features/ai/lib/selectorRepair/reportSelectorRepair'
 
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 
@@ -562,6 +563,7 @@ describe('executeImageSendPipeline', () => {
       expect(result.error).toBe('submit_unverified')
       expect(result.submitOutcome).toBe('delivery_unconfirmed')
       expect(result.stage).toBe('uncertain')
+      expect(reportSelectorRepair).not.toHaveBeenCalled()
     }, 20000)
   })
 

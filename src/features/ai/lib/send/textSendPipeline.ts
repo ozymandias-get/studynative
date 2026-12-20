@@ -351,14 +351,16 @@ export async function executeTextSendPipeline(
               // taslak `partial` sayılır ve otomatik tekrar açılmaz.
               return { ...clickStep.error, stage: 'partial' }
             }
-            void reportSelectorRepair({
-              aiConfig: resolved.aiConfig,
-              currentUrl: resolved.currentUrl,
-              diagnostics,
-              queryClient,
-              configCache
-            })
             const submitOutcome = resolveSubmitOutcome(clickStep.scriptResult)
+            if (submitOutcome === 'observed') {
+              void reportSelectorRepair({
+                aiConfig: resolved.aiConfig,
+                currentUrl: resolved.currentUrl,
+                diagnostics,
+                queryClient,
+                configCache
+              })
+            }
             return attachDiagnostics(
               {
                 success: true,
@@ -471,17 +473,6 @@ export async function executeTextSendPipeline(
       return { ...sendStep.error, stage: resolveTextFailureStage(sendStep) }
     }
 
-    // Self-healing: hand this send's diagnostics to the selector repair loop.
-    // Fire-and-forget on purpose — a repair is a background improvement, so it
-    // must not add latency to (or be able to fail) a successful send.
-    void reportSelectorRepair({
-      aiConfig: resolved.aiConfig,
-      currentUrl: resolved.currentUrl,
-      diagnostics,
-      queryClient,
-      configCache
-    })
-
     // Submit kapalıysa metin yalnızca alana yazıldı: `submitMode` (click /
     // enter_key / mixed) gönderim *yapılandırmasını* tarif eder, sonucu değil.
     // O değeri olduğu gibi döndürmek "teslim edildi" gibi okunur ve kullanıcı
@@ -489,6 +480,16 @@ export async function executeTextSendPipeline(
     // açıkça bildirilir; auto-send açıkken script'in bildirdiği submit modu
     // korunur.
     if (!shouldAutoSend) {
+      // Self-healing: hand this send's diagnostics to the selector repair loop.
+      // Fire-and-forget on purpose — a repair is a background improvement, so it
+      // must not add latency to (or be able to fail) a successful send.
+      void reportSelectorRepair({
+        aiConfig: resolved.aiConfig,
+        currentUrl: resolved.currentUrl,
+        diagnostics,
+        queryClient,
+        configCache
+      })
       return attachDiagnostics(
         { success: true, mode: 'staged', stage: 'applied', submitOutcome: 'input_only' },
         diagnostics,
@@ -502,6 +503,18 @@ export async function executeTextSendPipeline(
     // "gönderildi" hem de "gönderildi ama teslimat doğrulanamadı" durumunu
     // doğru gösterebilir. Sessiz başarı üretilmez.
     const submitOutcome = resolveSubmitOutcome(sendStep.scriptResult)
+    if (submitOutcome === 'observed') {
+      // Self-healing: hand this send's diagnostics to the selector repair loop.
+      // Fire-and-forget on purpose — a repair is a background improvement, so it
+      // must not add latency to (or be able to fail) a successful send.
+      void reportSelectorRepair({
+        aiConfig: resolved.aiConfig,
+        currentUrl: resolved.currentUrl,
+        diagnostics,
+        queryClient,
+        configCache
+      })
+    }
     return attachDiagnostics(
       {
         success: true,

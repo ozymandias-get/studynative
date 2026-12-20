@@ -115,31 +115,36 @@ export function buildSetInputValueScript(): string {
              * verilir (await wait(0)).
              */
             const insertViaExecCommand = async (target, text, chunked) => {
-                if (typeof document.execCommand !== 'function') return false;
+                if (typeof document.execCommand !== 'function') return 'unavailable';
                 if (!chunked) {
                     try {
-                        return Boolean(document.execCommand('insertText', false, text));
+                        return document.execCommand('insertText', false, text) ? 'complete' : 'failed';
                     } catch (_) {
-                        return false;
+                        return 'failed';
                     }
                 }
                 const chars = Array.from(text);
+                let hasInsertedAny = false;
                 for (let offset = 0; offset < chars.length; offset += LARGE_TEXT_CHUNK) {
-                    if (typeof isAborted === 'function' && isAborted()) return false;
+                    if (typeof isAborted === 'function' && isAborted()) {
+                        return hasInsertedAny ? 'partial' : 'aborted';
+                    }
                     const chunk = chars.slice(offset, offset + LARGE_TEXT_CHUNK).join('');
                     let hasInserted = false;
                     try {
                         hasInserted = Boolean(document.execCommand('insertText', false, chunk));
                     } catch (_) {
-                        return false;
+                        return hasInsertedAny ? 'partial' : 'failed';
                     }
-                    if (!hasInserted) return false;
+                    if (!hasInserted) return hasInsertedAny ? 'partial' : 'failed';
+                    hasInsertedAny = true;
                     await wait(0);
                 }
-                return true;
+                return 'complete';
             };
 
             const pasteLargeText = async (target, text, prefix) => {
+                if (typeof isAborted === 'function' && isAborted()) return INSERT_UNVERIFIED;
                 const payload = (prefix || '') + text;
 
                 const dispatchBeforeInput = (data) => {
@@ -161,6 +166,7 @@ export function buildSetInputValueScript(): string {
                 // restore and leave the wrong content behind).
                 dispatchSyntheticPaste(target, payload);
                 await wait(50);
+                if (typeof isAborted === 'function' && isAborted()) return INSERT_UNVERIFIED;
                 // Editörler metni normalize eder (blok sınırındaki çift satır
                 // sonu tek satır sonuna dönüşebilir, görünmez karakterler
                 // eklenebilir); iki taraf da normalize edilerek TAM içerik
@@ -171,9 +177,20 @@ export function buildSetInputValueScript(): string {
                 // yok sayıyor ya da kendi \`handlePaste\` implementasyonu metni
                 // almıyor). Sıradaki gerçek düzenleme kanalı \`execCommand\`:
                 // tarayıcı olayları kendi üretir, framework modeli güncellenir.
-                if (await insertViaExecCommand(target, payload, true)) {
+                const execOutcome = await insertViaExecCommand(target, payload, true);
+                if (execOutcome === 'complete') {
                     await wait(0);
                     if (payloadHasLanded(target, payload)) return 'exec_command_chunked';
+                }
+                // Some or all chunks may already be in the composer. Falling
+                // through to another insertion path would append the whole
+                // payload on top of them; stop and let verification classify it.
+                if (
+                    execOutcome === 'partial' ||
+                    execOutcome === 'aborted' ||
+                    (typeof isAborted === 'function' && isAborted())
+                ) {
+                    return INSERT_UNVERIFIED;
                 }
 
                 // Son çare: sentetik \`beforeinput\`. Yalnızca OLUŞTURMAK
@@ -184,6 +201,13 @@ export function buildSetInputValueScript(): string {
                 if (payloadHasLanded(target, payload)) return 'beforeinput';
 
                 try {
+                    if (!APPEND_TEXT_MODE) {
+                        try {
+                            target.replaceChildren();
+                        } catch (_) {
+                            while (target.firstChild) target.removeChild(target.firstChild);
+                        }
+                    }
                     const node = document.createTextNode(payload);
                     target.appendChild(node);
                     // Ham DOM eklemesi bir "başarı" DEĞİLDİR: strateji
