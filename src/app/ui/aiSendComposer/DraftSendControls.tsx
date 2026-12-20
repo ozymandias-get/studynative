@@ -132,16 +132,19 @@ function DraftSendControls({
               statusTone
             )}
           />
-          <span
-            className={cn(
-              'text-sn-11 max-w-[12rem] truncate font-medium',
-              hasSecondaryAction && '@max-[24rem]:max-w-full',
-              statusTone
-            )}
-            title={statusLabel}
-          >
-            {statusLabel}
-          </span>
+          <WithTooltip label={statusLabel}>
+            <span
+              tabIndex={0}
+              className={cn(
+                'text-sn-11 max-w-[12rem] truncate font-medium',
+                'focus-visible:ring-focus rounded-sm focus-visible:ring-2 focus-visible:outline-none',
+                hasSecondaryAction && '@max-[24rem]:max-w-full',
+                statusTone
+              )}
+            >
+              {statusLabel}
+            </span>
+          </WithTooltip>
         </div>
       )}
     </div>

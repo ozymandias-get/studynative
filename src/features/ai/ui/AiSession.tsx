@@ -59,6 +59,10 @@ interface AiSessionProps {
   urlRequest?: AiTabUrlRequest
   onUrlRequestHandled?: (tabId: string) => void
   onTabUrlRecorded?: (tabId: string, modelId: string, url: string) => void
+  /** Reports the local sleep timer so the tab strip can show the sleeping state. */
+  onSleepStateChange?: (tabId: string, isSleeping: boolean) => void
+  /** Reports whether the guest has painted, so tab switching can skip the veil flash. */
+  onReadyStateChange?: (tabId: string, isReady: boolean) => void
 }
 
 /**
@@ -79,7 +83,9 @@ const AiSession = memo(
     restoredUrl,
     urlRequest,
     onUrlRequestHandled,
-    onTabUrlRecorded
+    onTabUrlRecorded,
+    onSleepStateChange,
+    onReadyStateChange
   }: AiSessionProps) => {
     const aiSites = useAiSites()
     const { registerContent } = useAiContentHostActions()
@@ -94,6 +100,11 @@ const AiSession = memo(
       isNeverSleepSite,
       tab.modelId
     )
+
+    useEffect(() => {
+      onSleepStateChange?.(tab.id, isSleeping)
+      return () => onSleepStateChange?.(tab.id, false)
+    }, [isSleeping, onSleepStateChange, tab.id])
 
     const [entryOverride, setEntryOverride] = useState<{ url: string; seq: number } | null>(() =>
       urlRequest && urlRequest.modelId === tab.modelId
@@ -178,6 +189,12 @@ const AiSession = memo(
     })
 
     const { error, handleRetry, hasLoadedOnce, setHostElement } = managed
+    const isReady = hasLoadedOnce && !error && !isSleeping
+
+    useEffect(() => {
+      onReadyStateChange?.(tab.id, isReady)
+      return () => onReadyStateChange?.(tab.id, false)
+    }, [isReady, onReadyStateChange, tab.id])
 
     // A live view ignores `restoredUrl` on re-attach (the attach path only uses
     // it when it creates the view), so the one-shot request is applied here,
@@ -258,10 +275,20 @@ const AiSession = memo(
     )
 
     return (
-      <div className="absolute inset-0 flex flex-col" style={visibilityStyle}>
+      <div
+        className="absolute inset-0 flex flex-col"
+        style={visibilityStyle}
+        inert={!isActive}
+        aria-hidden={!isActive || undefined}
+      >
         <div className="relative flex min-h-0 flex-1 flex-col">
           {isSleeping ? (
-            <SleepPlaceholderView onWakeUp={handleWakeUp} t={t} />
+            <SleepPlaceholderView
+              onWakeUp={handleWakeUp}
+              t={t}
+              aiName={siteConfig?.displayName || siteConfig?.name || tab.modelId}
+              iconKey={siteConfig?.icon || tab.modelId}
+            />
           ) : (
             <div ref={setHostElement} className="h-full w-full flex-1" data-ai-view-host={tab.id} />
           )}
@@ -275,14 +302,23 @@ const AiSession = memo(
           */}
           {!hasLoadedOnce && !error && isActive && !isSleeping && (
             <BlurFade duration={0.3} className="absolute inset-0 z-10">
-              <AiSiteLoader modelId={tab.modelId} iconKey={siteConfig?.icon} />
+              <AiSiteLoader
+                modelId={tab.modelId}
+                iconKey={siteConfig?.icon}
+                siteName={siteConfig?.displayName || siteConfig?.name}
+              />
             </BlurFade>
           )}
 
           {error && isActive && !isSleeping && (
             <Suspense
               fallback={
-                <div className="bg-surface/80 absolute inset-0 z-10 flex items-center justify-center">
+                <div
+                  role="status"
+                  aria-busy="true"
+                  aria-label={t('loading')}
+                  className="bg-surface/80 absolute inset-0 z-10 flex items-center justify-center"
+                >
                   <InlineSpinner size="lg" className="text-accent" />
                 </div>
               }

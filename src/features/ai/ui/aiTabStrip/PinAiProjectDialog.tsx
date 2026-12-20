@@ -8,7 +8,12 @@ import { Button } from '@shared/ui/components/primitives'
 import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
-import { AlertCircleIcon, ArrowLeft01Icon, PinIcon } from '@hugeicons/core-free-icons'
+import {
+  AlertCircleIcon,
+  ArrowLeft01Icon,
+  Loading03Icon,
+  PinIcon
+} from '@hugeicons/core-free-icons'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -27,6 +32,8 @@ function getTabLabel(tab: Tab, aiSites: Record<string, AiPlatform>): string {
   return site?.displayName || site?.name || tab.modelId
 }
 
+const MAX_NAME_LENGTH = 80
+
 const PinAiProjectDialog = function PinAiProjectDialog({
   aiSites,
   getTabUrl,
@@ -39,8 +46,10 @@ const PinAiProjectDialog = function PinAiProjectDialog({
   const { t } = useTranslation()
   const titleId = useId()
   const descriptionId = useId()
+  const nameErrorId = useId()
   const nameInputRef = useRef<HTMLInputElement>(null)
   const wasOpenRef = useRef(false)
+  const isNameEditedRef = useRef(false)
   const [step, setStep] = useState<'tab' | 'name'>('name')
   const [selectedTabId, setSelectedTabId] = useState('')
   const [name, setName] = useState('')
@@ -59,6 +68,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
 
     const initial =
       pinnableTabs.find((tab) => tab.id === initialTabId) ?? pinnableTabs[0] ?? undefined
+    isNameEditedRef.current = false
     setSelectedTabId(initial?.id ?? '')
     setStep(pinnableTabs.length > 1 ? 'tab' : 'name')
     setName(initial ? getTabLabel(initial, aiSites) : '')
@@ -73,12 +83,42 @@ const PinAiProjectDialog = function PinAiProjectDialog({
   }, [isOpen, step])
 
   const selectedTab = pinnableTabs.find((tab) => tab.id === selectedTabId) ?? pinnableTabs[0]
+  const selectedTabUrl = selectedTab
+    ? (getTabUrl(selectedTab.id, selectedTab.modelId) ?? aiSites[selectedTab.modelId]?.url)
+    : undefined
+
+  const handleSelectTab = useCallback(
+    (value: string) => {
+      setSelectedTabId(value)
+      const nextTab = pinnableTabs.find((tab) => tab.id === value)
+      if (!nextTab) return
+      // Choosing another tab replaces the suggested name from the first tab;
+      // any manual edit in the name step still wins when it is preserved.
+      isNameEditedRef.current = false
+      setName(getTabLabel(nextTab, aiSites))
+    },
+    [aiSites, pinnableTabs]
+  )
 
   const handleContinue = useCallback(() => {
     if (!selectedTab) return
-    setName((current) => current.trim() || getTabLabel(selectedTab, aiSites))
+    setName((current) =>
+      isNameEditedRef.current && current.trim() ? current.trim() : getTabLabel(selectedTab, aiSites)
+    )
+    setError(null)
     setStep('name')
   }, [aiSites, selectedTab])
+
+  const handleChooseTabAndContinue = useCallback(
+    (tab: Tab) => {
+      setSelectedTabId(tab.id)
+      isNameEditedRef.current = false
+      setName(getTabLabel(tab, aiSites))
+      setError(null)
+      setStep('name')
+    },
+    [aiSites]
+  )
 
   const handleSave = useCallback(async () => {
     if (!selectedTab || !name.trim() || isSaving) return
@@ -104,8 +144,13 @@ const PinAiProjectDialog = function PinAiProjectDialog({
     onClose()
   }, [aiSites, getTabUrl, isSaving, name, onClose, onSave, selectedTab, t])
 
+  const handleRequestClose = useCallback(() => {
+    if (isSaving) return
+    onClose()
+  }, [isSaving, onClose])
+
   const cancelButton = (
-    <Button variant="outline" size="sm" onClick={onClose}>
+    <Button variant="outline" size="sm" onClick={handleRequestClose} disabled={isSaving}>
       {t('cancel')}
     </Button>
   )
@@ -113,7 +158,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
   return (
     <Dialog
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleRequestClose}
       size="sm"
       ariaLabelledBy={titleId}
       ariaDescribedBy={descriptionId}
@@ -127,7 +172,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
       {step === 'tab' ? (
         <RadioGroup
           value={selectedTabId}
-          onChange={setSelectedTabId}
+          onChange={handleSelectTab}
           aria-label={t('ai_home.pin_choose_tab')}
           className="custom-scrollbar mt-4 flex max-h-64 flex-col gap-1.5 overflow-y-auto pe-1"
         >
@@ -141,6 +186,12 @@ const PinAiProjectDialog = function PinAiProjectDialog({
                 key={tab.id}
                 value={tab.id}
                 className="motion-normal ease-standard data-[selected]:border-accent/60 data-[selected]:bg-surface-secondary not-data-[selected]:hover:bg-surface-secondary mt-0 w-full cursor-pointer rounded-xl border border-transparent px-3 py-2 transition-colors"
+                onDoubleClick={() => handleChooseTabAndContinue(tab)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                  event.preventDefault()
+                  handleChooseTabAndContinue(tab)
+                }}
               >
                 <Radio.Content className="flex w-full items-center gap-2.5">
                   <div className="border-border bg-default flex size-7 shrink-0 items-center justify-center rounded-lg border">
@@ -168,34 +219,55 @@ const PinAiProjectDialog = function PinAiProjectDialog({
         </RadioGroup>
       ) : (
         <div className="mt-4">
-          <label
-            htmlFor={`${titleId}-name`}
-            className="text-sn-12 text-foreground mb-1.5 block font-medium"
-          >
-            {t('ai_home.pin_name_label')}
-          </label>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              htmlFor={`${titleId}-name`}
+              className="text-sn-12 text-foreground block font-medium"
+            >
+              {t('ai_home.pin_name_label')}
+            </label>
+            <span className="text-sn-10 text-muted tabular-nums">
+              {name.length}/{MAX_NAME_LENGTH}
+            </span>
+          </div>
           <Input
             ref={nameInputRef}
             id={`${titleId}-name`}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            disabled={isSaving}
+            onChange={(event) => {
+              isNameEditedRef.current = true
+              setName(event.target.value)
+              if (error) setError(null)
+            }}
             placeholder={t('ai_home.pin_name_placeholder')}
-            maxLength={80}
+            maxLength={MAX_NAME_LENGTH}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? nameErrorId : undefined}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
+                if (event.nativeEvent.isComposing || event.keyCode === 229) return
                 event.preventDefault()
                 void handleSave()
               }
             }}
           />
           {selectedTab && (
-            <div className="text-sn-11 text-muted mt-2 flex items-center gap-1.5">
-              <AppIcon icon={PinIcon} size={12} />
-              {getTabLabel(selectedTab, aiSites)}
+            <div className="text-sn-11 text-muted mt-2 flex min-w-0 items-start gap-1.5">
+              <AppIcon icon={PinIcon} size={12} className="mt-0.5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate">{getTabLabel(selectedTab, aiSites)}</div>
+                {selectedTabUrl && (
+                  <div className="text-sn-10 mt-0.5 truncate font-mono">
+                    {selectedTabUrl.replace(/^https?:\/\//, '')}
+                  </div>
+                )}
+              </div>
             </div>
           )}
           {error && (
             <div
+              id={nameErrorId}
               role="alert"
               className="border-danger/25 bg-danger/10 text-danger text-sn-11 mt-2 flex items-start gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium"
             >
@@ -217,15 +289,29 @@ const PinAiProjectDialog = function PinAiProjectDialog({
         ) : (
           <>
             {pinnableTabs.length > 1 && (
-              <Button variant="ghost" size="sm" onClick={() => setStep('tab')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => !isSaving && setStep('tab')}
+                disabled={isSaving}
+              >
                 <AppIcon icon={ArrowLeft01Icon} size={14} />
                 {t('ai_home.pin_back')}
               </Button>
             )}
             {cancelButton}
-            <Button size="sm" onClick={() => void handleSave()} disabled={!name.trim() || isSaving}>
-              <AppIcon icon={PinIcon} size={14} />
-              {t('ai_home.pin_save')}
+            <Button
+              size="sm"
+              onClick={() => void handleSave()}
+              disabled={!name.trim() || isSaving}
+              aria-busy={isSaving || undefined}
+            >
+              <AppIcon
+                icon={isSaving ? Loading03Icon : PinIcon}
+                size={14}
+                className={isSaving ? 'animate-spin' : undefined}
+              />
+              {isSaving ? t('saving') : t('ai_home.pin_save')}
             </Button>
           </>
         )}

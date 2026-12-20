@@ -2,7 +2,9 @@ import { cn } from '@shared/lib/uiUtils'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/components/primitives'
 import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
-import { memo } from 'react'
+import { memo, useLayoutEffect, useRef, useState } from 'react'
+
+import { getSettingsTabPanelId, getSettingsTabTriggerId } from '../modal/settingsTabDefinitions'
 
 interface SettingsNavItemProps {
   label: string
@@ -23,14 +25,36 @@ const SettingsNavItem = memo(function SettingsNavItem({
   onSelect,
   compact: isCompact = false
 }: SettingsNavItemProps) {
+  const labelRef = useRef<HTMLSpanElement>(null)
+  const [isLabelTruncated, setIsLabelTruncated] = useState(false)
+
+  useLayoutEffect(() => {
+    const labelElement = labelRef.current
+    if (!labelElement) return
+    const measure = () => {
+      const next = labelElement.scrollWidth > labelElement.clientWidth
+      setIsLabelTruncated((previous) => (previous === next ? previous : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(labelElement)
+    return () => observer.disconnect()
+  }, [label, isCompact])
+
+  const shouldShowTooltip = isCompact || isLabelTruncated
+  const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
+
   const item = (
     <Button
       type="button"
+      id={getSettingsTabTriggerId(tabId)}
       variant="ghost"
       aria-current={isActive ? 'page' : undefined}
+      aria-controls={getSettingsTabPanelId(tabId)}
       onClick={() => onSelect(tabId)}
       className={cn(
-        'group motion-normal ease-standard relative h-auto min-h-9 w-full justify-start rounded-lg border py-2 text-left transition-colors',
+        'group motion-normal ease-standard relative h-auto min-h-9 w-full justify-start rounded-lg border py-2 text-start transition-colors',
         isCompact ? 'justify-center px-0' : 'gap-2.5 px-3',
         isActive
           ? 'bg-surface-secondary text-foreground border-border/80'
@@ -63,6 +87,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
         />
       </div>
       <span
+        ref={labelRef}
         className={
           isCompact
             ? 'sr-only'
@@ -78,15 +103,13 @@ const SettingsNavItem = memo(function SettingsNavItem({
     </Button>
   )
 
-  // The expanded rail truncates long localised labels, so the bubble is the
-  // only way to read one that does not fit; the compact rail has no visible
-  // label at all. Both therefore keep the tooltip. It opens to the side of the
-  // rail: HeroUI's default top placement covered the previous nav row (and the
-  // section label above it) whenever the tooltip matched a focusable control.
+  // The compact rail has no visible label; the expanded rail only needs a
+  // tooltip when a localised label is actually truncated. It opens to the side
+  // of the rail (toward the content) instead of covering the previous row.
   return (
-    <Tooltip>
+    <Tooltip disabled={!shouldShowTooltip}>
       <TooltipTrigger asChild>{item}</TooltipTrigger>
-      <TooltipContent side="right">{label}</TooltipContent>
+      <TooltipContent side={isRtl ? 'left' : 'right'}>{label}</TooltipContent>
     </Tooltip>
   )
 })

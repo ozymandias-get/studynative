@@ -12,13 +12,14 @@ import {
   SettingsRowIcon,
   SettingsSection,
   SettingsTabIcon,
-  SettingsTabIntro
+  SettingsTabIntro,
+  WithTooltip
 } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Slider, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { Layers01Icon, Moon02Icon, Timer01Icon } from '@hugeicons/core-free-icons'
-import { memo, useMemo } from 'react'
+import { memo, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import SettingsToggleSwitch from './shared/SettingsToggleSwitch'
@@ -38,6 +39,8 @@ const NeverSleepSiteItem = memo(function NeverSleepSiteItem({
   isNeverSleep: boolean
   onToggle: (id: string) => void
 }) {
+  const switchId = useId()
+  const siteName = site.displayName || site.id
   return (
     <div
       className={cn(
@@ -50,14 +53,18 @@ const NeverSleepSiteItem = memo(function NeverSleepSiteItem({
       <SettingsRowIcon>
         <AiIcon modelKey={site.id} className="h-4 w-4" />
       </SettingsRowIcon>
-      <span className="text-sn-12 text-foreground grow truncate font-medium">
-        {site.displayName || site.id}
-      </span>
+      <label
+        htmlFor={switchId}
+        className="text-sn-12 text-foreground grow cursor-pointer truncate font-medium"
+      >
+        {siteName}
+      </label>
       <SettingsToggleSwitch
+        id={switchId}
         checked={isNeverSleep}
         onChange={() => onToggle(site.id)}
         size="sm"
-        aria-label={site.displayName || site.id}
+        aria-label={siteName}
       />
     </div>
   )
@@ -79,9 +86,14 @@ const AiLifecycleTab = memo(() => {
   const allSiteEntries = useMemo(() => Object.values(aiSites), [aiSites])
   const sliderTone = maxAliveTabs <= 3 ? 'low' : maxAliveTabs <= 7 ? 'balanced' : 'performance'
   const sliderLabels = [
-    { key: 'low', labelKey: 'max_alive_low_ram', activeClass: 'text-success' },
-    { key: 'balanced', labelKey: 'max_alive_balanced', activeClass: 'text-warning' },
-    { key: 'performance', labelKey: 'max_alive_performance', activeClass: 'text-accent' }
+    { key: 'low', labelKey: 'max_alive_low_ram', activeClass: 'text-success', value: 1 },
+    { key: 'balanced', labelKey: 'max_alive_balanced', activeClass: 'text-warning', value: 5 },
+    {
+      key: 'performance',
+      labelKey: 'max_alive_performance',
+      activeClass: 'text-accent',
+      value: MAX_ALIVE_TABS_MAX
+    }
   ] as const
 
   return (
@@ -116,20 +128,23 @@ const AiLifecycleTab = memo(() => {
           >
             <Slider.Track>
               <Slider.Fill />
-              <Slider.Thumb />
+              <Slider.Thumb aria-valuetext={t('max_alive_tabs_value', { count: maxAliveTabs })} />
             </Slider.Track>
           </Slider>
-          <div className="text-sn-11 mt-2.5 flex items-center justify-between gap-2 font-medium">
+          <div className="text-sn-11 mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-medium">
             {sliderLabels.map((label) => (
-              <span
+              <button
                 key={label.key}
+                type="button"
+                onClick={() => setMaxAliveTabs(label.value)}
+                aria-pressed={sliderTone === label.key}
                 className={cn(
-                  'transition-colors',
+                  'focus-visible:ring-focus motion-normal max-w-full min-w-0 cursor-pointer truncate rounded px-1 py-0.5 transition-colors focus-visible:ring-2 focus-visible:outline-none',
                   sliderTone === label.key ? `${label.activeClass} font-semibold` : 'text-muted/70'
                 )}
               >
                 {t(label.labelKey)}
-              </span>
+              </button>
             ))}
           </div>
         </div>
@@ -153,21 +168,22 @@ const AiLifecycleTab = memo(() => {
           className="grid w-full grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2"
           aria-label={t('sleep_timeout')}
         >
-          {SLEEP_TIMEOUT_OPTIONS.map((option) => (
-            <ToggleButton
-              key={option.value}
-              id={String(option.value)}
-              aria-label={t(option.labelKey)}
-              className="h-8 w-full min-w-0 justify-center overflow-hidden rounded-lg"
-            >
-              <span
-                title={t(option.labelKey)}
-                className="text-sn-12 block truncate font-medium whitespace-nowrap"
-              >
-                {t(option.labelKey)}
-              </span>
-            </ToggleButton>
-          ))}
+          {SLEEP_TIMEOUT_OPTIONS.map((option) => {
+            const optionLabel = t(option.labelKey)
+            return (
+              <WithTooltip key={option.value} label={optionLabel}>
+                <ToggleButton
+                  id={String(option.value)}
+                  aria-label={optionLabel}
+                  className="h-8 w-full min-w-0 justify-center overflow-hidden rounded-lg"
+                >
+                  <span className="text-sn-12 block truncate font-medium whitespace-nowrap">
+                    {optionLabel}
+                  </span>
+                </ToggleButton>
+              </WithTooltip>
+            )
+          })}
         </ToggleButtonGroup>
       </SettingsSection>
 
@@ -177,16 +193,22 @@ const AiLifecycleTab = memo(() => {
         title={t('never_sleep_sites')}
         detail={t('never_sleep_sites_description')}
       >
-        <div className="space-y-2">
-          {allSiteEntries.map((site) => (
-            <NeverSleepSiteItem
-              key={site.id}
-              site={site}
-              isNeverSleep={neverSleepSiteIds.includes(site.id)}
-              onToggle={toggleNeverSleepSite}
-            />
-          ))}
-        </div>
+        {allSiteEntries.length === 0 ? (
+          <p className="text-sn-11 text-muted border-border/70 bg-surface-secondary/25 rounded-xl border border-dashed px-3 py-4 text-center">
+            {t('never_sleep_sites_empty')}
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {allSiteEntries.map((site) => (
+              <NeverSleepSiteItem
+                key={site.id}
+                site={site}
+                isNeverSleep={neverSleepSiteIds.includes(site.id)}
+                onToggle={toggleNeverSleepSite}
+              />
+            ))}
+          </div>
+        )}
       </SettingsSection>
     </div>
   )

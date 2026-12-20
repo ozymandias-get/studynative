@@ -1,6 +1,6 @@
 import { featuresAiPromptPresetOverrides } from './featuresAiMock'
 
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { AiDraftItem } from '@app/providers/ai/types'
@@ -163,6 +163,31 @@ describe('AiSendComposer (compact draft)', () => {
     fireEvent.click(screen.getByTestId('ai-draft-badge'))
     expect(screen.getByTestId('ai-draft-panel')).toBeInTheDocument()
     expect(onClearAll).not.toHaveBeenCalled()
+  })
+
+  it('wires selector tooltips without nesting an interactive wrapper', async () => {
+    renderComposer(
+      <AiSendComposer items={[textItem('t1', 'hello')]} onClearAll={vi.fn()} onSend={vi.fn()} />
+    )
+    fireEvent.click(screen.getByTestId('ai-draft-badge'))
+
+    for (const id of ['ai-draft-quick-action', 'ai-draft-prompt']) {
+      const trigger = document.getElementById(id) as HTMLButtonElement
+      const wrapper = trigger.closest('[data-app-tooltip-trigger]') as HTMLElement | null
+      expect(wrapper).not.toBeNull()
+      expect(wrapper).not.toBe(trigger)
+      expect(wrapper?.tagName).toBe('SPAN')
+      expect(wrapper).not.toHaveAttribute('role')
+      expect(wrapper).not.toHaveAttribute('tabindex')
+      expect(wrapper?.querySelector('button')).toBe(trigger)
+    }
+
+    const quickActionTrigger = document.getElementById('ai-draft-quick-action') as HTMLButtonElement
+    fireEvent.keyDown(document.body, { key: 'Tab' })
+    quickActionTrigger.focus()
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip')).toHaveTextContent('ai_draft_quick_action_placeholder')
+    )
   })
 
   it('keeps the draft when the dock is collapsed', () => {
@@ -1120,7 +1145,8 @@ describe('AiSendComposer (compact draft)', () => {
 
       const root = screen.getByTestId('ai-draft-root')
       expect(root).toHaveClass('w-[calc(100vw-2rem)]')
-      expect(root).toHaveClass('max-w-[38rem]')
+      expect(root).toHaveClass('max-w-[min(38rem,calc(100vw-2rem))]')
+      expect(root).toHaveClass('start-4')
     })
 
     it('progressively simplifies the collapsed dock without losing the send action', () => {
@@ -1275,9 +1301,10 @@ describe('AiSendComposer (compact draft)', () => {
 
       const preview = screen.getByTestId('ai-draft-preview')
       expect(preview).toHaveTextContent('First long excerpt that is kept verbatim.')
-      // Önizleme metni kendi kaydırma yüzeyini açmaz: panelin tek dikey
-      // kaydırması kullanılır (iç içe scrollbar yok).
-      expect(preview.querySelector('p')).not.toHaveClass('overflow-y-auto')
+      // Uzun önizleme metni kendi yüksekliğiyle sınırlanır ve içinde kaydırılır;
+      // böylece not ve prompt alanını görüş dışına itmez.
+      expect(preview.querySelector('p')).toHaveClass('max-h-[min(10rem,28dvh)]')
+      expect(preview.querySelector('p')).toHaveClass('overflow-y-auto')
       expect(toggles[0]).toHaveAttribute('aria-expanded', 'true')
 
       // Tek önizleme: ikinci chip birincinin yerine geçer.
@@ -1285,7 +1312,11 @@ describe('AiSendComposer (compact draft)', () => {
       expect(screen.getAllByTestId('ai-draft-preview')).toHaveLength(1)
       expect(screen.getByTestId('ai-draft-preview')).toHaveTextContent('Second excerpt.')
 
-      fireEvent.click(screen.getByRole('button', { name: /ai_draft_preview_hide/ }))
+      fireEvent.click(
+        within(screen.getByTestId('ai-draft-preview')).getByRole('button', {
+          name: /ai_draft_preview_hide/
+        })
+      )
       expect(screen.queryByTestId('ai-draft-preview')).not.toBeInTheDocument()
     })
 
@@ -1575,11 +1606,13 @@ describe('AiSendComposer (compact draft)', () => {
       // Uzun etiketler yerine tek kompakt ikon; ayrıntı erişilebilir adda.
       const hint = screen.getByTestId('ai-draft-instruction-hint')
       expect(hint).toHaveTextContent('ai_draft_note_label')
-      expect(hint).toHaveAttribute('title', 'ai_draft_note_label')
+      expect(hint).not.toHaveAttribute('title')
       // Çok dar dock'ta ikincil gösterge önce sadeleşir; ayrıntı erişilebilir
-      // adda korunur.
+      // adda korunur. Tooltip ortak WithTooltip katmanından gelir.
       expect(hint).toHaveClass('@max-[22rem]:hidden')
-      expect(screen.getByTestId('ai-draft-badge')).toHaveAttribute('aria-describedby', hint.id)
+      const badge = screen.getByTestId('ai-draft-badge')
+      expect(badge).toHaveAttribute('aria-describedby', hint.id)
+      expect(badge).toHaveAttribute('data-app-tooltip-trigger')
     })
 
     it('jumps the active PDF viewer to the first draft item page from both dock and panel', () => {

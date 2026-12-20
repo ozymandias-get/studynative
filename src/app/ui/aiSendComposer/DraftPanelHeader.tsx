@@ -117,18 +117,20 @@ function DraftPanelHeader({
         itemIds={itemIds}
         disabled={isSending}
       />
-      <IconButton
-        type="button"
-        variant="ghost"
-        size="compact"
-        onClick={onClose}
-        aria-label={t('ai_draft_close')}
-        aria-expanded
-        aria-controls="ai-draft-dock-body"
-        className="text-muted hover:text-foreground"
-      >
-        <AppIcon icon={ArrowDown01Icon} size={14} />
-      </IconButton>
+      <WithTooltip label={t('ai_draft_close')}>
+        <IconButton
+          type="button"
+          variant="ghost"
+          size="compact"
+          onClick={onClose}
+          aria-label={t('ai_draft_close')}
+          aria-expanded
+          aria-controls="ai-draft-dock-body"
+          className="text-muted hover:text-foreground"
+        >
+          <AppIcon icon={ArrowDown01Icon} size={14} />
+        </IconButton>
+      </WithTooltip>
     </header>
   )
 }

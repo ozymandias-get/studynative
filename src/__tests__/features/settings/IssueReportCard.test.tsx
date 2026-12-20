@@ -38,6 +38,7 @@ describe('IssueReportCard', () => {
   it('builds a fresh snapshot when the panel opens and can refresh it', async () => {
     renderCard()
     const trigger = screen.getByRole('button', { name: /report_issue_title/ })
+    expect(trigger.querySelector('[tabindex]')).toBeNull()
 
     expect(screen.queryByText('REPORT_V1')).not.toBeInTheDocument()
 

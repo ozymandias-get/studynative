@@ -1,9 +1,10 @@
 import { cn } from '@shared/lib/uiUtils'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Accordion } from '@heroui/react'
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
-import { memo, type ReactNode } from 'react'
+import { memo, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 
 interface SettingsAccordionHeaderProps {
   /** Extra classes for compact placements (a settings row instead of a section card). */
@@ -30,11 +31,33 @@ const SettingsAccordionHeader = memo(function SettingsAccordionHeader({
   status,
   title
 }: SettingsAccordionHeaderProps) {
+  const detailRef = useRef<HTMLDivElement>(null)
+  const [isDetailTruncated, setIsDetailTruncated] = useState(false)
+
+  useLayoutEffect(() => {
+    const element = detailRef.current
+    if (!element || !detail) {
+      setIsDetailTruncated(false)
+      return
+    }
+    const measure = () => {
+      const next =
+        element.scrollWidth > element.clientWidth + 1 ||
+        element.scrollHeight > element.clientHeight + 1
+      setIsDetailTruncated((previous) => (previous === next ? previous : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [detail])
+
   return (
     <Accordion.Heading className="m-0">
       <Accordion.Trigger
         className={cn(
-          'group/trigger focus-visible:inset-ring-focus motion-normal ease-standard hover:bg-surface-secondary/70 flex w-full cursor-pointer items-center gap-3 rounded-[inherit] px-4 py-3 text-left transition-colors select-none focus-visible:inset-ring-2 focus-visible:outline-none',
+          'group/trigger focus-visible:inset-ring-focus motion-normal ease-standard hover:bg-surface-secondary/70 flex w-full cursor-pointer items-center gap-3 rounded-[inherit] px-4 py-3 text-start transition-colors select-none focus-visible:inset-ring-2 focus-visible:outline-none',
           className
         )}
       >
@@ -57,7 +80,16 @@ const SettingsAccordionHeader = memo(function SettingsAccordionHeader({
             )}
             {status}
           </div>
-          {detail && <div className="text-sn-11 text-muted/90 mt-0.5 line-clamp-1">{detail}</div>}
+          {detail && (
+            <Tooltip disabled={!isDetailTruncated}>
+              <TooltipTrigger className="mt-0.5 w-full">
+                <div ref={detailRef} className="text-sn-11 text-muted/90 line-clamp-1 w-full">
+                  {detail}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="top">{detail}</TooltipContent>
+            </Tooltip>
+          )}
         </div>
         <Accordion.Indicator className="text-muted group-hover/trigger:text-foreground h-4 w-4 shrink-0 transition-colors">
           <AppIcon icon={ArrowDown01Icon} size={16} />

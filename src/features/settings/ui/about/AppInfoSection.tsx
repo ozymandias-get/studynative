@@ -4,7 +4,7 @@ import { Button, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon, GithubIcon } from '@ui/components/Icons'
 
 import { LinkSquare02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
-import { memo } from 'react'
+import { memo, useEffect, useState } from 'react'
 
 interface AppInfoSectionProps {
   t: (key: string) => string
@@ -13,6 +13,22 @@ interface AppInfoSectionProps {
 
 const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
   const { copy, isCopied } = useClipboard()
+  const [isNarrowViewport, setIsNarrowViewport] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return !window.matchMedia('(min-width: 640px)').matches
+  })
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia('(min-width: 640px)')
+    const update = () => setIsNarrowViewport(!query.matches)
+    update()
+    query.addEventListener?.('change', update)
+    return () => query.removeEventListener?.('change', update)
+  }, [])
+
+  const copyLabel = isCopied ? t('copied') : t('copy_version')
+  const repositoryLabel = `${t('github_repository')} (${t('opens_in_new_tab')})`
 
   return (
     <header className="flex items-start justify-between gap-3 px-4 py-4">
@@ -33,39 +49,43 @@ const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
           </h2>
           <div className="mt-1 flex min-w-0 items-center gap-1.5">
             <span className="text-sn-11 text-muted shrink-0">{t('version')}</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                if (appVersion) void copy(appVersion)
-              }}
-              disabled={!appVersion}
-              title={isCopied ? t('copied') : t('copy_version')}
-              aria-label={t('copy_version')}
-              className="text-sn-12 text-foreground hover:bg-surface-secondary min-w-0 gap-1 px-2 font-mono font-semibold"
-            >
-              <span className="truncate">{appVersion ?? t('loading')}</span>
-              {/* Always mount the status slot so copying never changes the button width. */}
-              <span
-                aria-hidden
-                className="flex size-3.5 shrink-0 items-center justify-center overflow-hidden"
+            <WithTooltip label={copyLabel}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  if (appVersion) void copy(appVersion)
+                }}
+                disabled={!appVersion}
+                aria-label={copyLabel}
+                className="text-sn-12 text-foreground hover:bg-surface-secondary min-w-0 gap-1 px-2 font-mono font-semibold"
               >
-                {isCopied && (
-                  <AppIcon icon={Tick02Icon} size={12} className="text-success shrink-0" />
-                )}
-              </span>
-            </Button>
+                <span className="truncate">{appVersion ?? t('loading')}</span>
+                {/* Always mount the status slot so copying never changes the button width. */}
+                <span
+                  aria-hidden
+                  className="flex size-3.5 shrink-0 items-center justify-center overflow-hidden"
+                >
+                  {isCopied && (
+                    <AppIcon icon={Tick02Icon} size={12} className="text-success shrink-0" />
+                  )}
+                </span>
+              </Button>
+            </WithTooltip>
+            <span role="status" aria-live="polite" className="sr-only">
+              {isCopied ? t('copied') : ''}
+            </span>
           </div>
         </div>
       </div>
 
-      <WithTooltip label={t('github_repository')}>
+      <WithTooltip label={isNarrowViewport ? t('github_repository') : undefined}>
         <a
           href={APP_CONSTANTS.GITHUB_REPO_URL}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={t('github_repository')}
+          aria-label={repositoryLabel}
           className="text-muted hover:text-foreground hover:bg-surface-secondary focus-visible:ring-focus flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           <GithubIcon className="size-4" aria-hidden />

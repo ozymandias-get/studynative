@@ -7,6 +7,7 @@ interface AiTabStripIconButtonProps {
   disabled?: boolean
   icon: IconSvgElement
   title: string
+  tooltipSide?: 'top' | 'right' | 'bottom' | 'left'
   onClick: () => void
 }
 
@@ -14,6 +15,7 @@ const AiTabStripIconButton = memo(function AiTabStripIconButton({
   disabled: isDisabled,
   icon,
   title,
+  tooltipSide = 'top',
   onClick
 }: AiTabStripIconButtonProps) {
   const IconElement = useMemo(
@@ -31,6 +33,7 @@ const AiTabStripIconButton = memo(function AiTabStripIconButton({
         disabled={isDisabled}
         size="compact"
         tooltip={title}
+        tooltipSide={tooltipSide}
         onClick={onClick}
       />
     </div>

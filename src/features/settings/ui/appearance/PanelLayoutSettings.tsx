@@ -1,5 +1,5 @@
 import { useAppearance } from '@app/providers'
-import { SettingsSection } from '@shared/ui/components/primitives'
+import { SettingsSection, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
@@ -59,23 +59,25 @@ const PanelLayoutSettings = memo(function PanelLayoutSettings() {
         onSelectionChange={handleSelectionChange}
         className="w-full"
         size="sm"
+        aria-label={t('panel_layout')}
       >
-        {LAYOUT_MODES.map((mode) => (
-          <ToggleButton
-            key={mode}
-            id={mode}
-            aria-label={t(LAYOUT_LABEL_KEYS[mode])}
-            className="flex min-w-0 flex-1 justify-center gap-1.5 overflow-hidden"
-          >
-            <AppIcon icon={LAYOUT_ICONS[mode]} size={14} className="shrink-0" />
-            <span
-              title={t(LAYOUT_LABEL_KEYS[mode])}
-              className="text-sn-12 block max-w-full truncate whitespace-nowrap"
-            >
-              {t(LAYOUT_LABEL_KEYS[mode])}
-            </span>
-          </ToggleButton>
-        ))}
+        {LAYOUT_MODES.map((mode) => {
+          const modeLabel = t(LAYOUT_LABEL_KEYS[mode])
+          return (
+            <WithTooltip key={mode} label={modeLabel}>
+              <ToggleButton
+                id={mode}
+                aria-label={modeLabel}
+                className="flex min-w-0 flex-1 justify-center gap-1.5 overflow-hidden"
+              >
+                <AppIcon icon={LAYOUT_ICONS[mode]} size={14} className="shrink-0" />
+                <span className="text-sn-12 block max-w-full truncate whitespace-nowrap">
+                  {modeLabel}
+                </span>
+              </ToggleButton>
+            </WithTooltip>
+          )
+        })}
       </ToggleButtonGroup>
     </SettingsSection>
   )

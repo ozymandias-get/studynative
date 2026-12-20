@@ -21,9 +21,10 @@ function SettingsModalFallback() {
   return (
     <div
       role="status"
+      aria-busy="true"
       aria-live="polite"
       aria-atomic="true"
-      className="z-overlay bg-surface fixed inset-0 flex items-center justify-center"
+      className="z-modal fixed inset-0 flex items-center justify-center bg-[var(--backdrop)] p-4"
     >
       <div className="flex flex-col items-center gap-3">
         <InlineSpinner size="xl" className="border-border border-t-primary" />

@@ -15,7 +15,12 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { SETTINGS_TAB_COMPONENTS } from './settingsTabComponents'
-import { SETTINGS_MODAL_MAIN_PANEL_ID, type SettingsTabId } from './settingsTabDefinitions'
+import {
+  getSettingsTabPanelId,
+  getSettingsTabTriggerId,
+  SETTINGS_MODAL_MAIN_PANEL_ID,
+  type SettingsTabId
+} from './settingsTabDefinitions'
 
 interface SettingsModalContentProps {
   activeTab: SettingsTabId | null
@@ -29,8 +34,9 @@ interface SettingsModalContentProps {
  * settles into place instead of collapsing to a single spinner.
  */
 function SettingsTabSkeleton() {
+  const { t } = useTranslation()
   return (
-    <div aria-busy="true" className="space-y-4 pb-4">
+    <div role="status" aria-busy="true" aria-label={t('loading')} className="space-y-4 pb-4">
       <div className="flex items-center gap-3">
         <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
         <div className="min-w-0 flex-1 space-y-2">
@@ -66,7 +72,9 @@ const TabPanel = memo(function TabPanel({
   const TabComponent = SETTINGS_TAB_COMPONENTS[tabId]
   return (
     <div
-      role="presentation"
+      id={getSettingsTabPanelId(tabId)}
+      role="tabpanel"
+      aria-labelledby={getSettingsTabTriggerId(tabId)}
       aria-hidden={!isActive}
       inert={!isActive ? true : undefined}
       style={{ display: isActive ? 'block' : 'none' }}
@@ -86,15 +94,25 @@ export default memo(function SettingsModalContent({
   setActiveTab
 }: SettingsModalContentProps) {
   const { t } = useTranslation()
-  const [visitedTabs, setVisitedTabs] = useState<Set<SettingsTabId>>(new Set())
+  const [visitedTabs, setVisitedTabs] = useState<Set<SettingsTabId>>(
+    () => new Set(activeTab ? [activeTab] : [])
+  )
   const scrollRef = useRef<HTMLDivElement>(null)
+  const scrollPositionsRef = useRef<Partial<Record<SettingsTabId, number>>>({})
+  const previousActiveTabRef = useRef<SettingsTabId | null>(activeTab)
 
-  // Tabs share one scroll container. Without this reset, opening a tab while
-  // the previous one was scrolled down starts the new tab mid-page with its
-  // title and first controls above the viewport.
+  // Tabs share one scroll container. Remember each visited tab's scroll offset
+  // so returning to it lands where the user left off, while a first visit
+  // starts at the top.
   useLayoutEffect(() => {
-    if (!activeTab) return
-    if (scrollRef.current) scrollRef.current.scrollTop = 0
+    const container = scrollRef.current
+    const previousTab = previousActiveTabRef.current
+    if (container && previousTab && previousTab !== activeTab) {
+      scrollPositionsRef.current[previousTab] = container.scrollTop
+    }
+    previousActiveTabRef.current = activeTab
+    if (!container) return
+    container.scrollTop = activeTab ? (scrollPositionsRef.current[activeTab] ?? 0) : 0
   }, [activeTab])
 
   useEffect(() => {
@@ -107,10 +125,14 @@ export default memo(function SettingsModalContent({
     })
   }, [activeTab])
 
-  const visitedTabsList = useMemo(() => [...visitedTabs], [visitedTabs])
+  const visitedTabsList = useMemo(() => {
+    const list = [...visitedTabs]
+    if (activeTab && !visitedTabs.has(activeTab)) list.push(activeTab)
+    return list
+  }, [activeTab, visitedTabs])
 
   return (
-    <main
+    <div
       id={SETTINGS_MODAL_MAIN_PANEL_ID}
       className="bg-background flex min-w-0 flex-1 flex-col overflow-hidden"
     >
@@ -153,6 +175,6 @@ export default memo(function SettingsModalContent({
           </div>
         )}
       </ScrollShadow>
-    </main>
+    </div>
   )
 })

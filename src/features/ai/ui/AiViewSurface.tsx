@@ -4,6 +4,7 @@ import { InlineSpinner } from '@shared/ui/components/primitives'
 import { WORKSPACE_PANEL_STYLE } from '@shared/ui/panelChrome'
 
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { AiViewSurfaceState } from '../hooks/useAiViewSurfaceState'
 import { createRecentAiWorkEntry, recordRecentAiWork } from '../lib/recentWork'
@@ -63,6 +64,29 @@ function AiViewSurface({
   const { tabs, activeTabId } = useAiTabsSliceState()
   const { openAiWorkspace } = useAiTabActions()
   const isDialogOpen = useIsAnyAiViewOccluded()
+  const { t } = useTranslation()
+  const [liveSleepingTabIds, setLiveSleepingTabIds] = useState<ReadonlySet<string>>(() => new Set())
+  const [readyTabIds, setReadyTabIds] = useState<ReadonlySet<string>>(() => new Set())
+
+  const handleSleepStateChange = useCallback((tabId: string, isSleeping: boolean) => {
+    setLiveSleepingTabIds((prev) => {
+      if (prev.has(tabId) === isSleeping) return prev
+      const next = new Set(prev)
+      if (isSleeping) next.add(tabId)
+      else next.delete(tabId)
+      return next
+    })
+  }, [])
+
+  const handleReadyStateChange = useCallback((tabId: string, isReady: boolean) => {
+    setReadyTabIds((prev) => {
+      if (prev.has(tabId) === isReady) return prev
+      const next = new Set(prev)
+      if (isReady) next.add(tabId)
+      else next.delete(tabId)
+      return next
+    })
+  }, [])
 
   const {
     aliveTabIds,
@@ -145,6 +169,20 @@ function AiViewSurface({
 
   const aliveSet = useMemo(() => new Set(aliveTabIds), [aliveTabIds])
 
+  const combinedSleepingTabIds = useMemo<ReadonlySet<string>>(() => {
+    const next = new Set(surfaceState.coldTabIds)
+    for (const tabId of liveSleepingTabIds) {
+      if (aliveSet.has(tabId)) next.add(tabId)
+    }
+    return next
+  }, [aliveSet, liveSleepingTabIds, surfaceState.coldTabIds])
+
+  const shouldShowSwitchingVeil =
+    switchingTab !== null &&
+    aliveSet.has(switchingTab.id) &&
+    !combinedSleepingTabIds.has(switchingTab.id) &&
+    readyTabIds.has(switchingTab.id)
+
   const renderedSessions = useMemo(
     () =>
       tabs.map((tab) => {
@@ -163,6 +201,8 @@ function AiViewSurface({
             urlRequest={tabUrlRequests[tab.id]}
             onUrlRequestHandled={clearTabUrlRequest}
             onTabUrlRecorded={recordTabUrl}
+            onSleepStateChange={handleSleepStateChange}
+            onReadyStateChange={handleReadyStateChange}
           />
         )
       }),
@@ -176,7 +216,9 @@ function AiViewSurface({
       getRestoredUrl,
       tabUrlRequests,
       clearTabUrlRequest,
-      recordTabUrl
+      recordTabUrl,
+      handleSleepStateChange,
+      handleReadyStateChange
     ]
   )
 
@@ -200,7 +242,8 @@ function AiViewSurface({
           onShowHome={showHideHome.show}
           onHideHome={showHideHome.hide}
           getTabUrl={getRestoredUrl}
-          sleepingTabIds={surfaceState.coldTabIds}
+          sleepingTabIds={combinedSleepingTabIds}
+          aliveTabIds={aliveSet}
           onOpenSettings={onOpenSettings}
         />
 
@@ -209,7 +252,12 @@ function AiViewSurface({
             <div key="home" className="animate-surface-in absolute inset-0 z-10">
               <Suspense
                 fallback={
-                  <div className="flex h-full items-center justify-center">
+                  <div
+                    role="status"
+                    aria-busy="true"
+                    aria-label={t('loading')}
+                    className="flex h-full items-center justify-center"
+                  >
                     <InlineSpinner size="lg" className="text-accent" />
                   </div>
                 }
@@ -226,7 +274,7 @@ function AiViewSurface({
 
           {renderedSessions}
 
-          {switchingTab && (
+          {switchingTab && shouldShowSwitchingVeil && (
             <div
               key={`switching-${switchingTab.id}`}
               aria-hidden

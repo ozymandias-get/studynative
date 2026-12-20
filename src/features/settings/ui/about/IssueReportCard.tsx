@@ -5,8 +5,8 @@ import { Button, InlineSpinner } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Accordion } from '@heroui/react'
-import { Bug01Icon, Copy01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
-import { memo, useCallback, useState } from 'react'
+import { Bug01Icon, Copy01Icon, RefreshIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
 import SettingsAccordionHeader from '../shared/SettingsAccordionHeader'
 
@@ -18,7 +18,9 @@ interface IssueReportCardProps {
 
 const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps) => {
   const [isCopying, setIsCopying] = useState(false)
+  const [didCopy, setDidCopy] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
+  const copyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Snapshot shown in the preview. Generated when the panel opens (and on an
   // explicit refresh), so logs written after the About tab mounted are present
   // instead of being frozen by a `useMemo([appVersion])`.
@@ -43,6 +45,13 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
     [buildReport]
   )
 
+  useEffect(
+    () => () => {
+      if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current)
+    },
+    []
+  )
+
   const handleRefresh = useCallback(() => {
     setReport(buildReport())
   }, [buildReport])
@@ -62,6 +71,12 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
       // fallback ladder and its failure toast; this card only reports success.
       if (await copy(text)) {
         showSuccess(t('toast_logs_copied'), t('toast_system_title'))
+        setDidCopy(true)
+        if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current)
+        copyFeedbackTimerRef.current = setTimeout(() => {
+          copyFeedbackTimerRef.current = null
+          setDidCopy(false)
+        }, 2000)
       }
     } finally {
       setIsCopying(false)
@@ -119,14 +134,18 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
                     {isCopying ? (
                       <InlineSpinner size="xs" aria-label={t('loading')} />
                     ) : (
-                      <AppIcon icon={Copy01Icon} size={12} />
+                      <AppIcon icon={didCopy ? Tick02Icon : Copy01Icon} size={12} />
                     )}
                     <span className="text-sn-11 font-medium">{t('copy_logs')}</span>
                   </Button>
                 </div>
               </div>
 
-              <pre className="custom-scrollbar text-sn-11 text-foreground border-border/80 bg-default max-h-56 overflow-auto rounded-lg border p-3 font-mono break-words whitespace-pre-wrap">
+              <pre
+                tabIndex={0}
+                aria-label={t('preview_report_data')}
+                className="custom-scrollbar text-sn-11 text-foreground border-border/80 bg-default focus-visible:ring-focus max-h-56 overflow-auto rounded-lg border p-3 font-mono break-words whitespace-pre-wrap focus-visible:ring-2 focus-visible:outline-none"
+              >
                 {report}
               </pre>
             </Accordion.Body>

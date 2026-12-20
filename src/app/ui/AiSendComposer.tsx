@@ -262,6 +262,30 @@ function AiSendComposer({
     return () => document.removeEventListener('pointerdown', handlePointerDown, true)
   }, [isOpen, handleClose])
 
+  // Escape collapses the open draft panel. Nested menus, select popovers and
+  // dialogs own Escape while they are open, and the chip preview's capture
+  // handler stops propagation before this listener sees the key.
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+      const target = event.target instanceof Element ? event.target : null
+      if (
+        target?.closest(
+          '[data-escape-owned], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
+        )
+      ) {
+        return
+      }
+      event.preventDefault()
+      handleClose(true)
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, handleClose])
+
   /**
    * Tam taslak temizleme sözleşmesi:
    *  - Kuyruk mevcut `onClearAll` üzerinden temizlenir (görsel blob'ları dahil).
@@ -402,7 +426,7 @@ function AiSendComposer({
           ? 'justify-center'
           : placement === 'docked'
             ? 'justify-center px-3 pb-3'
-            : 'z-modal fixed bottom-4 left-4 w-[calc(100vw-2rem)] max-w-[38rem]'
+            : 'z-modal fixed start-4 bottom-[max(1rem,env(safe-area-inset-bottom))] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[min(38rem,calc(100vw-2rem))] [@media(max-height:30rem)]:bottom-2'
       )}
       data-testid="ai-draft-root"
       data-placement={placement}
@@ -416,7 +440,7 @@ function AiSendComposer({
         // hedef bant 540–608 px (`38rem`), dar panelde `w-full` ile küçülür.
         // Sabit dev bir blok, sayfayı gereksiz yere örterdi; `max-w` sayesinde
         // geniş PDF panelinde de dock kompakt kalır.
-        className="@container pointer-events-auto flex w-full max-w-[38rem] flex-col"
+        className="@container pointer-events-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-[38rem] flex-col"
         data-testid="ai-draft-dock"
       >
         {!isOpen && (

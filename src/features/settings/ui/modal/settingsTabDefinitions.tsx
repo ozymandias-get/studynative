@@ -99,6 +99,8 @@ export interface SettingsSidebarSection {
 }
 
 export const SETTINGS_MODAL_MAIN_PANEL_ID = 'settings-modal-main-panel'
+export const getSettingsTabTriggerId = (tabId: string) => `settings-tab-trigger-${tabId}`
+export const getSettingsTabPanelId = (tabId: string) => `settings-tab-panel-${tabId}`
 
 /**
  * Tab ids that used to be separate screens.

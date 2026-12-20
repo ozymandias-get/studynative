@@ -84,7 +84,7 @@ describe('AiVisibleTabButton', () => {
 
   it('closes without selecting when the close control is pressed', () => {
     const { onSelect, onClose } = renderTab()
-    fireEvent.click(screen.getByLabelText('Close'))
+    fireEvent.click(screen.getByLabelText('Close: Original'))
     expect(onClose).toHaveBeenCalledWith('tab-1')
     expect(onSelect).not.toHaveBeenCalled()
   })
@@ -129,7 +129,7 @@ describe('AiVisibleTabButton', () => {
     renderTab()
     const tab = screen.getByLabelText('Original')
     expect(tab.querySelector('button')).toBeNull()
-    expect(screen.getByLabelText('Close').closest('[role="tab"]')).toBeNull()
+    expect(screen.getByLabelText('Close: Original').closest('[role="tab"]')).toBeNull()
   })
 
   it('does not run a permanent pulse on an idle active tab', () => {

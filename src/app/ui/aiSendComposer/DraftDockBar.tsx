@@ -88,6 +88,15 @@ function DraftDockBar({
   const canSend = itemCount > 0 && isDraftSendIntentActionable(intent)
   const instructionLabel = instructionLabels.join(' · ')
   const instructionsId = useId()
+  const itemCountLabel = t('ai_draft_content_count', { count: itemCount })
+  const badgeLabel = [
+    isOpen ? t('ai_draft_close') : t('ai_draft_open'),
+    itemCountLabel,
+    statusLabel
+  ]
+    .filter(Boolean)
+    .join(' — ')
+  const badgeTooltip = [instructionLabel, statusLabel].filter(Boolean).join(' · ')
 
   const sendIcon = intent === 'retry' ? RotateLeft01Icon : SentIcon
   // Dar hapta durum metni ikona iner; ikon her genişlikte görünür kalır ve
@@ -111,115 +120,116 @@ function DraftDockBar({
       data-testid="ai-draft-dock-bar"
       className="motion-normal border-border bg-surface shadow-overlay flex h-10 max-w-full items-center gap-1 rounded-full border p-1 transition-colors"
     >
-      <Button
-        ref={badgeRef}
-        type="button"
-        variant="ghost"
-        size="xs"
-        onClick={onToggle}
-        aria-expanded={isOpen}
-        aria-label={isOpen ? t('ai_draft_close') : t('ai_draft_open')}
-        aria-describedby={instructionLabel ? instructionsId : undefined}
-        data-testid="ai-draft-badge"
-        className="group h-full min-w-0 flex-1 justify-start gap-2 rounded-full pr-2.5 pl-1 text-left"
-      >
-        <span
-          style={
-            statusTone === 'neutral'
-              ? {
-                  color: 'var(--selection-color-source, var(--accent))',
-                  backgroundColor:
-                    'color-mix(in oklch, var(--selection-color-source, var(--accent)) 15%, transparent)'
-                }
-              : undefined
-          }
-          className={cn(
-            'flex size-6 shrink-0 items-center justify-center rounded-full transition-colors',
-            toneClasses
-          )}
-          aria-hidden
+      <WithTooltip label={badgeTooltip}>
+        <Button
+          ref={badgeRef}
+          type="button"
+          variant="ghost"
+          size="xs"
+          onClick={onToggle}
+          aria-expanded={isOpen}
+          aria-controls="ai-draft-dock-body"
+          aria-label={badgeLabel}
+          aria-describedby={instructionLabel ? instructionsId : undefined}
+          data-testid="ai-draft-badge"
+          className="group h-full min-w-0 flex-1 justify-start gap-2 rounded-full pr-2.5 pl-1 text-left"
         >
-          {isSending ? (
-            <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
-          ) : (
-            <AppIcon icon={SparklesIcon} size={14} />
-          )}
-        </span>
-
-        <span
-          data-testid="ai-draft-dock-title"
-          className="text-sn-12 text-foreground tracking-sn-tight shrink-0 font-semibold @max-[20rem]:hidden"
-        >
-          {t('ai_draft_badge')}
-        </span>
-
-        <span
-          style={
-            itemCount > 0
-              ? {
-                  color: 'var(--selection-color-source, var(--accent))',
-                  backgroundColor:
-                    'color-mix(in oklch, var(--selection-color-source, var(--accent)) 14%, transparent)'
-                }
-              : undefined
-          }
-          className={cn(
-            'text-sn-10 shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums transition-colors @max-[15rem]:hidden',
-            itemCount > 0 ? 'text-accent bg-default' : 'text-muted bg-default'
-          )}
-        >
-          {t('ai_draft_content_count', { count: itemCount })}
-        </span>
-
-        {instructionLabel && (
           <span
-            id={instructionsId}
-            title={instructionLabel}
-            data-testid="ai-draft-instruction-hint"
-            className="text-muted/70 flex size-4 shrink-0 items-center justify-center @max-[22rem]:hidden"
+            style={
+              statusTone === 'neutral'
+                ? {
+                    color: 'var(--selection-color-source, var(--accent))',
+                    backgroundColor:
+                      'color-mix(in oklch, var(--selection-color-source, var(--accent)) 15%, transparent)'
+                  }
+                : undefined
+            }
+            className={cn(
+              'flex size-6 shrink-0 items-center justify-center rounded-full transition-colors',
+              toneClasses
+            )}
+            aria-hidden
           >
-            <AppIcon icon={File02Icon} size={12} />
-            <span className="sr-only">{instructionLabel}</span>
+            {isSending ? (
+              <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
+            ) : (
+              <AppIcon icon={SparklesIcon} size={14} />
+            )}
           </span>
-        )}
 
-        {statusLabel && (
           <span
-            role="status"
-            aria-live="polite"
-            title={statusLabel}
-            className="flex min-w-0 shrink items-center gap-1"
+            data-testid="ai-draft-dock-title"
+            className="text-sn-12 text-foreground tracking-sn-tight shrink-0 font-semibold @max-[20rem]:hidden"
           >
-            <AppIcon
-              icon={statusIcon}
-              size={14}
-              className={cn(
-                'shrink-0 @min-[24rem]:hidden',
-                statusTone === 'neutral' && isSending && 'animate-spin',
-                statusTone === 'error' && 'text-danger',
-                statusTone === 'warning' && 'text-warning',
-                statusTone === 'neutral' && 'text-muted'
-              )}
-            />
+            {t('ai_draft_badge')}
+          </span>
+
+          <span
+            style={
+              itemCount > 0
+                ? {
+                    color: 'var(--selection-color-source, var(--accent))',
+                    backgroundColor:
+                      'color-mix(in oklch, var(--selection-color-source, var(--accent)) 14%, transparent)'
+                  }
+                : undefined
+            }
+            className={cn(
+              'text-sn-10 shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums transition-colors @max-[15rem]:hidden',
+              itemCount > 0 ? 'text-accent bg-default' : 'text-muted bg-default'
+            )}
+          >
+            {t('ai_draft_content_count', { count: itemCount })}
+          </span>
+
+          {instructionLabel && (
             <span
-              className={cn(
-                'text-sn-11 max-w-[12rem] truncate font-medium @max-[24rem]:sr-only',
-                statusTone === 'error' && 'text-danger',
-                statusTone === 'warning' && 'text-warning',
-                statusTone === 'neutral' && 'text-muted'
-              )}
+              id={instructionsId}
+              data-testid="ai-draft-instruction-hint"
+              className="text-muted/70 flex size-4 shrink-0 items-center justify-center @max-[22rem]:hidden"
             >
-              {statusLabel}
+              <AppIcon icon={File02Icon} size={12} />
+              <span className="sr-only">{instructionLabel}</span>
             </span>
-          </span>
-        )}
+          )}
 
-        <AppIcon
-          icon={ArrowUp01Icon}
-          size={14}
-          className="text-muted/70 group-hover:text-foreground ml-0.5 shrink-0 transition-transform group-hover:-translate-y-px"
-        />
-      </Button>
+          {statusLabel && (
+            <span
+              role="status"
+              aria-live="polite"
+              className="flex min-w-0 shrink items-center gap-1"
+            >
+              <AppIcon
+                icon={statusIcon}
+                size={14}
+                className={cn(
+                  'shrink-0 @min-[24rem]:hidden',
+                  statusTone === 'neutral' && isSending && 'animate-spin',
+                  statusTone === 'error' && 'text-danger',
+                  statusTone === 'warning' && 'text-warning',
+                  statusTone === 'neutral' && 'text-muted'
+                )}
+              />
+              <span
+                className={cn(
+                  'text-sn-11 max-w-[12rem] truncate font-medium @max-[24rem]:sr-only',
+                  statusTone === 'error' && 'text-danger',
+                  statusTone === 'warning' && 'text-warning',
+                  statusTone === 'neutral' && 'text-muted'
+                )}
+              >
+                {statusLabel}
+              </span>
+            </span>
+          )}
+
+          <AppIcon
+            icon={ArrowUp01Icon}
+            size={14}
+            className="text-muted/70 group-hover:text-foreground ml-0.5 shrink-0 transition-transform group-hover:-translate-y-px"
+          />
+        </Button>
+      </WithTooltip>
 
       {/* İki düğme kardeş, iç içe değil: `<button>` içine `<button>` geçersiz HTML'dir
           ve ekran okuyucular tıklama hedefini kaybeder. */}
@@ -232,10 +242,12 @@ function DraftDockBar({
             onClick={onJumpToFirstPage}
             aria-label={t('ai_draft_jump_first_page', { page: firstPage })}
             data-testid="ai-draft-jump-first-page"
-            className="text-sn-11 border-border/80 bg-surface-secondary text-muted hover:border-border-secondary hover:bg-surface-tertiary hover:text-foreground h-8 shrink-0 gap-1 rounded-full border px-2.5 font-medium tabular-nums transition-colors"
+            className="text-sn-11 border-border/80 bg-surface-secondary text-muted hover:border-border-secondary hover:bg-surface-tertiary hover:text-foreground h-8 shrink-0 gap-1 rounded-full border px-2.5 font-medium tabular-nums transition-colors @max-[20rem]:px-2 @max-[14rem]:hidden"
           >
             <AppIcon icon={ArrowTurnBackwardIcon} size={12} />
-            <span>{t('ai_draft_first_page_short', { page: firstPage })}</span>
+            <span className="@max-[20rem]:sr-only">
+              {t('ai_draft_first_page_short', { page: firstPage })}
+            </span>
           </Button>
         </WithTooltip>
       )}

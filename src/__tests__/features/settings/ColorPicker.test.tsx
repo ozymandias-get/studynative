@@ -14,7 +14,9 @@ describe('ColorPicker', () => {
     const onChange = vi.fn()
     render(<ColorPicker color="#ffffff" onChange={onChange} />)
 
-    fireEvent.click(screen.getByRole('option', { name: 'select_color #8b5cf6' }))
+    fireEvent.click(
+      screen.getByRole('option', { name: 'select_color color_preset_violet (#8b5cf6)' })
+    )
 
     expect(onChange).toHaveBeenCalledWith('#8b5cf6')
   })
@@ -31,6 +33,30 @@ describe('ColorPicker', () => {
 
     await waitFor(() => expect(onChange).toHaveBeenCalled())
     expect(onChange.mock.calls.at(-1)?.[0]).toBe('#000000')
+  })
+
+  it('shows the localized color name in a tooltip on hover', async () => {
+    render(<ColorPicker color="#ffffff" onChange={vi.fn()} />)
+    const option = screen.getByRole('option', {
+      name: 'select_color color_preset_violet (#8b5cf6)'
+    })
+
+    fireEvent.pointerEnter(option)
+
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip')).toHaveTextContent('color_preset_violet (#8b5cf6)')
+    )
+  })
+
+  it('rotates the indicator while the custom picker popover is open', async () => {
+    render(<ColorPicker color="#ffffff" onChange={vi.fn()} />)
+    const trigger = screen.getByRole('button', { name: /#ffffff/ })
+    const arrow = trigger.querySelector('svg')
+    expect(arrow).not.toHaveClass('rotate-180')
+
+    fireEvent.click(trigger)
+
+    await waitFor(() => expect(arrow).toHaveClass('rotate-180'))
   })
 
   // The settings dialog owns Escape at the window level. While the picker is

@@ -55,7 +55,11 @@ function CacheActionsSection({
         size="sm"
         className="gap-1.5"
       >
-        {isClearing ? <InlineSpinner size="xs" /> : <AppIcon icon={Delete02Icon} size={14} />}
+        {isClearing ? (
+          <InlineSpinner size="xs" aria-hidden />
+        ) : (
+          <AppIcon icon={Delete02Icon} size={14} />
+        )}
         {isClearing ? t('clearing') : t('clear_cache')}
       </Button>
 

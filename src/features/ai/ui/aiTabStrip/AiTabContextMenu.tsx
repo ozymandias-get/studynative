@@ -1,7 +1,7 @@
 import { MenuItem, MenuSurface } from '@app/components/ui/menu'
 import { useMenuKeyboardNavigation } from '@app/components/ui/useMenuKeyboardNavigation'
 import type { Tab } from '@app/providers/ai-context'
-import { useContextMenuPosition } from '@shared/hooks'
+import { useContextMenuPosition, useNativeViewOcclusion } from '@shared/hooks'
 import { TabContextMenuShell } from '@shared/ui/components/primitives'
 
 import { memo, type RefObject } from 'react'
@@ -11,7 +11,8 @@ import type { ContextMenuState } from './types'
 interface AiTabContextMenuProps {
   contextMenu: ContextMenuState | null
   contextMenuTab?: Tab
-  tabsCount: number
+  /** Kept for callers; the last remaining tab can be closed from the menu too. */
+  tabsCount?: number
   contextMenuRef: RefObject<HTMLDivElement | null>
   triggerRef?: RefObject<HTMLElement | null>
   tr: (key: string, fallback: string) => string
@@ -22,7 +23,6 @@ interface AiTabContextMenuProps {
 function AiTabContextMenu({
   contextMenu,
   contextMenuTab,
-  tabsCount,
   contextMenuRef,
   triggerRef,
   tr,
@@ -33,9 +33,11 @@ function AiTabContextMenu({
     onClose: onDismiss,
     triggerRef
   })
-  // The strip is the topmost DOM row; opening down would put the menu under the
-  // AI page's native view. Opening up keeps it in the strip band.
-  const position = useContextMenuPosition(contextMenu, contextMenuRef, true)
+  // The strip is the topmost DOM row, but the menu may extend below it. Release
+  // the AI managed view while the menu is open so the native page cannot paint
+  // over the menu surface.
+  useNativeViewOcclusion(Boolean(contextMenu && contextMenuTab), 'ai')
+  const position = useContextMenuPosition(contextMenu, contextMenuRef)
 
   if (!contextMenu || !contextMenuTab) {
     return null
@@ -49,7 +51,6 @@ function AiTabContextMenu({
     >
       <MenuSurface className="min-w-[160px]">
         <MenuItem
-          disabled={tabsCount <= 1}
           onClick={() => {
             onCloseTab(contextMenuTab.id)
             onDismiss()

@@ -24,12 +24,13 @@ const COMPACT_EXIT_MARGIN = 24
  * sidebar and a usable content area. `containerRef` points at that row and a
  * ResizeObserver re-evaluates the breakpoint when the modal is resized.
  */
-export function useSettingsSidebarLayout() {
+export function useSettingsSidebarLayout(isOpen = true) {
   const [isCompact, setIsCompact] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const isCompactRef = useRef(false)
 
   useEffect(() => {
+    if (!isOpen) return
     const container = containerRef.current
 
     const applyContainerWidth = (width: number) => {
@@ -50,7 +51,7 @@ export function useSettingsSidebarLayout() {
     })
     observer.observe(container)
     return () => observer.disconnect()
-  }, [])
+  }, [isOpen])
 
   return { containerRef, isCompact }
 }

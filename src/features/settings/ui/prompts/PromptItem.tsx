@@ -2,7 +2,6 @@ import { cn } from '@shared/lib/uiUtils'
 import { Button, IconButton, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
-import { Radio } from '@heroui/react'
 import {
   ArrowDown02Icon,
   ArrowUp02Icon,
@@ -58,6 +57,16 @@ function PromptItem({
   canMoveDown = false,
   t
 }: PromptItemProps) {
+  const promptLabel = prompt.text.trim().replaceAll(/\s+/g, ' ') || prompt.id
+  const moveUpLabel = `${t('move_up')}: ${promptLabel}`
+  const moveDownLabel = `${t('move_down')}: ${promptLabel}`
+  const pinLabel = `${t('pin_to_top')}: ${promptLabel}`
+  const deleteLabel = `${t('delete')}: ${promptLabel}`
+  const hasOrdering = Boolean(onMoveUp || onMoveDown)
+  const actionCount = (hasOrdering ? 2 : 0) + (onPin ? 1 : 0) + 1
+  const reserveClass =
+    actionCount >= 4 ? 'pe-36' : actionCount === 3 ? 'pe-28' : actionCount === 2 ? 'pe-20' : 'pe-12'
+
   return (
     // The container only carries pointer drag; selection, pin, delete and the
     // Move up/down buttons remain the keyboard and assistive paths.
@@ -92,8 +101,8 @@ function PromptItem({
         aria-pressed={isSelected}
         onClick={() => onSelect(prompt.id)}
         className={cn(
-          'h-auto w-full min-w-0 items-start justify-start gap-3 rounded-lg px-3 py-2.5 text-left whitespace-normal',
-          onMoveUp || onMoveDown ? 'pe-28' : 'pe-16'
+          'h-auto w-full min-w-0 items-start justify-start gap-3 rounded-lg px-3 py-2.5 text-start whitespace-normal',
+          reserveClass
         )}
       >
         {isDraggable && (
@@ -104,17 +113,17 @@ function PromptItem({
           />
         )}
 
-        <Radio.Control
-          className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+        <span
+          aria-hidden
+          className={cn(
+            'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors',
             isSelected
               ? 'border-accent bg-accent text-accent-foreground'
               : 'border-border/80 bg-surface-secondary'
-          }`}
+          )}
         >
-          <Radio.Indicator>
-            {isSelected && <AppIcon icon={Tick02Icon} size={12} className="m-0" />}
-          </Radio.Indicator>
-        </Radio.Control>
+          {isSelected && <AppIcon icon={Tick02Icon} size={12} className="m-0" />}
+        </span>
 
         <span className="min-w-0 flex-1">
           <span
@@ -128,28 +137,28 @@ function PromptItem({
       <div className="absolute end-2 top-2 flex items-center gap-1">
         {(onMoveUp || onMoveDown) && (
           <>
-            <WithTooltip label={t('move_up')}>
+            <WithTooltip label={moveUpLabel}>
               <IconButton
                 type="button"
                 size="compact"
                 variant="ghost"
                 disabled={!canMoveUp}
                 onClick={() => onMoveUp?.()}
-                className="text-muted hover:text-foreground -mt-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
-                aria-label={t('move_up')}
+                className="text-muted hover:text-foreground -mt-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+                aria-label={moveUpLabel}
               >
                 <AppIcon icon={ArrowUp02Icon} size={14} />
               </IconButton>
             </WithTooltip>
-            <WithTooltip label={t('move_down')}>
+            <WithTooltip label={moveDownLabel}>
               <IconButton
                 type="button"
                 size="compact"
                 variant="ghost"
                 disabled={!canMoveDown}
                 onClick={() => onMoveDown?.()}
-                className="text-muted hover:text-foreground -mt-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
-                aria-label={t('move_down')}
+                className="text-muted hover:text-foreground -mt-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+                aria-label={moveDownLabel}
               >
                 <AppIcon icon={ArrowDown02Icon} size={14} />
               </IconButton>
@@ -158,28 +167,28 @@ function PromptItem({
         )}
 
         {onPin && (
-          <WithTooltip label={t('pin_to_top')}>
+          <WithTooltip label={pinLabel}>
             <IconButton
               type="button"
               size="compact"
               variant="ghost"
               onClick={() => onPin(prompt.id)}
-              className="text-muted hover:text-accent -mt-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
-              aria-label={t('pin_to_top')}
+              className="text-muted hover:text-accent -mt-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+              aria-label={pinLabel}
             >
               <AppIcon icon={PinIcon} size={14} />
             </IconButton>
           </WithTooltip>
         )}
 
-        <WithTooltip label={t('delete')}>
+        <WithTooltip label={deleteLabel}>
           <IconButton
             type="button"
             size="compact"
             variant="ghost"
             onClick={() => onDelete(prompt.id)}
-            className="text-muted hover:bg-danger/10 hover:text-danger -me-1 -mt-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100"
-            aria-label={t('delete')}
+            className="text-muted hover:bg-danger/10 hover:text-danger -me-1 -mt-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+            aria-label={deleteLabel}
           >
             <AppIcon icon={Delete02Icon} size={14} />
           </IconButton>

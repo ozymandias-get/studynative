@@ -1,7 +1,12 @@
-import { SettingsSection } from '@shared/ui/components/primitives'
+import {
+  SettingsSection,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@shared/ui/components/primitives'
 import { SelectionIcon } from '@ui/components/Icons'
 
-import { type CSSProperties, memo, useMemo } from 'react'
+import { type CSSProperties, memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import ColorPicker from '../ColorPicker'
 
@@ -17,6 +22,23 @@ const SelectionColorSettings = memo(
       () => ({ backgroundColor: selectionColor }),
       [selectionColor]
     )
+    const previewHintRef = useRef<HTMLSpanElement>(null)
+    const [isHintTruncated, setIsHintTruncated] = useState(false)
+    const previewHint = t('selection_color_preview_hint')
+
+    useLayoutEffect(() => {
+      const element = previewHintRef.current
+      if (!element) return
+      const measure = () => {
+        const next = element.scrollWidth > element.clientWidth
+        setIsHintTruncated((previous) => (previous === next ? previous : next))
+      }
+      measure()
+      if (typeof ResizeObserver === 'undefined') return
+      const observer = new ResizeObserver(measure)
+      observer.observe(element)
+      return () => observer.disconnect()
+    }, [previewHint, selectionColor])
 
     return (
       <SettingsSection
@@ -35,9 +57,18 @@ const SelectionColorSettings = memo(
             className="border-border h-6 w-10 shrink-0 rounded-lg border shadow-[var(--surface-shadow)]"
             style={previewStyle}
           />
-          <span className="text-sn-12 text-muted truncate">
-            {t('selection_color_preview_hint')}
-          </span>
+          <Tooltip disabled={!isHintTruncated}>
+            <TooltipTrigger asChild>
+              <span
+                ref={previewHintRef}
+                tabIndex={isHintTruncated ? 0 : undefined}
+                className="text-sn-12 text-muted focus-visible:ring-focus min-w-0 flex-1 truncate rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+              >
+                {previewHint}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{previewHint}</TooltipContent>
+          </Tooltip>
         </div>
       </SettingsSection>
     )

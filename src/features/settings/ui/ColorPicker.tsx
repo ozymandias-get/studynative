@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/uiUtils'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import {
@@ -10,7 +11,7 @@ import {
   ColorSwatchPicker
 } from '@heroui/react'
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
-import { memo, useCallback } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -50,6 +51,25 @@ function toHex(
 /** Accessible color popover (HeroUI ColorPicker + ColorArea + ColorSlider). */
 const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
   const { t } = useTranslation()
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [activePresetValue, setActivePresetValue] = useState<string | null>(null)
+  const activePreset = PRESET_COLORS.find((preset) => preset.value === activePresetValue)
+  const activePresetLabel = activePreset
+    ? `${t(activePreset.labelKey)} (${activePreset.value})`
+    : ''
+
+  useEffect(() => {
+    const trigger = triggerRef.current
+    if (!trigger) return
+    const syncOpenState = () => {
+      setIsPopoverOpen(trigger.getAttribute('aria-expanded') === 'true')
+    }
+    syncOpenState()
+    const observer = new MutationObserver(syncOpenState)
+    observer.observe(trigger, { attributes: true, attributeFilter: ['aria-expanded'] })
+    return () => observer.disconnect()
+  }, [])
 
   const handleColorChange = useCallback(
     (next: string | { toString: (format: 'hex') => string } | null) => {
@@ -71,30 +91,42 @@ const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
       )}
 
       {/* HeroUI owns swatch selection, the selected check mark and the
-          keyboard model; the palette stays exactly the same. */}
-      <ColorSwatchPicker
-        aria-label={label ?? t('select_color')}
-        value={color}
-        onChange={handleColorChange}
-        size="xs"
-        className="flex flex-wrap items-center gap-2"
-      >
-        {PRESET_COLORS.map((preset) => (
-          <ColorSwatchPicker.Item
-            key={preset.value}
-            color={preset.value}
-            aria-label={`${t('select_color')} ${preset.value}`}
+          keyboard model; the palette stays exactly the same. The tooltip stays
+          outside the collection so the swatch items remain direct children. */}
+      <Tooltip open={activePresetValue !== null}>
+        <TooltipTrigger className="flex w-full">
+          <ColorSwatchPicker
+            aria-label={label ?? t('select_color')}
+            value={color}
+            onChange={handleColorChange}
+            size="xs"
+            className="flex flex-wrap items-center gap-2"
           >
-            <span title={`${t(preset.labelKey)} (${preset.value})`} className="contents">
-              <ColorSwatchPicker.Swatch className="size-7 rounded-full" />
-              <ColorSwatchPicker.Indicator />
-            </span>
-          </ColorSwatchPicker.Item>
-        ))}
-      </ColorSwatchPicker>
+            {PRESET_COLORS.map((preset) => {
+              const presetLabel = `${t(preset.labelKey)} (${preset.value})`
+              return (
+                <ColorSwatchPicker.Item
+                  key={preset.value}
+                  color={preset.value}
+                  aria-label={`${t('select_color')} ${presetLabel}`}
+                  onPointerEnter={() => setActivePresetValue(preset.value)}
+                  onPointerLeave={() =>
+                    setActivePresetValue((current) => (current === preset.value ? null : current))
+                  }
+                >
+                  <ColorSwatchPicker.Swatch className="size-7 rounded-full" />
+                  <ColorSwatchPicker.Indicator />
+                </ColorSwatchPicker.Item>
+              )
+            })}
+          </ColorSwatchPicker>
+        </TooltipTrigger>
+        <TooltipContent>{activePresetLabel}</TooltipContent>
+      </Tooltip>
 
       <HeroColorPicker value={color} onChange={handleColorChange}>
         <HeroColorPicker.Trigger
+          ref={triggerRef}
           aria-label={`${label ? `${label}: ` : ''}${t('select_color')}: ${color}`}
           className={cn(
             'focus-visible:ring-focus flex w-full cursor-pointer items-center gap-2.5 rounded-lg border p-1.5 transition-colors outline-none focus-visible:ring-2',
@@ -102,17 +134,31 @@ const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
           )}
         >
           <ColorSwatch size="lg" className="border-border size-8 shrink-0 rounded-lg border" />
-          <span className="text-sn-12 text-foreground min-w-0 flex-1 truncate text-left font-mono font-medium">
+          <span
+            dir="ltr"
+            className="text-sn-12 text-foreground min-w-0 flex-1 truncate text-start font-mono font-medium"
+          >
             {color}
           </span>
-          <AppIcon icon={ArrowDown01Icon} size={14} className="text-muted shrink-0" />
+          <AppIcon
+            icon={ArrowDown01Icon}
+            size={14}
+            className={cn(
+              'text-muted motion-normal shrink-0 transition-transform',
+              isPopoverOpen && 'rotate-180'
+            )}
+          />
         </HeroColorPicker.Trigger>
 
         {/* The settings dialog owns Escape at the window level. Marking the open
             picker as an Escape-owning layer lets the first Escape dismiss only
             the picker; the next one closes the dialog. No fixed placement is
             forced so the popover can flip away from the window edge. */}
-        <HeroColorPicker.Popover data-escape-owned="" offset={8} className="z-overlay w-64">
+        <HeroColorPicker.Popover
+          data-escape-owned=""
+          offset={8}
+          className="z-popover w-64 max-w-[calc(100vw-2rem)]"
+        >
           <ColorArea
             aria-label={t('color_area_label')}
             className="max-w-full"

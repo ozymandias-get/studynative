@@ -15,7 +15,11 @@ const AiErrorView = memo(({ error, onRetry, aiName }: AiErrorViewProps) => {
   const { t } = useTranslation()
 
   return (
-    <div className="animate-surface-in motion-slower bg-surface absolute inset-0 z-10 flex items-center justify-center">
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="animate-surface-in motion-slower bg-surface absolute inset-0 z-10 flex items-center justify-center overflow-y-auto"
+    >
       <div className="flex max-w-sm flex-col items-center gap-4 p-8 text-center">
         {/* The glyph is a quiet marker, not the message: a calmer 48px disc so
             the eye lands on the title first. */}
@@ -25,7 +29,7 @@ const AiErrorView = memo(({ error, onRetry, aiName }: AiErrorViewProps) => {
         <h3 className="text-sn-16 text-foreground font-semibold">
           {t('ai_error_title', { name: aiName || 'AI' })}
         </h3>
-        <p className="text-sn-12 text-muted leading-relaxed">{error}</p>
+        <p className="text-sn-12 text-muted max-w-full leading-relaxed break-words">{error}</p>
         <Button
           type="button"
           variant="outline"

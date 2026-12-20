@@ -33,7 +33,7 @@ const GeneralTab = memo(() => {
   const { t } = useTranslation()
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-4">
       <SettingsTabIntro icon={GENERAL_ICON} description={t('general_description')} />
 
       <div className="space-y-4">

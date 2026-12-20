@@ -59,9 +59,9 @@ describe('PromptItem ordering', () => {
       />
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'move_up' }))
-    fireEvent.click(screen.getByRole('button', { name: 'move_down' }))
-    fireEvent.click(screen.getByRole('button', { name: 'delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'move_up: Explain this' }))
+    fireEvent.click(screen.getByRole('button', { name: 'move_down: Explain this' }))
+    fireEvent.click(screen.getByRole('button', { name: 'delete: Explain this' }))
 
     expect(onMoveUp).toHaveBeenCalledTimes(1)
     expect(onMoveDown).toHaveBeenCalledTimes(1)

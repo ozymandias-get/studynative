@@ -25,6 +25,7 @@ function TotalCacheSection({
   isError,
   lastCleanup,
   language,
+  onRetry,
   t
 }: {
   /** `undefined` = not measured yet, never treated as an empty cache. */
@@ -33,6 +34,7 @@ function TotalCacheSection({
   isError: boolean
   lastCleanup: number | null | undefined
   language: string
+  onRetry?: () => void
   t: TFunction
 }) {
   const hasMeasurementFailed = isError || (!isLoading && totalBytes === undefined)
@@ -47,12 +49,21 @@ function TotalCacheSection({
 
         {isLoading ? (
           <span role="status" className="text-sn-11 text-muted flex items-center gap-1.5">
-            <InlineSpinner size="xs" />
+            <InlineSpinner size="xs" aria-hidden />
             {t('cache_measuring')}
           </span>
         ) : hasMeasurementFailed || totalBytes === undefined ? (
-          <span role="alert" className="text-sn-11 text-danger">
+          <span role="alert" className="text-sn-11 text-danger flex items-center gap-2">
             {t('cache_measure_failed')}
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="focus-visible:ring-focus cursor-pointer rounded underline underline-offset-2 focus-visible:ring-2 focus-visible:outline-none"
+              >
+                {t('try_again')}
+              </button>
+            )}
           </span>
         ) : (
           <span className="text-sn-13 text-foreground font-semibold tabular-nums">
@@ -63,13 +74,16 @@ function TotalCacheSection({
 
       <p className="text-sn-11 text-muted">{t('cache_auto_managed_desc')}</p>
 
-      {lastCleanup ? (
-        <p className="text-sn-11 text-muted">
-          {t('cache_last_cleanup', { time: formatTimeAgo(lastCleanup, language) })}
-        </p>
-      ) : (
-        <p className="text-sn-11 text-muted">{t('cache_never_cleaned')}</p>
-      )}
+      {!isLoading &&
+        !hasMeasurementFailed &&
+        totalBytes !== undefined &&
+        (lastCleanup ? (
+          <p className="text-sn-11 text-muted">
+            {t('cache_last_cleanup', { time: formatTimeAgo(lastCleanup, language) })}
+          </p>
+        ) : (
+          <p className="text-sn-11 text-muted">{t('cache_never_cleaned')}</p>
+        ))}
     </div>
   )
 }

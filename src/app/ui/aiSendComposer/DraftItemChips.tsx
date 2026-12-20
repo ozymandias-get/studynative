@@ -71,6 +71,12 @@ function DraftItemChips({
     else document.getElementById(NOTE_FIELD_ID)?.focus()
   }
 
+  const handleClosePreview = () => {
+    const id = previewId
+    setPreviewId(null)
+    if (id) triggersRef.current.get(id)?.focus()
+  }
+
   const updateScrollHint = useCallback(() => {
     const el = stripRef.current
     if (!el) return
@@ -95,6 +101,23 @@ function DraftItemChips({
     observer.observe(el)
     return () => observer.disconnect()
   }, [items, updateScrollHint])
+
+  // Scrollbar is hidden, so a plain vertical mouse wheel scrolls the chip strip
+  // horizontally when there is overflow. Native non-passive listener lets it
+  // consume the wheel event instead of also scrolling the draft body.
+  useEffect(() => {
+    const el = stripRef.current
+    if (!el) return
+    const handleWheel = (event: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+      event.preventDefault()
+      const isRtl = window.getComputedStyle(el).direction === 'rtl'
+      el.scrollLeft += isRtl ? -event.deltaY : event.deltaY
+    }
+    el.addEventListener('wheel', handleWheel, { passive: false })
+    return () => el.removeEventListener('wheel', handleWheel)
+  }, [items.length])
 
   // Önizleme açıkken öğe başka bir işlemle (temizleme, dış kuyruk güncellemesi)
   // kaldırılabilir. `previewId` bayat bırakılırsa "geri al" aynı öğeyi geri
@@ -151,7 +174,7 @@ function DraftItemChips({
           ref={stripRef}
           data-testid="ai-draft-chip-strip"
           onScroll={updateScrollHint}
-          className="custom-scrollbar scrollbar-hidden overflow-x-auto overflow-y-hidden px-3 pt-2.5 pb-0.5"
+          className="scrollbar-hidden overflow-x-auto overflow-y-hidden px-3 pt-2.5 pb-0.5"
         >
           <ul className="flex w-max items-center gap-2" aria-label={t('ai_send_panel_title')}>
             {items.map((item, index) => (
@@ -175,19 +198,21 @@ function DraftItemChips({
           <span
             aria-hidden
             data-testid="ai-draft-scroll-left"
-            className="from-surface pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r to-transparent"
+            className="from-surface pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r to-transparent rtl:bg-gradient-to-l"
           />
         )}
         {scrollEdges.right && (
           <span
             aria-hidden
             data-testid="ai-draft-scroll-right"
-            className="from-surface pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l to-transparent"
+            className="from-surface pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l to-transparent rtl:bg-gradient-to-r"
           />
         )}
       </div>
 
-      {previewItem && <DraftItemPreview id={previewPanelId} item={previewItem} />}
+      {previewItem && (
+        <DraftItemPreview id={previewPanelId} item={previewItem} onClose={handleClosePreview} />
+      )}
     </div>
   )
 }
@@ -225,6 +250,7 @@ function DraftItemChip({
 
   const tooltipLabel = docName ? `${accessibleName} · ${docName}` : accessibleName
   const previewLabel = t(isPreviewOpen ? 'ai_draft_preview_hide' : 'ai_draft_preview_show')
+  const removeLabel = `${t('ai_send_remove_item')} — ${accessibleName}`
 
   return (
     <li
@@ -274,32 +300,41 @@ function DraftItemChip({
               · {pageLabel}
             </span>
           )}
-          <span className="sr-only">{accessibleName}</span>
         </Button>
       </WithTooltip>
       {onRemove && (
-        <IconButton
-          type="button"
-          variant="ghost"
-          size="compact"
-          onClick={() => onRemove(item.id)}
-          aria-label={`${t('ai_send_remove_item')} — ${accessibleName}`}
-          className={cn(
-            // Görsel kutu 24px kalır (chip yüksekliği büyümez), ancak görünmez
-            // `after` alanı dikeyde 32px'e ve sağa doğru genişletir: dokunmatik
-            // hedef büyür, yanlışlıkla önizleme açma riski artmaz.
-            'text-muted/70 hover:bg-danger/12 hover:text-danger relative size-6 shrink-0 rounded-md p-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 after:absolute after:-inset-y-1 after:right-0 after:left-0 after:content-[""] focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100'
-          )}
-        >
-          <AppIcon icon={Cancel01Icon} size={12} />
-        </IconButton>
+        <WithTooltip label={removeLabel}>
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="compact"
+            onClick={() => onRemove(item.id)}
+            aria-label={removeLabel}
+            className={cn(
+              // Görsel kutu 24px kalır (chip yüksekliği büyümez), ancak görünmez
+              // `after` alanı dikeyde 32px'e ve sağa doğru genişletir: dokunmatik
+              // hedef büyür, yanlışlıkla önizleme açma riski artmaz.
+              'text-muted/70 hover:bg-danger/12 hover:text-danger relative size-6 shrink-0 rounded-md p-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 after:absolute after:-inset-y-1 after:start-0 after:end-0 after:content-[""] focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100'
+            )}
+          >
+            <AppIcon icon={Cancel01Icon} size={12} />
+          </IconButton>
+        </WithTooltip>
       )}
     </li>
   )
 }
 
 /** Açık tek öğenin hafif önizlemesi: metin veya mevcut blob önizlemesi. */
-function DraftItemPreview({ id, item }: { id: string; item: AiDraftItem }) {
+function DraftItemPreview({
+  id,
+  item,
+  onClose
+}: {
+  id: string
+  item: AiDraftItem
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const imageSrc = item.type === 'image' ? item.blobUrl || item.dataUrl || null : null
   /**
@@ -316,6 +351,9 @@ function DraftItemPreview({ id, item }: { id: string; item: AiDraftItem }) {
 
   const pageLabel = draftItemPageLabel(item)
   const docName = item.source?.docName
+  const previewCloseLabel = `${t('ai_draft_preview_hide')} — ${
+    item.type === 'text' ? t('ai_draft_item_text') : t('ai_draft_item_image')
+  }`
 
   return (
     <div
@@ -333,12 +371,27 @@ function DraftItemPreview({ id, item }: { id: string; item: AiDraftItem }) {
           </span>
         )}
         {docName && (
-          <span className="text-sn-10 text-muted ml-auto max-w-[60%] truncate">{docName}</span>
+          <span className="text-sn-10 text-muted ms-auto max-w-[60%] truncate">{docName}</span>
         )}
+        <WithTooltip label={previewCloseLabel}>
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="compact"
+            onClick={onClose}
+            aria-label={previewCloseLabel}
+            className={cn(
+              'text-muted hover:text-foreground size-6 shrink-0 rounded-md p-1',
+              docName ? '' : 'ms-auto'
+            )}
+          >
+            <AppIcon icon={Cancel01Icon} size={12} />
+          </IconButton>
+        </WithTooltip>
       </div>
 
       {item.type === 'text' ? (
-        <p className="text-sn-12 text-foreground leading-relaxed break-words whitespace-pre-wrap">
+        <p className="custom-scrollbar text-sn-12 text-foreground max-h-[min(10rem,28dvh)] overflow-y-auto pe-1 leading-relaxed break-words whitespace-pre-wrap">
           {item.text}
         </p>
       ) : (

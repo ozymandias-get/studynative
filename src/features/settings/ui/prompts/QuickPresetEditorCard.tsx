@@ -4,12 +4,14 @@ import { Input } from '@app/components/ui/input'
 import { Label } from '@app/components/ui/label'
 import { Textarea } from '@app/components/ui/textarea'
 import { cn } from '@shared/lib/uiUtils'
-import { Button } from '@shared/ui/components/primitives'
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { PencilEdit01Icon, RotateLeft01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { useSettingsDirty } from '../modal/settingsDirtyGuard'
 
 interface QuickPresetEditorCardProps {
   preset: QuickPresetItem
@@ -21,14 +23,38 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
   const { t } = useTranslation()
   const [labelError, setLabelError] = useState('')
   const [draftLabel, setDraftLabel] = useState(preset.label)
+  const [draftValue, setDraftValue] = useState(preset.value)
   const [isEditing, setIsEditing] = useState(false)
+  const [isValueTruncated, setIsValueTruncated] = useState(false)
   const editButtonRef = useRef<HTMLButtonElement>(null)
   const labelInputRef = useRef<HTMLInputElement>(null)
+  const valuePreviewRef = useRef<HTMLParagraphElement>(null)
   const wasEditingRef = useRef(false)
+  const previewValue = preset.value || preset.defaultValue
+  const hasUnsavedEdit = isEditing && (draftLabel !== preset.label || draftValue !== preset.value)
+  useSettingsDirty(`quick-preset-${preset.key}`, hasUnsavedEdit)
 
   useEffect(() => {
     setDraftLabel(preset.label)
   }, [preset.label])
+
+  useEffect(() => {
+    setDraftValue(preset.value)
+  }, [preset.value])
+
+  useEffect(() => {
+    if (isEditing) return
+    const node = valuePreviewRef.current
+    if (!node) return
+    const measure = () => {
+      setIsValueTruncated(node.scrollHeight > node.clientHeight + 1)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [isEditing, previewValue])
 
   // Opening the editor moves focus into the form; closing it returns focus to
   // the control that opened it instead of dropping it on the document body.
@@ -47,29 +73,47 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
     [labelError]
   )
 
-  const handleValueChange = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      onUpdate({ value: e.target.value })
-    },
-    [onUpdate]
-  )
+  const handleValueChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setDraftValue(e.target.value)
+  }, [])
 
   const closeEditor = useCallback(() => {
     if (!draftLabel.trim()) {
       setLabelError('error_name_required')
       return
     }
-    if (draftLabel !== preset.label) {
-      onUpdate({ label: draftLabel })
+    const updates: { label?: string; value?: string } = {}
+    if (draftLabel !== preset.label) updates.label = draftLabel
+    if (draftValue !== preset.value) updates.value = draftValue
+    if (updates.label !== undefined || updates.value !== undefined) {
+      onUpdate(updates)
     }
     setIsEditing(false)
-  }, [draftLabel, onUpdate, preset.label])
+  }, [draftLabel, draftValue, onUpdate, preset.label, preset.value])
+
+  const cancelEditor = useCallback(() => {
+    setDraftLabel(preset.label)
+    setDraftValue(preset.value)
+    setLabelError('')
+    setIsEditing(false)
+  }, [preset.label, preset.value])
+
+  const handleEditorKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      cancelEditor()
+    },
+    [cancelEditor]
+  )
 
   const handleReset = useCallback(() => {
     onReset()
     setDraftLabel(preset.defaultLabel)
+    setDraftValue(preset.defaultValue)
     setLabelError('')
-  }, [onReset, preset.defaultLabel])
+  }, [onReset, preset.defaultLabel, preset.defaultValue])
 
   return (
     <div
@@ -82,14 +126,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
       <div className="flex items-center gap-2.5 px-4 py-3">
         <span
           aria-hidden
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg border"
-          style={{
-            color: 'var(--selection-color-source, var(--accent))',
-            backgroundColor:
-              'color-mix(in oklch, var(--selection-color-source, var(--accent)) 12%, transparent)',
-            borderColor:
-              'color-mix(in oklch, var(--selection-color-source, var(--accent)) 26%, transparent)'
-          }}
+          className="border-accent/25 bg-accent/10 text-accent flex size-8 shrink-0 items-center justify-center rounded-lg border"
         >
           <AppIcon icon={preset.icon} size={16} />
         </span>
@@ -103,12 +140,18 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
             </span>
           </div>
           {!isEditing && (
-            <p
-              className="text-sn-11 text-muted mt-0.5 line-clamp-2 leading-relaxed"
-              title={preset.value || preset.defaultValue}
-            >
-              {preset.value || preset.defaultValue}
-            </p>
+            <Tooltip disabled={!isValueTruncated}>
+              <TooltipTrigger asChild>
+                <p
+                  ref={valuePreviewRef}
+                  tabIndex={isValueTruncated ? 0 : undefined}
+                  className="text-sn-11 text-muted focus-visible:ring-focus mt-0.5 line-clamp-2 rounded-sm leading-relaxed focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  {previewValue}
+                </p>
+              </TooltipTrigger>
+              <TooltipContent side="top">{previewValue}</TooltipContent>
+            </Tooltip>
           )}
         </div>
         {!isEditing && (
@@ -132,6 +175,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               size="xs"
               onClick={() => {
                 setDraftLabel(preset.label)
+                setDraftValue(preset.value)
                 setLabelError('')
                 setIsEditing(true)
               }}
@@ -145,7 +189,12 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
       </div>
 
       {isEditing && (
-        <div className="border-border mx-4 border-t pb-3">
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the form layer owns Escape while editing
+        <div
+          data-escape-owned=""
+          onKeyDown={handleEditorKeyDown}
+          className="border-border mx-4 border-t pb-3"
+        >
           <div className="space-y-2.5 pt-3">
             <div className="space-y-1">
               <Label
@@ -160,6 +209,11 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 value={draftLabel}
                 onChange={handleLabelChange}
                 onBlur={() => setLabelError(draftLabel.trim() ? '' : 'error_name_required')}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                  event.preventDefault()
+                  closeEditor()
+                }}
                 placeholder={preset.defaultLabel}
                 className="text-sn-12 h-8"
                 aria-invalid={!!labelError}
@@ -184,7 +238,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               </Label>
               <Textarea
                 id={`preset-value-${preset.key}`}
-                value={preset.value}
+                value={draftValue}
                 onChange={handleValueChange}
                 placeholder={preset.defaultValue}
                 rows={2}
@@ -207,6 +261,15 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 <span className="text-sn-11">{t('reset')}</span>
               </Button>
             )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={cancelEditor}
+              className="text-muted hover:text-foreground h-7 shrink-0 px-3"
+            >
+              <span className="text-sn-11">{t('cancel')}</span>
+            </Button>
             <Button
               type="button"
               variant="secondary"

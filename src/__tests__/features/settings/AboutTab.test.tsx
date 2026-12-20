@@ -132,7 +132,9 @@ describe('AboutTab', () => {
   it('links to the real repository with a safe external link', () => {
     renderAbout()
 
-    const link = screen.getByRole('link', { name: 'github_repository' })
+    const link = screen.getByRole('link', {
+      name: 'github_repository (opens_in_new_tab)'
+    })
     expect(link).toHaveAttribute('href', APP_CONSTANTS.GITHUB_REPO_URL)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')

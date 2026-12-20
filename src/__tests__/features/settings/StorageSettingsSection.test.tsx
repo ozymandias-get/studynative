@@ -74,6 +74,19 @@ describe('formatTimeAgo', () => {
     expect(formatTimeAgo(Number.MAX_VALUE, 'en')).toBe(justNow)
     expect(formatTimeAgo(now + 60_000, 'en')).toBe(justNow)
   })
+
+  it('normalizes regional language codes instead of forcing en-US', () => {
+    const timestamp = Date.now() - 5 * 60 * 1000
+    const turkish = formatTimeAgo(timestamp, 'tr-TR')
+    const german = formatTimeAgo(timestamp, 'de-DE')
+    expect(turkish).toContain('5')
+    expect(turkish).not.toBe(
+      new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' }).format(-5, 'minute')
+    )
+    expect(german).not.toBe(
+      new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' }).format(-5, 'minute')
+    )
+  })
 })
 
 describe('StorageSettingsSection', () => {
@@ -94,6 +107,7 @@ describe('StorageSettingsSection', () => {
 
     expect(screen.getByText('cache_measuring')).toBeInTheDocument()
     expect(screen.queryByText('0 B')).not.toBeInTheDocument()
+    expect(screen.queryByText('cache_never_cleaned')).not.toBeInTheDocument()
   })
 
   it('shows the measured total in readable units and the last cleanup time', () => {
@@ -120,6 +134,10 @@ describe('StorageSettingsSection', () => {
 
     expect(screen.getByText('cache_measure_failed')).toBeInTheDocument()
     expect(screen.queryByText('0 B')).not.toBeInTheDocument()
+    expect(screen.queryByText('cache_never_cleaned')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'try_again' }))
+    expect(refetchCache).toHaveBeenCalledTimes(1)
   })
 
   it('does not start a cleanup just by rendering', () => {

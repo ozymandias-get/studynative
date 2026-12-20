@@ -30,6 +30,8 @@ interface AiTabStripCapacity {
   hasFocus?: boolean
   /** The overflow button only exists while at least one tab is hidden. */
   hasOverflow?: boolean
+  /** The divider only renders before the tab list while at least one pill is visible. */
+  hasDivider?: boolean
 }
 
 /** Width the strip spends on controls and gaps before any tab pill. */
@@ -39,7 +41,8 @@ export function getAiTabStripChromeWidth({
   hasPin = false,
   hasSettings = false,
   hasFocus = false,
-  hasOverflow = true
+  hasOverflow = true,
+  hasDivider = true
 }: AiTabStripCapacity = {}): number {
   const renderedControlCount =
     (hasHome ? 1 : 0) +
@@ -55,12 +58,11 @@ export function getAiTabStripChromeWidth({
     (hasPin ? PIN_BUTTON_WIDTH : 0) +
     (hasSettings ? SETTINGS_BUTTON_WIDTH : 0) +
     (hasFocus ? FOCUS_BUTTON_WIDTH : 0) +
-    DIVIDER_WIDTH +
+    (hasDivider ? DIVIDER_WIDTH : 0) +
     (hasOverflow ? OVERFLOW_BUTTON_WIDTH : 0) +
-    // Home/refresh/pin/divider before the pills; overflow, settings and focus
-    // after them. Every rendered control needs one gap, plus the divider's gap
-    // before the tab list.
-    (renderedControlCount + 1) * ROW_GAP
+    // The row is a flex gap container: each rendered control contributes one
+    // gap, and the divider adds one gap before the tab list only while visible.
+    (renderedControlCount + (hasDivider ? 1 : 0)) * ROW_GAP
   )
 }
 
@@ -92,9 +94,14 @@ export function getInitialVisibleAiTabs(
   tabCount: number,
   capacity: Omit<AiTabStripCapacity, 'hasOverflow'> = {}
 ): number {
-  const withoutOverflow = getMaxVisibleAiTabs(containerWidth, { ...capacity, hasOverflow: false })
+  const hasDivider = tabCount > 0
+  const withoutOverflow = getMaxVisibleAiTabs(containerWidth, {
+    ...capacity,
+    hasDivider,
+    hasOverflow: false
+  })
   return tabCount > withoutOverflow
-    ? getMaxVisibleAiTabs(containerWidth, { ...capacity, hasOverflow: true })
+    ? getMaxVisibleAiTabs(containerWidth, { ...capacity, hasDivider, hasOverflow: true })
     : withoutOverflow
 }
 

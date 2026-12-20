@@ -15,7 +15,7 @@ import {
 } from '@shared/ui/tabStripChrome'
 import { AppIcon } from '@ui/components/Icons'
 
-import { PinIcon, RefreshIcon, Settings02Icon, SparklesIcon } from '@hugeicons/core-free-icons'
+import { Maximize02Icon, PinIcon, RefreshIcon, Settings02Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -34,8 +34,10 @@ interface AiTabStripProps {
   onHideHome?: () => void
   /** Last known URL per tab; used by the pin dialog when the view is not live. */
   getTabUrl: (tabId: string, modelId: string) => string | undefined
-  /** Tabs whose native session has been put to sleep. */
+  /** Tabs whose native session is cold or has been put to sleep. */
   sleepingTabIds?: ReadonlySet<string>
+  /** Tabs that currently own a live session in memory. */
+  aliveTabIds?: ReadonlySet<string>
   onOpenSettings: (tab?: string) => void
 }
 
@@ -44,7 +46,7 @@ function SettingsToolbarIcon({ className }: { className?: string }) {
 }
 
 function FocusToolbarIcon({ className }: { className?: string }) {
-  return <AppIcon icon={SparklesIcon} size={16} className={className} />
+  return <AppIcon icon={Maximize02Icon} size={16} className={className} />
 }
 
 function AiTabStrip({
@@ -53,6 +55,7 @@ function AiTabStrip({
   onHideHome,
   getTabUrl,
   sleepingTabIds,
+  aliveTabIds,
   onOpenSettings
 }: AiTabStripProps) {
   const { tabs, activeTabId } = useAiTabsSliceState()
@@ -101,9 +104,13 @@ function AiTabStrip({
     },
     [rowRef]
   )
+  const rovingActiveTabId =
+    activeTabId && state.visibleTabs.some((tab) => tab.id === activeTabId)
+      ? activeTabId
+      : (state.visibleTabs[0]?.id ?? activeTabId)
   const { handleRowKeyDown } = useTabStripRoving({
     visibleTabs: state.visibleTabs,
-    activeTabId,
+    activeTabId: rovingActiveTabId,
     onSetActiveTab: handleSelectTab,
     requireDirectTabTarget: true,
     getTabElement
@@ -159,6 +166,7 @@ function AiTabStrip({
           isActive={isShowingHome}
           size="compact"
           tooltip={t('ai_home.home')}
+          tooltipSide="top"
           onClick={onShowHome}
         />
 
@@ -166,6 +174,7 @@ function AiTabStrip({
           icon={RefreshIcon}
           disabled={Boolean(isShowingHome) || tabs.length === 0 || !hasActiveContent}
           title={t('ai_home.refresh_page')}
+          tooltipSide="top"
           onClick={reloadActiveContent}
         />
 
@@ -173,6 +182,7 @@ function AiTabStrip({
           icon={PinIcon}
           disabled={tabs.length === 0}
           title={t('ai_home.pin_project')}
+          tooltipSide="top"
           onClick={handleOpenPin}
         />
 
@@ -190,6 +200,7 @@ function AiTabStrip({
               tab={tab}
               label={helpers.getTabLabel(tab)}
               isActive={!isShowingHome && tab.id === activeTabId}
+              isTabStop={tab.id === rovingActiveTabId}
               isDragging={draggedId === tab.id}
               dropSide={
                 dropTarget?.tabId === tab.id ? (dropTarget.placeAfter ? 'after' : 'before') : null
@@ -197,6 +208,7 @@ function AiTabStrip({
               tr={helpers.tr}
               iconKey={aiSites[tab.modelId]?.icon || tab.modelId}
               isSleeping={sleepingTabIds?.has(tab.id) ?? false}
+              isAlive={aliveTabIds?.has(tab.id) ?? false}
               canDrag={state.visibleTabs.length > 1}
               onSelect={handleSelectTab}
               onContextMenu={actions.handleOpenContextMenu}
@@ -212,6 +224,7 @@ function AiTabStrip({
           tr={helpers.tr}
           getTabLabel={helpers.getTabLabel}
           getIconKey={getIconKey}
+          sleepingTabIds={sleepingTabIds}
           onToggleOpen={handleToggleOverflow}
           onCloseMenu={handleCloseOverflow}
           onSelectTab={handleOverflowSelectTab}
@@ -220,12 +233,13 @@ function AiTabStrip({
         />
 
         <div className="flex shrink-0">
-          {/* Let the shared floating layer pick a non-overlapping side: forcing
-              a left-side tooltip made it cover the active tab in a narrow AI
-              panel. */}
+          {/* Mirror the PDF focus control at the right edge: the tooltip opens
+              into the strip band instead of asking to flip over the content. */}
           <ToolbarButton
             icon={SettingsToolbarIcon}
             tooltip={t('settings')}
+            tooltipSide="left"
+            tooltipAvoidCollisions={false}
             size="compact"
             onClick={handleOpenSettings}
           />
@@ -236,6 +250,8 @@ function AiTabStrip({
             <ToolbarButton
               icon={FocusToolbarIcon}
               tooltip={t('ai_focus')}
+              tooltipSide="left"
+              tooltipAvoidCollisions={false}
               size="compact"
               onClick={handleToggleFocus}
             />

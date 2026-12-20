@@ -8,6 +8,8 @@ interface AiSiteLoaderProps {
   modelId: string
   /** Registry override (a custom platform can point at another icon). */
   iconKey?: string
+  /** Human-readable platform name shown while the page loads. */
+  siteName?: string
 }
 
 /**
@@ -18,10 +20,14 @@ interface AiSiteLoaderProps {
  * interface it was hiding. The placeholder disappears as soon as the guest
  * paints its first frame.
  */
-const AiSiteLoader = memo(function AiSiteLoader({ modelId, iconKey }: AiSiteLoaderProps) {
+const AiSiteLoader = memo(function AiSiteLoader({ modelId, iconKey, siteName }: AiSiteLoaderProps) {
   const { t } = useTranslation()
   const icon = getAiIcon(iconKey || modelId)
   const initial = (iconKey || modelId).charAt(0).toUpperCase()
+  const translatedModel = t(modelId)
+  const platformName =
+    siteName || (translatedModel && translatedModel !== modelId ? translatedModel : modelId)
+  const loadingLabel = t('loading')
 
   return (
     // No `backdrop-filter`: this surface only exists before the guest paints
@@ -30,16 +36,25 @@ const AiSiteLoader = memo(function AiSiteLoader({ modelId, iconKey }: AiSiteLoad
     // background and lands exactly while the page is loading.
     <div
       role="status"
-      aria-label={t('loading')}
+      aria-busy="true"
+      aria-label={`${platformName} — ${loadingLabel}`}
       data-testid="ai-site-loader"
       className="bg-surface absolute inset-0 z-10 flex items-center justify-center"
     >
-      <span
-        aria-hidden
-        className="border-border bg-surface ring-border shadow-overlay flex size-16 items-center justify-center rounded-2xl border ring-1 motion-safe:animate-pulse [&_svg]:size-9"
-      >
-        {icon ?? <span className="text-sn-18 text-foreground font-bold uppercase">{initial}</span>}
-      </span>
+      <div className="flex flex-col items-center gap-3">
+        <span
+          aria-hidden
+          className="border-border bg-surface ring-border shadow-overlay flex size-16 items-center justify-center rounded-2xl border ring-1 motion-safe:animate-pulse [&_svg]:size-9"
+        >
+          {icon ?? (
+            <span className="text-sn-18 text-foreground font-bold uppercase">{initial}</span>
+          )}
+        </span>
+        <div className="flex flex-col items-center gap-0.5">
+          <span className="text-sn-12 text-foreground font-medium">{platformName}</span>
+          <span className="text-sn-11 text-muted">{loadingLabel}</span>
+        </div>
+      </div>
     </div>
   )
 })

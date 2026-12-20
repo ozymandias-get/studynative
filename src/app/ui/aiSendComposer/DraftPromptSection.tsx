@@ -2,6 +2,7 @@ import type { QuickPresetKey } from '@features/ai'
 import { usePrompts, useQuickAiPresets } from '@features/ai'
 
 import { cn } from '@shared/lib/uiUtils'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { ListBox, Select } from '@heroui/react'
@@ -51,12 +52,16 @@ const SELECTED_TRIGGER_STYLE: CSSProperties = {
  * Tam metin yalnızca menü içinde okunabilir.
  */
 function toPromptLabel(text: string): string {
+  const flat = toPromptFullLabel(text)
+  return flat.length > 42 ? `${flat.slice(0, 42)}…` : flat
+}
+
+function toPromptFullLabel(text: string): string {
   const firstLine = text
     .split('\n')
     .map((line) => line.trim())
     .find((line) => line.length > 0)
-  const flat = (firstLine ?? text).replaceAll(/\s+/g, ' ').trim()
-  return flat.length > 42 ? `${flat.slice(0, 42)}…` : flat
+  return (firstLine ?? text).replaceAll(/\s+/g, ' ').trim()
 }
 
 /**
@@ -137,9 +142,13 @@ function DraftPromptSection({
 
   const selectedPreset = presets.find((preset) => preset.key === quickActionKey)
   const selectedPrompt = allPrompts.find((prompt) => prompt.id === selectedPromptId)
+  const quickActionLabel = selectedPreset
+    ? selectedPreset.label
+    : t('ai_draft_quick_action_placeholder')
   const promptLabel = selectedPrompt
     ? toPromptLabel(selectedPrompt.text)
     : t('ai_draft_prompt_placeholder')
+  const promptTooltipLabel = selectedPrompt ? toPromptFullLabel(selectedPrompt.text) : promptLabel
 
   return (
     <div className="flex min-w-0 shrink items-center gap-1.5">
@@ -151,30 +160,33 @@ function DraftPromptSection({
         }
         aria-label={t('ai_draft_quick_action_label')}
       >
-        <Select.Trigger
-          id="ai-draft-quick-action"
-          style={quickActionKey ? SELECTED_TRIGGER_STYLE : undefined}
-          className={cn(
-            TRIGGER_CLASS,
-            'max-w-[10.5rem]',
-            quickActionKey ? 'text-foreground font-semibold' : 'text-muted'
-          )}
-        >
-          {selectedPreset ? (
-            <AppIcon
-              icon={selectedPreset.icon}
-              size={14}
-              style={{ color: 'var(--selection-color-source, var(--accent))' }}
-              className="text-accent shrink-0"
-            />
-          ) : (
-            <AppIcon icon={FlashIcon} size={14} className="shrink-0" />
-          )}
-          <Select.Value>
-            {selectedPreset ? selectedPreset.label : t('ai_draft_quick_action_placeholder')}
-          </Select.Value>
-          <Select.Indicator />
-        </Select.Trigger>
+        <Tooltip>
+          <TooltipTrigger className="min-w-0 shrink">
+            <Select.Trigger
+              id="ai-draft-quick-action"
+              style={quickActionKey ? SELECTED_TRIGGER_STYLE : undefined}
+              className={cn(
+                TRIGGER_CLASS,
+                'max-w-[10.5rem]',
+                quickActionKey ? 'text-foreground font-semibold' : 'text-muted'
+              )}
+            >
+              {selectedPreset ? (
+                <AppIcon
+                  icon={selectedPreset.icon}
+                  size={14}
+                  style={{ color: 'var(--selection-color-source, var(--accent))' }}
+                  className="text-accent shrink-0"
+                />
+              ) : (
+                <AppIcon icon={FlashIcon} size={14} className="shrink-0" />
+              )}
+              <Select.Value>{quickActionLabel}</Select.Value>
+              <Select.Indicator />
+            </Select.Trigger>
+          </TooltipTrigger>
+          <TooltipContent>{quickActionLabel}</TooltipContent>
+        </Tooltip>
         <DraftSelectPopover portal="quick-action" className="max-w-[min(18rem,90vw)] min-w-[11rem]">
           <ListBox>
             <NoneOption label={t('ai_draft_quick_action_none')} />
@@ -205,29 +217,34 @@ function DraftPromptSection({
         onSelectionChange={(key) => handlePromptChange(String(key))}
         aria-label={t('ai_draft_prompt_label')}
       >
-        <Select.Trigger
-          id="ai-draft-prompt"
-          style={selectedPromptId ? SELECTED_TRIGGER_STYLE : undefined}
-          className={cn(
-            TRIGGER_CLASS,
-            'max-w-[16rem]',
-            selectedPromptId ? 'text-foreground font-semibold' : 'text-muted'
-          )}
-        >
-          <AppIcon
-            icon={File02Icon}
-            size={14}
-            style={
-              selectedPromptId
-                ? { color: 'var(--selection-color-source, var(--accent))' }
-                : undefined
-            }
-            className="text-muted shrink-0"
-          />
-          {/* Tetikleyici yalnızca kısa etiketi taşır; tam prompt menüde okunur. */}
-          <span className="text-sn-11 min-w-0 truncate">{promptLabel}</span>
-          <Select.Indicator />
-        </Select.Trigger>
+        <Tooltip>
+          <TooltipTrigger className="min-w-0 shrink">
+            <Select.Trigger
+              id="ai-draft-prompt"
+              style={selectedPromptId ? SELECTED_TRIGGER_STYLE : undefined}
+              className={cn(
+                TRIGGER_CLASS,
+                'max-w-[16rem]',
+                selectedPromptId ? 'text-foreground font-semibold' : 'text-muted'
+              )}
+            >
+              <AppIcon
+                icon={File02Icon}
+                size={14}
+                style={
+                  selectedPromptId
+                    ? { color: 'var(--selection-color-source, var(--accent))' }
+                    : undefined
+                }
+                className="text-muted shrink-0"
+              />
+              {/* Tetikleyici yalnızca kısa etiketi taşır; tam prompt tooltip ve menüde okunur. */}
+              <Select.Value className="text-sn-11 min-w-0 truncate">{promptLabel}</Select.Value>
+              <Select.Indicator />
+            </Select.Trigger>
+          </TooltipTrigger>
+          <TooltipContent>{promptTooltipLabel}</TooltipContent>
+        </Tooltip>
         <DraftSelectPopover
           portal="prompt"
           className="max-h-[min(18rem,60vh)] w-[21rem] max-w-[min(24rem,92vw)]"

@@ -86,7 +86,9 @@ const ShellIntegrationCard = memo(() => {
       >
         <div className="min-w-0">
           <SectionTitle title={t('shell_integration_section')} />
-          <p className="text-sn-11 text-danger mt-1">{t('shell_integration_unknown')}</p>
+          <p role="alert" className="text-sn-11 text-danger mt-1">
+            {t('shell_integration_unknown')}
+          </p>
         </div>
         <Button
           type="button"
@@ -127,7 +129,12 @@ const ShellIntegrationCard = memo(() => {
 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sn-12 text-foreground font-medium">{t('shell_integration_title')}</p>
+          <label
+            htmlFor={SHELL_SWITCH_ID}
+            className="text-sn-12 text-foreground block cursor-pointer font-medium"
+          >
+            {t('shell_integration_title')}
+          </label>
           <p id={SHELL_DESCRIPTION_ID} className="text-sn-11 text-muted mt-0.5">
             {t('shell_integration_description')}
           </p>
@@ -152,7 +159,7 @@ const ShellIntegrationCard = memo(() => {
 
           {state === 'unknown' && (
             <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-              <span className="text-sn-11 text-danger font-medium">
+              <span role="alert" className="text-sn-11 text-danger font-medium">
                 {t('shell_integration_unknown')}
               </span>
               <Button

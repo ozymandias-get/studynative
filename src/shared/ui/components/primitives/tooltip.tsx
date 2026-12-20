@@ -171,12 +171,15 @@ const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>(functi
           const {
             children: _ignoredChildren,
             className: _triggerClassName,
-            // React Aria adds `role="button"` to the anchor it creates. The
-            // caller's real element already owns its semantics (a tab pill is
-            // `role="tab"`, a toolbar icon is a button); cloning that role over
-            // a component's own role made the tab strips announce as buttons and
-            // left `aria-selected` on an element where it is invalid.
+            // React Aria adds `role="button"` and wrapper focusability to the
+            // anchor it creates. The caller's real element already owns both
+            // (a tab pill is `role="tab"` with a roving tabIndex, a toolbar
+            // icon is a button, a Select trigger is already a button). Cloning
+            // them over a component's own role made the tab strips announce as
+            // buttons, and an extra tabIndex turned a non-interactive wrapper
+            // into a second Tab stop.
             role: _triggerRole,
+            tabIndex: _triggerTabIndex,
             ref: triggerRef,
             ...triggerProps
           } = domProps as Record<string, unknown>
@@ -197,7 +200,7 @@ const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>(functi
             return (
               <span
                 {...mergeProps(triggerProps, tooltipDataProps, {
-                  className: 'inline-flex [&>*]:pointer-events-none',
+                  className: 'pointer-events-auto inline-flex [&>*]:pointer-events-none',
                   tabIndex: 0
                 })}
                 ref={wrapperRef}
@@ -233,11 +236,25 @@ const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>(functi
         const {
           children: _domChildren,
           ref: domRef,
+          role: domRole,
+          tabIndex: domTabIndex,
           ...domPropsWithoutRef
         } = domProps as Record<string, unknown>
+        // A non-asChild trigger usually wraps bare text, where the generated
+        // button role/tabIndex is what makes it focusable. When it wraps a real
+        // element instead (for example a Select trigger button), that element
+        // owns its own semantics; copying the generated role/tabIndex onto the
+        // outer span creates a nested interactive control and a duplicate Tab
+        // stop.
+        const wrapperProps = React.isValidElement(children)
+          ? domPropsWithoutRef
+          : mergeProps(domPropsWithoutRef, {
+              role: domRole,
+              tabIndex: domTabIndex
+            })
         return (
           <span
-            {...mergeProps(domPropsWithoutRef, {
+            {...mergeProps(wrapperProps, {
               'data-app-tooltip-trigger': '',
               ...(tooltipId ? { 'data-app-tooltip-id': tooltipId } : {})
             })}

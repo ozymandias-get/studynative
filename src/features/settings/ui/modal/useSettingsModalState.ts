@@ -12,7 +12,9 @@ interface UseSettingsModalStateOptions {
 export function useSettingsModalState({ isOpen, initialTab }: UseSettingsModalStateOptions) {
   const { t } = useTranslation()
   const sidebarScrollRef = useRef<HTMLDivElement>(null)
-  const [activeTabState, setActiveTabState] = useState<SettingsTabId | null>(null)
+  const [activeTabState, setActiveTabState] = useState<SettingsTabId | null>(() =>
+    isOpen && initialTab ? toSettingsTabId(initialTab) : null
+  )
 
   useEffect(() => {
     if (!isOpen) return

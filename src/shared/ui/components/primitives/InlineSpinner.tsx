@@ -7,6 +7,7 @@ interface InlineSpinnerProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
   className?: string
   'aria-label'?: string
+  'aria-hidden'?: boolean
 }
 
 const SPINNER_SIZES = {
@@ -17,12 +18,18 @@ const SPINNER_SIZES = {
   xl: 'size-8'
 } as const
 
-function InlineSpinner({ size = 'sm', className, 'aria-label': ariaLabel }: InlineSpinnerProps) {
+function InlineSpinner({
+  size = 'sm',
+  className,
+  'aria-label': ariaLabel,
+  'aria-hidden': ariaHidden
+}: InlineSpinnerProps) {
   const { t } = useTranslation()
   return (
     <Spinner
-      role="status"
-      aria-label={ariaLabel ?? t('loading')}
+      role={ariaHidden ? undefined : 'status'}
+      aria-hidden={ariaHidden || undefined}
+      aria-label={ariaHidden ? undefined : (ariaLabel ?? t('loading'))}
       className={cn('text-current', SPINNER_SIZES[size], className)}
     />
   )

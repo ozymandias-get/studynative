@@ -1,6 +1,6 @@
 import { ConfirmDialog } from '@app/components/ui/confirm-dialog'
 import { useConfirmDialog } from '@shared/hooks/useConfirmDialog'
-import { IconButton } from '@shared/ui/components/primitives'
+import { IconButton, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Dropdown, Label } from '@heroui/react'
@@ -89,16 +89,18 @@ function DraftOverflowMenu({
   return (
     <>
       <Dropdown>
-        <IconButton
-          type="button"
-          variant="ghost"
-          size="compact"
-          aria-label={t('ai_send_more_actions')}
-          data-testid="ai-draft-overflow"
-          className="text-muted hover:text-foreground hover:bg-default shrink-0"
-        >
-          <AppIcon icon={MoreHorizontalIcon} size={16} />
-        </IconButton>
+        <WithTooltip label={t('ai_send_more_actions')}>
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="compact"
+            aria-label={t('ai_send_more_actions')}
+            data-testid="ai-draft-overflow"
+            className="text-muted hover:text-foreground hover:bg-default shrink-0"
+          >
+            <AppIcon icon={MoreHorizontalIcon} size={16} />
+          </IconButton>
+        </WithTooltip>
 
         <Dropdown.Popover
           placement="bottom end"

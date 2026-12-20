@@ -22,6 +22,15 @@ import {
 } from './aiTabStripUtils'
 import type { ContextMenuState } from './types'
 
+function getRowContentWidth(row: HTMLElement): number {
+  const style = window.getComputedStyle(row)
+  return (
+    row.clientWidth -
+    (Number.parseFloat(style.paddingLeft) || 0) -
+    (Number.parseFloat(style.paddingRight) || 0)
+  )
+}
+
 interface UseAiTabStripStateParams {
   tabs: Tab[]
   activeTabId: string
@@ -94,7 +103,8 @@ export function useAiTabStripState({
     if (lastTabContentSignatureRef.current === tabContentSignature) return
     lastTabContentSignatureRef.current = tabContentSignature
 
-    const width = rowRef.current?.clientWidth ?? 0
+    const row = rowRef.current
+    const width = row ? getRowContentWidth(row) : 0
     if (width > 0) setMaxVisibleTabs(getInitialCapacity(width))
   }, [getInitialCapacity, tabContentSignature])
 
@@ -134,11 +144,7 @@ export function useAiTabStripState({
 
     // `clientWidth` includes the row's horizontal padding; the ResizeObserver
     // path measures the content box, so remove the padding here too.
-    const style = window.getComputedStyle(row)
-    const contentWidth =
-      row.clientWidth -
-      (Number.parseFloat(style.paddingLeft) || 0) -
-      (Number.parseFloat(style.paddingRight) || 0)
+    const contentWidth = getRowContentWidth(row)
     const available =
       contentWidth -
       getAiTabStripChromeWidth({
@@ -147,7 +153,8 @@ export function useAiTabStripState({
         hasPin,
         hasSettings,
         hasFocus,
-        hasOverflow: tabs.length > renderedTabs.length
+        hasOverflow: tabs.length > renderedTabs.length,
+        hasDivider: renderedTabs.length > 0
       })
     const tabWidths = renderedTabs.map((tab) => {
       const label = tab.querySelector<HTMLElement>('[data-ai-tab-label]')

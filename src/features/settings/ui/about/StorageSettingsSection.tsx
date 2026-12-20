@@ -3,7 +3,7 @@ import { useCacheInfo, useClearCache } from '@platform/electron/api/useSettingsS
 import { AppIcon } from '@ui/components/Icons'
 
 import { HardDriveIcon } from '@hugeicons/core-free-icons'
-import { useCallback } from 'react'
+import { memo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import CacheActionsSection from '../storage/CacheActionsSection'
@@ -16,9 +16,9 @@ import TotalCacheSection from '../storage/TotalCacheSection'
  * component), moved here from the removed Storage tab. Opening About only
  * subscribes to the cache query; it never starts a cleanup by itself.
  */
-const StorageSettingsSection = () => {
+const StorageSettingsSection = memo(function StorageSettingsSection() {
   const { t, i18n } = useTranslation()
-  const { data: cacheInfo, isLoading, isError } = useCacheInfo()
+  const { data: cacheInfo, isLoading, isError, refetch } = useCacheInfo()
   const {
     mutate: clearCache,
     isPending: isClearing,
@@ -32,6 +32,10 @@ const StorageSettingsSection = () => {
     if (isClearing) return
     clearCache()
   }, [clearCache, isClearing])
+
+  const handleRetry = useCallback(() => {
+    if (typeof refetch === 'function') void refetch()
+  }, [refetch])
 
   return (
     <section aria-labelledby="about-storage-title" className="border-border border-t px-4 py-3">
@@ -53,6 +57,7 @@ const StorageSettingsSection = () => {
           isError={isError}
           lastCleanup={cacheInfo?.lastCleanup}
           language={i18n.language}
+          onRetry={handleRetry}
           t={t}
         />
 
@@ -66,6 +71,8 @@ const StorageSettingsSection = () => {
       </div>
     </section>
   )
-}
+})
+
+StorageSettingsSection.displayName = 'StorageSettingsSection'
 
 export default StorageSettingsSection

@@ -8,10 +8,14 @@ export function formatTimeAgo(timestamp: number, language = 'en'): string {
   // Use i18n-like buckets but delegate pluralization to Intl when possible;
   // we keep simple {count} interpolation for consistency with common.json keys.
   // For Turkish 'az önce' etc, caller passes language to pick correct string via Intl or manual.
-  const locale = language === 'tr' ? 'tr-TR' : 'en-US'
+  const normalizedLanguage = (language || 'en').trim().replaceAll('_', '-')
+  const baseLanguage = normalizedLanguage.split('-')[0]?.toLowerCase() ?? 'en'
+  const isTurkish = baseLanguage === 'tr'
+  const locale =
+    isTurkish && !normalizedLanguage.includes('-') ? 'tr-TR' : normalizedLanguage || 'en-US'
   const justNow = i18next.t('time_just_now', {
-    lng: language,
-    defaultValue: language === 'tr' ? 'az önce' : 'just now'
+    lng: baseLanguage,
+    defaultValue: isTurkish ? 'az önce' : 'just now'
   })
   if (!Number.isFinite(timestamp) || timestamp < 0 || timestamp > MAX_VALID_TIMESTAMP) {
     return justNow
@@ -34,20 +38,20 @@ export function formatTimeAgo(timestamp: number, language = 'en'): string {
     if (minutes < 1) return justNow
     if (minutes < 60)
       return i18next.t('time_minutes_ago', {
-        lng: language,
+        lng: baseLanguage,
         count: minutes,
         defaultValue: `${minutes}m ago`
       })
     const hours = Math.floor(minutes / 60)
     if (hours < 24)
       return i18next.t('time_hours_ago', {
-        lng: language,
+        lng: baseLanguage,
         count: hours,
         defaultValue: `${hours}h ago`
       })
     const days = Math.floor(hours / 24)
     return i18next.t('time_days_ago', {
-      lng: language,
+      lng: baseLanguage,
       count: days,
       defaultValue: `${days}d ago`
     })
