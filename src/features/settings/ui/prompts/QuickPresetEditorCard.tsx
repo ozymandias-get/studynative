@@ -7,7 +7,12 @@ import { cn } from '@shared/lib/uiUtils'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
-import { PencilEdit01Icon, RotateLeft01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import {
+  AlertCircleIcon,
+  PencilEdit01Icon,
+  RotateLeft01Icon,
+  Tick02Icon
+} from '@hugeicons/core-free-icons'
 import { type KeyboardEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -222,9 +227,14 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
               <span
                 id={`preset-label-error-${preset.key}`}
                 role={labelError ? 'alert' : undefined}
-                className="text-danger text-sn-11 block min-h-[1.125rem] px-1"
+                className="text-danger text-sn-11 flex min-h-[1.125rem] items-center gap-1 px-1"
               >
-                {labelError ? t(labelError) : null}
+                {labelError ? (
+                  <>
+                    <AppIcon icon={AlertCircleIcon} size={12} className="shrink-0" />
+                    {t(labelError)}
+                  </>
+                ) : null}
               </span>
             </div>
             <div className="space-y-1">
@@ -241,7 +251,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 placeholder={preset.defaultValue}
                 rows={2}
                 size="sm"
-                className="text-sn-12 min-h-[52px] resize-none py-1.5 leading-snug"
+                className="text-sn-12 custom-scrollbar min-h-[52px] resize-none overscroll-contain py-1.5 leading-snug"
               />
             </div>
           </div>
@@ -253,7 +263,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
                 variant="ghost"
                 size="sm"
                 onClick={handleReset}
-                className="text-muted hover:text-foreground shrink-0 gap-1.5 px-3"
+                className="text-muted hover:text-foreground me-auto shrink-0 gap-1.5 px-3"
               >
                 <AppIcon icon={RotateLeft01Icon} size={14} />
                 <span>{t('reset')}</span>
@@ -270,7 +280,7 @@ function QuickPresetEditorCard({ preset, onUpdate, onReset }: QuickPresetEditorC
             </Button>
             <Button
               type="button"
-              variant="secondary"
+              variant="default"
               size="sm"
               onClick={closeEditor}
               className="shrink-0 gap-1.5 px-3"

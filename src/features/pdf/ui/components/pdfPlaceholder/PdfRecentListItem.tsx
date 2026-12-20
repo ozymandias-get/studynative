@@ -204,10 +204,10 @@ function PdfRecentListItem({
           {!isInvalid && (
             <span
               aria-hidden
-              className="motion-normal ease-standard pointer-events-none absolute inset-0 opacity-0 transition-opacity group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:hidden"
+              className="motion-normal ease-standard pointer-events-none absolute inset-0 opacity-0 transition-opacity [--recent-glow-x:1.75rem] group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:hidden rtl:[--recent-glow-x:calc(100%_-_1.75rem)]"
               style={{
                 background:
-                  'radial-gradient(150px circle at 1.75rem 50%, color-mix(in oklch, var(--accent) 12%, transparent), transparent 72%)'
+                  'radial-gradient(150px circle at var(--recent-glow-x) 50%, color-mix(in oklch, var(--accent) 12%, transparent), transparent 72%)'
               }}
             />
           )}
@@ -227,7 +227,7 @@ function PdfRecentListItem({
               className={`pdf-recent-item flex min-w-0 flex-1 items-center gap-3 rounded-lg ${
                 isInvalid
                   ? ''
-                  : 'focus-visible:inset-ring-focus cursor-pointer focus-visible:inset-ring-2 focus-visible:outline-none'
+                  : 'focus-visible:ring-focus cursor-pointer focus-visible:ring-2 focus-visible:outline-none'
               }`}
             >
               <IconBadge
@@ -280,6 +280,7 @@ function PdfRecentListItem({
                   <>
                     <div className="text-sn-12 text-danger mt-1.5">{t('recent_invalid_hint')}</div>
                     <div
+                      dir="ltr"
                       className="text-sn-11 text-muted mt-0.5 break-all"
                       data-testid="pdf-recent-invalid-path"
                     >
@@ -331,18 +332,18 @@ function PdfRecentListItem({
                 ) : null
               ) : (
                 <WithTooltip label={t('continue_reading')}>
-                  <Button
+                  <IconButton
                     type="button"
-                    size="icon-sm"
+                    size="compact"
                     variant="ghost"
                     onClick={handleResumeButtonClick}
                     onPointerDown={(e) => e.stopPropagation()}
                     onMouseDown={(e) => e.stopPropagation()}
-                    className="text-muted motion-normal group-hover/magic:text-foreground group-focus-within/magic:text-foreground hover:bg-default hover:text-foreground ease-standard size-7 shrink-0 rounded-md p-0 transition-[color,background-color]"
+                    className="text-muted motion-normal group-hover/magic:text-foreground group-focus-within/magic:text-foreground hover:bg-default hover:text-foreground ease-standard shrink-0 rounded-md transition-[color,background-color]"
                     aria-label={t('continue_reading')}
                   >
                     <AppIcon icon={PlayIcon} size={14} />
-                  </Button>
+                  </IconButton>
                 </WithTooltip>
               )}
 
@@ -355,7 +356,7 @@ function PdfRecentListItem({
                     onClick={handleRemove}
                     onPointerDown={handleRemovePointerDown}
                     onMouseDown={(e: React.MouseEvent<HTMLButtonElement>) => e.stopPropagation()}
-                    className="text-muted/70 motion-normal hover:bg-danger/10 hover:text-danger focus-visible:ring-focus ease-standard opacity-0 transition-[opacity,background-color,color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+                    className="text-muted/70 motion-normal hover:bg-danger/10 hover:text-danger focus-visible:ring-focus ease-standard opacity-40 transition-[opacity,background-color,color] group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
                     aria-label={t('remove_from_history')}
                   >
                     <AppIcon icon={Delete02Icon} size={14} />

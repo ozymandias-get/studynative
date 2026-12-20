@@ -2,12 +2,18 @@ import { writeClipboardText } from '@shared/lib/clipboard'
 import { Logger } from '@shared/lib/logger'
 import { AppIcon } from '@ui/components/Icons'
 
-import { Kbd } from '@heroui/react'
-import { Alert02Icon, ArrowRight01Icon, Copy01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
+import {
+  Alert02Icon,
+  ArrowRight01Icon,
+  Copy01Icon,
+  RefreshIcon,
+  Tick02Icon
+} from '@hugeicons/core-free-icons'
 import i18next from 'i18next'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 import { Button } from './primitives/button'
+import { Kbd } from './primitives/tooltip'
 
 /** Catches subtree render errors and shows a recovery UI. */
 interface ErrorBoundaryProps {
@@ -216,9 +222,7 @@ function ErrorPanel({
 
         <p className="err-hint">
           {hintBefore}
-          <Kbd className="border-border bg-default text-muted text-sn-10 inline-flex h-4 min-w-4 items-center justify-center rounded-sm border px-1 font-mono leading-none font-medium">
-            {shortcutLabel}
-          </Kbd>
+          <Kbd size="xs">{shortcutLabel}</Kbd>
           {hintAfter}
         </p>
 
@@ -238,8 +242,15 @@ function ErrorPanel({
             onClick={onCopy}
             aria-live="polite"
             data-testid="error-boundary-copy"
+            className={
+              copyStatus === 'copied'
+                ? 'border-success/30 text-success'
+                : copyStatus === 'error'
+                  ? 'border-danger/30 text-danger'
+                  : undefined
+            }
           >
-            <AppIcon icon={Copy01Icon} size={16} />
+            <AppIcon icon={copyStatus === 'copied' ? Tick02Icon : Copy01Icon} size={16} />
             {copyStatus === 'copied'
               ? translate('copied')
               : copyStatus === 'error'

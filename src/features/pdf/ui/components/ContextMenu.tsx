@@ -92,13 +92,13 @@ function ContextMenu({ x, y, items, onClose, triggerRef, boundsRef }: ContextMen
   return createPortal(
     <div
       ref={setMenuRef}
-      className={`z-popover fixed origin-top-left ${isReady ? '' : 'opacity-0'}`}
+      className={`z-popover fixed origin-top-left rtl:origin-top-right ${isReady ? '' : 'opacity-0'}`}
       style={{
         top: adjustedPosition.y,
         left: adjustedPosition.x
       }}
     >
-      <MenuSurface className="custom-scrollbar max-h-[70dvh] min-w-[200px] overflow-y-auto">
+      <MenuSurface className="custom-scrollbar max-h-[70dvh] min-w-[200px] overflow-y-auto overscroll-contain">
         {items.map((item, index) => {
           if (item.separator) {
             // eslint-disable-next-line react/no-array-index-key -- Static menu items, stable order

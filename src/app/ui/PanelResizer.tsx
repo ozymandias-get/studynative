@@ -134,13 +134,14 @@ const PanelResizer = memo(
           return
         }
         event.preventDefault()
-        if (event.key === 'Home' || event.key === 'Enter') {
+        if (event.key === 'Enter') {
           onDoubleClick?.()
           return
         }
-        if (event.key === 'End') {
+        if (event.key === 'Home' || event.key === 'End') {
           const currentLeftPx = (panelWidthPercent / 100) * safeViewportWidth
-          onKeyboardResize?.(safeMaxLeft - currentLeftPx)
+          const targetLeftPx = event.key === 'Home' ? safeMinLeft : safeMaxLeft
+          onKeyboardResize?.(targetLeftPx - currentLeftPx)
           return
         }
         const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
@@ -154,6 +155,7 @@ const PanelResizer = memo(
         onKeyboardResize,
         panelWidthPercent,
         safeMaxLeft,
+        safeMinLeft,
         safeViewportWidth
       ]
     )

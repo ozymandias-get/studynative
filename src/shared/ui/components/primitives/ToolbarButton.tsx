@@ -83,12 +83,13 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
     })
 
     const controlSize = size === 'compact' ? 'size-7 md:size-7' : 'size-8 md:size-8'
+    const iconSize = size === 'compact' ? 14 : 16
     const iconElement = isIconSvgElement(icon) ? (
-      <AppIcon icon={icon} size={16} />
+      <AppIcon icon={icon} size={iconSize} />
     ) : (
       (() => {
         const Icon = icon
-        return <Icon className="size-4" />
+        return <Icon className={size === 'compact' ? 'size-3.5' : 'size-4'} />
       })()
     )
 
@@ -125,7 +126,11 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
         aria-expanded={ariaExpanded}
         aria-haspopup={ariaHasPopup}
         aria-controls={ariaControls}
-        className={cn('text-muted hover:text-foreground', className)}
+        className={cn(
+          'text-muted hover:text-foreground',
+          ariaExpanded === true && 'bg-default text-foreground',
+          className
+        )}
       >
         {iconElement}
       </IconButton>

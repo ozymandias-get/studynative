@@ -1,7 +1,7 @@
 import type { NotificationType, Toast } from '@app/providers'
 import { getElectronApi } from '@shared/lib/electronApi'
 import { cn } from '@shared/lib/uiUtils'
-import { WithTooltip } from '@shared/ui/components/primitives'
+import { Button, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Toast as HeroToast } from '@heroui/react'
@@ -263,7 +263,7 @@ const ToastItem = memo(function ToastItem({
         aria-live={isError ? 'assertive' : 'polite'}
         aria-atomic="true"
         data-testid="toast-content"
-        className="pe-6"
+        className="pe-8"
       >
         <HeroToast.Title className="text-sn-13 leading-tight font-semibold">
           {title}
@@ -285,14 +285,15 @@ const ToastItem = memo(function ToastItem({
           {renderToastMessage(message, handleOpenExternal, t('opens_in_new_tab'))}
         </HeroToast.Description>
         {toast.actionLabel && (
-          <HeroToast.ActionButton
-            variant="ghost"
-            size="sm"
-            onPress={handleAction}
-            className="text-sn-11 text-accent focus-visible:ring-focus mt-1 h-auto justify-start self-start rounded-sm px-0 underline underline-offset-2 hover:bg-transparent hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
+          <Button
+            type="button"
+            variant="link"
+            size="xs"
+            onClick={handleAction}
+            className="text-sn-11 text-accent mt-1 h-auto justify-start self-start font-medium"
           >
             {t(toast.actionLabel)}
-          </HeroToast.ActionButton>
+          </Button>
         )}
       </HeroToast.Content>
 

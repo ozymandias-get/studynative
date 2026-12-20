@@ -82,23 +82,17 @@ const ShellIntegrationCard = memo(() => {
     return (
       <section
         aria-labelledby={SHELL_TITLE_ID}
-        className="border-border flex items-start justify-between gap-3 border-t px-4 py-3"
+        className="border-border flex flex-col gap-1 border-t px-4 py-3"
       >
-        <div className="min-w-0">
-          <SectionTitle title={t('shell_integration_section')} />
-          <p role="alert" className="text-sn-11 text-danger mt-1">
+        <SectionTitle title={t('shell_integration_section')} />
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span role="alert" className="text-sn-11 text-danger font-medium">
             {t('shell_integration_unknown')}
-          </p>
+          </span>
+          <Button type="button" variant="link" size="xs" onClick={() => void refetch()}>
+            {t('try_again')}
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          onClick={() => void refetch()}
-          className="shrink-0"
-        >
-          {t('try_again')}
-        </Button>
       </section>
     )
   }

@@ -4,7 +4,7 @@ import { Button, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon, GithubIcon } from '@ui/components/Icons'
 
 import { LinkSquare02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
-import { memo, useEffect, useState } from 'react'
+import { memo } from 'react'
 
 interface AppInfoSectionProps {
   t: (key: string) => string
@@ -13,19 +13,6 @@ interface AppInfoSectionProps {
 
 const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
   const { copy, isCopied } = useClipboard()
-  const [isNarrowViewport, setIsNarrowViewport] = useState(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-    return !window.matchMedia('(min-width: 640px)').matches
-  })
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const query = window.matchMedia('(min-width: 640px)')
-    const update = () => setIsNarrowViewport(!query.matches)
-    update()
-    query.addEventListener?.('change', update)
-    return () => query.removeEventListener?.('change', update)
-  }, [])
 
   const copyLabel = isCopied ? t('copied') : t('copy_version')
   const repositoryLabel = `${t('github_repository')} (${t('opens_in_new_tab')})`
@@ -80,7 +67,7 @@ const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
         </div>
       </div>
 
-      <WithTooltip label={isNarrowViewport ? t('github_repository') : undefined}>
+      <WithTooltip label={repositoryLabel}>
         <a
           href={APP_CONSTANTS.GITHUB_REPO_URL}
           target="_blank"
@@ -89,7 +76,9 @@ const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
           className="text-muted hover:text-foreground hover:bg-surface-secondary focus-visible:ring-focus flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           <GithubIcon className="size-4" aria-hidden />
-          <span className="text-sn-12 hidden font-medium sm:inline">{t('github_repository')}</span>
+          <span className="text-sn-12 hidden font-medium @min-[420px]:inline">
+            {t('github_repository')}
+          </span>
           <AppIcon icon={LinkSquare02Icon} size={12} className="shrink-0" />
         </a>
       </WithTooltip>

@@ -1,8 +1,5 @@
 import { useCacheInfo, useClearCache } from '@platform/electron/api/useSettingsSystemApi'
 
-import { AppIcon } from '@ui/components/Icons'
-
-import { HardDriveIcon } from '@hugeicons/core-free-icons'
 import { memo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -39,15 +36,12 @@ const StorageSettingsSection = memo(function StorageSettingsSection() {
 
   return (
     <section aria-labelledby="about-storage-title" className="border-border border-t px-4 py-3">
-      <div className="mb-2 flex items-center gap-2">
-        <AppIcon icon={HardDriveIcon} size={14} className="text-muted shrink-0" />
-        <h3
-          id="about-storage-title"
-          className="text-sn-12 text-foreground tracking-sn-tight font-semibold"
-        >
-          {t('storage')}
-        </h3>
-      </div>
+      <h3
+        id="about-storage-title"
+        className="text-sn-12 text-foreground tracking-sn-tight mb-2 font-semibold"
+      >
+        {t('storage')}
+      </h3>
       <p className="text-sn-11 text-muted mb-2.5 leading-relaxed">{t('storage_description')}</p>
 
       <div className="space-y-3">

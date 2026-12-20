@@ -93,3 +93,10 @@
   left: auto;
   transform: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .screenshot-esc-hint {
+    animation: none;
+    transition: none;
+  }
+}

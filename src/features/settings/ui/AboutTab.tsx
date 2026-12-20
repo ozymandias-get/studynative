@@ -1,6 +1,9 @@
 import type { UpdateInfo } from '@app/providers'
+import { SettingsTabIcon, SettingsTabIntro } from '@shared/ui/components/primitives'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Card } from '@heroui/react'
+import { InformationCircleIcon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -31,7 +34,15 @@ const AboutTab = memo(
     const { t, i18n } = useTranslation()
 
     return (
-      <div className="pb-4">
+      <div className="space-y-4 pb-4">
+        <SettingsTabIntro
+          icon={
+            <SettingsTabIcon>
+              <AppIcon icon={InformationCircleIcon} size={20} />
+            </SettingsTabIcon>
+          }
+          description={t('about_description')}
+        />
         <Card
           variant="default"
           className="border-border/80 bg-surface flex flex-col gap-0 rounded-2xl border p-0 shadow-none"

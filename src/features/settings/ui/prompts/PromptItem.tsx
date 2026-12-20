@@ -127,7 +127,7 @@ function PromptItem({
         </span>
       </Button>
 
-      <div className="flex shrink-0 items-center gap-1 self-start pe-1 pt-1.5">
+      <div className="flex shrink-0 items-center gap-1 self-start pe-0.5 pt-1">
         {(onMoveUp || onMoveDown) && (
           <>
             <WithTooltip label={moveUpLabel}>
@@ -137,7 +137,12 @@ function PromptItem({
                 variant="ghost"
                 disabled={!canMoveUp}
                 onClick={() => onMoveUp?.()}
-                className="text-muted hover:text-foreground -mt-0.5 opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+                className={cn(
+                  'text-muted hover:text-foreground',
+                  canMoveUp
+                    ? 'opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100'
+                    : 'opacity-25 transition-opacity'
+                )}
                 aria-label={moveUpLabel}
               >
                 <AppIcon icon={ArrowUp02Icon} size={14} />
@@ -150,7 +155,12 @@ function PromptItem({
                 variant="ghost"
                 disabled={!canMoveDown}
                 onClick={() => onMoveDown?.()}
-                className="text-muted hover:text-foreground -mt-0.5 opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+                className={cn(
+                  'text-muted hover:text-foreground',
+                  canMoveDown
+                    ? 'opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100'
+                    : 'opacity-25 transition-opacity'
+                )}
                 aria-label={moveDownLabel}
               >
                 <AppIcon icon={ArrowDown02Icon} size={14} />
@@ -166,7 +176,7 @@ function PromptItem({
               size="compact"
               variant="ghost"
               onClick={() => onPin(prompt.id)}
-              className="text-muted hover:text-accent -mt-0.5 opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+              className="text-muted hover:text-accent opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
               aria-label={pinLabel}
             >
               <AppIcon icon={PinIcon} size={14} />
@@ -180,7 +190,7 @@ function PromptItem({
             size="compact"
             variant="ghost"
             onClick={() => onDelete(prompt.id)}
-            className="text-muted hover:bg-danger/10 hover:text-danger -me-1 -mt-0.5 opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
+            className="text-muted hover:bg-danger/10 hover:text-danger opacity-50 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
             aria-label={deleteLabel}
           >
             <AppIcon icon={Delete02Icon} size={14} />

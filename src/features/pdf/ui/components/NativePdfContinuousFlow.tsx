@@ -513,17 +513,19 @@ const ContinuousPdfPage = memo(function ContinuousPdfPage({
       {renderError && (
         <div
           role="alert"
-          className="bg-surface/95 absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center"
+          className="bg-surface/95 custom-scrollbar absolute inset-0 flex justify-center overflow-y-auto overscroll-contain p-3 text-center"
         >
-          <AppIcon icon={AlertCircleIcon} size={20} className="text-danger shrink-0" />
-          <span className="text-sn-12 text-foreground font-medium">{errorLabel}</span>
-          <span className="text-sn-11 text-danger max-w-full leading-snug break-words">
-            {renderError}
-          </span>
-          <Button type="button" variant="outline" size="sm" onClick={handleRetryRender}>
-            <AppIcon icon={RefreshIcon} size={14} />
-            <span>{retryLabel}</span>
-          </Button>
+          <div className="m-auto flex max-w-md flex-col items-center gap-2">
+            <AppIcon icon={AlertCircleIcon} size={20} className="text-danger shrink-0" />
+            <span className="text-sn-12 text-foreground font-medium">{errorLabel}</span>
+            <span className="text-sn-11 text-muted max-w-full leading-snug break-words">
+              {renderError}
+            </span>
+            <Button type="button" variant="outline" size="sm" onClick={handleRetryRender}>
+              <AppIcon icon={RefreshIcon} size={14} />
+              <span>{retryLabel}</span>
+            </Button>
+          </div>
         </div>
       )}
     </div>

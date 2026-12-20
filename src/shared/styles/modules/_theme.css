@@ -85,7 +85,7 @@
     --search-highlight-bg: color-mix(in oklch, var(--warning) 32%, transparent);
     --search-highlight-ring: color-mix(in oklch, var(--warning) 55%, var(--foreground));
     --search-highlight-active-bg: color-mix(in oklch, var(--warning) 58%, transparent);
-    --search-highlight-active-ring: var(--foreground);
+    --search-highlight-active-ring: oklch(0.45 0.16 55);
 
     /* Crisp dark hairlines for pitch-black surfaces */
     --border: oklch(0.24 0.006 285.8);
@@ -165,7 +165,8 @@
     .date-input-group,
     .color-input-group,
     .input-otp__slot,
-    .combo-box [data-slot='input']
+    .combo-box [data-slot='input'],
+    .search-field__group
   ):is(
     :focus,
     :focus-within,

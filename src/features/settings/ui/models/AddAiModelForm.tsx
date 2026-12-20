@@ -4,11 +4,11 @@ import { Input } from '@app/components/ui/input'
 import { Label } from '@app/components/ui/label'
 import { useToastActions } from '@app/providers'
 import { Logger } from '@shared/lib/logger'
-import { Button, SettingsSection } from '@shared/ui/components/primitives'
+import { Button, InlineSpinner, SettingsSection } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Disclosure } from '@heroui/react'
-import { Add01Icon, AlertCircleIcon, Loading03Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, AlertCircleIcon } from '@hugeicons/core-free-icons'
 import { type FormEvent, memo, useEffect, useId, useRef, useState } from 'react'
 
 import { useSettingsDirty } from '../modal/settingsDirtyGuard'
@@ -209,11 +209,7 @@ const AddAiModelForm = memo(function AddAiModelForm({
               >
                 {isAdding ? (
                   <>
-                    <AppIcon
-                      icon={Loading03Icon}
-                      size={14}
-                      className="animate-spin motion-reduce:animate-none"
-                    />
+                    <InlineSpinner size="xs" aria-hidden />
                     <span>{t('adding')}</span>
                   </>
                 ) : (

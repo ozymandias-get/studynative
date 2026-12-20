@@ -4,16 +4,11 @@ import { Dialog, DialogDescription, DialogFooter, DialogTitle } from '@app/compo
 import { Input } from '@app/components/ui/input'
 import type { Tab } from '@app/providers/ai-context'
 import { getElectronApi } from '@shared/lib/electronApi'
-import { Button } from '@shared/ui/components/primitives'
+import { Button, InlineSpinner } from '@shared/ui/components/primitives'
 import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
-import {
-  AlertCircleIcon,
-  ArrowLeft01Icon,
-  Loading03Icon,
-  PinIcon
-} from '@hugeicons/core-free-icons'
+import { AlertCircleIcon, ArrowLeft01Icon, PinIcon } from '@hugeicons/core-free-icons'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -174,7 +169,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
           value={selectedTabId}
           onChange={handleSelectTab}
           aria-label={t('ai_home.pin_choose_tab')}
-          className="custom-scrollbar mt-4 flex max-h-64 flex-col gap-1.5 overflow-y-auto pe-1"
+          className="custom-scrollbar mt-4 flex max-h-64 flex-col gap-1.5 overflow-y-auto overscroll-contain pe-1"
         >
           {pinnableTabs.map((tab) => {
             const site = aiSites[tab.modelId]
@@ -193,7 +188,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
                   handleChooseTabAndContinue(tab)
                 }}
               >
-                <Radio.Content className="flex w-full items-center gap-2.5">
+                <Radio.Content className="flex w-full items-center gap-2.5 text-start">
                   <div className="border-border bg-default flex size-7 shrink-0 items-center justify-center rounded-lg border">
                     {icon ?? (
                       <span className="text-accent text-sn-12 font-bold uppercase" aria-hidden>
@@ -204,7 +199,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
                   <div className="min-w-0 flex-1">
                     <div className="text-sn-13 text-foreground truncate font-medium">{label}</div>
                     {tabUrl && (
-                      <div className="text-sn-10 text-muted mt-0.5 truncate font-mono">
+                      <div dir="ltr" className="text-sn-10 text-muted mt-0.5 truncate font-mono">
                         {tabUrl.replace(/^https?:\/\//, '')}
                       </div>
                     )}
@@ -258,7 +253,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
               <div className="min-w-0 flex-1">
                 <div className="truncate">{getTabLabel(selectedTab, aiSites)}</div>
                 {selectedTabUrl && (
-                  <div className="text-sn-10 mt-0.5 truncate font-mono">
+                  <div dir="ltr" className="text-sn-10 mt-0.5 truncate font-mono">
                     {selectedTabUrl.replace(/^https?:\/\//, '')}
                   </div>
                 )}
@@ -296,7 +291,7 @@ const PinAiProjectDialog = function PinAiProjectDialog({
                 onClick={() => !isSaving && setStep('tab')}
                 disabled={isSaving}
               >
-                <AppIcon icon={ArrowLeft01Icon} size={14} />
+                <AppIcon icon={ArrowLeft01Icon} size={14} className="rtl:rotate-180" />
                 {t('ai_home.pin_back')}
               </Button>
             )}
@@ -307,11 +302,11 @@ const PinAiProjectDialog = function PinAiProjectDialog({
               disabled={!name.trim() || isSaving}
               aria-busy={isSaving || undefined}
             >
-              <AppIcon
-                icon={isSaving ? Loading03Icon : PinIcon}
-                size={14}
-                className={isSaving ? 'animate-spin' : undefined}
-              />
+              {isSaving ? (
+                <InlineSpinner size="xs" aria-hidden />
+              ) : (
+                <AppIcon icon={PinIcon} size={14} />
+              )}
               {isSaving ? t('saving') : t('ai_home.pin_save')}
             </Button>
           </>

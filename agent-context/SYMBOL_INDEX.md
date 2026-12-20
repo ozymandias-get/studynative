@@ -2,7 +2,7 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3289** (public: **2287**, internal: **1002**)
+Toplam sembol: **3291** (public: **2289**, internal: **1002**)
 
 ## Tur dagilimi
 
@@ -12,7 +12,7 @@ Toplam sembol: **3289** (public: **2287**, internal: **1002**)
 | Component     | 273  |
 | Interface     | 242  |
 | Constant      | 234  |
-| ReExport      | 197  |
+| ReExport      | 199  |
 | Hook          | 163  |
 | Type          | 128  |
 | Method        | 72   |
@@ -29,7 +29,7 @@ Toplam sembol: **3289** (public: **2287**, internal: **1002**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3289   |
+| `undefined` | 3291   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -123,7 +123,7 @@ Toplam sembol: **3289** (public: **2287**, internal: **1002**)
 
 ### `src/features/onboarding/index.ts`
 
-- `LanguageSelectionDialog` — ReExport (line 1) -> `src/features/onboarding/ui/LanguageSelectionDialog.tsx:197`
+- `LanguageSelectionDialog` — ReExport (line 1) -> `src/features/onboarding/ui/LanguageSelectionDialog.tsx:196`
 
 ### `src/app/providers/ai-context/index.ts`
 
@@ -162,7 +162,7 @@ Toplam sembol: **3289** (public: **2287**, internal: **1002**)
 - `InlineSpinner` — ReExport (line 5) -> `src/shared/ui/components/primitives/InlineSpinner.tsx:21`
 - `ListItemCard` — ReExport (line 6) -> `src/shared/ui/components/primitives/ListItemCard.tsx:74`
 - `SettingsRowIcon` — ReExport (line 7) -> `src/shared/ui/components/primitives/SettingsRow.tsx:9`
-- `SettingsSection` — ReExport (line 8) -> `src/shared/ui/components/primitives/SettingsSection.tsx:81`
+- `SettingsSection` — ReExport (line 8) -> `src/shared/ui/components/primitives/SettingsSection.tsx:100`
 - `SettingsTabIcon` — ReExport (line 9) -> `src/shared/ui/components/primitives/SettingsTabIcon.tsx:29`
 - `SettingsTabIntro` — ReExport (line 10) -> `src/shared/ui/components/primitives/SettingsTabIntro.tsx:40`
 - `TabContextMenuShell` — ReExport (line 11) -> `src/shared/ui/components/primitives/TabContextMenuShell.tsx:32`
@@ -174,11 +174,12 @@ Toplam sembol: **3289** (public: **2287**, internal: **1002**)
 - `TabStripHomeButton` — ReExport (line 14) -> `src/shared/ui/components/primitives/TabStripHomeButton.tsx:17`
 - `ToolbarButton` — ReExport (line 15) -> `src/shared/ui/components/primitives/ToolbarButton.tsx:41`
 - `ToolbarGroup` — ReExport (line 16) -> `src/shared/ui/components/primitives/ToolbarGroup.tsx:9`
-- `Tooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:350`
-- `TooltipContent` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:285`
-- `TooltipProvider` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:127`
-- `TooltipTrigger` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:155`
-- `WithTooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:434`
+- `Kbd` — ReExport (line 18) -> `src/shared/ui/components/primitives/tooltip.tsx:492`
+- `Tooltip` — ReExport (line 19) -> `src/shared/ui/components/primitives/tooltip.tsx:350`
+- `TooltipContent` — ReExport (line 20) -> `src/shared/ui/components/primitives/tooltip.tsx:285`
+- `TooltipProvider` — ReExport (line 21) -> `src/shared/ui/components/primitives/tooltip.tsx:127`
+- `TooltipTrigger` — ReExport (line 22) -> `src/shared/ui/components/primitives/tooltip.tsx:155`
+- `WithTooltip` — ReExport (line 23) -> `src/shared/ui/components/primitives/tooltip.tsx:434`
 
 ### `shared/types/index.ts`
 

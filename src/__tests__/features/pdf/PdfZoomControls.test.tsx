@@ -35,8 +35,8 @@ describe('PdfZoomControls', () => {
     expect(percentage).toHaveTextContent('125%')
 
     fireEvent.click(percentage)
-    expect(screen.getByRole('button', { name: 'fit_page' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'fit_width' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitemcheckbox', { name: 'fit_page' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitemcheckbox', { name: 'fit_width' })).toBeInTheDocument()
   })
 
   it('shows the limit tooltip on a disabled zoom button', async () => {

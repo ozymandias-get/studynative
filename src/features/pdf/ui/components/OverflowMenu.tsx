@@ -65,7 +65,7 @@ function OverflowTabRow({
           <button
             type="button"
             data-overflow-tab=""
-            className="focus-visible:ring-focus text-foreground flex min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-focus text-foreground flex min-w-0 flex-1 items-center gap-2 rounded-md text-start transition-colors focus-visible:ring-2 focus-visible:outline-none"
             onClick={() => onSelect(tab.id)}
             aria-label={label}
           >
@@ -80,7 +80,7 @@ function OverflowTabRow({
             </span>
           </button>
         </TooltipTrigger>
-        <TooltipContent side="top">{label}</TooltipContent>
+        <TooltipContent side="bottom">{label}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -88,14 +88,18 @@ function OverflowTabRow({
             type="button"
             size="compact"
             variant="ghost"
-            aria-label={tr('tab_close', 'Close tab')}
+            aria-label={`${tr('tab_close', 'Close tab')}: ${label}`}
             className="text-muted hover:bg-danger/10 hover:text-danger size-7 shrink-0 rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
-            onClick={() => onClose(tab.id)}
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              onClose(tab.id)
+            }}
           >
             <AppIcon icon={Cancel01Icon} size={14} />
           </IconButton>
         </TooltipTrigger>
-        <TooltipContent side="top">{tr('tab_close', 'Close tab')}</TooltipContent>
+        <TooltipContent side="bottom">{`${tr('tab_close', 'Close tab')}: ${label}`}</TooltipContent>
       </Tooltip>
     </div>
   )
@@ -158,12 +162,13 @@ function OverflowMenu({
       menuId="pdf"
       placement={menuPlacement}
       triggerSize="compact"
+      tooltipSide="bottom"
     >
       <MenuSurface
         ref={surfaceRef}
         role="dialog"
         aria-label={moreLabel}
-        className="w-[min(300px,calc(100vw-16px))] min-w-[240px] overflow-y-auto"
+        className="custom-scrollbar w-[min(300px,calc(100vw-16px))] min-w-[240px] overflow-y-auto overscroll-contain"
         style={{ maxHeight: menuMaxHeight }}
         onKeyDown={(event) => {
           // The dialog sits inside the tablist row, whose roving handler

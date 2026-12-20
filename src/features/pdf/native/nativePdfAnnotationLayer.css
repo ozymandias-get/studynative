@@ -135,7 +135,7 @@
   :is(.linkAnnotation, .buttonWidgetAnnotation.pushButton)
   > a:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: var(--ring-offset-width, 0px);
   background-color: color-mix(in oklch, var(--accent) 24%, transparent);
 }
 

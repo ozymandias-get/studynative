@@ -21,7 +21,7 @@ function SettingsAddToggleButton({
     <Button
       type="button"
       onClick={onToggle}
-      variant="outline"
+      variant={isExpanded ? 'ghost' : 'default'}
       size="sm"
       aria-expanded={isExpanded}
       className="gap-1.5"

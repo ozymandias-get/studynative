@@ -14,4 +14,11 @@ export { TabPill, TabPillContainer, TabPillIcon, TabPillLabel } from './TabPill'
 export { TabStripHomeButton } from './TabStripHomeButton'
 export { ToolbarButton } from './ToolbarButton'
 export { ToolbarGroup } from './ToolbarGroup'
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, WithTooltip } from './tooltip'
+export {
+  Kbd,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  WithTooltip
+} from './tooltip'

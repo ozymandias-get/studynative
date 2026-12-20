@@ -173,13 +173,8 @@ describe('AiSendComposer (compact draft)', () => {
 
     for (const id of ['ai-draft-quick-action', 'ai-draft-prompt']) {
       const trigger = document.getElementById(id) as HTMLButtonElement
-      const wrapper = trigger.closest('[data-app-tooltip-trigger]') as HTMLElement | null
-      expect(wrapper).not.toBeNull()
-      expect(wrapper).not.toBe(trigger)
-      expect(wrapper?.tagName).toBe('SPAN')
-      expect(wrapper).not.toHaveAttribute('role')
-      expect(wrapper).not.toHaveAttribute('tabindex')
-      expect(wrapper?.querySelector('button')).toBe(trigger)
+      expect(trigger).toHaveAttribute('data-app-tooltip-trigger')
+      expect(trigger.closest('[data-app-tooltip-trigger]')).toBe(trigger)
     }
 
     const quickActionTrigger = document.getElementById('ai-draft-quick-action') as HTMLButtonElement

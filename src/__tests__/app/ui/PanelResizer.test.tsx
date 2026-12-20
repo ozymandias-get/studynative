@@ -55,7 +55,7 @@ describe('PanelResizer', () => {
     expect(onDoubleClick).toHaveBeenCalledTimes(1)
   })
 
-  it('nudges the panel with arrow keys and resets with Home', () => {
+  it('nudges the panel with arrow keys, jumps to bounds with Home/End and resets with Enter', () => {
     const onKeyboardResize = vi.fn()
     const onDoubleClick = vi.fn()
     const { container } = render(
@@ -70,9 +70,13 @@ describe('PanelResizer', () => {
     fireEvent.keyDown(separator, { key: 'ArrowRight' })
     fireEvent.keyDown(separator, { key: 'ArrowLeft' })
     fireEvent.keyDown(separator, { key: 'Home' })
+    fireEvent.keyDown(separator, { key: 'End' })
+    fireEvent.keyDown(separator, { key: 'Enter' })
 
     expect(onKeyboardResize).toHaveBeenNthCalledWith(1, 32)
     expect(onKeyboardResize).toHaveBeenNthCalledWith(2, -32)
+    expect(onKeyboardResize.mock.calls[2]?.[0]).toBeLessThan(0)
+    expect(onKeyboardResize.mock.calls[3]?.[0]).toBeGreaterThan(0)
     expect(onDoubleClick).toHaveBeenCalledTimes(1)
   })
 

@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/uiUtils'
+import { WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import {
@@ -10,7 +11,7 @@ import {
   ColorSwatchPicker
 } from '@heroui/react'
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -52,40 +53,6 @@ const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
   const { t } = useTranslation()
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const [activePresetValue, setActivePresetValue] = useState<string | null>(null)
-  const [presetAnchor, setPresetAnchor] = useState<{ left: number; top: number } | null>(null)
-  const [clampedTooltipLeft, setClampedTooltipLeft] = useState<number | null>(null)
-  const presetPickerRef = useRef<HTMLDivElement>(null)
-  const presetTooltipRef = useRef<HTMLDivElement>(null)
-  const activePreset = PRESET_COLORS.find((preset) => preset.value === activePresetValue)
-  const activePresetLabel = activePreset
-    ? `${t(activePreset.labelKey)} (${activePreset.value})`
-    : ''
-
-  const showPresetTooltip = useCallback((value: string, target: HTMLElement) => {
-    const wrapper = presetPickerRef.current
-    const targetRect = target.getBoundingClientRect()
-    const wrapperRect = wrapper?.getBoundingClientRect()
-    setActivePresetValue(value)
-    setClampedTooltipLeft(null)
-    setPresetAnchor({
-      left: targetRect.left - (wrapperRect?.left ?? 0) + targetRect.width / 2,
-      top: targetRect.top - (wrapperRect?.top ?? 0)
-    })
-  }, [])
-
-  useLayoutEffect(() => {
-    if (!activePresetValue || !presetAnchor) return
-    const tooltip = presetTooltipRef.current
-    const wrapper = presetPickerRef.current
-    if (!tooltip || !wrapper) return
-    const margin = 4
-    const tooltipWidth = tooltip.offsetWidth || 140
-    const halfWidth = tooltipWidth / 2
-    const maxLeft = Math.max(halfWidth + margin, wrapper.clientWidth - halfWidth - margin)
-    const nextLeft = Math.min(Math.max(presetAnchor.left, halfWidth + margin), maxLeft)
-    setClampedTooltipLeft((previous) => (previous === nextLeft ? previous : nextLeft))
-  }, [activePresetValue, presetAnchor, activePresetLabel])
 
   useEffect(() => {
     const trigger = triggerRef.current
@@ -119,30 +86,9 @@ const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
       )}
 
       {/* HeroUI owns swatch selection, the selected check mark and the
-          keyboard model; the palette stays exactly the same. The label anchors
-          to the active swatch itself so edge presets and keyboard focus both
-          point at the right colour instead of the row centre. */}
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- delegates focus events bubbling from the swatch options */}
-      <div
-        ref={presetPickerRef}
-        className="relative"
-        onFocus={(event) => {
-          const target = event.target as HTMLElement
-          const preset = PRESET_COLORS.find((item) =>
-            target.getAttribute('aria-label')?.includes(item.value)
-          )
-          if (preset) showPresetTooltip(preset.value, target)
-        }}
-        onBlur={(event) => {
-          const target = event.target as HTMLElement
-          const preset = PRESET_COLORS.find((item) =>
-            target.getAttribute('aria-label')?.includes(item.value)
-          )
-          if (preset) {
-            setActivePresetValue((current) => (current === preset.value ? null : current))
-          }
-        }}
-      >
+          keyboard model; the palette stays exactly the same. Tooltips are
+          portal-backed so they never clip inside the settings scroll shell. */}
+      <div className="relative">
         <ColorSwatchPicker
           aria-label={label ?? t('select_color')}
           value={color}
@@ -157,32 +103,17 @@ const ColorPicker = memo(({ color, onChange, label }: ColorPickerProps) => {
                 key={preset.value}
                 color={preset.value}
                 aria-label={`${t('select_color')} ${presetLabel}`}
-                onPointerEnter={(event) =>
-                  showPresetTooltip(preset.value, event.currentTarget as HTMLElement)
-                }
-                onPointerLeave={() =>
-                  setActivePresetValue((current) => (current === preset.value ? null : current))
-                }
               >
-                <ColorSwatchPicker.Swatch className="size-7 rounded-full" />
-                <ColorSwatchPicker.Indicator />
+                <WithTooltip label={presetLabel}>
+                  <span className="inline-flex items-center justify-center">
+                    <ColorSwatchPicker.Swatch className="size-7 rounded-full" />
+                    <ColorSwatchPicker.Indicator />
+                  </span>
+                </WithTooltip>
               </ColorSwatchPicker.Item>
             )
           })}
         </ColorSwatchPicker>
-        {activePresetLabel && presetAnchor && (
-          <div
-            ref={presetTooltipRef}
-            role="tooltip"
-            className="z-popover border-border bg-overlay text-foreground shadow-overlay text-sn-10 pointer-events-none absolute -mt-2 max-w-[calc(100vw-1rem)] -translate-x-1/2 -translate-y-full rounded-md border px-2 py-1 whitespace-nowrap"
-            style={{
-              left: clampedTooltipLeft ?? presetAnchor.left,
-              top: presetAnchor.top
-            }}
-          >
-            {activePresetLabel}
-          </div>
-        )}
       </div>
 
       <HeroColorPicker value={color} onChange={handleColorChange}>

@@ -14,6 +14,7 @@ import {
   type UIEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState
 } from 'react'
@@ -124,7 +125,7 @@ const PdfThumbnail = memo(function PdfThumbnail({
           data-testid={`pdf-thumbnail-${pageNumber}`}
           data-active={isActive ? 'true' : undefined}
           className={cn(
-            'group focus-visible:ring-focus motion-normal flex h-full w-full flex-col items-center gap-1 rounded-lg border p-1.5 transition-[background-color,border-color] focus-visible:ring-2 focus-visible:outline-none',
+            'group focus-visible:ring-focus motion-normal flex h-full w-full cursor-pointer flex-col items-center gap-1 rounded-lg border p-1.5 transition-[background-color,border-color] focus-visible:ring-2 focus-visible:outline-none',
             hasFailed && 'pb-8',
             isActive
               ? 'border-accent/50 bg-surface-secondary ring-accent/25 ring-1'
@@ -163,8 +164,8 @@ const PdfThumbnail = memo(function PdfThumbnail({
           <button
             type="button"
             onClick={handleRetry}
-            aria-label={retryLabel}
-            className="border-border bg-overlay text-foreground hover:bg-default focus-visible:ring-focus shadow-overlay text-sn-10 absolute inset-x-1 bottom-1 inline-flex h-6 items-center justify-center gap-1 rounded-md border px-1.5 font-medium focus-visible:ring-2 focus-visible:outline-none"
+            aria-label={`${retryLabel} — ${label}`}
+            className="border-border bg-overlay text-foreground hover:bg-default focus-visible:ring-focus shadow-overlay text-sn-10 absolute inset-x-1 bottom-1 inline-flex h-6 cursor-pointer items-center justify-center gap-1 rounded-md border px-1.5 font-medium focus-visible:ring-2 focus-visible:outline-none"
           >
             <AppIcon icon={RefreshIcon} size={12} />
             <span className="truncate">{retryLabel}</span>
@@ -186,10 +187,26 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({
   )
   const handleClose = onClose ?? toggleThumbnailRailPreference
   const listRef = useRef<HTMLDivElement>(null)
+  const headerTitleRef = useRef<HTMLSpanElement>(null)
   const scrollTopRef = useRef(0)
   const scrollFrameRef = useRef<number | null>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [viewportHeight, setViewportHeight] = useState(FALLBACK_VIEWPORT_HEIGHT)
+  const [isHeaderTitleTruncated, setIsHeaderTitleTruncated] = useState(false)
+
+  useLayoutEffect(() => {
+    const element = headerTitleRef.current
+    if (!element) return
+    const measure = () => {
+      const next = element.scrollWidth > element.clientWidth
+      setIsHeaderTitleTruncated((previous) => (previous === next ? previous : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [t])
 
   const handleSelect = useCallback((page: number) => jumpToPage(page), [jumpToPage])
 
@@ -272,9 +289,14 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({
     >
       <div className="border-border flex shrink-0 items-center justify-between gap-1 border-b px-2 py-1.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="text-sn-11 text-foreground min-w-0 truncate font-semibold">
-            {t('pdf_thumbnails')}
-          </span>
+          <WithTooltip label={isHeaderTitleTruncated ? t('pdf_thumbnails') : undefined}>
+            <span
+              ref={headerTitleRef}
+              className="text-sn-11 text-foreground min-w-0 truncate font-semibold"
+            >
+              {t('pdf_thumbnails')}
+            </span>
+          </WithTooltip>
           <span className="text-sn-10 text-muted shrink-0 tabular-nums">
             {currentPage} / {safeTotalPages}
           </span>
@@ -296,7 +318,7 @@ const PdfThumbnailRail = memo(function PdfThumbnailRail({
         ref={listRef}
         size={20}
         onScroll={handleScroll}
-        className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-2"
+        className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
         style={{ '--scroll-shadow-scrollbar-size': '5px' } as CSSProperties}
       >
         <div

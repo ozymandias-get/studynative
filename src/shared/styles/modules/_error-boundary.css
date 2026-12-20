@@ -139,7 +139,7 @@
   margin: 0;
   font-size: clamp(var(--text-sn-18), 2.4vw, var(--text-sn-20));
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-sn-tight);
   font-weight: 700;
   color: var(--foreground);
 }
@@ -164,7 +164,7 @@
 .aesthetic-error-boundary .err-hint {
   margin: 2px 0 0;
   font-size: var(--text-sn-11);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-sn-label);
   color: var(--muted);
 }
 
@@ -175,7 +175,7 @@
   border-radius: var(--radius-lg);
   background: var(--surface-secondary);
   border: 1px solid var(--border);
-  text-align: left;
+  text-align: start;
 }
 
 .aesthetic-error-boundary .err-details summary {
@@ -190,6 +190,12 @@
   text-transform: uppercase;
   color: var(--muted);
   transition: color var(--duration-slow) ease;
+}
+
+.aesthetic-error-boundary .err-details summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .aesthetic-error-boundary .err-details summary::-webkit-details-marker {
@@ -226,6 +232,7 @@
   word-break: break-word;
   overflow: auto;
   max-height: 220px;
+  overscroll-behavior: contain;
 }
 
 @media (forced-colors: active) {
@@ -265,5 +272,15 @@
   50% {
     opacity: 0.85;
     transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aesthetic-error-boundary .err-shell,
+  .aesthetic-error-boundary .err-markGlow,
+  .aesthetic-error-boundary .err-details summary,
+  .aesthetic-error-boundary .err-details .err-chevron {
+    animation: none;
+    transition: none;
   }
 }

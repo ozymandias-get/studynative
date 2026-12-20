@@ -111,6 +111,8 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
       // capture + `preventDefault` hook'unun Escape semantiği bu katman için
       // bilinçli olarak farklıdır.
       if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
         closeSelectionMenu()
       }
     }
@@ -232,11 +234,13 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
                   width: 'max-content',
                   marginInline: 'auto'
                 }}
-                className="z-dropdown text-foreground text-sn-11 border-border bg-surface pointer-events-none flex items-center justify-center gap-1.5 rounded-full border px-2.5 py-1 font-medium shadow-[var(--surface-shadow)]"
+                className="z-dropdown text-foreground text-sn-11 border-border bg-surface pointer-events-none flex max-w-[calc(100%-1.5rem)] items-center justify-center gap-1.5 overflow-hidden rounded-full border px-2.5 py-1 font-medium shadow-[var(--surface-shadow)]"
               >
                 <AppIcon icon={HandGripIcon} size={14} className="shrink-0" />
-                <span>{tt(isPanMode ? 'pdf_pan_mode_active' : 'pdf_space_pan_active')}</span>
-                <span className="text-muted">
+                <span className="min-w-0 truncate">
+                  {tt(isPanMode ? 'pdf_pan_mode_active' : 'pdf_space_pan_active')}
+                </span>
+                <span className="text-muted min-w-0 truncate">
                   ({tt(isPanMode ? 'pdf_pan_mode_exit_hint' : 'pdf_space_pan_hint')})
                 </span>
               </div>
@@ -263,7 +267,7 @@ function PdfViewerDocument(props: PdfViewerDocumentProps) {
       {selectionMenu.menu &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div ref={selectionMenuRef}>
+          <div ref={selectionMenuRef} data-escape-owned="">
             <PdfInlineDraftComposer
               top={selectionMenu.menu.position.top}
               left={selectionMenu.menu.position.left}

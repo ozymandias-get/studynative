@@ -41,7 +41,8 @@ describe('ColorPicker', () => {
       name: 'select_color color_preset_violet (#8b5cf6)'
     })
 
-    fireEvent.pointerEnter(option)
+    fireEvent.pointerDown(document.body)
+    fireEvent.pointerEnter(option.querySelector('[data-app-tooltip-trigger]')!)
 
     await waitFor(() =>
       expect(screen.getByRole('tooltip')).toHaveTextContent('color_preset_violet (#8b5cf6)')

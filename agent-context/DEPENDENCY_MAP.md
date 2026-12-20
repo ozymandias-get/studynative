@@ -29,28 +29,28 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 34   |
-| import             | 1648 |
+| import             | 1650 |
 | mixed              | 103  |
 | mixed-reexport     | 5    |
-| re-export          | 100  |
+| re-export          | 101  |
 | type-only          | 506  |
 | type-only-reexport | 19   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.
-- External paket kenari: **624**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
+- External paket kenari: **622**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
 
 ## Moduller arasi kenarlar
 
 | Yon                                                                 | Iliski |
 | ------------------------------------------------------------------- | ------ |
-| `feature-settings -> renderer-shared`                               | 117    |
+| `feature-settings -> renderer-shared`                               | 119    |
 | `app-shell -> renderer-shared`                                      | 114    |
 | `feature-ai -> renderer-shared`                                     | 92     |
-| `feature-pdf -> renderer-shared`                                    | 87     |
+| `feature-pdf -> renderer-shared`                                    | 86     |
 | `electron-feature-ai -> shared-contracts`                           | 52     |
 | `feature-settings -> shared-contracts`                              | 38     |
 | `feature-ai -> shared-contracts`                                    | 35     |
-| `feature-pdf -> app-shell`                                          | 33     |
+| `feature-pdf -> app-shell`                                          | 34     |
 | `feature-settings -> app-shell`                                     | 32     |
 | `electron-app -> electron-core`                                     | 24     |
 | `feature-ai -> app-shell`                                           | 22     |
@@ -184,11 +184,11 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 
 | Paket                              | Dosya |
 | ---------------------------------- | ----- |
-| `react`                            | 260   |
-| `react-i18next`                    | 85    |
+| `react`                            | 259   |
+| `react-i18next`                    | 86    |
 | `@hugeicons/core-free-icons`       | 83    |
 | `electron`                         | 60    |
-| `@heroui/react`                    | 45    |
+| `@heroui/react`                    | 43    |
 | `i18next`                          | 18    |
 | `@tanstack/react-query`            | 15    |
 | `react-dom`                        | 12    |

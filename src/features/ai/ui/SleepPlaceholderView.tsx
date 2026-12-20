@@ -17,8 +17,8 @@ interface SleepPlaceholderViewProps {
 function SleepPlaceholderViewImpl({ onWakeUp, t, aiName, iconKey }: SleepPlaceholderViewProps) {
   const icon = iconKey ? getAiIcon(iconKey) : null
   return (
-    <div className="bg-surface flex flex-1 items-center justify-center overflow-hidden p-6">
-      <BlurFade duration={0.35} className="w-full max-w-sm">
+    <div className="bg-surface custom-scrollbar flex flex-1 overflow-y-auto overscroll-contain p-6">
+      <BlurFade duration={0.35} className="m-auto w-full max-w-sm">
         <div className="border-border bg-surface-secondary shadow-overlay flex flex-col items-center rounded-2xl border px-8 py-7 text-center">
           {aiName && (
             <span className="text-sn-11 text-muted mb-4 flex max-w-full items-center gap-1.5">

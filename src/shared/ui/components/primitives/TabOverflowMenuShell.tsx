@@ -119,7 +119,6 @@ export function TabOverflowMenuShell({
         size={triggerSize}
         tooltip={label}
         tooltipSide={tooltipSide}
-        isActive={isOpen}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         onClick={onToggleOpen}

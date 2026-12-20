@@ -31,21 +31,31 @@ function SettingsSection({
   className = ''
 }: SettingsSectionProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const detailRef = useRef<HTMLParagraphElement>(null)
   const [isTitleTruncated, setIsTitleTruncated] = useState(false)
+  const [isDetailTruncated, setIsDetailTruncated] = useState(false)
 
   useLayoutEffect(() => {
     const titleElement = titleRef.current
-    if (!titleElement) return
+    const detailElement = detailRef.current
+    if (!titleElement && !detailElement) return
     const measure = () => {
-      const next = titleElement.scrollWidth > titleElement.clientWidth
-      setIsTitleTruncated((previous) => (previous === next ? previous : next))
+      if (titleElement) {
+        const next = titleElement.scrollWidth > titleElement.clientWidth
+        setIsTitleTruncated((previous) => (previous === next ? previous : next))
+      }
+      if (detailElement) {
+        const next = detailElement.scrollHeight > detailElement.clientHeight + 1
+        setIsDetailTruncated((previous) => (previous === next ? previous : next))
+      }
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
-    observer.observe(titleElement)
+    if (titleElement) observer.observe(titleElement)
+    if (detailElement) observer.observe(detailElement)
     return () => observer.disconnect()
-  }, [title])
+  }, [title, detail])
 
   return (
     <Card
@@ -67,7 +77,16 @@ function SettingsSection({
             </TooltipTrigger>
             <TooltipContent side="top">{title}</TooltipContent>
           </Tooltip>
-          {detail && <p className="text-sn-12 text-muted mt-0.5 line-clamp-2">{detail}</p>}
+          {detail && (
+            <Tooltip disabled={!isDetailTruncated}>
+              <TooltipTrigger asChild>
+                <p ref={detailRef} className="text-sn-12 text-muted mt-0.5 line-clamp-2">
+                  {detail}
+                </p>
+              </TooltipTrigger>
+              <TooltipContent side="top">{detail}</TooltipContent>
+            </Tooltip>
+          )}
         </div>
 
         {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}

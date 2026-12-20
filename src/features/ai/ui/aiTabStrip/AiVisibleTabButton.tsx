@@ -8,7 +8,6 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@shared/ui/components/primitives'
-import { TAB_ACTIVE_CLASS, TAB_IDLE_CLASS } from '@shared/ui/tabStripChrome'
 import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
@@ -128,16 +127,16 @@ function AiVisibleTabButton({
   // widens it and the button never paints over the label.
   const dropMarker =
     dropSide === 'before'
-      ? 'before:bg-accent before:absolute before:inset-y-1 before:-start-0.5 before:z-10 before:w-0.5 before:rounded-full'
+      ? 'before:bg-accent before:absolute before:inset-y-1 before:-start-0.5 before:z-[1] before:w-0.5 before:rounded-full'
       : dropSide === 'after'
-        ? 'after:bg-accent after:absolute after:inset-y-1 after:-end-0.5 after:z-10 after:w-0.5 after:rounded-full'
+        ? 'after:bg-accent after:absolute after:inset-y-1 after:-end-0.5 after:z-[1] after:w-0.5 after:rounded-full'
         : ''
 
   return (
     <div
       data-tab-id={tab.id}
       draggable={canDrag}
-      className={`group relative min-w-0 ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''} ${
+      className={`group relative isolate min-w-0 ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''} ${
         isDragging ? 'opacity-45' : ''
       } ${dropMarker}`}
     >
@@ -146,7 +145,6 @@ function AiVisibleTabButton({
           <TabPillContainer
             isActive={isActive}
             data-ai-tab=""
-            className={isActive ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS}
             onClick={handleClick}
             onAuxClick={handleAuxClick}
             onContextMenu={handleContextMenu}
@@ -192,7 +190,7 @@ function AiVisibleTabButton({
         <TooltipContent side="top">{accessibleLabel}</TooltipContent>
       </Tooltip>
 
-      <div className="absolute end-1 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1">
+      <div className="absolute end-1 top-1/2 z-[2] flex -translate-y-1/2 items-center gap-1">
         <Tooltip>
           <TooltipTrigger asChild>
             <IconButton

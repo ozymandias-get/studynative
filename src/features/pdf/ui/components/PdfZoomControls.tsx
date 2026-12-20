@@ -5,10 +5,10 @@ import {
   pdfZoomPercent
 } from '@features/pdf/constants/pdfZoom'
 
-import { MenuSeparator } from '@app/components/ui/menu'
+import { MenuItem, MenuSeparator } from '@app/components/ui/menu'
+import { useMenuKeyboardNavigation } from '@app/components/ui/useMenuKeyboardNavigation'
 import { cn } from '@shared/lib/uiUtils'
 import {
-  Button,
   IconButton,
   Tooltip,
   TooltipContent,
@@ -18,8 +18,8 @@ import {
 import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
 import { Popover, Toolbar } from '@heroui/react'
-import { ArrowDown01Icon, Tick02Icon, ZoomInIcon, ZoomOutIcon } from '@hugeicons/core-free-icons'
-import { type ComponentType, memo, type ReactElement, useState } from 'react'
+import { ArrowDown01Icon, ZoomInIcon, ZoomOutIcon } from '@hugeicons/core-free-icons'
+import { type ComponentType, memo, type ReactElement, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface RenderChildProps {
@@ -99,6 +99,11 @@ function PdfZoomControls({
 }: PdfZoomControlsProps) {
   const { t } = useTranslation()
   const [isPresetMenuOpen, setIsPresetMenuOpen] = useState(false)
+  const presetMenuRef = useRef<HTMLDivElement>(null)
+  const setPresetMenuRef = useMenuKeyboardNavigation(presetMenuRef, {
+    onClose: () => setIsPresetMenuOpen(false),
+    wrap: true
+  })
 
   const percentageControl = (
     <div>
@@ -114,79 +119,65 @@ function PdfZoomControls({
                   aria-label={t('zoom_level', { value: pct })}
                 >
                   <span>{pct}%</span>
-                  <AppIcon icon={ArrowDown01Icon} size={12} className="text-muted shrink-0" />
+                  <AppIcon
+                    icon={ArrowDown01Icon}
+                    size={12}
+                    className={cn(
+                      'text-muted shrink-0 transition-transform',
+                      isPresetMenuOpen && 'rotate-180'
+                    )}
+                  />
                 </Popover.Trigger>
               </WithTooltip>
-              <Popover.Content placement="bottom end" offset={8} className="w-44">
+              <Popover.Content
+                placement="bottom end"
+                offset={8}
+                className="w-44"
+                data-escape-owned=""
+              >
                 <Popover.Dialog className="p-1">
-                  {PDF_ZOOM_PRESET_PERCENTS.map((preset) => {
-                    const isActive = pct === preset && fitMode === null
-                    return (
-                      <Button
-                        key={preset}
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => {
-                          props.zoomTo?.(preset / 100)
-                          setIsPresetMenuOpen(false)
-                        }}
-                        disabled={!props.zoomTo}
-                        aria-pressed={isActive}
-                        className={cn(
-                          'text-sn-12 text-muted hover:text-foreground h-auto w-full justify-between rounded-md px-2.5 py-1.5 text-left',
-                          isActive && 'text-accent bg-default font-semibold'
-                        )}
-                      >
-                        <span>{preset}%</span>
-                        {isActive && (
-                          <AppIcon
-                            icon={Tick02Icon}
-                            size={13}
-                            className="text-accent shrink-0"
-                            aria-hidden
-                          />
-                        )}
-                      </Button>
-                    )
-                  })}
-                  <MenuSeparator aria-hidden />
-                  {(
-                    [
-                      ['fitWidth', t('fit_width')],
-                      ['fitPage', t('fit_page')]
-                    ] as const
-                  ).map(([action, label]) => {
-                    const isActive = fitMode === action
-                    return (
-                      <Button
-                        key={action}
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => {
-                          props[action]?.()
-                          setIsPresetMenuOpen(false)
-                        }}
-                        disabled={!props[action]}
-                        aria-pressed={isActive}
-                        className={cn(
-                          'text-sn-12 text-muted hover:text-foreground h-auto w-full justify-between rounded-md px-2.5 py-1.5 text-left',
-                          isActive && 'text-accent bg-default font-semibold'
-                        )}
-                      >
-                        <span>{label}</span>
-                        {isActive && (
-                          <AppIcon
-                            icon={Tick02Icon}
-                            size={13}
-                            className="text-accent shrink-0"
-                            aria-hidden
-                          />
-                        )}
-                      </Button>
-                    )
-                  })}
+                  <div ref={setPresetMenuRef} role="menu" aria-label={t('zoom_presets')}>
+                    {PDF_ZOOM_PRESET_PERCENTS.map((preset) => {
+                      const isActive = pct === preset && fitMode === null
+                      return (
+                        <MenuItem
+                          key={preset}
+                          checked={isActive}
+                          onClick={() => {
+                            props.zoomTo?.(preset / 100)
+                            setIsPresetMenuOpen(false)
+                          }}
+                          disabled={!props.zoomTo}
+                          className={cn(isActive && 'text-accent bg-default font-semibold')}
+                        >
+                          {preset}%
+                        </MenuItem>
+                      )
+                    })}
+                    <MenuSeparator aria-hidden />
+                    {(
+                      [
+                        ['fitWidth', t('fit_width')],
+                        ['fitPage', t('fit_page')]
+                      ] as const
+                    ).map(([action, label]) => {
+                      const isActive = fitMode === action
+                      return (
+                        <MenuItem
+                          key={action}
+                          checked={isActive}
+                          onClick={() => {
+                            props[action]?.()
+                            setIsPresetMenuOpen(false)
+                          }}
+                          disabled={!props[action]}
+                          className={cn(isActive && 'text-accent bg-default font-semibold')}
+                        >
+                          {label}
+                        </MenuItem>
+                      )
+                    })}
+                  </div>
                 </Popover.Dialog>
               </Popover.Content>
             </Popover>

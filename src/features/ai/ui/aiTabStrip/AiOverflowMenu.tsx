@@ -93,7 +93,7 @@ function AiOverflowTabRow({
           <button
             type="button"
             data-ai-overflow-tab=""
-            className="focus-visible:ring-focus text-foreground flex min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-focus text-foreground flex min-w-0 flex-1 items-center gap-2 rounded-md text-start transition-colors focus-visible:ring-2 focus-visible:outline-none"
             onClick={() => onSelect(tab.id)}
             aria-label={accessibleLabel}
           >
@@ -103,7 +103,7 @@ function AiOverflowTabRow({
                 <span
                   aria-hidden
                   data-ai-overflow-status="sleeping"
-                  className="ring-surface bg-warning absolute -end-1 -bottom-1 size-1.5 rounded-full ring-2"
+                  className="ring-surface group-hover:ring-default bg-warning absolute -end-1 -bottom-1 size-1.5 rounded-full ring-2"
                 />
               )}
             </span>
@@ -115,7 +115,7 @@ function AiOverflowTabRow({
             </span>
           </button>
         </TooltipTrigger>
-        <TooltipContent side="top">{accessibleLabel}</TooltipContent>
+        <TooltipContent side="bottom">{accessibleLabel}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -134,7 +134,7 @@ function AiOverflowTabRow({
             <AppIcon icon={Cancel01Icon} size={14} />
           </IconButton>
         </TooltipTrigger>
-        <TooltipContent side="top">{closeLabel}</TooltipContent>
+        <TooltipContent side="bottom">{closeLabel}</TooltipContent>
       </Tooltip>
     </div>
   )
@@ -178,13 +178,13 @@ function AiOverflowMenu({
       menuId="ai"
       placement={menuPlacement}
       triggerSize="compact"
-      tooltipSide="top"
+      tooltipSide="bottom"
     >
       <MenuSurface
         ref={surfaceRef}
         role="dialog"
         aria-label={moreLabel}
-        className="w-[min(300px,calc(100vw-16px))] min-w-[240px] overflow-y-auto"
+        className="custom-scrollbar w-[min(300px,calc(100vw-16px))] min-w-[240px] overflow-y-auto overscroll-contain"
         style={{ maxHeight: menuMaxHeight }}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {

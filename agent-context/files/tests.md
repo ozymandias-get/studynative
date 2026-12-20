@@ -165,13 +165,13 @@
 - `src/__tests__/app/providers/useScreenshotPipeline.test.tsx` — `renderer-tests` — Test suite: useScreenshotPipeline (2 evidence target(s)) (structural) — exports: — — tests: — — 334 lines
 - `src/__tests__/app/toast-overlay/useToastOverlayPause.test.tsx` — `renderer-tests` — Test suite: useToastOverlayPause (1 evidence target(s)) (structural) — exports: — — tests: — — 75 lines
 - `src/__tests__/app/ui/AiDraftLayer.test.tsx` — `renderer-tests` — Test suite: AiDraftLayer (3 evidence target(s)) (structural) — exports: — — tests: — — 177 lines
-- `src/__tests__/app/ui/AiSendComposer.test.tsx` — `renderer-tests` — Test suite: AiSendComposer (compact draft) (7 evidence target(s)) (structural) — exports: — — tests: — — 1682 lines
+- `src/__tests__/app/ui/AiSendComposer.test.tsx` — `renderer-tests` — Test suite: AiSendComposer (compact draft) (7 evidence target(s)) (structural) — exports: — — tests: — — 1677 lines
 - `src/__tests__/app/ui/CaptureChoiceMenu.test.tsx` — `renderer-tests` — Test suite: CaptureChoiceMenu (5 evidence target(s)) (structural) — exports: — — tests: — — 522 lines
 - `src/__tests__/app/ui/DraftOverflowMenu.test.tsx` — `renderer-tests` — Test suite: DraftOverflowMenu (3 evidence target(s)) (structural) — exports: — — tests: — — 100 lines
 - `src/__tests__/app/ui/DraftSendControls.test.tsx` — `renderer-tests` — Test suite: DraftSendControls (2 evidence target(s)) (structural) — exports: — — tests: — — 79 lines
 - `src/__tests__/app/ui/FocusOverlay.test.tsx` — `renderer-tests` — Test suite: FocusOverlay (7 evidence target(s)) (structural) — exports: — — tests: — — 353 lines
 - `src/__tests__/app/ui/MainWorkspace.test.tsx` — `renderer-tests` — Test suite: MainWorkspace (5 evidence target(s)) (structural) — exports: — — tests: — — 106 lines
-- `src/__tests__/app/ui/PanelResizer.test.tsx` — `renderer-tests` — Test suite: PanelResizer (1 evidence target(s)) (structural) — exports: — — tests: — — 110 lines
+- `src/__tests__/app/ui/PanelResizer.test.tsx` — `renderer-tests` — Test suite: PanelResizer (1 evidence target(s)) (structural) — exports: — — tests: — — 114 lines
 - `src/__tests__/app/ui/SettingsModalHost.test.tsx` — `renderer-tests` — Test suite: SettingsModalHost native view occlusion (4 evidence target(s)) (structural) — exports: — — tests: — — 159 lines
 - `src/__tests__/app/ui/captureIdentity.test.tsx` — `renderer-tests` — Test suite: capture identity — an in-flight send never touches a newer capture (6 evidence target(s)) (structural) — exports: — — tests: — — 354 lines
 - `src/__tests__/app/ui/composeDraftInstruction.test.ts` — `renderer-tests` — Test suite: composeDraftInstruction (2 evidence target(s)) (structural) — exports: — — tests: — — 75 lines
@@ -344,7 +344,7 @@
 - `src/__tests__/features/settings/AboutTab.test.tsx` — `renderer-tests`/settings — Test suite: AboutTab (8 evidence target(s)) (structural) — exports: — — tests: — — 275 lines
 - `src/__tests__/features/settings/AddAiModelForm.test.tsx` — `renderer-tests`/settings — Test suite: AddAiModelForm unsaved state (4 evidence target(s)) (structural) — exports: — — tests: — — 114 lines
 - `src/__tests__/features/settings/AiModelList.test.tsx` — `renderer-tests`/settings — Test suite: highlightMatch (6 evidence target(s)) (structural) — exports: — — tests: — — 259 lines
-- `src/__tests__/features/settings/ColorPicker.test.tsx` — `renderer-tests`/settings — Test suite: ColorPicker (1 evidence target(s)) (structural) — exports: — — tests: — — 78 lines
+- `src/__tests__/features/settings/ColorPicker.test.tsx` — `renderer-tests`/settings — Test suite: ColorPicker (1 evidence target(s)) (structural) — exports: — — tests: — — 79 lines
 - `src/__tests__/features/settings/ExtensionStatusCard.test.tsx` — `renderer-tests`/settings — Test suite: ExtensionStatusCard (4 evidence target(s)) (structural) — exports: — — tests: — — 160 lines
 - `src/__tests__/features/settings/GeneralTab.test.tsx` — `renderer-tests`/settings — Test suite: GeneralTab (4 evidence target(s)) (structural) — exports: — — tests: — — 111 lines
 - `src/__tests__/features/settings/GoogleSharedSessionSection.test.tsx` — `renderer-tests`/settings — Test suite: GoogleSharedSessionSection (3 evidence target(s)) (structural) — exports: — — tests: — — 45 lines

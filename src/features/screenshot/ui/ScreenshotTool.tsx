@@ -333,7 +333,7 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
       tabIndex={-1}
       data-escape-owned=""
       ref={overlayRef}
-      className="screenshot-overlay focus-visible:inset-ring-focus touch-none focus-visible:inset-ring-2 focus-visible:outline-none"
+      className="screenshot-overlay touch-none focus-visible:outline-none"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onMouseDown={handleMouseDown}

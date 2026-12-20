@@ -3,6 +3,7 @@ import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/comp
 import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
 import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { getSettingsTabPanelId, getSettingsTabTriggerId } from '../modal/settingsTabDefinitions'
 
@@ -25,6 +26,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
   onSelect,
   compact: isCompact = false
 }: SettingsNavItemProps) {
+  const { i18n } = useTranslation()
   const labelRef = useRef<HTMLSpanElement>(null)
   const [isLabelTruncated, setIsLabelTruncated] = useState(false)
 
@@ -43,7 +45,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
   }, [label, isCompact])
 
   const shouldShowTooltip = isCompact || isLabelTruncated
-  const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
+  const isRtl = i18n.dir() === 'rtl'
 
   const item = (
     <Button
@@ -64,8 +66,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
       {isActive && (
         <span
           aria-hidden
-          style={{ backgroundColor: 'var(--accent)' }}
-          className="pointer-events-none absolute inset-y-1.5 start-0 w-0.5 rounded-full"
+          className="bg-accent pointer-events-none absolute inset-y-1.5 start-0 w-0.5 rounded-full"
         />
       )}
       {/* One icon contract for the whole rail: same 18px box, same 1.75
@@ -73,8 +74,10 @@ const SettingsNavItem = memo(function SettingsNavItem({
           source as the tab-intro chip and the sliders — while the fill and
           label weight stay quiet. */}
       <div
-        className="flex size-[18px] shrink-0 items-center justify-center rounded-md transition-colors"
-        style={isActive ? { color: 'var(--accent)' } : undefined}
+        className={cn(
+          'flex size-[18px] shrink-0 items-center justify-center rounded-md transition-colors',
+          isActive && 'text-accent'
+        )}
       >
         <AppIcon
           icon={icon}

@@ -45,19 +45,19 @@ const SettingsModalSidebar = memo(function SettingsModalSidebar({
 
   return (
     <aside
-      className={`border-border/80 motion-normal relative flex shrink-0 flex-col border-e bg-[var(--background-secondary)] transition-[width] ${
+      className={`border-border/80 motion-normal @container relative flex shrink-0 flex-col border-e bg-[var(--background-secondary)] transition-[width] ${
         isCompact ? 'w-14' : 'w-60'
       }`}
     >
       <div
-        className={`relative flex h-full min-h-0 flex-col ${isCompact ? 'p-1.5' : 'p-3 sm:p-4'}`}
+        className={`relative flex h-full min-h-0 flex-col ${isCompact ? 'p-1.5' : 'p-3 @min-[15rem]:p-4'}`}
       >
         {/* HeroUI owns the overflow measurement, the resize/mutation observers
             and the edge fade. The fade only exists while the nav can actually
             scroll; when the list shrinks to fit, the mask disappears with it. */}
         <ScrollShadow
           ref={sidebarScrollRef}
-          className={`custom-scrollbar h-full ${isCompact ? '' : 'pe-1'}`}
+          className={`custom-scrollbar h-full overscroll-contain ${isCompact ? '' : 'pe-1'}`}
           size={32}
           style={{ '--scroll-shadow-scrollbar-size': '5px' } as CSSProperties}
         >

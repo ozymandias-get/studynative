@@ -37,25 +37,27 @@ function AutoSendTogglePill({
         )}
       >
         <WithTooltip label={tooltipLabel}>
-          <Switch
-            size="sm"
-            checked={!!isAutoSend}
-            onCheckedChange={() => onToggleAutoSend?.()}
-            disabled={isDisabled}
-            aria-label={isAutoSend ? t('auto_send_on') : t('auto_send_off')}
-          />
+          <span className="flex shrink-0 items-center gap-2">
+            <Switch
+              size="sm"
+              checked={!!isAutoSend}
+              onCheckedChange={() => onToggleAutoSend?.()}
+              disabled={isDisabled}
+              aria-label={isAutoSend ? t('auto_send_on') : t('auto_send_off')}
+            />
+            <span className="text-sn-11 text-muted font-medium @max-[34rem]:hidden">
+              {t('ai_send_mode_auto')}
+            </span>
+            <span
+              className={cn(
+                'text-sn-10 shrink-0 rounded-full px-1.5 py-0.5 font-semibold transition-colors',
+                isAutoSend ? 'bg-accent/15 text-accent' : 'text-muted bg-default/60'
+              )}
+            >
+              {stateLabel}
+            </span>
+          </span>
         </WithTooltip>
-        <span className="text-sn-11 text-muted font-medium @max-[34rem]:hidden">
-          {t('ai_send_mode_auto')}
-        </span>
-        <span
-          className={cn(
-            'text-sn-10 shrink-0 rounded-full px-1.5 py-0.5 font-semibold transition-colors @max-[24rem]:hidden',
-            isAutoSend ? 'bg-accent/15 text-accent' : 'text-muted bg-default/60'
-          )}
-        >
-          {stateLabel}
-        </span>
       </label>
     </div>
   )

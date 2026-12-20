@@ -165,9 +165,10 @@ const IssueReportCard = memo(({ t, appVersion, language }: IssueReportCardProps)
 
               <pre
                 ref={previewRef}
+                dir="ltr"
                 tabIndex={isPreviewScrollable ? 0 : undefined}
                 aria-label={t('preview_report_data')}
-                className="custom-scrollbar text-sn-11 text-foreground border-border/80 bg-default focus-visible:ring-focus max-h-56 overflow-auto rounded-lg border p-3 font-mono break-words whitespace-pre-wrap focus-visible:ring-2 focus-visible:outline-none"
+                className="custom-scrollbar text-sn-11 text-foreground border-border/80 bg-default focus-visible:ring-focus max-h-56 overflow-auto overscroll-contain rounded-lg border p-3 font-mono break-words whitespace-pre-wrap focus-visible:ring-2 focus-visible:outline-none"
               >
                 {report}
               </pre>

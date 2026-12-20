@@ -1,16 +1,16 @@
 import { BlurFade } from '@app/components/ui/blur-fade'
-import { DialogBackdrop } from '@app/components/ui/dialog'
+import { DialogBackdrop, DialogTitle } from '@app/components/ui/dialog'
 import { MagicCard } from '@app/components/ui/magic-card'
 import { useDialogBehavior } from '@shared/hooks'
 import { Logger } from '@shared/lib/logger'
 import { cn } from '@shared/lib/uiUtils'
 import { useLanguage } from '@shared/stores/languageStore'
 import { useToastActions } from '@shared/stores/toastStore'
-import { Button } from '@shared/ui/components/primitives'
+import { Button, InlineSpinner, SettingsRowIcon } from '@shared/ui/components/primitives'
 import { AppIcon, LanguageFlag } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
-import { ArrowRight01Icon, Loading03Icon } from '@hugeicons/core-free-icons'
+import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -105,9 +105,9 @@ export function LanguageSelectionDialog() {
               tabIndex={-1}
               className="animate-surface-in border-border bg-overlay text-foreground shadow-overlay custom-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border p-6 text-center outline-none"
             >
-              <h2 id={titleId} className="text-sn-20 text-foreground font-semibold">
+              <DialogTitle id={titleId} className="text-sn-20">
                 {onboardingTitle}
-              </h2>
+              </DialogTitle>
 
               <form
                 onSubmit={(event) => {
@@ -143,17 +143,16 @@ export function LanguageSelectionDialog() {
                             className="mt-0 w-full rounded-xl bg-transparent"
                           >
                             <Radio.Content className="flex w-full items-center gap-3.5 p-3 text-start">
-                              <span
-                                aria-hidden
-                                className="border-border bg-default flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border p-1.5"
-                              >
-                                <LanguageFlag code={lang.code} />
-                              </span>
-                              <div className="flex min-w-0 flex-1 flex-col">
-                                <span className="text-sn-13 text-foreground font-semibold">
+                              <SettingsRowIcon>
+                                <span className="flex h-5 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[3px]">
+                                  <LanguageFlag code={lang.code} />
+                                </span>
+                              </SettingsRowIcon>
+                              <div className="flex min-w-0 flex-1 flex-col text-start">
+                                <span className="text-sn-13 text-foreground truncate font-semibold">
                                   {lang.nativeName}
                                 </span>
-                                <span className="text-sn-12 text-muted">{lang.name}</span>
+                                <span className="text-sn-12 text-muted truncate">{lang.name}</span>
                               </div>
                               <Radio.Control className="ms-auto size-5">
                                 <Radio.Indicator />
@@ -175,15 +174,15 @@ export function LanguageSelectionDialog() {
                   className="mt-6 w-full font-semibold"
                 >
                   {continueLabel}
-                  <AppIcon
-                    icon={isContinuing ? Loading03Icon : ArrowRight01Icon}
-                    size={14}
-                    className={
-                      isContinuing
-                        ? 'shrink-0 animate-spin motion-reduce:animate-none'
-                        : 'shrink-0 rtl:rotate-180'
-                    }
-                  />
+                  {isContinuing ? (
+                    <InlineSpinner size="xs" aria-hidden />
+                  ) : (
+                    <AppIcon
+                      icon={ArrowRight01Icon}
+                      size={14}
+                      className="shrink-0 rtl:rotate-180"
+                    />
+                  )}
                 </Button>
               </form>
             </div>

@@ -40,8 +40,8 @@
 }
 
 .pdf-viewer-container ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 5px;
+  height: 5px;
 }
 
 .pdf-viewer-container ::-webkit-scrollbar-track {
@@ -50,7 +50,7 @@
 
 .pdf-viewer-container ::-webkit-scrollbar-thumb {
   background: var(--app-scrollbar-thumb);
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 .pdf-viewer-container ::-webkit-scrollbar-thumb:hover {

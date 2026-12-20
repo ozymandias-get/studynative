@@ -160,13 +160,13 @@ function DraftPromptSection({
         aria-label={t('ai_draft_quick_action_label')}
       >
         <Tooltip>
-          <TooltipTrigger className="min-w-0 shrink">
+          <TooltipTrigger asChild>
             <Select.Trigger
               id="ai-draft-quick-action"
               style={quickActionKey ? SELECTED_TRIGGER_STYLE : undefined}
               className={cn(
                 TRIGGER_CLASS,
-                'max-w-[10.5rem]',
+                'max-w-[10.5rem] min-w-0 shrink',
                 quickActionKey ? 'text-foreground font-semibold' : 'text-muted'
               )}
             >
@@ -180,7 +180,7 @@ function DraftPromptSection({
               ) : (
                 <AppIcon icon={FlashIcon} size={14} className="shrink-0" />
               )}
-              <Select.Value>{quickActionLabel}</Select.Value>
+              <Select.Value className="min-w-0 truncate">{quickActionLabel}</Select.Value>
               <Select.Indicator />
             </Select.Trigger>
           </TooltipTrigger>
@@ -217,13 +217,13 @@ function DraftPromptSection({
         aria-label={t('ai_draft_prompt_label')}
       >
         <Tooltip>
-          <TooltipTrigger className="min-w-0 shrink">
+          <TooltipTrigger asChild>
             <Select.Trigger
               id="ai-draft-prompt"
               style={selectedPromptId ? SELECTED_TRIGGER_STYLE : undefined}
               className={cn(
                 TRIGGER_CLASS,
-                'max-w-[16rem]',
+                'max-w-[16rem] min-w-0 shrink',
                 selectedPromptId ? 'text-foreground font-semibold' : 'text-muted'
               )}
             >

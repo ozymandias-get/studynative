@@ -128,7 +128,7 @@ const UpdatesCard = memo(
     return (
       <section
         aria-labelledby="about-updates-title"
-        className="border-border flex items-start justify-between gap-3 border-t px-4 py-3"
+        className="border-border @container flex items-start justify-between gap-3 border-t px-4 py-3"
       >
         <div className="min-w-0 flex-1">
           <h3
@@ -143,16 +143,16 @@ const UpdatesCard = memo(
         </div>
 
         {isAvailable ? (
-          <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row">
+          <div className="flex shrink-0 flex-col items-end gap-1.5 @sm:flex-row">
             <Button
               type="button"
-              variant="outline"
+              variant="default"
               size="xs"
               onClick={() => void openReleasesPage()}
               className="shrink-0 gap-1.5"
             >
               <DownloadIcon className="size-3.5" />
-              <span className="text-sn-11 font-medium">{t('download_from_github')}</span>
+              {t('download_from_github')}
             </Button>
             <Button
               type="button"
@@ -163,7 +163,7 @@ const UpdatesCard = memo(
               aria-busy={isChecking}
               className="shrink-0 whitespace-nowrap"
             >
-              <span className="text-sn-11 font-medium">{t('check_for_updates')}</span>
+              {t('check_for_updates')}
             </Button>
           </div>
         ) : (
@@ -176,7 +176,7 @@ const UpdatesCard = memo(
             aria-busy={isChecking}
             className="shrink-0 whitespace-nowrap"
           >
-            <span className="text-sn-11 font-medium">{t('check_for_updates')}</span>
+            {t('check_for_updates')}
           </Button>
         )}
       </section>

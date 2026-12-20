@@ -1,6 +1,6 @@
 import { cn } from '@shared/lib/uiUtils'
 
-import { Tooltip as HeroTooltip } from '@heroui/react'
+import { Kbd as HeroKbd, Tooltip as HeroTooltip } from '@heroui/react'
 import { mergeProps, mergeRefs } from '@react-aria/utils'
 import * as React from 'react'
 
@@ -469,4 +469,38 @@ function WithTooltip({
   )
 }
 
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, WithTooltip }
+const KBD_BASE_CLASSES =
+  'inline-flex items-center justify-center gap-0.5 rounded-md border border-border bg-default font-mono font-medium text-muted select-none pointer-events-none transition-colors'
+
+const KBD_VARIANT_CLASSES = {
+  default: 'text-muted',
+  outline: 'border-border-secondary bg-transparent text-foreground'
+} as const
+
+const KBD_SIZE_CLASSES = {
+  xs: 'text-sn-10 h-4 min-w-4 rounded-sm px-1 leading-none',
+  sm: 'text-sn-11 h-5 min-w-5 rounded-md px-1.5 leading-none',
+  default: 'text-sn-12 h-5.5 min-w-5.5 rounded-md px-2 leading-none'
+} as const
+
+interface KbdProps extends Omit<React.ComponentProps<'kbd'>, 'children'> {
+  children: React.ReactNode
+  variant?: keyof typeof KBD_VARIANT_CLASSES
+  size?: keyof typeof KBD_SIZE_CLASSES
+}
+
+function Kbd({ className, variant = 'default', size = 'default', ...props }: KbdProps) {
+  return (
+    <HeroKbd
+      className={cn(
+        KBD_BASE_CLASSES,
+        KBD_VARIANT_CLASSES[variant],
+        KBD_SIZE_CLASSES[size],
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export { Kbd, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, WithTooltip }

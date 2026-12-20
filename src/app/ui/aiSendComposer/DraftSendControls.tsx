@@ -5,7 +5,6 @@ import { AppIcon } from '@ui/components/Icons'
 import {
   Alert02Icon,
   AlertCircleIcon,
-  Loading03Icon,
   RotateLeft01Icon,
   SentIcon
 } from '@hugeicons/core-free-icons'
@@ -41,7 +40,6 @@ function DraftSendControls({
   onRetry,
   onDismiss,
   feedback,
-  isSubmitting,
   isResendSafe,
   showOutcome: shouldShowOutcome = true
 }: DraftSendControlsProps) {
@@ -70,8 +68,8 @@ function DraftSendControls({
 
   if (!statusLabel && !hasSecondaryAction) return null
 
-  const statusIcon =
-    feedback === 'sending' ? Loading03Icon : isIncomplete ? Alert02Icon : AlertCircleIcon
+  const isSendingStatus = feedback === 'sending'
+  const statusIcon = isIncomplete ? Alert02Icon : AlertCircleIcon
 
   const statusTone = isIncomplete
     ? 'text-warning'
@@ -89,7 +87,7 @@ function DraftSendControls({
           variant="ghost"
           size="xs"
           onClick={onRetry}
-          className="text-sn-11 text-muted hover:text-foreground h-5 shrink-0 gap-1 rounded-full px-2 font-medium"
+          className="text-sn-11 text-muted hover:text-foreground shrink-0 gap-1 rounded-full px-2 font-medium"
         >
           <AppIcon icon={RotateLeft01Icon} size={12} className="shrink-0" />
           {t('ai_send_retry')}
@@ -104,7 +102,7 @@ function DraftSendControls({
           variant="ghost"
           size="xs"
           onClick={onDismiss}
-          className="text-sn-11 text-muted hover:text-foreground h-5 shrink-0 rounded-full px-2 font-medium"
+          className="text-sn-11 text-muted hover:text-foreground shrink-0 rounded-full px-2 font-medium"
         >
           {t('ai_send_dismiss')}
         </Button>
@@ -114,7 +112,7 @@ function DraftSendControls({
 
       {/* Durum yalnızca anlamlı olduğunda yer alır; başlık zaten içerik sayısını
           gösterdiği için boşta "0 öğe" tekrarı yoktur. */}
-      {statusLabel && statusIcon && (
+      {statusLabel && (isSendingStatus || statusIcon) && (
         <div
           className={cn(
             'flex min-w-0 shrink items-center gap-1',
@@ -123,15 +121,11 @@ function DraftSendControls({
           role="status"
           aria-live="polite"
         >
-          <AppIcon
-            icon={statusIcon}
-            size={14}
-            className={cn(
-              'shrink-0',
-              isSubmitting && feedback === 'sending' && 'animate-spin',
-              statusTone
-            )}
-          />
+          {isSendingStatus ? (
+            <InlineSpinner size="xs" className={cn('shrink-0', statusTone)} aria-hidden />
+          ) : (
+            <AppIcon icon={statusIcon} size={14} className={cn('shrink-0', statusTone)} />
+          )}
           <WithTooltip label={statusLabel}>
             <span
               className={cn(
@@ -196,18 +190,14 @@ export function DraftSendButton({
         type="button"
         onClick={onSend}
         disabled={isDisabled}
+        variant={isDisabled ? 'secondary' : 'default'}
         size="sm"
         // `@max-[330px]` etiketi gizlediğinde düğmenin erişilebilir adı metinden
         // gelmezdi; `aria-label` adı her genişlikte korur.
         aria-label={label}
         aria-busy={intent === 'sending' || undefined}
         data-testid="ai-draft-send"
-        className={cn(
-          'text-sn-11 h-7 min-w-[120px] shrink-0 justify-center gap-1.5 rounded-full px-3 font-semibold transition-[background-color,color,box-shadow] @max-[330px]:min-w-0 @max-[330px]:px-2.5',
-          isDisabled
-            ? 'bg-surface-tertiary text-muted hover:bg-surface-tertiary border-0 opacity-100 shadow-none'
-            : 'bg-foreground text-background hover:bg-foreground/90'
-        )}
+        className="text-sn-11 h-7 min-w-0 shrink-0 justify-center gap-1.5 rounded-full px-3 font-semibold transition-[background-color,color,box-shadow] @max-[330px]:px-2.5"
       >
         {intent === 'sending' ? <InlineSpinner size="sm" /> : <AppIcon icon={sendIcon} size={14} />}
         <span className="max-w-[9rem] truncate @max-[330px]:hidden">{label}</span>

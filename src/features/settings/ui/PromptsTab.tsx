@@ -374,7 +374,7 @@ const PromptsTab = memo(() => {
                 {/* Ekle — tek satır, projeye uygun minimal */}
                 <form
                   onSubmit={handleAddPrompt}
-                  className="border-border/80 bg-surface-secondary/40 focus-within:border-border-secondary focus-within:ring-focus focus-within:bg-surface-secondary/60 rounded-xl border p-3 transition-colors focus-within:ring-2"
+                  className="border-border/80 bg-surface-secondary/40 focus-within:border-border-secondary focus-within:bg-surface-secondary/60 has-[:focus-visible]:ring-focus rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-2"
                 >
                   <div className="mb-1.5 flex items-center gap-1.5 px-1">
                     <AppIcon icon={SparklesIcon} size={12} className="text-accent" />

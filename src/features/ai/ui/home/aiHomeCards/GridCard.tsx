@@ -1,6 +1,12 @@
 import { MagicCard } from '@app/components/ui/magic-card'
 import { cn } from '@shared/lib/uiUtils'
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/components/primitives'
+import {
+  Button,
+  IconButton,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@shared/ui/components/primitives'
 import { AppIcon, getAiIcon } from '@ui/components/Icons'
 
 import { ArrowUpRight01Icon, StarIcon } from '@hugeicons/core-free-icons'
@@ -115,7 +121,7 @@ const GridCard = memo<GridCardProps>(function GridCard({
       className={cn(isReorderable && 'cursor-grab active:cursor-grabbing')}
       style={{ opacity: isDragging ? 0.4 : 1 }}
     >
-      <div className="relative h-full">
+      <div className="relative isolate h-full">
         <MagicCard
           className={cn(
             'h-full rounded-xl',
@@ -186,7 +192,7 @@ const GridCard = memo<GridCardProps>(function GridCard({
                       {isActive && <span className="bg-success size-2 rounded-full" />}
                     </span>
                     <div className="text-muted/60 group-hover/magic:text-foreground motion-normal opacity-0 transition-[opacity,color] group-focus-within/magic:opacity-100 group-hover/magic:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100">
-                      <AppIcon icon={ArrowUpRight01Icon} size={14} />
+                      <AppIcon icon={ArrowUpRight01Icon} size={14} className="rtl:-scale-x-100" />
                     </div>
                   </div>
                 </Button>
@@ -197,8 +203,10 @@ const GridCard = memo<GridCardProps>(function GridCard({
             {onToggleFavorite && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <IconButton
                     type="button"
+                    size="compact"
+                    variant="ghost"
                     data-favorite-toggle={itemId}
                     aria-pressed={isFavorite}
                     aria-label={favoriteActionLabel}
@@ -214,7 +222,7 @@ const GridCard = memo<GridCardProps>(function GridCard({
                           : undefined
                       onToggleFavorite(itemId, previousControl)
                     }}
-                    className="text-muted/70 group-hover/magic:text-muted hover:text-foreground hover:bg-default focus-visible:ring-focus motion-normal ms-0.5 me-2 flex size-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                    className="text-muted/70 group-hover/magic:text-muted hover:text-foreground hover:bg-default focus-visible:ring-focus motion-normal ms-0.5 me-2 shrink-0 rounded-md transition-colors"
                   >
                     <AppIcon
                       icon={StarIcon}
@@ -222,7 +230,7 @@ const GridCard = memo<GridCardProps>(function GridCard({
                       fill={isFavorite ? 'currentColor' : 'none'}
                       className={isFavorite ? 'text-warning' : undefined}
                     />
-                  </button>
+                  </IconButton>
                 </TooltipTrigger>
                 <TooltipContent side="top">{favoriteActionLabel}</TooltipContent>
               </Tooltip>

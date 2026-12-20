@@ -8,8 +8,8 @@ function BrowserFallback() {
   const { t } = useTranslation()
 
   return (
-    <main className="z-modal bg-background fixed inset-0 flex items-start justify-center overflow-x-hidden overflow-y-auto p-6">
-      <div className="animate-surface-in border-border bg-surface shadow-overlay relative z-10 my-auto flex w-full max-w-md flex-col items-center rounded-2xl border p-8 text-center">
+    <main className="z-modal bg-background custom-scrollbar fixed inset-0 flex items-start justify-center overflow-x-hidden overflow-y-auto p-6">
+      <div className="animate-surface-in border-border bg-surface shadow-overlay relative my-auto flex w-full max-w-md flex-col items-center rounded-2xl border p-8 text-center">
         <div className="border-accent/20 bg-default text-accent relative mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border shadow-[var(--surface-shadow)]">
           <AppIcon icon={ComputerIcon} size={32} aria-hidden="true" />
           <AppIcon
