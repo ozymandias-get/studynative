@@ -47,22 +47,19 @@ interface ModelsTabProps {
   onClose?: () => void
 }
 
+const MIN_ENABLED_MODELS = 1
+
 const ModelsTab = memo(function ModelsTab({ onClose }: ModelsTabProps = {}) {
   const { enabledModels, favoriteModels, aiSites, defaultAiModel } = useAiModelsCatalog()
   const { setEnabledModels, setDefaultAiModel, toggleFavoriteModel } = useAiModelActions()
   const { reloadActiveContent } = useAiContentHostActions()
   const { t } = useTranslation()
-  const translate = useCallback(
-    (key: string, params?: Record<string, string>) => (params ? t(key, params) : t(key)),
-    [t]
-  )
   const { showError } = useToastActions()
   const { mutateAsync: deleteCustomAi, isPending: isDeleting } = useDeleteCustomAi()
   const { mutateAsync: clearAiModelData, isPending: isClearingModelData } = useClearAiModelData()
   const [shouldShowAddForm, setShouldShowAddForm] = useState(false)
   const { expandedPlatformId, exitingPlatformIds, handleToggleExpanded, handleCloseAnimationEnd } =
     usePlatformExpansion(aiSites)
-  const MIN_ENABLED_MODELS = 1
 
   const { confirm, props: confirmProps } = useConfirmDialog()
   const sessions = useSiteSessionsState()
@@ -231,7 +228,7 @@ const ModelsTab = memo(function ModelsTab({ onClose }: ModelsTabProps = {}) {
           key={key}
           aiKey={key}
           site={site}
-          t={translate}
+          t={t}
           isEnabled={enabledModels.includes(key)}
           isDefault={defaultAiModel === key}
           isDeleting={isDeleting}
@@ -282,7 +279,7 @@ const ModelsTab = memo(function ModelsTab({ onClose }: ModelsTabProps = {}) {
       performClearModelData,
       performDeleteAi,
       handleManageGoogleSession,
-      translate
+      t
     ]
   )
 

@@ -2,13 +2,14 @@ import {
   Cancel01Icon,
   Delete02Icon,
   Download01Icon,
+  GithubIcon as HugeGithubIcon,
   LinkSquare02Icon,
   Loading03Icon,
   RefreshIcon as HugeRefreshIcon,
   Tick02Icon
 } from '@hugeicons/core-free-icons'
 
-import { TokenHugeIcon } from './AppIcon'
+import { AppIcon, TokenHugeIcon } from './AppIcon'
 import { type IconProps, resolveIconClasses } from './iconProps'
 
 export const CloseIcon = (props: IconProps) => <TokenHugeIcon icon={Cancel01Icon} {...props} />
@@ -20,6 +21,10 @@ export const TrashIcon = (props: IconProps) => <TokenHugeIcon icon={Delete02Icon
 export const RefreshIcon = (props: IconProps) => <TokenHugeIcon icon={HugeRefreshIcon} {...props} />
 
 export const DownloadIcon = (props: IconProps) => <TokenHugeIcon icon={Download01Icon} {...props} />
+
+export const GithubIcon = ({ className = 'w-5 h-5', style }: IconProps) => (
+  <AppIcon icon={HugeGithubIcon} size={20} className={className} style={style} />
+)
 
 export const ExternalLinkIcon = (props: IconProps) => (
   <TokenHugeIcon icon={LinkSquare02Icon} {...props} />

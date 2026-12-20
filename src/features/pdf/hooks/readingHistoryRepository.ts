@@ -7,6 +7,12 @@ import type { LastReadingInfo } from './types'
 
 export const MAX_RECENT_PDFS = 24
 
+function sanitizeInteger(value: unknown, fallback: number, minimum: number): number {
+  if (!Number.isInteger(value)) return fallback
+  const numeric = Number(value)
+  return numeric >= minimum ? numeric : fallback
+}
+
 function sanitizeReadingInfo(info: unknown): LastReadingInfo | null {
   if (!info || typeof info !== 'object') return null
   const entry = info as Partial<LastReadingInfo>
@@ -20,16 +26,8 @@ function sanitizeReadingInfo(info: unknown): LastReadingInfo | null {
 
   // Page and total must be usable numbers: a NaN, a fraction or a negative
   // value would be passed to the viewer as a page that does not exist.
-  const page =
-    typeof entry.page === 'number' && Number.isInteger(entry.page) && entry.page > 0
-      ? entry.page
-      : 1
-  const totalPages =
-    typeof entry.totalPages === 'number' &&
-    Number.isInteger(entry.totalPages) &&
-    entry.totalPages >= 0
-      ? entry.totalPages
-      : 0
+  const page = sanitizeInteger(entry.page, 1, 1)
+  const totalPages = sanitizeInteger(entry.totalPages, 0, 0)
 
   return {
     name: entry.name,
@@ -97,12 +95,7 @@ function parseReadingHistory(stored: string | null): LastReadingInfo[] {
 }
 
 export function readReadingHistory(): LastReadingInfo[] {
-  try {
-    return parseReadingHistory(getStorageItem(STORAGE_KEYS.LAST_PDF_READING))
-  } catch (err) {
-    reportSuppressedError('readingHistory.read', { cause: err })
-    return []
-  }
+  return parseReadingHistory(getStorageItem(STORAGE_KEYS.LAST_PDF_READING))
 }
 
 /** Writes the history and reports whether the store accepted it. */

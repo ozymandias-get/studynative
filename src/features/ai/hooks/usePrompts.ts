@@ -1,6 +1,6 @@
-import { type Prompt } from '@shared/constants/prompts'
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { useLocalStorage, useLocalStorageString } from '@shared/hooks/useLocalStorage'
+import { type Prompt } from '@shared/types/prompt'
 
 import { useCallback, useEffect, useMemo } from 'react'
 
@@ -88,11 +88,9 @@ export function usePrompts(): UsePromptsReturn {
   const deletePrompt = useCallback(
     (id: string) => {
       setCustomPrompts((prev) => normalizeCustomPrompts(prev).filter((p) => p.id !== id))
-      if (selectedPromptId === id) {
-        setSelectedPromptId('')
-      }
+      setSelectedPromptId((currentId) => (currentId === id ? '' : currentId))
     },
-    [setCustomPrompts, selectedPromptId, setSelectedPromptId]
+    [setCustomPrompts, setSelectedPromptId]
   )
 
   const selectPrompt = useCallback(

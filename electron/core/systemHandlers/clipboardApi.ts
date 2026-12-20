@@ -78,13 +78,9 @@ interface ClipboardItemLike {
 
 const clipboardWriteQueue = new SerialTaskQueue()
 
-function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
-  return clipboardWriteQueue.run(task)
-}
-
 /** Pano yazma sırasına katılır (restore kararı + yazma atomik görünsün). */
 export function enqueueClipboardWrite<T>(task: () => Promise<T>): Promise<T> {
-  return enqueueWrite(task)
+  return clipboardWriteQueue.run(task)
 }
 
 /** Best-effort plain text for an HTML fragment, for the `text/plain` flavour. */
@@ -250,11 +246,7 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
       if (item.types.includes(TEXT_HTML)) htmlSources += 1
       if (item.types.some((type) => type.startsWith(IMAGE_PREFIX))) imageSources += 1
       if (text === undefined && item.types.includes(TEXT_PLAIN)) {
-        const result = await readTextFlavour(
-          item,
-          TEXT_PLAIN,
-          Math.min(MAX_CLIPBOARD_FLAVOUR_BYTES, remainingBytes())
-        )
+        const result = await readTextFlavour(item, TEXT_PLAIN, remainingBytes())
         if (result.ok) {
           text = result.value
           if (result.value) totalBytesRead += Buffer.byteLength(result.value, 'utf8')
@@ -263,11 +255,7 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
         }
       }
       if (html === undefined && item.types.includes(TEXT_HTML)) {
-        const result = await readTextFlavour(
-          item,
-          TEXT_HTML,
-          Math.min(MAX_CLIPBOARD_FLAVOUR_BYTES, remainingBytes())
-        )
+        const result = await readTextFlavour(item, TEXT_HTML, remainingBytes())
         if (result.ok) {
           html = result.value
           if (result.value) totalBytesRead += Buffer.byteLength(result.value, 'utf8')
@@ -277,11 +265,7 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
       }
       const imageType = item.types.find((type) => type.startsWith(IMAGE_PREFIX))
       if (image === undefined && imageType !== undefined) {
-        const result = await readImageFlavour(
-          item,
-          imageType,
-          Math.min(MAX_CLIPBOARD_FLAVOUR_BYTES, remainingBytes())
-        )
+        const result = await readImageFlavour(item, imageType, remainingBytes())
         if (result.ok) {
           image = result.value
           if (result.value) totalBytesRead += result.value.bytes.length
@@ -299,11 +283,7 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
         if (isSupportedClipboardType(type)) continue
         extraTypeSources.set(type, (extraTypeSources.get(type) ?? 0) + 1)
         if (extraFlavours.some((flavour) => flavour.type === type)) continue
-        const result = await readBytesFlavour(
-          item,
-          type,
-          Math.min(MAX_CLIPBOARD_FLAVOUR_BYTES, remainingBytes())
-        )
+        const result = await readBytesFlavour(item, type, remainingBytes())
         if (result.ok) {
           if (result.bytes) {
             extraFlavours.push({ type, bytes: result.bytes })
@@ -342,22 +322,9 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
   }
 }
 
-/** Backwards-compatible snapshot read; total failure looks like an empty clipboard. */
-export async function readClipboardSnapshot(): Promise<ClipboardSnapshotData> {
-  return (await readClipboardSnapshotWithStatus()).data
-}
-
 /** Writes plain text. Rejects if the write fails. */
 export async function writeClipboardText(text: string): Promise<void> {
-  await enqueueWrite(() => clipboard.write([new ClipboardItem({ [TEXT_PLAIN]: text })]))
-}
-
-/** Writes an image. Rejects if the write fails. */
-export async function writeClipboardImage(image: {
-  mimeType: string
-  bytes: Buffer
-}): Promise<void> {
-  await enqueueWrite(() => writeClipboardImageUnlocked(image))
+  await enqueueClipboardWrite(() => clipboard.write([new ClipboardItem({ [TEXT_PLAIN]: text })]))
 }
 
 /**
@@ -371,19 +338,6 @@ export async function writeClipboardImageUnlocked(image: {
   await clipboard.write([
     new ClipboardItem({ [image.mimeType]: toFlavourBlob(image.mimeType, image.bytes) })
   ])
-}
-
-/**
- * Restores a snapshot, writing every supported flavour together in one
- * ClipboardItem so an image does not drop the text/HTML side of the clipboard.
- *
- * Resolves `false` when the write fails, so a caller can tell "restored" from
- * "clipboard refused it" without a thrown error. The refusal itself is logged
- * here: the caller only receives `false` across the IPC bridge, so this is the
- * one place that still knows whether the clipboard was locked by another app.
- */
-export async function writeClipboardSnapshot(data: ClipboardSnapshotData): Promise<boolean> {
-  return enqueueWrite(() => writeClipboardSnapshotUnlocked(data))
 }
 
 /**

@@ -12,8 +12,10 @@
  * chain of a site is dropped as soon as it is idle.
  */
 
-/** The tail of the chain of every site that is busy. */
-const chains = new Map<string, Promise<void>>()
+import { createKeyedSerialQueue } from '../../../shared/lib/keyedSerialQueue.js'
+
+/** The tails of the locks of the sites that are busy. */
+const locks = createKeyedSerialQueue()
 
 /**
  * Runs a task alone for the site it belongs to.
@@ -23,21 +25,6 @@ const chains = new Map<string, Promise<void>>()
  * keep the next one from running: the chain only ever holds promises that
  * settle.
  */
-export async function withSiteSessionLock<T>(siteId: string, task: () => Promise<T>): Promise<T> {
-  const previous = chains.get(siteId) ?? Promise.resolve()
-  const result = previous.then(task)
-
-  const settled = result.then(
-    () => undefined,
-    () => undefined
-  )
-  chains.set(siteId, settled)
-
-  // The chain of an idle site is dropped: a map that grows with every site
-  // the user ever touched would keep them alive for the whole session.
-  void settled.then(() => {
-    if (chains.get(siteId) === settled) chains.delete(siteId)
-  })
-
-  return result
+export function withSiteSessionLock<T>(siteId: string, task: () => Promise<T>): Promise<T> {
+  return locks.enqueue(siteId, task)
 }

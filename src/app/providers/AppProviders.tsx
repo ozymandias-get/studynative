@@ -1,16 +1,20 @@
 import AppEffects from '@app/effects/AppEffects'
+import { useLanguageInit } from '@shared/stores/languageStore'
 import { TooltipProvider } from '@shared/ui/components/primitives'
 
+import { QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
 import { AiProvider } from './ai-context'
 import AppToolProvider from './AppToolContext'
-import QueryProvider from './QueryProvider'
+import { queryClient } from './queryClient'
 import UpdateProvider from './UpdateContext'
 
 function AppProviders({ children }: { children: ReactNode }) {
+  useLanguageInit()
+
   return (
-    <QueryProvider>
+    <QueryClientProvider client={queryClient}>
       <UpdateProvider>
         <AppEffects />
         <AiProvider>
@@ -22,7 +26,7 @@ function AppProviders({ children }: { children: ReactNode }) {
           </AppToolProvider>
         </AiProvider>
       </UpdateProvider>
-    </QueryProvider>
+    </QueryClientProvider>
   )
 }
 

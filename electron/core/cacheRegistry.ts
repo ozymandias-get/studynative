@@ -4,7 +4,8 @@ import path from 'path'
 
 import { GOOGLE_AI_WEB_SESSION_PARTITION } from '../../shared/constants/googleAiWebApps.js'
 import { APP_CONFIG } from '../app/constants.js'
-import { AI_REGISTRY, INACTIVE_PLATFORMS } from '../features/ai/aiManager.js'
+import { AI_REGISTRY } from '../features/ai/aiManager.js'
+import { normalizePartitionKey } from './livePartitionRegistry.js'
 import { getPartitionDirectoryName } from './partitionPaths.js'
 
 export interface CacheRule {
@@ -53,14 +54,14 @@ const partitionActivity = new Map<string, number>()
 /** Partition'un son kullanım zamanını günceller */
 export function markPartitionActive(partitionKey: string): void {
   if (!partitionKey) return
-  const normalized = partitionKey.replace(/^persist:/, '')
+  const normalized = normalizePartitionKey(partitionKey)
   if (!normalized) return
   partitionActivity.set(normalized, Date.now())
 }
 
 /** Partition'un aktivite kategorisini döndürür */
 export function getActivityCategory(partitionKey: string): ActivityCategory {
-  const normalized = partitionKey.replace(/^persist:/, '')
+  const normalized = normalizePartitionKey(partitionKey)
   const lastAccessed = partitionActivity.get(normalized)
   if (!lastAccessed) return 'cold' // Hiç kullanılmamış → soğuk
 
@@ -78,7 +79,7 @@ export function getEffectiveTtl(partitionKey: string): number {
 
 /** Partition'un son aktivite zamanını döndürür (ms) */
 export function getPartitionLastActive(partitionKey: string): number | null {
-  const normalized = partitionKey.replace(/^persist:/, '')
+  const normalized = normalizePartitionKey(partitionKey)
   return partitionActivity.get(normalized) ?? null
 }
 
@@ -117,28 +118,21 @@ function partitionCacheRules(partitionKey: string): CacheRule[] {
   }))
 }
 
-function buildProtectedFiles(): Set<string> {
-  return new Set([
-    'window-state.json',
-    'pdf-allowlist.json',
-    'ai_custom_selectors.json',
-    'ai_custom_platforms.json',
-    // Legacy API chat config: the feature is gone, but the file still holds a
-    // user's encrypted API keys. It is never read or rewritten again; keeping
-    // it protected means a cache sweep cannot destroy it without consent.
-    'api_chat_config.json',
-    // The per-site import switches, and the legacy file they are migrated from.
-    'site-sessions.json',
-    'gemini-web-session.json'
-  ])
-}
+const protectedFiles = new Set([
+  'window-state.json',
+  'pdf-allowlist.json',
+  'ai_custom_selectors.json',
+  'ai_custom_platforms.json',
+  // Legacy API chat config: the feature is gone, but the file still holds a
+  // user's encrypted API keys. It is never read or rewritten again; keeping
+  // it protected means a cache sweep cannot destroy it without consent.
+  'api_chat_config.json',
+  // The per-site import switches, and the legacy file they are migrated from.
+  'site-sessions.json',
+  'gemini-web-session.json'
+])
 
-function buildProtectedDirs(): Set<string> {
-  return new Set(['gemini-web-profile'])
-}
-
-const protectedFiles = buildProtectedFiles()
-const protectedDirs = buildProtectedDirs()
+const protectedDirs = new Set(['gemini-web-profile'])
 
 /**
  * Partition storage sub-directories that hold session/credential state and must
@@ -158,7 +152,7 @@ const BASE_RULES: CacheRule[] = SAFE_CACHE_DIRS.map((dir) => ({
 }))
 
 /** The shared Google session is not a single platform's private cache. */
-const SHARED_GOOGLE_PARTITION = GOOGLE_AI_WEB_SESSION_PARTITION.replace(/^persist:/, '')
+const SHARED_GOOGLE_PARTITION = normalizePartitionKey(GOOGLE_AI_WEB_SESSION_PARTITION)
 
 /**
  * Partition keys whose cache directories the app may sweep.
@@ -172,20 +166,15 @@ function collectAllPartitionKeys(): Set<string> {
 
   // 1. Varsayılan AI partition'ı (persist:ai_session)
   if (APP_CONFIG.PARTITIONS.AI) {
-    keys.add(APP_CONFIG.PARTITIONS.AI.replace('persist:', ''))
+    keys.add(normalizePartitionKey(APP_CONFIG.PARTITIONS.AI))
   }
 
   // 2. Aktif AI platformları
   for (const p of Object.values(AI_REGISTRY)) {
-    if (p.partition) keys.add(p.partition.replace('persist:', ''))
+    if (p.partition) keys.add(normalizePartitionKey(p.partition))
   }
 
-  // 3. Pasif (kayıtlı ama aktif olmayan) platformlar
-  for (const p of Object.values(INACTIVE_PLATFORMS)) {
-    if (p.partition) keys.add(p.partition.replace('persist:', ''))
-  }
-
-  // 4. Dinamik (özel platform) aktif partition'lar. Only `ai_*` keys are app
+  // 3. Dinamik (özel platform) aktif partition'lar. Only `ai_*` keys are app
   // platform partitions; a Google web-session key may also be in activity.
   for (const key of partitionActivity.keys()) {
     if (key.startsWith('ai_')) keys.add(key)
@@ -197,7 +186,7 @@ function collectAllPartitionKeys(): Set<string> {
 
 /** True when a partition's cache is owned by one app-managed AI platform. */
 export function isManagedCachePartition(partitionKey: string): boolean {
-  const normalized = partitionKey.replace(/^persist:/, '')
+  const normalized = normalizePartitionKey(partitionKey)
   if (!normalized || normalized === SHARED_GOOGLE_PARTITION) return false
   return collectAllPartitionKeys().has(normalized)
 }

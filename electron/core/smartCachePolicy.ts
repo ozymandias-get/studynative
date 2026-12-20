@@ -19,7 +19,6 @@ export interface CachePressure {
   limitBytes: number
   excessBytes: number
   shouldAutoClean: boolean
-  urgency: number // 0..100
 }
 
 export interface SmartCacheRecommendation {
@@ -46,28 +45,22 @@ export function getCachePressure(totalBytes: number): CachePressure {
   const pct = limit > 0 ? safeTotal / limit : 0
   const excess = Math.max(0, safeTotal - limit)
   let level: PressureLevel = 'normal'
-  let urgency = 0
   let shouldAutoClean = false
 
   if (pct >= WATERMARKS.critical) {
     level = 'critical'
-    urgency = 100
     shouldAutoClean = true
   } else if (pct >= WATERMARKS.high) {
     level = 'high'
-    urgency = 75
     shouldAutoClean = true
   } else if (pct >= WATERMARKS.warning) {
     level = 'warning'
-    urgency = 50
     shouldAutoClean = true
   } else if (pct >= WATERMARKS.moderate) {
     level = 'moderate'
-    urgency = 25
     shouldAutoClean = false
   } else {
     level = 'normal'
-    urgency = 0
     shouldAutoClean = false
   }
 
@@ -77,8 +70,7 @@ export function getCachePressure(totalBytes: number): CachePressure {
     usedBytes: safeTotal,
     limitBytes: limit,
     excessBytes: excess,
-    shouldAutoClean,
-    urgency
+    shouldAutoClean
   }
 }
 

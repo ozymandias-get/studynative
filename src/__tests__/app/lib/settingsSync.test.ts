@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
+import { APP_SETTINGS_SYNC_KEYS } from '@shared-core/constants/appSettingsKeys'
 import { useAppearance } from '@shared/stores/appearanceStore'
 import { useLanguage } from '@shared/stores/languageStore'
 import { hydratePreferenceStores } from '@shared/stores/hydratePreferenceStores'
@@ -8,7 +9,6 @@ import {
   isSyncableSettingKey,
   PENDING_SETTINGS_SYNC_KEY,
   SETTINGS_REMOVED_VALUE,
-  SETTINGS_SYNC_KEYS,
   syncSettingToMain
 } from '@app/lib/settingsSync'
 import { useToastStore } from '@shared/stores/toastStore'
@@ -53,7 +53,7 @@ describe('settingsSync', () => {
   })
 
   it('marks whitelisted keys as syncable', () => {
-    expect(SETTINGS_SYNC_KEYS.length).toBeGreaterThan(0)
+    expect(APP_SETTINGS_SYNC_KEYS.length).toBeGreaterThan(0)
     expect(isSyncableSettingKey(STORAGE_KEYS.CUSTOM_PROMPTS)).toBe(true)
     expect(isSyncableSettingKey('appearance-storage')).toBe(true)
     expect(isSyncableSettingKey('some-other-key')).toBe(false)

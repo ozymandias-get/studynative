@@ -1,7 +1,7 @@
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { useLocalStorage } from '@shared/hooks'
 
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import {
   type PinnedAiProject,
@@ -19,13 +19,9 @@ export function usePinnedAiProjects() {
   const [stored] = useLocalStorage<PinnedAiProject[]>(STORAGE_KEYS.PINNED_AI_PROJECTS, [])
   const pinnedProjects = useMemo(() => sanitizePinnedAiProjects(stored), [stored])
 
-  const remove = useCallback((id: string) => {
-    removePinnedAiProject(id)
-  }, [])
-
-  const restore = useCallback((project: PinnedAiProject) => {
-    restorePinnedAiProject(project)
-  }, [])
-
-  return { pinnedProjects, removePinnedProject: remove, restorePinnedProject: restore }
+  return {
+    pinnedProjects,
+    removePinnedProject: removePinnedAiProject,
+    restorePinnedProject: restorePinnedAiProject
+  }
 }

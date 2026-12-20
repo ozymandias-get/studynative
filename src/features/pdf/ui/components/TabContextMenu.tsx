@@ -8,11 +8,11 @@ import { AppIcon } from '@ui/components/Icons'
 
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, type RefObject, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface TabContextMenuProps {
   contextMenu: { tabId: string; x: number; y: number } | null
   tab: PdfTab | undefined
-  tr: (key: string, fallback: string) => string
   onCloseTab: (tabId: string) => void
   onDismiss: () => void
   triggerRef?: RefObject<HTMLElement | null>
@@ -21,11 +21,11 @@ interface TabContextMenuProps {
 function TabContextMenu({
   contextMenu,
   tab,
-  tr,
   onCloseTab,
   onDismiss,
   triggerRef
 }: TabContextMenuProps) {
+  const { t } = useTranslation()
   const menuRef = useRef<HTMLDivElement>(null)
   const setMenuRef = useMenuKeyboardNavigation(menuRef, { onClose: onDismiss, triggerRef })
   // A drive tab renders a managed view under this strip; centering it at the
@@ -54,7 +54,7 @@ function TabContextMenu({
             onDismiss()
           }}
         >
-          {tr('tab_close', 'Close')}
+          {t('tab_close', { defaultValue: 'Close' })}
         </MenuItem>
       </MenuSurface>
     </TabContextMenuShell>

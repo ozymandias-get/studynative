@@ -14,49 +14,34 @@ export function usePdfTabState() {
       activePdfTabId: s.activePdfTabId
     }))
   )
-  const setActivePdfTab = usePdfTabStore((s) => s.setActivePdfTab)
-  const openPdfInTab = usePdfTabStore((s) => s.openPdfInTab)
-  const closePdfTab = usePdfTabStore((s) => s.closePdfTab)
-  const addEmptyPdfTab = usePdfTabStore((s) => s.addEmptyPdfTab)
-  const goToPdfHome = usePdfTabStore((s) => s.goToPdfHome)
-  const openGoogleDriveTab = usePdfTabStore((s) => s.openGoogleDriveTab)
-  const movePdfTab = usePdfTabStore((s) => s.movePdfTab)
+  const {
+    setActivePdfTab,
+    openPdfInTab,
+    closePdfTab,
+    addEmptyPdfTab,
+    goToPdfHome,
+    openGoogleDriveTab,
+    movePdfTab
+  } = usePdfTabStore.getState()
 
   const activeTab = useMemo(() => {
     if (!activePdfTabId) return null
     return pdfTabs.find((tab) => tab.id === activePdfTabId) || null
   }, [pdfTabs, activePdfTabId])
 
-  const pdfFile = useMemo(() => {
-    return activeTab?.kind === 'drive' ? null : activeTab?.file || null
-  }, [activeTab])
+  const pdfFile = activeTab?.kind === 'drive' ? null : activeTab?.file || null
 
-  return useMemo(
-    () => ({
-      pdfTabs,
-      activePdfTabId,
-      activePdfTab: activeTab,
-      pdfFile,
-      setActivePdfTab,
-      openPdfInTab,
-      closePdfTab,
-      addEmptyPdfTab,
-      goToPdfHome,
-      openGoogleDriveTab,
-      movePdfTab
-    }),
-    [
-      pdfTabs,
-      activePdfTabId,
-      activeTab,
-      pdfFile,
-      setActivePdfTab,
-      openPdfInTab,
-      closePdfTab,
-      addEmptyPdfTab,
-      goToPdfHome,
-      openGoogleDriveTab,
-      movePdfTab
-    ]
-  )
+  return {
+    pdfTabs,
+    activePdfTabId,
+    activePdfTab: activeTab,
+    pdfFile,
+    setActivePdfTab,
+    openPdfInTab,
+    closePdfTab,
+    addEmptyPdfTab,
+    goToPdfHome,
+    openGoogleDriveTab,
+    movePdfTab
+  }
 }

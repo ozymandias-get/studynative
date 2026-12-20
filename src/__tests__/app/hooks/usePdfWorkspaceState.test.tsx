@@ -70,7 +70,6 @@ const { usePdfWorkspaceState } = await import('@app/hooks/usePdfWorkspaceState')
 describe('usePdfWorkspaceState', () => {
   const defaultParams = {
     isInteractionBlocked: false,
-    isPanelResizing: false,
     confirmFileMismatch: vi.fn(async () => true)
   }
 

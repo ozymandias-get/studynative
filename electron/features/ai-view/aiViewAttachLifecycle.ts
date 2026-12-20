@@ -26,7 +26,7 @@ import {
   enqueueLifecycle,
   isAlive,
   isPlatformDeletionInProgress,
-  lifecycleTails,
+  lifecycleQueue,
   type ManagedAiView,
   nextGeneration,
   settlePendingNavigation,
@@ -83,7 +83,7 @@ function cleanupPartialAttach(viewId: string, entry: ManagedAiView): void {
     return
   }
   try {
-    ;(entry as ManagedAiView & { disposeFocus?: () => void }).disposeFocus?.()
+    entry.disposeFocus()
   } catch (error) {
     Logger.warn('[AiView] Failed to remove focus listener:', error)
   }
@@ -240,6 +240,7 @@ function attachResolved(
     pendingNavigationStartedAt: 0,
     pendingNavigationEpoch: 0,
     disposeBridge: () => {},
+    disposeFocus: () => {},
     disposeKeyboardGuard: () => {},
     disposeContextMenu: () => {}
   }
@@ -282,7 +283,7 @@ function attachResolved(
       noteFocusedSurface('ai', viewId)
     }
     webContents.on('focus', onWebContentsFocus)
-    ;(entry as ManagedAiView & { disposeFocus?: () => void }).disposeFocus = () => {
+    entry.disposeFocus = () => {
       try {
         webContents.off('focus', onWebContentsFocus)
       } catch {
@@ -410,7 +411,7 @@ function destroyEntry(viewId: string): boolean {
   cleanupCdpUploadsForView(viewId)
 
   try {
-    ;(entry as ManagedAiView & { disposeFocus?: () => void }).disposeFocus?.()
+    entry.disposeFocus()
   } catch (error) {
     Logger.warn('[AiView] Failed to remove focus listener:', error)
   }
@@ -548,7 +549,7 @@ export function destroyAllAiViews(): Promise<void> {
   // Ids with a queued-but-unfinished lifecycle operation are included: their view
   // does not exist yet, so listing `views` alone would let a pending attach
   // create a WebContents during shutdown.
-  const ids = new Set([...views.keys(), ...lifecycleTails.keys()])
+  const ids = new Set([...views.keys(), ...lifecycleQueue.keys()])
   return Promise.all([...ids].map((viewId) => destroyAiView(viewId))).then(() => undefined)
 }
 

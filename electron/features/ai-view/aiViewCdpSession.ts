@@ -1,6 +1,7 @@
 import type { WebContents } from 'electron'
 
 import { isAllowedAiOriginUrl } from '../../../shared/aiOriginPolicy.js'
+import { createKeyedSerialQueue } from '../../../shared/lib/keyedSerialQueue.js'
 import { Logger } from '../../core/logger.js'
 import { getManagedAiView, liveUrlOf, type ManagedAiView, views } from './aiViewState.js'
 import { isUrlTrustedForTarget } from './aiViewTargets.js'
@@ -72,7 +73,7 @@ export function captureDocumentGuard(viewId: string, expectedUrl?: string): Docu
   }
 }
 
-const operationTails = new Map<string, Promise<void>>()
+const operations = createKeyedSerialQueue()
 /**
  * Zaman aşımı sonrası izolasyonu kanıtlanamayan görünümler (viewId → belge
  * kimliği). Bu görünümlerde yeni mutasyon, fallback veya submit başlatılmaz.
@@ -118,17 +119,7 @@ function clearCdpViewUnverified(viewId: string): void {
 
 /** Aynı görünüme gelen CDP işlemlerini serileştirir; oturum asla çakışmaz. */
 export function enqueueCdpForView<T>(viewId: string, run: () => Promise<T>): Promise<T> {
-  const previous = operationTails.get(viewId) ?? Promise.resolve()
-  const settled = previous.then(run, run)
-  const tail = settled.then(
-    () => undefined,
-    () => undefined
-  )
-  operationTails.set(viewId, tail)
-  void tail.then(() => {
-    if (operationTails.get(viewId) === tail) operationTails.delete(viewId)
-  })
-  return settled
+  return operations.enqueue(viewId, run)
 }
 
 export function cdpSleep(ms: number): Promise<void> {

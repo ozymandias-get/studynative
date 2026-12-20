@@ -2,34 +2,34 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3297** (public: **2291**, internal: **1006**)
+Toplam sembol: **3295** (public: **2293**, internal: **1002**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
 | Function      | 1799 |
-| Component     | 273  |
-| Interface     | 242  |
-| Constant      | 234  |
-| ReExport      | 199  |
+| Component     | 272  |
+| Interface     | 243  |
+| Constant      | 238  |
+| ReExport      | 198  |
 | Hook          | 163  |
-| Type          | 128  |
+| Type          | 126  |
 | Method        | 72   |
 | TypeReExport  | 67   |
 | DefaultExport | 64   |
 | Class         | 15   |
 | Context       | 14   |
-| Provider      | 9    |
 | StarReExport  | 8    |
-| Service       | 5    |
+| Provider      | 7    |
 | Store         | 5    |
+| Service       | 4    |
 
 ## Modul dagilimi
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3297   |
+| `undefined` | 3295   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -47,7 +47,7 @@ Toplam sembol: **3297** (public: **2291**, internal: **1006**)
 - `createRecentAiWorkEntry` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:54`
 - `recordRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:205`
 - `replaceRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:214`
-- `normalizeExecutionResult` — ReExport (line 23) -> `src/features/ai/lib/send/scriptExecution.ts:54`
+- `normalizeExecutionResult` — ReExport (line 23) -> `src/features/ai/lib/send/scriptExecution.ts:53`
 - `canConsumeDraftForSendResult` — ReExport (line 25) -> `src/features/ai/lib/send/sendResultSemantics.ts:55`
 - `isUnsafeSendStage` — ReExport (line 26) -> `src/features/ai/lib/send/sendResultSemantics.ts:32`
 - `isVerifiedSubmitOutcome` — ReExport (line 27) -> `src/features/ai/lib/send/sendResultSemantics.ts:37`
@@ -59,7 +59,7 @@ Toplam sembol: **3297** (public: **2291**, internal: **1006**)
 - `AiSendOptions` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:219`
 - `AiSendResult` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:242`
 - `SendStage` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:185`
-- `enqueueSelectorRepair` — ReExport (line 46) -> `src/features/ai/lib/selectorRepair/repairQueue.ts:25`
+- `enqueueSelectorRepair` — ReExport (line 46) -> `src/features/ai/lib/selectorRepair/repairQueue.ts:27`
 
 ### `src/features/ai/aiViewSurface.ts`
 
@@ -99,7 +99,7 @@ Toplam sembol: **3297** (public: **2291**, internal: **1006**)
 
 ### `src/features/pdf/viewer.ts`
 
-- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:322`
+- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:317`
 - `PdfViewer` — ReExport (line 9) -> `src/features/pdf/ui/components/PdfViewer.tsx:132`
 
 ### `src/features/pdf/types.ts`
@@ -235,7 +235,7 @@ Toplam sembol: **3297** (public: **2291**, internal: **1006**)
 - `SELF_HEAL_PROMOTION_SUCCESS_THRESHOLD` — ReExport (line 40) -> `shared/selectorRepair/policyThresholds.ts:17`
 - `advanceRepairCandidate` — ReExport (line 43) -> `shared/selectorRepair/repairCandidate.ts:103`
 - `buildRepairCandidateId` — ReExport (line 44) -> `shared/selectorRepair/repairCandidate.ts:24`
-- `getRepairCandidate` — ReExport (line 45) -> `shared/selectorRepair/repairCandidate.ts:144`
+- `getRepairCandidate` — ReExport (line 45) -> `shared/selectorRepair/repairCandidate.ts:143`
 - `isSameRepairCandidate` — ReExport (line 46) -> `shared/selectorRepair/repairCandidate.ts:55`
 - `classifyRepairEligibility` — ReExport (line 49) -> `shared/selectorRepair/repairEvidence.ts:22`
 - `compareRepairEvidence` — ReExport (line 50) -> `shared/selectorRepair/repairEvidence.ts:85`

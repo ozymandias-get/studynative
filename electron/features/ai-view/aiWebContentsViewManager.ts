@@ -106,11 +106,7 @@ export function reloadManagedViewsInPartition(partition: string): number {
   let reloaded = 0
   for (const [viewId, entry] of views) {
     if (entry.partition !== partition || !isAlive(entry)) continue
-    try {
-      if (reloadAiView(viewId)) reloaded += 1
-    } catch (error) {
-      Logger.warn('[AiView] A view of the imported session could not be reloaded:', error)
-    }
+    if (reloadAiView(viewId)) reloaded += 1
   }
   return reloaded
 }

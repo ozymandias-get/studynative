@@ -28,6 +28,7 @@ import {
   SELF_HEAL_PROMOTION_SUCCESS_THRESHOLD
 } from '../../../../../shared/selectorRepair/index.js'
 import { buildInjectedStableSelectorHelper } from '../../lib/injectedPickerDom.js'
+import { SELECTOR_PRIORITY } from './selectorEngine.js'
 import { VOICE_CONTROL_LABEL_PATTERN } from './siteStrategyRegistry.js'
 
 /**
@@ -37,12 +38,12 @@ import { VOICE_CONTROL_LABEL_PATTERN } from './siteStrategyRegistry.js'
  * button must resolve through a selector at least as stable as a named
  * attribute instead of merely "some class".
  *
- * Mirrors `__SELECTOR_PRIORITY.name` from the injected selector engine.
+ * Derived from the single selector priority table injected by `selectorEngine`.
  */
-const BUTTON_MIN_SELECTOR_PRIORITY = 60
+const BUTTON_MIN_SELECTOR_PRIORITY = SELECTOR_PRIORITY.name
 
-/** Minimum selector priority for an input auto-repair. Mirrors `tagClass` (25). */
-const INPUT_MIN_SELECTOR_PRIORITY = 25
+/** Minimum selector priority for an input auto-repair: `tagClass`. */
+const INPUT_MIN_SELECTOR_PRIORITY = SELECTOR_PRIORITY.tagClass
 
 const INTERNAL_SELECTOR_MARKER =
   /^(?:fingerprint|text|semantic|provider|siteStrategy|heuristic|gemini|chatgpt|generic|builtin|config|__)[a-zA-Z]*:/i

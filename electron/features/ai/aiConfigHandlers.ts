@@ -1,6 +1,6 @@
 import type { AiSelectorConfig, SelectorRepairIntent } from '@shared-core/types'
 
-import { failure, success } from '../../../shared/lib/typedIpc.js'
+import { success } from '../../../shared/lib/typedIpc.js'
 import { canonicalizeHostname } from '../../../shared/selectorConfig.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { ConfigManager } from '../../core/configManager.js'
@@ -537,8 +537,7 @@ export function registerAiConfigHandlers() {
       if (!resolved) return success(null)
       return success(resolved)
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(

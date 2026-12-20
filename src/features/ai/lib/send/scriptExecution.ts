@@ -7,7 +7,6 @@ const DESTROYED_CONTENT_PATTERNS = [
   /webcontents was destroyed/i,
   /object has been destroyed/i,
   /attempting to call a function in a destroyed renderer/i,
-  /content frame has been disposed/i,
   /frame has been disposed/i
 ]
 

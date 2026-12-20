@@ -24,7 +24,6 @@ export const safeContentPaste = async (
     try {
       const hasPasted = await content.paste()
       if (hasPasted) return true
-      Logger.warn('[ContentPaste] content.paste() reported failure, attempting input simulation.')
     } catch (error) {
       Logger.error('[ContentPaste] Native paste response was lost:', error)
       return null

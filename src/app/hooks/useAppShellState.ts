@@ -12,12 +12,11 @@ export function useAppShellState() {
   useOnlineStatus()
 
   const { hasUpdateAvailable, updateInfo } = useUpdate()
-  const { isLayoutSwapped, focusMode, setFocusMode, toggleFocusMode } = useAppearance(
+  const { isLayoutSwapped, focusMode, setFocusMode } = useAppearance(
     useShallow((s) => ({
       isLayoutSwapped: s.isLayoutSwapped,
       focusMode: s.focusMode,
-      setFocusMode: s.setFocusMode,
-      toggleFocusMode: s.toggleFocusMode
+      setFocusMode: s.setFocusMode
     }))
   )
   const [isUpdateNoticeVisible, setIsUpdateNoticeVisible] = useState(true)
@@ -46,30 +45,18 @@ export function useAppShellState() {
   const focus = useMemo(
     () => ({
       mode: focusMode,
-      toggle: toggleFocusMode,
       close: closeFocusMode
     }),
-    [focusMode, toggleFocusMode, closeFocusMode]
+    [focusMode, closeFocusMode]
   )
 
-  return useMemo(
-    () => ({
-      hasUpdateAvailable,
-      updateInfo,
-      isLayoutSwapped,
-      isAiSurfaceMounted,
-      panelResize,
-      updateNotice,
-      focus
-    }),
-    [
-      hasUpdateAvailable,
-      updateInfo,
-      isLayoutSwapped,
-      isAiSurfaceMounted,
-      panelResize,
-      updateNotice,
-      focus
-    ]
-  )
+  return {
+    hasUpdateAvailable,
+    updateInfo,
+    isLayoutSwapped,
+    isAiSurfaceMounted,
+    panelResize,
+    updateNotice,
+    focus
+  }
 }

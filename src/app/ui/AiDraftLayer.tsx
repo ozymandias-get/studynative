@@ -2,7 +2,7 @@ import { AI_DRAFT_DRIVE_SLOT_ID, AI_DRAFT_SLOT_ID } from '@features/pdf'
 
 import { subscribeDomSlot } from '@shared/lib/domSlot'
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 type AiDraftPlacement = 'inline' | 'floating' | 'docked'
@@ -73,13 +73,18 @@ function AiDraftLayer({
   const [pdfSlot, setPdfSlot] = useState<HTMLElement | null>(null)
   const [driveSlot, setDriveSlot] = useState<HTMLElement | null>(null)
   const [target, setTarget] = useState<DraftTarget>({ slot: null, placement: 'floating' })
-  const targetRef = useRef<DraftTarget>(target)
   // Stable portal container created in an effect (not during render) so
   // StrictMode double-rendering and SSR never leak a detached DOM node.
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
 
-  useEffect(() => subscribeDomSlot(AI_DRAFT_SLOT_ID, setPdfSlot), [])
-  useEffect(() => subscribeDomSlot(AI_DRAFT_DRIVE_SLOT_ID, setDriveSlot), [])
+  useEffect(() => {
+    const unsubscribePdf = subscribeDomSlot(AI_DRAFT_SLOT_ID, setPdfSlot)
+    const unsubscribeDrive = subscribeDomSlot(AI_DRAFT_DRIVE_SLOT_ID, setDriveSlot)
+    return () => {
+      unsubscribePdf()
+      unsubscribeDrive()
+    }
+  }, [])
 
   useLayoutEffect(() => {
     if (typeof document === 'undefined') return
@@ -106,10 +111,9 @@ function AiDraftLayer({
           ? { slot: pdf, placement: 'inline' }
           : { slot: null, placement: 'floating' }
 
-      const previous = targetRef.current
-      if (previous.slot === next.slot && previous.placement === next.placement) return
-      targetRef.current = next
-      setTarget(next)
+      setTarget((previous) =>
+        previous.slot === next.slot && previous.placement === next.placement ? previous : next
+      )
     }
 
     resolve()
@@ -124,7 +128,6 @@ function AiDraftLayer({
 
   useLayoutEffect(() => {
     if (!container) return
-    container.style.display = 'contents'
     if (hasContent && target.slot) target.slot.appendChild(container)
     else if (hasContent) document.body.appendChild(container)
     else container.remove()

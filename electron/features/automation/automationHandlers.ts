@@ -82,19 +82,15 @@ const actionGuard: {
 const actionHandlers: {
   [A in AutomationScriptAction]: (...args: AutomationScriptArgsByAction[A]) => string | null
 } = {
-  generateFocusScript: (config, composerToken) =>
-    composerToken === undefined
-      ? generateFocusScript(config)
-      : generateFocusScript(config, composerToken),
+  generateFocusScript,
   generateClickSendScript: (config, composerNodeId) =>
     composerNodeId === undefined
       ? generateClickSendScript(config)
       : generateClickSendScript(config, { composerNodeId }),
   generateAutoSendScript: (config, text, isSubmit, shouldAppend) =>
     generateAutoSendScript(config, text, isSubmit, shouldAppend === true),
-  generateValidateSelectorsScript: (config) => generateValidateSelectorsScript(config),
-  generateWaitForSubmitReadyScript: (config, options) =>
-    generateWaitForSubmitReadyScript(config, options)
+  generateValidateSelectorsScript,
+  generateWaitForSubmitReadyScript
 }
 
 let isHandlersRegistered = false
@@ -108,44 +104,38 @@ export function registerAutomationHandlers() {
   registerIpcHandler(
     IPC_CHANNELS.GET_AUTOMATION_SCRIPTS,
     (_event, ...invokeArgs: AutomationScriptInvokeArgs) => {
-      try {
-        const [action, ...args] = invokeArgs
+      const [action, ...args] = invokeArgs
 
-        // Own properties only: `actionGuard["toString"]` would resolve through
-        // Object.prototype and pass a truthy `Function` to the handler.
-        if (
-          typeof action !== 'string' ||
-          !Object.hasOwn(actionGuard, action) ||
-          !Object.hasOwn(actionHandlers, action)
-        ) {
-          return failure('invalid_input', 'Invalid action or arguments')
-        }
-
-        const guard = actionGuard[action as AutomationScriptAction]
-        if (!guard(args)) return failure('invalid_input', 'Invalid action or arguments')
-
-        if (action === 'generateAutoSendScript') {
-          const text = args[1] as string
-          if (text.length > MAX_AUTO_SEND_TEXT_LENGTH) {
-            Logger.warn(
-              `[Automation] Rejected oversized auto-send text: ${text.length} chars (max ${MAX_AUTO_SEND_TEXT_LENGTH})`
-            )
-            return failure('invalid_input', 'Oversized auto-send text rejected')
-          }
-        }
-
-        const result = (
-          actionHandlers[action as AutomationScriptAction] as (...a: unknown[]) => string | null
-        )(...args)
-        return result !== null
-          ? success(result)
-          : failure('internal_error', 'Script generation returned null')
-      } catch (error) {
-        Logger.error('[IPC] Automation script error:', error)
-        return failure('internal_error', error instanceof Error ? error.message : String(error))
+      // Own properties only: `actionGuard["toString"]` would resolve through
+      // Object.prototype and pass a truthy `Function` to the handler.
+      if (
+        typeof action !== 'string' ||
+        !Object.hasOwn(actionGuard, action) ||
+        !Object.hasOwn(actionHandlers, action)
+      ) {
+        return failure('invalid_input', 'Invalid action or arguments')
       }
+
+      const guard = actionGuard[action as AutomationScriptAction]
+      if (!guard(args)) return failure('invalid_input', 'Invalid action or arguments')
+
+      if (action === 'generateAutoSendScript') {
+        const text = args[1] as string
+        if (text.length > MAX_AUTO_SEND_TEXT_LENGTH) {
+          Logger.warn(
+            `[Automation] Rejected oversized auto-send text: ${text.length} chars (max ${MAX_AUTO_SEND_TEXT_LENGTH})`
+          )
+          return failure('invalid_input', 'Oversized auto-send text rejected')
+        }
+      }
+
+      const result = (
+        actionHandlers[action as AutomationScriptAction] as (...a: unknown[]) => string | null
+      )(...args)
+      return result !== null
+        ? success(result)
+        : failure('internal_error', 'Script generation returned null')
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 }

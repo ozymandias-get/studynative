@@ -7,15 +7,11 @@
  * same interaction feel different depending on which one drove it.
  *
  * This is presentation timing only. Functional waits (focus defers, overlay
- * focus transfer, toast lifetimes) live in `timingConstants.ts` and must not be
+ * focus transfer, toast lifetimes) have their own constants and must not be
  * shortened "for animation".
  */
 export const DURATION = {
-  fast: 0.09,
-  normal: 0.15,
-  slow: 0.2,
-  slower: 0.26,
-  deliberate: 0.36
+  normal: 0.15
 } as const
 
 /** `--ease-standard` in the cubic-bezier form WAAPI accepts. */

@@ -9,17 +9,9 @@ import { useTranslation } from 'react-i18next'
 export function usePdfTabStripDerived(tabs: PdfTab[], activeTabId: string) {
   const { t } = useTranslation()
 
-  const tr = useCallback(
-    (key: string, fallback: string) => {
-      const translated = t(key)
-      return translated === key ? fallback : translated
-    },
-    [t]
-  )
-
   const getTabLabel = useCallback(
-    (tab: PdfTab) => tab.title || tab.file?.name || tr('new_tab_title', 'New Tab'),
-    [tr]
+    (tab: PdfTab) => tab.title || tab.file?.name || t('new_tab_title', { defaultValue: 'New Tab' }),
+    [t]
   )
 
   const getTabIcon = useCallback((tab: PdfTab) => {
@@ -41,5 +33,5 @@ export function usePdfTabStripDerived(tabs: PdfTab[], activeTabId: string) {
 
   const isPdfHomeActive = pdfHomeTabId !== '' && activeTabId === pdfHomeTabId
 
-  return { t, tr, getTabLabel, getTabIcon, isPdfHomeActive }
+  return { t, getTabLabel, getTabIcon, isPdfHomeActive }
 }

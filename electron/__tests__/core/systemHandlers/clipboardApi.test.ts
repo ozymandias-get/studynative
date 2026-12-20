@@ -12,10 +12,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeItem, type ClipboardItemLike } from '../../clipboardTestHelpers.js'
 
 import {
-  readClipboardSnapshot,
   readClipboardSnapshotWithStatus,
-  writeClipboardImage,
-  writeClipboardSnapshot,
+  writeClipboardImageUnlocked,
+  writeClipboardSnapshotUnlocked,
   writeClipboardText
 } from '../../../core/systemHandlers/clipboardApi.js'
 
@@ -47,6 +46,10 @@ async function blobText(value: Blob | string): Promise<string> {
   return typeof value === 'string' ? value : await value.text()
 }
 
+async function readClipboardSnapshotData() {
+  return (await readClipboardSnapshotWithStatus()).data
+}
+
 describe('systemHandlers/clipboardApi', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -64,7 +67,7 @@ describe('systemHandlers/clipboardApi', () => {
         })
       ])
 
-      const result = await readClipboardSnapshot()
+      const result = await readClipboardSnapshotData()
 
       expect(result.text).toBe('hello')
       expect(result.html).toBe('<b>hello</b>')
@@ -77,7 +80,7 @@ describe('systemHandlers/clipboardApi', () => {
         fakeItem(['text/plain'], { 'text/plain': 'hello' })
       ])
 
-      const result = await readClipboardSnapshot()
+      const result = await readClipboardSnapshotData()
 
       expect(result.text).toBe('hello')
       expect(result.image).toEqual({ mimeType: 'image/png', bytes: Buffer.from('x') })
@@ -86,7 +89,7 @@ describe('systemHandlers/clipboardApi', () => {
     it('leaves absent formats undefined', async () => {
       read.mockResolvedValue([fakeItem(['image/png'], { 'image/png': 'x' })])
 
-      const result = await readClipboardSnapshot()
+      const result = await readClipboardSnapshotData()
 
       expect(result).toEqual({ image: { mimeType: 'image/png', bytes: Buffer.from('x') } })
       expect(result.text).toBeUndefined()
@@ -96,7 +99,7 @@ describe('systemHandlers/clipboardApi', () => {
     it('treats an empty text/plain value as absent', async () => {
       read.mockResolvedValue([fakeItem(['text/plain'], { 'text/plain': '' })])
 
-      const result = await readClipboardSnapshot()
+      const result = await readClipboardSnapshotData()
 
       expect(result.text).toBeUndefined()
     })
@@ -104,7 +107,7 @@ describe('systemHandlers/clipboardApi', () => {
     it('treats a zero-length image as absent', async () => {
       read.mockResolvedValue([fakeItem(['image/png'], { 'image/png': '' })])
 
-      const result = await readClipboardSnapshot()
+      const result = await readClipboardSnapshotData()
 
       expect(result.image).toBeUndefined()
     })
@@ -112,7 +115,7 @@ describe('systemHandlers/clipboardApi', () => {
     it('returns an empty snapshot when read rejects', async () => {
       read.mockRejectedValue(new Error('clipboard unavailable'))
 
-      await expect(readClipboardSnapshot()).resolves.toEqual({})
+      await expect(readClipboardSnapshotData()).resolves.toEqual({})
     })
 
     it('keeps other formats when one getType rejects', async () => {
@@ -125,7 +128,7 @@ describe('systemHandlers/clipboardApi', () => {
       }
       read.mockResolvedValue([item])
 
-      const result = await readClipboardSnapshot()
+      const result = await readClipboardSnapshotData()
 
       expect(result.text).toBe('hello')
       expect(result.image).toEqual({ mimeType: 'image/png', bytes: Buffer.from('x') })
@@ -248,12 +251,12 @@ describe('systemHandlers/clipboardApi', () => {
     })
   })
 
-  describe('writeClipboardSnapshot', () => {
+  describe('writeClipboardSnapshotUnlocked', () => {
     it('writes only the image and never clears', async () => {
       const bytes = Buffer.from('img')
 
       await expect(
-        writeClipboardSnapshot({ image: { mimeType: 'image/png', bytes } })
+        writeClipboardSnapshotUnlocked({ image: { mimeType: 'image/png', bytes } })
       ).resolves.toBe(true)
 
       expect(write).toHaveBeenCalledTimes(1)
@@ -264,14 +267,14 @@ describe('systemHandlers/clipboardApi', () => {
     })
 
     it('writes html and text as a single item', async () => {
-      await writeClipboardSnapshot({ html: '<b>hi</b>', text: 'hi' })
+      await writeClipboardSnapshotUnlocked({ html: '<b>hi</b>', text: 'hi' })
 
       expect(write).toHaveBeenCalledTimes(1)
       expect(Object.keys(writtenPayloads()[0])).toEqual(['text/html', 'text/plain'])
     })
 
     it('restores image, html and text together instead of dropping flavours', async () => {
-      await writeClipboardSnapshot({
+      await writeClipboardSnapshotUnlocked({
         image: { mimeType: 'image/png', bytes: Buffer.from('img') },
         html: '<b>hi</b>',
         text: 'hi'
@@ -286,7 +289,7 @@ describe('systemHandlers/clipboardApi', () => {
     })
 
     it('restores image and text together', async () => {
-      await writeClipboardSnapshot({
+      await writeClipboardSnapshotUnlocked({
         image: { mimeType: 'image/png', bytes: Buffer.from('img') },
         text: 'hi'
       })
@@ -296,28 +299,28 @@ describe('systemHandlers/clipboardApi', () => {
     })
 
     it('derives a text/plain flavour from html when text is missing', async () => {
-      await writeClipboardSnapshot({ html: '<b>hi</b>' })
+      await writeClipboardSnapshotUnlocked({ html: '<b>hi</b>' })
 
       const [payload] = writtenPayloads()
       expect(await blobText(payload['text/plain'])).toBe('hi')
     })
 
     it('keeps block boundaries as newlines in the derived text/plain flavour', async () => {
-      await writeClipboardSnapshot({ html: '<p>a</p><p>b</p>' })
+      await writeClipboardSnapshotUnlocked({ html: '<p>a</p><p>b</p>' })
 
       const [payload] = writtenPayloads()
       expect(await blobText(payload['text/plain'])).toBe('a\nb')
     })
 
     it('decodes entities in the derived text/plain flavour without double-decoding', async () => {
-      await writeClipboardSnapshot({ html: '<p>a &amp;lt; b &amp;amp; c<br>d</p>' })
+      await writeClipboardSnapshotUnlocked({ html: '<p>a &amp;lt; b &amp;amp; c<br>d</p>' })
 
       const [payload] = writtenPayloads()
       expect(await blobText(payload['text/plain'])).toBe('a &lt; b &amp; c\nd')
     })
 
     it('writes extra flavours back together with the parsed ones', async () => {
-      await writeClipboardSnapshot({
+      await writeClipboardSnapshotUnlocked({
         text: 'C:\\file.txt',
         extraFlavours: [{ type: 'text/uri-list', bytes: Buffer.from('file:///C:/file.txt') }]
       })
@@ -330,7 +333,7 @@ describe('systemHandlers/clipboardApi', () => {
     })
 
     it('writes text without an html flavour', async () => {
-      await writeClipboardSnapshot({ text: 'plain only' })
+      await writeClipboardSnapshotUnlocked({ text: 'plain only' })
 
       const [payload] = writtenPayloads()
       expect(Object.keys(payload)).toEqual(['text/plain'])
@@ -338,7 +341,7 @@ describe('systemHandlers/clipboardApi', () => {
     })
 
     it('clears instead of writing when there is nothing to restore', async () => {
-      await expect(writeClipboardSnapshot({})).resolves.toBe(true)
+      await expect(writeClipboardSnapshotUnlocked({})).resolves.toBe(true)
 
       expect(clear).toHaveBeenCalledTimes(1)
       expect(write).not.toHaveBeenCalled()
@@ -347,11 +350,11 @@ describe('systemHandlers/clipboardApi', () => {
     it('resolves false when write rejects', async () => {
       write.mockRejectedValueOnce(new Error('clipboard locked'))
 
-      await expect(writeClipboardSnapshot({ text: 'hi' })).resolves.toBe(false)
+      await expect(writeClipboardSnapshotUnlocked({ text: 'hi' })).resolves.toBe(false)
     })
   })
 
-  describe('writeClipboardText / writeClipboardImage', () => {
+  describe('writeClipboardText / writeClipboardImageUnlocked', () => {
     it('writes text as a single item', async () => {
       await writeClipboardText('hello')
 
@@ -361,7 +364,7 @@ describe('systemHandlers/clipboardApi', () => {
     })
 
     it('writes an image as a single item', async () => {
-      await writeClipboardImage({ mimeType: 'image/png', bytes: Buffer.from('img') })
+      await writeClipboardImageUnlocked({ mimeType: 'image/png', bytes: Buffer.from('img') })
 
       expect(write).toHaveBeenCalledTimes(1)
       expect(Object.keys(writtenPayloads()[0])).toEqual(['image/png'])

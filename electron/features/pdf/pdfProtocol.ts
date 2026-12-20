@@ -640,8 +640,7 @@ export function registerPdfProtocolHandlers() {
         return failure('internal_error', err instanceof Error ? err.message : String(err))
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(
@@ -679,8 +678,7 @@ export function registerPdfProtocolHandlers() {
         return failure('internal_error', err instanceof Error ? err.message : String(err))
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(
@@ -735,8 +733,7 @@ export function registerPdfProtocolHandlers() {
         return failure('internal_error', err instanceof Error ? err.message : String(err))
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 }
 

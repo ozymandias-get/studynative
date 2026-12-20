@@ -18,6 +18,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useShallow } from 'zustand/react/shallow'
 
 import { usePdfSearchStore } from '../hooks/usePdfSearchStore'
 import PdfPageNav, { type PdfPageNavigationProps } from './PdfPageNav'
@@ -33,12 +34,8 @@ import { getResizeObserverInlineSize } from './usePdfViewerLayout'
  */
 let mountedToolbarCount = 0
 
-/** Icon-only toggle shared by the thumbnail and pan buttons. */
+/** Icon-only toggle shared by the thumbnail, mode-switch and pan buttons. */
 const PDF_TOOLBAR_TOGGLE_CLASS =
-  'text-muted hover:bg-surface-secondary hover:text-foreground data-[selected=true]:bg-surface-tertiary data-[selected=true]:text-foreground inline-flex size-7 items-center justify-center rounded-md p-0 transition-colors [&>svg]:m-0'
-
-/** Quiet mode-switch toggle (page vs. flow) that avoids a permanent active box in its default state. */
-const PDF_TOOLBAR_MODE_CLASS =
   'text-muted hover:bg-surface-secondary hover:text-foreground data-[selected=true]:bg-surface-tertiary data-[selected=true]:text-foreground inline-flex size-7 items-center justify-center rounded-md p-0 transition-colors [&>svg]:m-0'
 
 interface PdfToolbarProps extends PdfPageNavigationProps {
@@ -104,17 +101,27 @@ function PdfToolbar({
 }: PdfToolbarProps) {
   const { t } = useTranslation()
   const documentId = pdfDocumentId(pdfFile)
-  const isStoreSearchOpen = usePdfSearchStore((s) => s.isOpen)
-  const storeSearchKeyword = usePdfSearchStore((s) => s.keyword)
-  const isCaseSensitive = usePdfSearchStore((s) => s.caseSensitive)
-  const isWholeWord = usePdfSearchStore((s) => s.wholeWord)
-  const toggleCaseSensitive = usePdfSearchStore((s) => s.toggleCaseSensitive)
-  const toggleWholeWord = usePdfSearchStore((s) => s.toggleWholeWord)
-  const searchOwnerId = usePdfSearchStore((s) => s.ownerId)
-  const openSearch = usePdfSearchStore((s) => s.open)
-  const setSearchKeyword = usePdfSearchStore((s) => s.setKeyword)
-  const resetSearch = usePdfSearchStore((s) => s.reset)
-  const resetSearchForOwner = usePdfSearchStore((s) => s.resetOwner)
+  const {
+    isOpen: isStoreSearchOpen,
+    keyword: storeSearchKeyword,
+    caseSensitive: isCaseSensitive,
+    wholeWord: isWholeWord,
+    ownerId: searchOwnerId
+  } = usePdfSearchStore(
+    useShallow((s) => ({
+      isOpen: s.isOpen,
+      keyword: s.keyword,
+      caseSensitive: s.caseSensitive,
+      wholeWord: s.wholeWord,
+      ownerId: s.ownerId
+    }))
+  )
+  const toggleCaseSensitive = usePdfSearchStore.getState().toggleCaseSensitive
+  const toggleWholeWord = usePdfSearchStore.getState().toggleWholeWord
+  const openSearch = usePdfSearchStore.getState().open
+  const setSearchKeyword = usePdfSearchStore.getState().setKeyword
+  const resetSearch = usePdfSearchStore.getState().reset
+  const resetSearchForOwner = usePdfSearchStore.getState().resetOwner
   // A viewer only mirrors the shared query while it belongs to its document.
   // `null` means the bar was opened without a document yet.
   const canMirrorSearch = searchOwnerId === null || searchOwnerId === documentId
@@ -302,7 +309,7 @@ function PdfToolbar({
                 isSelected={isWheelPageTurnEnabled}
                 onChange={() => onToggleWheelPageTurn()}
                 aria-label={isWheelPageTurnEnabled ? t('pdf_page_mode') : t('pdf_flow_mode')}
-                className={PDF_TOOLBAR_MODE_CLASS}
+                className={PDF_TOOLBAR_TOGGLE_CLASS}
                 data-testid="pdf-wheel-mode-toggle"
               >
                 {isWheelPageTurnEnabled ? (

@@ -153,6 +153,34 @@ function contentTypeFor(filePath: string): string {
 }
 
 /**
+ * A React context is a module-level value, not a component.
+ *
+ * React Fast Refresh can swap the component that renders a provider, but it
+ * cannot replace the context object that already-mounted consumers read. If a
+ * file calling `createContext` is hot-updated, the provider and its consumers
+ * can end up holding different context objects (for example after a
+ * lazy-loaded feature module is fetched with a newer `?t=` URL). The consumer
+ * then sees `null` and throws "must be used within ...Provider" even though
+ * the provider is mounted right above it.
+ *
+ * A full page reload is the only safe update for these modules: it discards
+ * every stale module instance and rebuilds the provider tree in one pass.
+ */
+function fullReloadOnContextChanges(): Plugin {
+  return {
+    name: 'studynative:full-reload-on-context-changes',
+    apply: 'serve',
+    async hotUpdate(options) {
+      if (!/\.[cm]?[jt]sx?$/.test(options.file)) return
+      const source = await options.read()
+      if (!/\bcreateContext\b/.test(source)) return
+      this.environment.hot.send({ type: 'full-reload' })
+      return []
+    }
+  }
+}
+
+/**
  * Vendor chunks for the Rolldown build output.
  *
  * Rolldown takes named groups, and Vite hands it the whole build: `rollupOptions`
@@ -173,7 +201,7 @@ export default defineConfig(({ mode }) => ({
   define: {
     __STUDYNATIVE_DEV__: JSON.stringify(mode !== 'production')
   },
-  plugins: [tailwindcss(), react(), pdfjsAssets()],
+  plugins: [tailwindcss(), react(), pdfjsAssets(), fullReloadOnContextChanges()],
   root: './src',
   publicDir: 'public',
   base: './',

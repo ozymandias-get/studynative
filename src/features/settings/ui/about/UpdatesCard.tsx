@@ -1,4 +1,5 @@
-import type { UpdateInfo } from '@app/providers'
+import type { UpdateCheckResult } from '@shared-core/types'
+
 import { Button, InlineSpinner } from '@shared/ui/components/primitives'
 import { DownloadIcon } from '@ui/components/Icons'
 
@@ -8,7 +9,7 @@ type UpdateStatus = 'idle' | 'checking' | 'available' | 'latest' | 'error'
 
 interface UpdatesCardProps {
   updateStatus: UpdateStatus
-  updateInfo: UpdateInfo | null
+  updateInfo: UpdateCheckResult | null
   t: (key: string) => string
   checkForUpdates: () => Promise<void>
   openReleasesPage: () => Promise<void>
@@ -70,7 +71,7 @@ function ReleaseNotes({ notes, t }: { notes: string; t: (key: string) => string 
 
 function renderUpdateStatusContent(
   status: UpdateStatus,
-  updateInfo: UpdateInfo | null,
+  updateInfo: UpdateCheckResult | null,
   t: (key: string) => string
 ): ReactNode {
   switch (status) {

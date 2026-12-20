@@ -14,14 +14,17 @@ const { mockSetSelectionColor, mockSetAccentColor, mockSetIsLayoutSwapped, mockS
   }))
 
 vi.mock('@app/providers', () => ({
-  useAppearance: () => ({
-    selectionColor: '#00ff00',
-    setSelectionColor: mockSetSelectionColor,
-    accentColor: '#7b84ff',
-    setAccentColor: mockSetAccentColor,
-    isLayoutSwapped: false,
-    setIsLayoutSwapped: mockSetIsLayoutSwapped
-  }),
+  useAppearance: (selector?: (state: unknown) => unknown) => {
+    const state = {
+      selectionColor: '#00ff00',
+      setSelectionColor: mockSetSelectionColor,
+      accentColor: '#7b84ff',
+      setAccentColor: mockSetAccentColor,
+      isLayoutSwapped: false,
+      setIsLayoutSwapped: mockSetIsLayoutSwapped
+    }
+    return typeof selector === 'function' ? selector(state) : state
+  },
   useLanguage: (selector: (state: unknown) => unknown) =>
     selector({
       setLanguage: mockSetLanguage,

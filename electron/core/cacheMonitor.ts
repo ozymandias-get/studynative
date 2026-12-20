@@ -214,7 +214,7 @@ export async function measureCacheBreakdown(): Promise<CacheBreakdown> {
         const tmpPath = path.join(userDataPath, entry.name)
         try {
           const stat = await fs.lstat(tmpPath)
-          if (!stat.isSymbolicLink()) {
+          if (stat.isFile()) {
             tempFiles += stat.size
           }
         } catch {
@@ -297,21 +297,14 @@ export async function measureSmartCacheBreakdown(): Promise<SmartCacheBreakdown>
   // Ama UI'da tüm partition'lar gözüksün diye hepsini döndür, sıralama boyut + kategori
   partitionDetails.sort(compareEvictionPriority)
 
-  const recommendation = getRecommendation(
-    pressure,
-    partitionDetails.map((p) => ({ key: p.key, size: p.size, activity: p.category }))
-  )
-
   return {
     ...breakdown,
     pressureLevel: pressure.level,
     pressurePercentage: pressure.percentage,
-    recommendation: {
-      action: recommendation.action,
-      reason: recommendation.reason,
-      targetPartitions: recommendation.targetPartitions,
-      estimatedFreeBytes: recommendation.estimatedFreeBytes
-    },
+    recommendation: getRecommendation(
+      pressure,
+      partitionDetails.map((p) => ({ key: p.key, size: p.size, activity: p.category }))
+    ),
     partitionDetails
   }
 }

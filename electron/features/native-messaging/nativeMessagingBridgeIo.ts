@@ -4,6 +4,16 @@ import type { IncomingMessage, ServerResponse } from 'http'
 import { Logger } from '../../core/logger.js'
 
 /**
+ * The narrow manager surface signature verification needs.
+ *
+ * The pairing code is the HMAC signing secret. Callers never log or return it;
+ * this only lets the bridge read it without reaching into private fields.
+ */
+export interface SharedSecretProvider {
+  getPairingCode(): string
+}
+
+/**
  * Small HTTP/signature primitives shared by the native-messaging bridge and the
  * selector routes. Kept free of Electron imports so a route module can use them
  * without pulling the app environment into its tests.
@@ -50,7 +60,10 @@ function requireValidSignature(
   payload: string,
   logMessage: string
 ): boolean {
-  const signature = req.headers['x-hmac-signature' as never] as string | undefined
+  const header = req.headers['x-hmac-signature']
+  // Node types allow a repeated header as string[]; fail closed instead of
+  // treating an array like a single signature.
+  const signature = typeof header === 'string' ? header : undefined
   if (isValidSignature(payload, signature, secret)) return true
   Logger.warn(logMessage)
   sendJson(res, 401, { error: 'Invalid signature' })
@@ -60,17 +73,17 @@ function requireValidSignature(
 /**
  * Verifies the request signature against the bridge manager's pairing secret.
  *
- * The secret is read from the manager here, so no route re-declares the
- * manager's `_sharedSecret` field just to sign a payload. The refusal is the
- * one {@link requireValidSignature} writes.
+ * The secret is read through the manager's narrow public provider surface, so
+ * no route reaches into private fields just to sign a payload. The refusal is
+ * the one {@link requireValidSignature} writes.
  */
 export function requireManagerSignature(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: unknown,
+  manager: SharedSecretProvider,
   payload: string,
   logMessage: string
 ): boolean {
-  const secret = (manager as unknown as { _sharedSecret?: unknown })._sharedSecret
+  const secret = manager.getPairingCode()
   return requireValidSignature(req, res, secret, payload, logMessage)
 }

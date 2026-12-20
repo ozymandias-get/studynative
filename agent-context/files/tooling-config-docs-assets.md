@@ -9,8 +9,8 @@
 - `.github/ISSUE_TEMPLATE/config.yml` — `project-config` — Issue template chooser configuration (verified) — exports: — — tests: — — 14 lines
 - `.github/SECURITY.md` — `project-config` — Security reporting policy (verified) — exports: — — tests: — — 124 lines
 - `.github/dependabot.yml` — `project-config` — Dependabot update configuration (verified) — exports: — — tests: — — 75 lines
-- `.github/workflows/build.yml` — `project-config` — Release-only CI workflow: quality gates, build and GitHub release (verified) — exports: — — tests: — — 317 lines
-- `.gitignore` — `project-config` — Git ignore rules for build output, local configs and caches (verified) — exports: — — tests: — — 132 lines
+- `.github/workflows/build.yml` — `project-config` — Release-only CI workflow: quality gates, build and GitHub release (verified) — exports: — — tests: — — 315 lines
+- `.gitignore` — `project-config` — Git ignore rules for build output, local configs and caches (verified) — exports: — — tests: — — 130 lines
 - `.husky/commit-msg` — `project-config` — Husky commit-message hook: commitlint (verified) — exports: — — tests: — — 2 lines
 - `.husky/pre-commit` — `project-config` — Husky pre-commit hook: hygiene, advisory checks and lint-staged (verified) — exports: — — tests: — — 6 lines
 - `.npmrc` — `project-config` — Sensitive configuration or local data file (content intentionally not indexed) (structural) — exports: — — tests: — — 0 lines
@@ -24,8 +24,8 @@
 - `config/dependency-cruiser.cjs` — `project-config` — Architecture boundary rules enforced by dependency-cruiser (verified) — exports: `allowed`, `forbidden`, `options` — tests: — — 170 lines
 - `config/jscpd.json` — `project-config` — Duplicate-code detection configuration (verified) — exports: — — tests: — — 22 lines
 - `config/semgrep.yml` — `project-config` — Semgrep security scanning rules configuration (verified) — exports: — — tests: — — 161 lines
-- `config/tsconfig.app.json` — `project-config` — TypeScript configuration for the renderer project (verified) — exports: — — tests: — — 51 lines
-- `config/tsconfig.node.json` — `project-config` — TypeScript configuration for Electron main/preload output (verified) — exports: — — tests: — — 41 lines
+- `config/tsconfig.app.json` — `project-config` — TypeScript configuration for the renderer project (verified) — exports: — — tests: — — 49 lines
+- `config/tsconfig.node.json` — `project-config` — TypeScript configuration for Electron main/preload output (verified) — exports: — — tests: — — 35 lines
 - `config/tsconfig.node.test.json` — `project-config` — TypeScript configuration covering Electron tests (verified) — exports: — — tests: — — 27 lines
 - `config/vite.aliases.mts` — `project-config` — Shared Vite path alias map (verified) — exports: `viteAliases` — tests: — — 15 lines
 - `docs/ARCHITECTURE.md` — `documentation` — Authoritative architecture, process boundaries and import rules (verified) — exports: — — tests: — — 1031 lines
@@ -72,5 +72,5 @@
 - `security/audit-exceptions.json` — `project-config` — Allowlisted dependency audit exceptions with reasons (verified) — exports: — — tests: — — 27 lines
 - `src/public/icon.png` — `project-config` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
 - `tsconfig.json` — `project-config` — Root TypeScript solution configuration with path aliases and project references (verified) — exports: — — tests: — — 27 lines
-- `vite.config.mts` — `project-config` — Vite renderer build/dev configuration and PDF.js asset staging (verified) — exports: `default` — tests: — — 212 lines
+- `vite.config.mts` — `project-config` — Vite renderer build/dev configuration and PDF.js asset staging (verified) — exports: `default` — tests: — — 240 lines
 - `vitest.config.mts` — `project-config` — Vitest renderer/main test projects, aliases and coverage thresholds (verified) — exports: `default` — tests: — — 122 lines

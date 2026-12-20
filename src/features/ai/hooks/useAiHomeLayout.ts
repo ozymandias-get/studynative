@@ -45,11 +45,6 @@ export function useAiHomeLayout(pageRef: RefObject<HTMLDivElement | null>) {
     }
 
     const scheduleMeasure = () => {
-      if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
-        measure()
-        return
-      }
-
       if (frameRef.current !== null) {
         window.cancelAnimationFrame(frameRef.current)
       }
@@ -61,16 +56,6 @@ export function useAiHomeLayout(pageRef: RefObject<HTMLDivElement | null>) {
     }
 
     measure()
-
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', scheduleMeasure)
-      return () => {
-        window.removeEventListener('resize', scheduleMeasure)
-        if (frameRef.current !== null) {
-          window.cancelAnimationFrame(frameRef.current)
-        }
-      }
-    }
 
     const observer = new ResizeObserver(scheduleMeasure)
     observer.observe(node)

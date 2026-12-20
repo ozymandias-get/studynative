@@ -1,7 +1,7 @@
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { useLocalStorage } from '@shared/hooks'
 
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import {
   clearRecentAiWork,
@@ -20,22 +20,10 @@ export function useRecentAiWork() {
   const [stored] = useLocalStorage<RecentAiWorkEntry[]>(STORAGE_KEYS.RECENT_AI_WORK, [])
   const recentWorks = useMemo(() => sanitizeRecentAiWork(stored), [stored])
 
-  const remove = useCallback((id: string) => {
-    removeRecentAiWork(id)
-  }, [])
-
-  const restore = useCallback((entry: RecentAiWorkEntry) => {
-    restoreRecentAiWork(entry)
-  }, [])
-
-  const clear = useCallback(() => {
-    clearRecentAiWork()
-  }, [])
-
   return {
     recentWorks,
-    removeRecentWork: remove,
-    restoreRecentWork: restore,
-    clearRecentWorks: clear
+    removeRecentWork: removeRecentAiWork,
+    restoreRecentWork: restoreRecentAiWork,
+    clearRecentWorks: clearRecentAiWork
   }
 }

@@ -384,6 +384,30 @@ describe('advanceRepairCandidate', () => {
     expect(result.candidate.lastSeenAt).toBe(NOW + 1000)
   })
 
+  it('keeps the previous sourceFingerprint when an observation omits one', () => {
+    const sourceFingerprint = { tag: 'textarea', dataTestId: 'ask' }
+    const previous = buildCandidate({
+      successCount: 2,
+      consecutiveSuccessCount: 2,
+      sourceFingerprint
+    })
+    const result = advanceRepairCandidate({
+      previous,
+      candidateId: buildRepairCandidateId({
+        selector: 'textarea[data-testid="ask"]',
+        strategy: 'candidate',
+        fingerprint: sourceFingerprint
+      }),
+      selector: 'textarea[data-testid="ask"]',
+      strategy: 'candidate',
+      confidenceScore: 95,
+      confidenceLevel: 'high',
+      now: NOW + 1000
+    })
+    expect(result.identityChanged).toBe(false)
+    expect(result.candidate.sourceFingerprint).toEqual(sourceFingerprint)
+  })
+
   it('resets the consecutive counter when the candidate changes', () => {
     const previous = buildCandidate({ successCount: 2, consecutiveSuccessCount: 2 })
     const result = advanceRepairCandidate({

@@ -52,7 +52,7 @@ export function usePdfSelection(): UsePdfSelectionReturn {
       const { activePdfTabId: currentActiveId, pdfTabs: currentTabs } = usePdfTabStore.getState()
       if (currentActiveId === tabId) return
       rawSetActivePdfTab(tabId)
-      const tab = (currentTabs || []).find((t) => t.id === tabId)
+      const tab = currentTabs.find((t) => t.id === tabId)
       if (tab?.file?.path && tab?.file?.name) {
         updateReadingProgress({
           path: tab.file.path,
@@ -69,9 +69,7 @@ export function usePdfSelection(): UsePdfSelectionReturn {
 
     const file = activePdfTab.file
     if (file.path) {
-      const existing = (recentReadingInfo || []).find((entry) =>
-        isSamePdfPath(entry.path, file.path)
-      )
+      const existing = recentReadingInfo.find((entry) => isSamePdfPath(entry.path, file.path))
       return existing?.page
     }
     return undefined

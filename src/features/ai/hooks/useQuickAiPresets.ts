@@ -153,7 +153,7 @@ export function useQuickAiPresets() {
   const primaryPresets = useMemo(() => presets.filter((p) => p.isPrimary), [presets])
   const secondaryPresets = useMemo(() => presets.filter((p) => !p.isPrimary), [presets])
 
-  const hasAnyCustomized = useMemo(() => presets.some((p) => p.isCustomized), [presets])
+  const hasAnyCustomized = presets.some((p) => p.isCustomized)
 
   const updatePreset = useCallback(
     (key: QuickPresetKey, updates: { label?: string; value?: string }) => {

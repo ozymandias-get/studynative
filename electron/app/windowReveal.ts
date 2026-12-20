@@ -9,7 +9,6 @@ interface WindowLike {
   setIcon(icon: string): void
   setSkipTaskbar(skip: boolean): void
   once(event: 'ready-to-show', listener: () => void): this
-  on(event: 'closed', listener: () => void): this
   webContents: {
     isLoadingMainFrame(): boolean
     once(event: 'dom-ready' | 'did-finish-load', listener: () => void): void

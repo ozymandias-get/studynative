@@ -28,7 +28,11 @@ import { PROFILE_REVOKED_ERROR } from '../../../shared/constants/siteSessionProt
 import { APP_CONFIG } from '../../app/constants.js'
 import { Logger } from '../../core/logger.js'
 import type { SelectorIngestOptions, SelectorIngestResult } from '../ai/selectorIngest.js'
-import { requireManagerSignature, sendJson } from './nativeMessagingBridgeIo.js'
+import {
+  requireManagerSignature,
+  sendJson,
+  type SharedSecretProvider
+} from './nativeMessagingBridgeIo.js'
 import {
   recordProtocolVersion,
   rejectRevokedProfile,
@@ -67,7 +71,7 @@ let ingestFactoryPromise: Promise<SelectorIngest> | null = null
 const ingestAuthorization = new AsyncLocalStorage<() => boolean>()
 
 /** What the routes need from the bridge manager. */
-interface SelectorBridgeManager {
+interface SelectorBridgeManager extends SharedSecretProvider {
   instanceId?: string
   markExtensionSeen?: (profileId?: string, profileName?: string) => void
   markExtensionPaired?: (profileId?: string) => void | Promise<void>

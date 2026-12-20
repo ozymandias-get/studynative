@@ -14,7 +14,9 @@
  * The chain tail is deliberately never allowed to reject: a failed repair must
  * not poison the queue for every later send on that host.
  */
-const repairQueues = new Map<string, Promise<unknown>>()
+import { createKeyedSerialQueue } from '@shared-core/lib/keyedSerialQueue'
+
+const repairQueues = createKeyedSerialQueue()
 
 /**
  * Runs `task` after any repair already queued for `hostname`.
@@ -23,26 +25,7 @@ const repairQueues = new Map<string, Promise<unknown>>()
  * orchestrator can log them, but never to the queue tail.
  */
 export function enqueueSelectorRepair<T>(hostname: string, task: () => Promise<T>): Promise<T> {
-  const previous = repairQueues.get(hostname) ?? Promise.resolve()
-  // `then(task, task)` so a task that somehow rejected still lets the next one
-  // run instead of short-circuiting the chain.
-  const next = previous.then(task, task)
-  const tail = next.then(
-    () => undefined,
-    () => undefined
-  )
-  repairQueues.set(hostname, tail)
-
-  // Drop the entry once the tail settles, but only if no newer task already
-  // replaced it. Without the identity check a queued follow-up would leave a
-  // permanently growing map behind.
-  void tail.then(() => {
-    if (repairQueues.get(hostname) === tail) {
-      repairQueues.delete(hostname)
-    }
-  })
-
-  return next
+  return repairQueues.enqueue(hostname, task)
 }
 
 /**

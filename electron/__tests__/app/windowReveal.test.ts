@@ -57,10 +57,6 @@ function createWindowMock() {
       windowEmitter.once(event, listener)
       return window as never
     }),
-    on: vi.fn((event: 'closed', listener: () => void) => {
-      windowEmitter.on(event, listener)
-      return window as never
-    }),
     webContents
   }
   return {

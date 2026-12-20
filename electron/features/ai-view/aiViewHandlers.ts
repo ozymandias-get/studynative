@@ -1,6 +1,7 @@
 import { app, type BrowserWindow, ipcMain } from 'electron'
 
 import { failure, success } from '../../../shared/lib/typedIpc.js'
+import { normalizeSubmitMode } from '../../../shared/selectorConfig.js'
 import { isPersistableSelector } from '../../../shared/selectorRepair/selectorValidation.js'
 import type { AiViewAttachRequest, AiViewEvent } from '../../../shared/types/aiView.js'
 import { APP_CONFIG } from '../../app/constants.js'
@@ -52,7 +53,6 @@ import {
 const { IPC_CHANNELS } = APP_CONFIG
 
 const DENIED = success(false)
-const VALID_SUBMIT_MODES = new Set(['click', 'enter_key', 'mixed'])
 
 let isHandlersRegistered = false
 let detachAiViewEventSink: (() => void) | null = null
@@ -91,8 +91,7 @@ export function registerAiViewHandlers(): void {
         return failure('not_found', message)
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(
@@ -186,8 +185,7 @@ export function registerAiViewHandlers(): void {
         return failure('internal_error', message)
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(
@@ -253,8 +251,7 @@ export function registerAiViewHandlers(): void {
         return success({ status: 'uncertain', reason: 'transfer_failed' })
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(
@@ -271,8 +268,7 @@ export function registerAiViewHandlers(): void {
         return success({ status: 'uncertain', reason: 'transfer_failed' })
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(
@@ -305,16 +301,14 @@ export function registerAiViewHandlers(): void {
                   return viewId ? { viewId } : {}
                 })(),
                 ...(() => {
-                  const submitMode = (options as { submitMode?: unknown }).submitMode
-                  return typeof submitMode === 'string' && VALID_SUBMIT_MODES.has(submitMode)
-                    ? { submitMode }
-                    : {}
+                  const submitMode = normalizeSubmitMode(
+                    (options as { submitMode?: unknown }).submitMode
+                  )
+                  return submitMode ? { submitMode } : {}
                 })(),
                 ...(Array.isArray((options as { missingFields?: unknown }).missingFields)
                   ? {
-                      missingFields: (
-                        (options as { missingFields: unknown[] }).missingFields ?? []
-                      ).filter(
+                      missingFields: (options as { missingFields: unknown[] }).missingFields.filter(
                         (field): field is 'input' | 'button' =>
                           field === 'input' || field === 'button'
                       )
@@ -328,7 +322,7 @@ export function registerAiViewHandlers(): void {
                     const selector = (value as { selector?: unknown }).selector
                     if (typeof selector !== 'string' || !selector.trim()) return null
                     const trimmedSelector = selector.trim().slice(0, 2000)
-                    if (!trimmedSelector || !isPersistableSelector(trimmedSelector)) return null
+                    if (!isPersistableSelector(trimmedSelector)) return null
                     const rawCandidates = (value as { candidates?: unknown }).candidates
                     const candidates = Array.isArray(rawCandidates)
                       ? rawCandidates
@@ -373,8 +367,7 @@ export function registerAiViewHandlers(): void {
         return failure('internal_error', 'discovery_failed')
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   watchForRendererReloads()
@@ -438,15 +431,11 @@ function watchForRendererReloads(): void {
 /** Called from the app cleanup chain so no managed WebContents outlives the window. */
 export async function disposeAiViewHandlers(): Promise<void> {
   if (rendererReloadListener) {
-    if (typeof app.off === 'function') app.off('browser-window-created', rendererReloadListener)
-    else if (typeof app.removeListener === 'function') {
-      app.removeListener('browser-window-created', rendererReloadListener)
-    }
+    app.off('browser-window-created', rendererReloadListener)
     rendererReloadListener = null
   }
   detachAiViewEventSink?.()
   detachAiViewEventSink = null
-  setAiViewEventSink(null)
   await destroyAllAiViews()
   await cleanupAllCdpUploads()
 }

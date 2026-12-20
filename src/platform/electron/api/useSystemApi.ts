@@ -33,11 +33,9 @@ export function useOpenExternal() {
  * snapshot'ını tüketmez.
  */
 export function useCopyImageToClipboard() {
-  const { t } = useTranslation()
   return useElectronMutation<boolean, { dataUrl: string; scope?: string }>(
     (api, input) => api.copyImageToClipboard(input.dataUrl, input.scope),
     {
-      errorMessage: t('toast_copy_failed'),
       // Pipeline (imageSendPipeline) kendi hata yönetimini yapıp
       // error_clipboard_failed toast'ını gösteriyor.
       // showErrorToast:false ile mutation'ın ayrı bir toast

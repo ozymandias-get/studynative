@@ -13,7 +13,7 @@
  * After a switch is turned or a session is cleared the fresh list is sent to
  * the renderer, so the row shows the new state without waiting for a poll.
  */
-import { failure, success } from '../../../shared/lib/typedIpc.js'
+import { success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { getMainWindow } from '../../app/windowManager.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
@@ -42,8 +42,7 @@ export function registerSiteSessionHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.SITE_SESSION_LIST,
     async () => success(await siteSessionService.list()),
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(
@@ -115,8 +114,7 @@ export function registerSiteSessionHandlers(): void {
       if (result.success) await broadcastSiteSessionsChanged()
       return success(result)
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(
@@ -135,7 +133,6 @@ export function registerSiteSessionHandlers(): void {
       if (result.success) await broadcastSiteSessionsChanged()
       return success(result)
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 }

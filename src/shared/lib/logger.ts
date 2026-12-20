@@ -90,7 +90,7 @@ function isDev(): boolean {
 }
 
 const DEFAULT_LOG_LEVEL: LogLevel = isDev() ? 'debug' : 'info'
-let currentLevel: LogLevel = DEFAULT_LOG_LEVEL
+const currentLevel: LogLevel = DEFAULT_LOG_LEVEL
 
 function shouldLog(level: LogLevel): boolean {
   return LOG_LEVEL_VALUES[level] >= LOG_LEVEL_VALUES[currentLevel]
@@ -248,7 +248,7 @@ export function pushToLoggerBuffer(level: LogLevel, message: string, timestamp?:
   appendLogEntry({
     timestamp: timestamp || new Date().toISOString(),
     level,
-    message: redactSensitive(message)
+    message
   })
 }
 
@@ -306,19 +306,18 @@ function devConsole(level: LogLevel, args: unknown[]) {
  * Normalize once per record: the buffer and the Electron forwarder share the
  * same string, so JSON serialization and redaction are not repeated.
  */
-function record(level: LogLevel, args: unknown[]): string {
+function record(level: LogLevel, args: unknown[]): void {
   const message = normalizeArgs(args)
   appendToBuffer(level, message)
   forwardToMain(level, message)
-  return message
 }
 
 function createLogMethod(level: LogLevel): (...args: unknown[]) => void {
   return (...args: unknown[]) => {
     record(level, args)
     if (level === 'error') {
-      // error always logs to console in both dev and prod (but respects level gate)
-      if (shouldLog('error')) console.error(...args)
+      // error always logs to console in both dev and prod
+      console.error(...args)
     } else {
       devConsole(level, args)
     }

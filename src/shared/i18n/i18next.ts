@@ -4,12 +4,10 @@ import { initReactI18next } from 'react-i18next'
 import enAi from './locales/en/ai.json'
 import enAiSend from './locales/en/ai-send.json'
 import enAppearance from './locales/en/appearance.json'
-import enAutoSend from './locales/en/auto-send.json'
 import enCommon from './locales/en/common.json'
 import enCtx from './locales/en/ctx.json'
 import enErrors from './locales/en/errors.json'
 import enNavigation from './locales/en/navigation.json'
-import enNotifications from './locales/en/notifications.json'
 import enPdf from './locales/en/pdf.json'
 import enPdfRecent from './locales/en/pdf-recent.json'
 import enSelectors from './locales/en/selectors.json'
@@ -30,8 +28,6 @@ const enResources = {
   ...enWs,
   ...enErrors,
   ...enToasts,
-  ...enNotifications,
-  ...enAutoSend,
   ...enCtx
 }
 

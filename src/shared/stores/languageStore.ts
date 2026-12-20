@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
-import { getStorageItem, removeStorageItem, setStorageItem } from '@shared/hooks/localStorageUtils'
+import { getStorageItem, setStorageItem } from '@shared/hooks/localStorageUtils'
 import { ensureErrorMessage } from '@shared/lib/errorUtils'
 import { Logger } from '@shared/lib/logger'
 
@@ -59,11 +59,6 @@ export function getInitialOnboardingDone(): boolean {
   return getStorageItem(STORAGE_KEYS.APP_LANGUAGE_ONBOARDING_DONE) === 'true'
 }
 
-const persistOnboardingDone = (isDone: boolean): boolean =>
-  isDone
-    ? setStorageItem(STORAGE_KEYS.APP_LANGUAGE_ONBOARDING_DONE, 'true')
-    : removeStorageItem(STORAGE_KEYS.APP_LANGUAGE_ONBOARDING_DONE)
-
 export const useLanguage = create<LanguageState>((set, get) => ({
   language: getInitialLanguage(),
   languages: LANGUAGES,
@@ -102,7 +97,7 @@ export const useLanguage = create<LanguageState>((set, get) => ({
     }
   },
   completeOnboarding: () => {
-    if (!persistOnboardingDone(true)) {
+    if (!setStorageItem(STORAGE_KEYS.APP_LANGUAGE_ONBOARDING_DONE, 'true')) {
       Logger.warn('LocalStorage onboarding save failed')
     }
     set({ isOnboardingDone: true })

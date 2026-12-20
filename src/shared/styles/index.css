@@ -130,10 +130,6 @@
   transition-duration: var(--duration-slower);
 }
 
-@utility motion-deliberate {
-  transition-duration: var(--duration-deliberate);
-}
-
 @utility ease-standard {
   transition-timing-function: var(--ease-standard);
 }

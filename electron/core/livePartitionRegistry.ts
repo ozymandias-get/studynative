@@ -21,6 +21,8 @@
  * for the sweep to finish, and the two never run destructively at once.
  */
 
+import { unrefTimer } from './coreHelpers.js'
+
 const livePartitions = new Map<string, number>()
 const PARTITION_LEASE_WAIT_TIMEOUT_MS = 10_000
 
@@ -41,9 +43,7 @@ function waitForLeaseRelease(lease: CleanupLease, timeoutMs: number): Promise<bo
       resolve(released)
     }
     const timer = setTimeout(() => finish(false), Math.max(0, timeoutMs))
-    if (typeof timer === 'object' && timer !== null && 'unref' in timer) {
-      timer.unref()
-    }
+    unrefTimer(timer)
     void lease.promise.then(() => finish(true))
   })
 }
@@ -125,6 +125,22 @@ export function tryBeginPartitionCleanup(partition: string): (() => void) | null
   }
 }
 
+async function withPartitionAccess<T>(
+  key: string,
+  onReady: () => T,
+  onTimeout: () => T
+): Promise<T> {
+  const deadline = Date.now() + PARTITION_LEASE_WAIT_TIMEOUT_MS
+  while (true) {
+    const lease = cleanupLeases.get(key)
+    if (!lease) return onReady()
+    const remainingMs = deadline - Date.now()
+    if (remainingMs <= 0 || !(await waitForLeaseRelease(lease, remainingMs))) {
+      return onTimeout()
+    }
+  }
+}
+
 /**
  * Waits for an active cleanup of the same partition, then registers the guest's
  * live ownership. Only the named partition is blocked; other partitions keep
@@ -138,18 +154,13 @@ export async function beginPartitionAttach(partition: string): Promise<() => voi
   const key = normalizePartitionKey(partition)
   if (!key) return () => {}
 
-  const deadline = Date.now() + PARTITION_LEASE_WAIT_TIMEOUT_MS
-  while (true) {
-    const lease = cleanupLeases.get(key)
-    if (lease) {
-      const remainingMs = deadline - Date.now()
-      if (remainingMs <= 0 || !(await waitForLeaseRelease(lease, remainingMs))) {
-        throw new Error(`Timed out waiting for partition cleanup: ${key}`)
-      }
-      continue
+  return withPartitionAccess(
+    key,
+    () => registerLivePartition(key),
+    () => {
+      throw new Error(`Timed out waiting for partition cleanup: ${key}`)
     }
-    return registerLivePartition(key)
-  }
+  )
 }
 
 /**
@@ -160,18 +171,11 @@ export async function beginPartitionCleanup(partition: string): Promise<(() => v
   const key = normalizePartitionKey(partition)
   if (!key) return null
 
-  const deadline = Date.now() + PARTITION_LEASE_WAIT_TIMEOUT_MS
-  while (true) {
-    const lease = cleanupLeases.get(key)
-    if (lease) {
-      const remainingMs = deadline - Date.now()
-      if (remainingMs <= 0 || !(await waitForLeaseRelease(lease, remainingMs))) {
-        return null
-      }
-      continue
-    }
-    return tryBeginPartitionCleanup(key)
-  }
+  return withPartitionAccess(
+    key,
+    () => tryBeginPartitionCleanup(key),
+    () => null
+  )
 }
 
 /** Test-only escape hatch: reset the process-local registry between cases. */

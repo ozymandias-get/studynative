@@ -59,7 +59,7 @@ export function sanitizeConfig(config: unknown): AiSelectorConfig | null {
   }
 
   const version = raw.version === CONFIG_VERSION ? CONFIG_VERSION : undefined
-  const submitMode = raw.submitMode === undefined ? undefined : normalizeSubmitMode(raw.submitMode)
+  const submitMode = normalizeSubmitMode(raw.submitMode)
 
   return {
     ...(version ? { version } : {}),

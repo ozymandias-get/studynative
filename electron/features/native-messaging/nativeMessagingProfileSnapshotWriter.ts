@@ -1,3 +1,4 @@
+import { SerialTaskQueue } from '../../core/serialTaskQueue.js'
 import type { PersistedExtensionProfiles } from './nativeMessagingProfiles.js'
 
 const PROFILE_LIST_UNREADABLE =
@@ -9,7 +10,7 @@ interface ProfileSnapshotStore {
 
 /** Serializes durable profile snapshots and exposes persistence health. */
 export class NativeMessagingProfileSnapshotWriter {
-  private write: Promise<void> = Promise.resolve()
+  private readonly queue = new SerialTaskQueue()
   loadFailed = false
   persistenceError: string | null = null
 
@@ -26,10 +27,7 @@ export class NativeMessagingProfileSnapshotWriter {
   }
 
   enqueue(build: () => Omit<PersistedExtensionProfiles, 'version'>): Promise<void> {
-    this.write = this.write
-      .catch(() => undefined)
-      .then(() => this.save({ version: 2 as const, ...build() }))
-    return this.write
+    return this.queue.run(() => this.save({ version: 2 as const, ...build() }))
   }
 
   /** Saves one snapshot with a retry for a transient lock. */

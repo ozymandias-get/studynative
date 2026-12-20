@@ -4,10 +4,12 @@ import { isAllowedMainFrameUrl } from '../app/window/security.js'
 import { getMainWindow } from '../app/windowManager.js'
 import { Logger } from './logger.js'
 
-function isTrustedMainWindowSender(sender: WebContents): boolean {
-  const mainWindow = getMainWindow()
-  if (!mainWindow) return false
-  if (sender !== mainWindow.webContents) return false
+function isTrustedMainWindowSender(
+  sender: WebContents,
+  mainWindowWebContents: WebContents | undefined
+): boolean {
+  if (!mainWindowWebContents) return false
+  if (sender !== mainWindowWebContents) return false
 
   // SECURITY: Verify the current page URL is a trusted local origin.
   // Without this check, an open redirect or XSS that navigates the main
@@ -38,7 +40,8 @@ export function hasTrustedIpcSender(event: {
   sender: WebContents
   senderFrame?: unknown
 }): boolean {
-  if (!isTrustedMainWindowSender(event.sender)) {
+  const mainWc = getMainWindow()?.webContents
+  if (!isTrustedMainWindowSender(event.sender, mainWc)) {
     Logger.warn('[IPC] Blocked untrusted sender', {
       senderId: event.sender.id
     })
@@ -52,7 +55,6 @@ export function hasTrustedIpcSender(event: {
   //
   // Fail closed in production: a missing senderFrame cannot be proven to be
   // the main frame, so it must be rejected just like a subframe sender.
-  const mainWc = getMainWindow()?.webContents
   if (!mainWc || mainWc.isDestroyed() || !mainWc.mainFrame) {
     Logger.warn('[IPC] Blocked sender without a verifiable main frame', {
       senderId: event.sender.id

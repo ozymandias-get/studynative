@@ -196,13 +196,12 @@ const PromptsTab = memo(() => {
     [submitNewPrompt]
   )
 
-  const customPrompts = allPrompts
   const selectedPrompt = allPrompts.find((prompt) => prompt.id === selectedPromptId)
   const selectedPromptText = selectedPrompt?.text ?? ''
 
   const handleDeletePrompt = useCallback(
     async (id: string) => {
-      const target = customPrompts.find((prompt) => prompt.id === id)
+      const target = allPrompts.find((prompt) => prompt.id === id)
       if (!target) return
       const isConfirmed = await confirm({
         title: t('prompts_delete_title'),
@@ -213,7 +212,7 @@ const PromptsTab = memo(() => {
       })
       if (isConfirmed) deletePrompt(id)
     },
-    [confirm, customPrompts, deletePrompt, t]
+    [confirm, allPrompts, deletePrompt, t]
   )
 
   useEffect(() => {
@@ -247,20 +246,20 @@ const PromptsTab = memo(() => {
     handleDrop: handlePromptDrop,
     handleDragEnd: handlePromptDragEnd
   } = useGridDragReorder(
-    customPrompts.map((prompt) => prompt.id),
+    allPrompts.map((prompt) => prompt.id),
     reorderPrompts
   )
 
   /** Keyboard/assistive reorder step; drag ends in the same persisted order. */
   const moveCustomPrompt = useCallback(
     (index: number, direction: 1 | -1) => {
-      const ids = customPrompts.map((item) => item.id)
+      const ids = allPrompts.map((item) => item.id)
       const target = index + direction
       if (target < 0 || target >= ids.length) return
       ;[ids[index], ids[target]] = [ids[target], ids[index]]
       reorderPrompts(ids)
     },
-    [customPrompts, reorderPrompts]
+    [allPrompts, reorderPrompts]
   )
 
   return (
@@ -428,24 +427,24 @@ const PromptsTab = memo(() => {
 
                 {/* Liste — sade, yoğunluk azaltılmış */}
                 <div className="space-y-4">
-                  {customPrompts.length > 0 && (
+                  {allPrompts.length > 0 && (
                     <div className="space-y-2">
                       <div className="text-muted flex items-center gap-2">
                         <span className="text-sn-10 tracking-sn-label shrink-0 font-semibold uppercase">
                           {t('custom_prompts')}
                         </span>
                         <span className="text-sn-10 border-border bg-default shrink-0 rounded-full border px-1.5 py-0.5 font-medium tabular-nums">
-                          {customPrompts.length}
+                          {allPrompts.length}
                         </span>
                         <span aria-hidden className="bg-border h-px flex-1" />
                       </div>
                       <div className="space-y-1.5" role="group" aria-label={t('custom_prompts')}>
-                        {customPrompts.map((prompt, index) => (
+                        {allPrompts.map((prompt, index) => (
                           <PromptListRow
                             key={prompt.id}
                             prompt={prompt}
                             index={index}
-                            total={customPrompts.length}
+                            total={allPrompts.length}
                             isSelected={selectedPromptId === prompt.id}
                             isDragging={draggingPromptId === prompt.id}
                             isDragOver={dragOverPromptId === prompt.id}

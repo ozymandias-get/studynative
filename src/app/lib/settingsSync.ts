@@ -2,7 +2,7 @@ import { APP_SETTINGS_SYNC_KEYS } from '@shared-core/constants/appSettingsKeys'
 
 import { queryClient } from '@app/providers/queryClient'
 import { TOAST_DURATION } from '@shared/constants/appConstants'
-import { getElectronApi, hasElectronApi } from '@shared/lib/electronApi'
+import { getElectronApi } from '@shared/lib/electronApi'
 import { Logger } from '@shared/lib/logger'
 import { invalidateQueriesForStorageKey } from '@shared/lib/storageQueryInvalidation'
 import { useToastStore } from '@shared/stores/toastStore'
@@ -19,9 +19,7 @@ import i18next from 'i18next'
  * See `electron/features/settings/appSettingsHandlers.ts` for the IPC side.
  */
 
-export const SETTINGS_SYNC_KEYS: readonly string[] = APP_SETTINGS_SYNC_KEYS
-
-const SYNC_KEY_SET = new Set<string>(SETTINGS_SYNC_KEYS)
+const SYNC_KEY_SET = new Set<string>(APP_SETTINGS_SYNC_KEYS)
 
 /**
  * Values whose mirror to the main process has not completed yet.
@@ -124,7 +122,7 @@ export function isSyncableSettingKey(key: string): boolean {
  * and the user is told that the setting may revert.
  */
 export async function syncSettingToMain(key: string, value: string): Promise<void> {
-  if (!isSyncableSettingKey(key) || !hasElectronApi()) return
+  if (!isSyncableSettingKey(key)) return
   const api = getElectronApi()
   if (!api?.saveAppSetting) return
 
@@ -213,7 +211,7 @@ export function installSettingsSync(): () => void {
   const patchedClear = function (this: Storage) {
     const isLocalStorage = this === window.localStorage
     const storedKeys = isLocalStorage
-      ? SETTINGS_SYNC_KEYS.filter((key) => this.getItem(key) !== null)
+      ? APP_SETTINGS_SYNC_KEYS.filter((key) => this.getItem(key) !== null)
       : []
     originalClear.call(this)
     // Clearing localStorage deletes every mirrored setting. Without an
@@ -250,7 +248,7 @@ export function installSettingsSync(): () => void {
       invalidateQueriesForStorageKey(queryClient, e.key)
     } else if (e.key === null) {
       // `clear()` — invalidate all known sync keys
-      for (const k of SETTINGS_SYNC_KEYS) invalidateQueriesForStorageKey(queryClient, k)
+      for (const k of APP_SETTINGS_SYNC_KEYS) invalidateQueriesForStorageKey(queryClient, k)
     }
   }
 
@@ -293,7 +291,6 @@ export function installSettingsSync(): () => void {
  * avoid echoing the writes straight back to the main process.
  */
 export async function hydrateSettingsFromMain(): Promise<void> {
-  if (!hasElectronApi()) return
   const api = getElectronApi()
   if (!api?.getAppSettings) return
 

@@ -6,7 +6,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
-| direct-import           | 661  | Statik import/export-from; relationKind type-only/mixed olabilir |
+| direct-import           | 662  | Statik import/export-from; relationKind type-only/mixed olabilir |
 | dynamic-import          | 96   | Kod icindeki import()/require/vi.importActual                    |
 | mock-reference          | 423  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
@@ -18,7 +18,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 - Test dosyasi: **412**
 - Statik hedefi olmayan test: **0**
 - Aday eslesmesi olan test: **19**
-- Iliskili testi olan kaynak dosya (direct/dynamic): **405**
+- Iliskili testi olan kaynak dosya (direct/dynamic): **406**
 
 ## Vitest proje ve ortamlari
 
@@ -107,7 +107,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Module                              | Dosya | Direct/dynamic test |
 | ----------------------------------- | ----- | ------------------- |
-| `app-shell`                         | 85    | 54                  |
+| `app-shell`                         | 84    | 54                  |
 | `chrome-extension`                  | 23    | 0                   |
 | `documentation`                     | 23    | 0                   |
 | `electron-app`                      | 18    | 24                  |
@@ -130,8 +130,8 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `feature-settings`                  | 74    | 37                  |
 | `platform-bridge`                   | 13    | 20                  |
 | `project-config`                    | 34    | 5                   |
-| `renderer-shared`                   | 200   | 102                 |
-| `shared-contracts`                  | 45    | 74                  |
+| `renderer-shared`                   | 193   | 102                 |
+| `shared-contracts`                  | 46    | 75                  |
 | `tooling-scripts`                   | 15    | 3                   |
 
 ## Bir dosya icin test bulma

@@ -249,8 +249,8 @@ or a bare `ease-out` when the transition is StudyNative's own.
 JavaScript-driven presentation (WAAPI) cannot read CSS variables, so
 `src/shared/lib/motion.ts` mirrors these same values as `DURATION` and
 `EASING`. It is a mirror, not a second scale: update both together. Functional
-waits (focus defers, toast lifetimes) stay in `timingConstants.ts` and are not
-animation durations.
+waits (focus defers, toast lifetimes) are not animation durations and stay in
+the modules that own them.
 
 Approved animations:
 

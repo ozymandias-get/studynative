@@ -108,9 +108,5 @@ export const createDebouncedStorageAdapter = <T>(delayMs = 250) => {
 
   const storage = createJSONStorage<T>(() => debouncedStorage)
   if (!storage) return storage
-  return Object.assign(storage, {
-    dispose,
-    cleanup: dispose,
-    destroy: dispose
-  })
+  return Object.assign(storage, { dispose })
 }

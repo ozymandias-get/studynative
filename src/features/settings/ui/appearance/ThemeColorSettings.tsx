@@ -1,3 +1,4 @@
+import { useAppearance } from '@app/providers'
 import { getAccentForegroundColor } from '@shared/lib/uiUtils'
 import {
   SettingsSection,
@@ -9,16 +10,21 @@ import { AppIcon } from '@ui/components/Icons'
 
 import { PaintBoardIcon } from '@hugeicons/core-free-icons'
 import { type CSSProperties, memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 
 import ColorPicker from '../ColorPicker'
 
 interface ThemeColorSettingsProps {
-  accentColor: string
-  setAccentColor: (val: string) => void
   t: (key: string) => string
 }
 
-const ThemeColorSettings = memo(({ accentColor, setAccentColor, t }: ThemeColorSettingsProps) => {
+const ThemeColorSettings = memo(({ t }: ThemeColorSettingsProps) => {
+  const { accentColor, setAccentColor } = useAppearance(
+    useShallow((s) => ({
+      accentColor: s.accentColor,
+      setAccentColor: s.setAccentColor
+    }))
+  )
   const previewStyle = useMemo<CSSProperties>(
     () => ({ backgroundColor: accentColor }),
     [accentColor]

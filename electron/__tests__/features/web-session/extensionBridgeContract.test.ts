@@ -41,6 +41,7 @@ const source = readFileSync(BACKGROUND_PATH, 'utf-8')
 const workerSource = [
   source,
   ...[
+    'lib/errorUtils.js',
     'lib/hostPatterns.js',
     'lib/profileName.js',
     'lib/bridgeRequests.js',
@@ -1884,7 +1885,12 @@ describe('extension magic selector', () => {
     expect(harness.injectionCalls).toEqual([
       {
         tabId: 7,
-        files: ['content/pickerDom.js', 'content/selector-engine.js', 'content/picker.js']
+        files: [
+          'content/pickerDom.js',
+          'lib/contentRuntime.js',
+          'content/selector-engine.js',
+          'content/picker.js'
+        ]
       }
     ])
     expect(harness.tabMessages[0]).toMatchObject({
@@ -1905,7 +1911,12 @@ describe('extension magic selector', () => {
     expect(response.success).toBe(true)
     expect(harness.injectionCalls.at(-1)).toEqual({
       tabId: 7,
-      files: ['content/pickerDom.js', 'content/selector-engine.js', 'content/learning.js']
+      files: [
+        'content/pickerDom.js',
+        'lib/contentRuntime.js',
+        'content/selector-engine.js',
+        'content/learning.js'
+      ]
     })
     expect(harness.tabMessages.at(-1)).toMatchObject({
       tabId: 7,

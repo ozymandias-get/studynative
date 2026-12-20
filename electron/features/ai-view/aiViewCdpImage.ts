@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { CDP_DEEP_QUERY_VISIT_FN } from '../../../shared/constants/cdpScripts.js'
 import type {
   AiViewCdpImageRequest,
   AiViewCdpTransferResult
@@ -219,23 +220,8 @@ async function applyImageViaCdpUnlocked(
       const lookupExpression = `(() => {
         const attribute = 'data-studynative-cdp-file';
         const value = ${JSON.stringify(probeToken)};
-        const visit = (root) => {
-          try { const direct = root.querySelector('input[type="file"][' + attribute + '="' + value + '"]'); if (direct) return direct; } catch (_) {}
-          let nodes = [];
-          try { nodes = root.querySelectorAll('*'); } catch (_) { return null; }
-          for (let i = 0; i < nodes.length; i++) {
-            const shadowRoot = nodes[i].shadowRoot;
-            if (shadowRoot) { const found = visit(shadowRoot); if (found) return found; }
-          }
-          let frames = [];
-          try { frames = root.querySelectorAll('iframe, frame'); } catch (_) {}
-          for (let j = 0; j < frames.length; j++) {
-            let innerDoc = null;
-            try { innerDoc = frames[j].contentDocument; } catch (_) {}
-            if (innerDoc) { const found = visit(innerDoc); if (found) return found; }
-          }
-          return null;
-        };
+        const selector = 'input[type="file"][' + attribute + '="' + value + '"]';
+        ${CDP_DEEP_QUERY_VISIT_FN}
         return visit(document);
       })()`
       const evalResult = (await session.sendCommand('Runtime.evaluate', {

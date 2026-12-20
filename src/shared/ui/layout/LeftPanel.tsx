@@ -85,12 +85,11 @@ function LeftPanel({
   const { t } = useTranslation()
   const { recentReadingInfo } = useReadingProgressPersistence()
 
-  const { isDragOver, containerRef, dragHandlers } = useSharedDragDrop(onPdfDrop)
+  const { isDragOver, dragHandlers } = useSharedDragDrop(onPdfDrop)
 
   return (
     <div className="flex h-full w-full flex-col">
       <div
-        ref={containerRef}
         {...dragHandlers}
         className="motion-slow relative flex h-full w-full flex-col overflow-hidden transition-[opacity,background-color,border-color] ease-out"
         style={WORKSPACE_PANEL_STYLE}

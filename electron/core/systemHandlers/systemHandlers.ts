@@ -12,7 +12,7 @@ import { success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
 import { hasTrustedIpcSender } from '../ipcSecurity.js'
-import { Logger, pushToLoggerBuffer, redactSensitive } from '../logger.js'
+import { Logger, pushToLoggerBuffer } from '../logger.js'
 import { registerCacheHandlers } from './cacheHandlers.js'
 import { registerClipboardHandlers } from './clipboardHandlers.js'
 import { resolveExternalLink } from './externalLinkPolicy.js'
@@ -64,7 +64,7 @@ export function registerSystemHandlers() {
       if (typeof message !== 'string') return
       if (timestamp !== undefined && typeof timestamp !== 'string') return
       if (timestamp !== undefined && timestamp.length > MAX_LOGGER_TIMESTAMP_CHARS) return
-      const safeMessage = redactSensitive(message).slice(0, MAX_LOGGER_MESSAGE_CHARS)
+      const safeMessage = message.slice(0, MAX_LOGGER_MESSAGE_CHARS)
       pushToLoggerBuffer(
         level as 'trace' | 'debug' | 'info' | 'warn' | 'error',
         safeMessage,

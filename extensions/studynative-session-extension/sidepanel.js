@@ -27,11 +27,6 @@ const TEXTS = {
   failed: 'İzin verilemedi.'
 }
 
-function errorMessage(error) {
-  if (error && typeof error.message === 'string') return error.message
-  return String(error)
-}
-
 /** The host of a cookie domain, without the leading dot. */
 function hostOf(domain) {
   if (typeof domain !== 'string') return ''

@@ -11,6 +11,7 @@ import { AppIcon } from '@ui/components/Icons'
 
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { PdfTab } from '../../hooks/types'
 import { useDismissLayer } from '../hooks/useDismissLayer'
@@ -30,11 +31,11 @@ function OverflowTabRow({
   tab,
   getTabLabel,
   getTabIcon,
-  tr,
   onOpenContextMenu,
   onSelect,
   onClose
 }: OverflowTabRowProps) {
+  const { t } = useTranslation()
   const label = getTabLabel(tab)
   const labelRef = useRef<HTMLSpanElement>(null)
   const [isLabelTruncated, setIsLabelTruncated] = useState(false)
@@ -88,7 +89,7 @@ function OverflowTabRow({
             type="button"
             size="compact"
             variant="ghost"
-            aria-label={`${tr('tab_close', 'Close tab')}: ${label}`}
+            aria-label={`${t('tab_close', { defaultValue: 'Close tab' })}: ${label}`}
             className="text-muted hover:bg-danger/10 hover:text-danger size-7 shrink-0 rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:opacity-100 pointer-coarse:opacity-100"
             onClick={(event) => {
               event.preventDefault()
@@ -99,7 +100,7 @@ function OverflowTabRow({
             <AppIcon icon={Cancel01Icon} size={14} />
           </IconButton>
         </TooltipTrigger>
-        <TooltipContent side="bottom">{`${tr('tab_close', 'Close tab')}: ${label}`}</TooltipContent>
+        <TooltipContent side="bottom">{`${t('tab_close', { defaultValue: 'Close tab' })}: ${label}`}</TooltipContent>
       </Tooltip>
     </div>
   )
@@ -109,11 +110,11 @@ function OverflowMenu({
   overflowTabs,
   getTabLabel,
   getTabIcon,
-  tr,
   onSetActiveTab,
   onCloseTab,
   onOpenContextMenu
 }: OverflowMenuProps) {
+  const { t } = useTranslation()
   const overflowRef = useRef<HTMLDivElement>(null)
   const [isOpen, setIsOpen] = useState(false)
   const { surfaceRef, triggerRef, menuPlacement, menuMaxHeight } = useTabOverflowMenu(isOpen)
@@ -150,7 +151,7 @@ function OverflowMenu({
     [onSetActiveTab]
   )
 
-  const moreLabel = tr('tab_more', 'More tabs')
+  const moreLabel = t('tab_more', { defaultValue: 'More tabs' })
 
   return (
     <TabOverflowMenuShell
@@ -215,7 +216,6 @@ function OverflowMenu({
             tab={tab}
             getTabLabel={getTabLabel}
             getTabIcon={getTabIcon}
-            tr={tr}
             onSetActiveTab={onSetActiveTab}
             onCloseTab={onCloseTab}
             onOpenContextMenu={onOpenContextMenu}

@@ -128,6 +128,10 @@ interface AppToolActionsType {
  * object on every flag change, which re-rendered consumers for state they never
  * used. Compose the hooks you need instead.
  */
+// Context objects must keep their identity for the whole session. Editing a
+// file that calls createContext triggers a dev-server full reload (see
+// fullReloadOnContextChanges in vite.config.mts); Fast Refresh alone would
+// leave the mounted provider and its consumers on different context objects.
 const AppToolQueueContext = createContext<AppToolQueueState | null>(null)
 const AppToolScreenshotContext = createContext<AppToolScreenshotState | null>(null)
 const AppToolActionsContext = createContext<AppToolActionsType | null>(null)

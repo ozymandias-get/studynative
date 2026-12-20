@@ -77,28 +77,16 @@
     autoScoreLabel: 'Otomatik güven'
   }
 
+  const {
+    cleanupPrevious,
+    createMessageListenerSlot,
+    sendToWorker: sendContentMessage
+  } = globalThis.StudyNativeContentRuntime
+
   let active = null
-  let messageListener = null
+  const messageListener = createMessageListenerSlot()
 
-  function removeMessageListener() {
-    if (!messageListener) return
-    try {
-      chrome.runtime.onMessage.removeListener(messageListener)
-    } catch {
-      // Listener already dropped.
-    }
-    messageListener = null
-  }
-
-  for (const cleanupName of ['__studynativePickerCleanup', '__studynativeLearningCleanup']) {
-    if (typeof globalThis[cleanupName] === 'function') {
-      try {
-        globalThis[cleanupName]()
-      } catch {
-        // Ignore cleanup failure from previous instance.
-      }
-    }
-  }
+  cleanupPrevious(['__studynativePickerCleanup', '__studynativeLearningCleanup'])
 
   const { elementOf, isUserEvent } = globalThis.StudyNativePickerDom
 
@@ -161,19 +149,11 @@
   }
 
   function sendToWorker(message) {
-    return new Promise((resolve) => {
-      try {
-        chrome.runtime.sendMessage(message, (response) => {
-          if (chrome.runtime.lastError) {
-            resolve({ ok: false, state: 'retry', message: chrome.runtime.lastError.message })
-            return
-          }
-          resolve(response || { ok: false, state: 'retry' })
-        })
-      } catch (error) {
-        resolve({ ok: false, state: 'retry', message: String(error) })
-      }
-    })
+    return sendContentMessage(
+      message,
+      () => ({ ok: false, state: 'retry' }),
+      (detail) => ({ ok: false, state: 'retry', message: detail })
+    )
   }
 
   function getTheme() {
@@ -653,7 +633,7 @@
 
   function teardown() {
     disposeSession()
-    removeMessageListener()
+    messageListener.remove()
     if (globalThis.__studynativePickerCleanup === teardown) {
       delete globalThis.__studynativePickerCleanup
     }
@@ -2105,7 +2085,7 @@
   globalThis.__studynativePickerCleanup = teardown
 
   if (chrome.runtime?.onMessage?.addListener) {
-    messageListener = (message) => {
+    const listener = (message) => {
       if (!message || typeof message !== 'object') return
       if (message.type !== 'studynative_selector_init') return
       const sessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
@@ -2117,6 +2097,7 @@
         startHref: typeof message.startHref === 'string' ? message.startHref : ''
       })
     }
-    chrome.runtime.onMessage.addListener(messageListener)
+    messageListener.set(listener)
+    chrome.runtime.onMessage.addListener(listener)
   }
 })()

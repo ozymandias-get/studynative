@@ -5,3 +5,12 @@ export const getCustomPlatformsPath = () =>
   path.join(app.getPath('userData'), 'ai_custom_platforms.json')
 export const getAiConfigPath = () => path.join(app.getPath('userData'), 'ai_custom_selectors.json')
 export const getAppSettingsPath = () => path.join(app.getPath('userData'), 'app_settings.json')
+
+type UnrefableTimer = { unref?: () => void }
+
+/** Calls `unref()` on a Node timer so it never keeps Electron alive. */
+export function unrefTimer(timer: UnrefableTimer | number | null | undefined): void {
+  if (timer && typeof timer === 'object' && typeof timer.unref === 'function') {
+    timer.unref()
+  }
+}

@@ -159,11 +159,11 @@ function createResponse(): ResponseDouble {
 function createRequest(options: {
   method: string
   url: string
-  headers?: Record<string, string>
+  headers?: Record<string, string | string[]>
 }): EventEmitter & {
   method: string
   url: string
-  headers: Record<string, string>
+  headers: Record<string, string | string[]>
   socket: { end: () => void }
 } {
   return Object.assign(new EventEmitter(), {
@@ -200,6 +200,7 @@ function payloadBody(overrides: Record<string, unknown> = {}): string {
 
 const MANAGER = {
   _sharedSecret: SECRET,
+  getPairingCode: () => SECRET,
   instanceId: 'selector-test-instance',
   markExtensionSeen: vi.fn(),
   markExtensionPaired: vi.fn(),
@@ -289,6 +290,17 @@ describe('selector bridge routes', () => {
       method: 'GET',
       url: '/api/selectors/sites',
       headers: { 'x-hmac-signature': 'a'.repeat(64) }
+    })
+    const response = await send(request)
+    expect(response.status).toBe(401)
+    expect(MANAGER.markExtensionPaired).not.toHaveBeenCalled()
+  })
+
+  it('refuses a repeated signature header without throwing', async () => {
+    const request = createRequest({
+      method: 'GET',
+      url: '/api/selectors/sites',
+      headers: { 'x-hmac-signature': [signGet()] }
     })
     const response = await send(request)
     expect(response.status).toBe(401)

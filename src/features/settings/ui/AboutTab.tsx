@@ -1,4 +1,5 @@
-import type { UpdateInfo } from '@app/providers'
+import type { UpdateCheckResult } from '@shared-core/types'
+
 import { SettingsTabIcon, SettingsTabIntro } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
@@ -16,7 +17,7 @@ import UpdatesCard from './about/UpdatesCard'
 interface AboutTabProps {
   appVersion: string | null
   updateStatus: 'idle' | 'checking' | 'available' | 'latest' | 'error'
-  updateInfo: UpdateInfo | null
+  updateInfo: UpdateCheckResult | null
   checkForUpdates: () => Promise<void>
   openReleasesPage: () => Promise<void>
 }

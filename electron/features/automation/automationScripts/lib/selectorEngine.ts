@@ -8,25 +8,34 @@ import {
 import { fallbackPipeline } from './fallbackPipeline.js'
 import { resolveWithFallbackRuntime } from './resolveWithFallbackRuntime.js'
 
+/**
+ * Selector öncelik tablosu. Yüksek sayı = daha kararlı.
+ * İlk eşleşen selector yerine en yüksek öncelikli selector cache'lenir.
+ *
+ * Tek kaynak: injected runtime'a JSON olarak gömülür; self-healing runtime
+ * buton/girdi eşiklerini bu tablodan okur.
+ */
+export const SELECTOR_PRIORITY = {
+  id: 100,
+  dataTestId: 90,
+  ariaLabel: 75,
+  role: 65,
+  name: 60,
+  placeholder: 50,
+  type: 45,
+  contentEditable: 40,
+  tagClass: 25,
+  tagNth: 10,
+  fingerprint: 110,
+  fallback: 0
+} as const
+
 export const selectorEngine =
   `    /**
      * Selector öncelik tablosu. Yüksek sayı = daha kararlı.
      * İlk eşleşen selector yerine en yüksek öncelikli selector cache'lenir.
      */
-    const __SELECTOR_PRIORITY = Object.freeze({
-        id: 100,
-        dataTestId: 90,
-        ariaLabel: 75,
-        role: 65,
-        name: 60,
-        placeholder: 50,
-        type: 45,
-        contentEditable: 40,
-        tagClass: 25,
-        tagNth: 10,
-        fingerprint: 110,
-        fallback: 0
-    });
+    const __SELECTOR_PRIORITY = Object.freeze(${JSON.stringify(SELECTOR_PRIORITY)});
 
     const __MAX_FALLBACK_ATTEMPTS = 3;
     const __FALLBACK_STEP_TIMEOUT_MS = 500;

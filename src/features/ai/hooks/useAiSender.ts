@@ -144,13 +144,7 @@ export function useAiSender(
         }
       }
 
-      return queueForContent(scheduledContent, async () => {
-        try {
-          return await executeOnContent(scheduledContent)
-        } catch (error) {
-          return handlePipelineError(error, diagnostics, requestStartedAt, `${label} queue`) as T
-        }
-      })
+      return queueForContent(scheduledContent, () => executeOnContent(scheduledContent))
     },
     []
   )
@@ -195,7 +189,6 @@ export function useAiSender(
             activePromptText,
             promptText: options.promptText,
             text,
-            sourceDocument: options.sourceDocument,
             effectiveAutoSend: shouldAutoSend,
             requestStartedAt,
             diagnostics,

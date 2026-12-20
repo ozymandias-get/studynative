@@ -1,6 +1,9 @@
 import type { AiPlatform, AiRegistry, InactivePlatforms } from '@shared-core/types'
 
-import { ADDITIONAL_AI_CHAT_PLATFORMS } from '../../../shared/constants/aiChatCatalog.js'
+import {
+  ADDITIONAL_AI_CHAT_PLATFORMS,
+  INACTIVE_AI_CHAT_PLATFORM_IDS
+} from '../../../shared/constants/aiChatCatalog.js'
 import { normalizeSubmitMode } from '../../../shared/selectorConfig.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import aistudio from './platforms/aistudio.js'
@@ -45,91 +48,31 @@ const platforms: AiRegistry = {
   m365: enhancePlatform(m365)
 } as const
 
-const inactivePlatforms: InactivePlatforms = {
-  copilot: {
-    id: 'copilot',
-    name: 'Copilot',
-    url: 'https://copilot.microsoft.com',
-    partition: 'persist:ai_copilot',
-    icon: 'copilot',
-    color: '#00a4ef',
-    meta: {
-      displayName: 'Copilot',
-      domainRegex: '^https://copilot\\.microsoft\\.com(/conversation)?/?$'
-    }
-  },
-  grok: {
-    id: 'grok',
-    name: 'Grok',
-    url: 'https://grok.com',
-    partition: 'persist:ai_grok',
-    icon: 'grok',
-    color: '#ffffff',
-    meta: {
-      displayName: 'Grok',
-      domainRegex: '^https://(www\\.)?grok\\.com(/chat(/[a-zA-Z0-9-]+)?)?/?$'
-    }
-  },
-  huggingchat: {
-    id: 'huggingchat',
-    name: 'HuggingChat',
-    url: 'https://huggingface.co/chat',
-    partition: 'persist:ai_huggingchat',
-    icon: 'huggingchat',
-    color: '#ffb300',
-    meta: {
-      displayName: 'HuggingChat',
-      domainRegex: '^https://huggingface\\.co/chat(/conversation/[a-zA-Z0-9-]+)?/?$'
-    }
-  },
-
-  manus: {
-    id: 'manus',
-    name: 'Manus',
-    url: 'https://manus.im',
-    partition: 'persist:ai_manus',
-    icon: 'manus',
-    color: '#9333ea',
-    meta: {
-      displayName: 'Manus',
-      domainRegex: '^https://(www\\.)?manus\\.im(/chat(/[a-zA-Z0-9-]+)?)?/?$'
-    }
-  },
-  mistral: {
-    id: 'mistral',
-    name: 'Mistral',
-    url: 'https://chat.mistral.ai',
-    partition: 'persist:ai_mistral',
-    icon: 'mistral',
-    color: '#fd7e14',
-    meta: {
-      displayName: 'Mistral',
-      domainRegex: '^https://chat\\.mistral\\.ai(/chat(/[a-zA-Z0-9-]+)?)?/?$'
-    }
-  },
-  perplexity: {
-    id: 'perplexity',
-    name: 'Perplexity',
-    url: 'https://perplexity.ai',
-    partition: 'persist:ai_perplexity',
-    icon: 'perplexity',
-    color: '#19bd9b',
-    meta: {
-      displayName: 'Perplexity',
-      domainRegex: '^https://(www\\.)?perplexity\\.ai(/search(/[a-zA-Z0-9-]+)?)?/?$'
-    }
-  }
-} as const
+/**
+ * Legacy read-only view of the originally inactive providers, derived from the
+ * catalogue so metadata (url, partition, icon, color, domainRegex) has a single
+ * source. The bare-apex URL preserves the legacy trust entry for `www` hosts.
+ */
+const inactivePlatforms: InactivePlatforms = Object.fromEntries(
+  INACTIVE_AI_CHAT_PLATFORM_IDS.map((id) => {
+    const platform = ADDITIONAL_AI_CHAT_PLATFORMS[id]
+    return [
+      id,
+      {
+        ...platform,
+        url: platform.url.replace(/^https:\/\/www\./, 'https://')
+      }
+    ]
+  })
+)
 
 const AI_REGISTRY: AiRegistry = {
   ...platforms,
   ...Object.fromEntries(
-    Object.entries(ADDITIONAL_AI_CHAT_PLATFORMS).map(([id, platform]) => {
-      const inactive = Object.prototype.hasOwnProperty.call(inactivePlatforms, id)
-        ? inactivePlatforms[id]
-        : undefined
-      return [id, enhancePlatform(inactive ? { ...inactive, ...platform } : platform)]
-    })
+    Object.entries(ADDITIONAL_AI_CHAT_PLATFORMS).map(([id, platform]) => [
+      id,
+      enhancePlatform(platform)
+    ])
   )
 }
 

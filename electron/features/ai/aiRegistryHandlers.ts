@@ -376,7 +376,6 @@ export function registerAiRegistryHandlers() {
         return failure('not_found', 'Registry not available')
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 }

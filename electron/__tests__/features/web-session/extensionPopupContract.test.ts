@@ -340,6 +340,7 @@ function createHarness(options: PopupHarnessOptions = {}): PopupHarness {
   // VM has no script tags, so the same files are evaluated first here, in
   // the same order.
   runExtensionScripts(context, [
+    'lib/errorUtils.js',
     'lib/hostPatterns.js',
     'lib/profileName.js',
     'lib/selectorControls.js',
@@ -499,7 +500,10 @@ describe('extension side panel', () => {
       'sidepanel.js',
       'lib/bridgeLifecycle.js',
       'lib/bridgeRequests.js',
+      'lib/contentRuntime.js',
       'lib/cookieSync.js',
+      'lib/errorUtils.js',
+      'lib/hostPatterns.js',
       'lib/magicSelector.js',
       'lib/panelControls.js',
       'lib/profileName.js',

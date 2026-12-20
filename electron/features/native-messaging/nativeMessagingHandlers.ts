@@ -19,8 +19,7 @@ export function registerNativeMessagingHandlers(): void {
     async () => {
       return success(nativeMessagingManager.getExtensionInfo())
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(
@@ -28,8 +27,7 @@ export function registerNativeMessagingHandlers(): void {
     async () => {
       return success({ code: nativeMessagingManager.getPairingCode() })
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   // Copies the extension that ships with the app to a folder the user can
@@ -55,7 +53,6 @@ export function registerNativeMessagingHandlers(): void {
         return failure('internal_error', 'The extension could not be installed')
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 }

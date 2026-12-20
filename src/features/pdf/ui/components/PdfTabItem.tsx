@@ -11,6 +11,7 @@ import { AppIcon } from '@ui/components/Icons'
 
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { PdfTab } from '../../hooks/types'
 import type { PdfTabActions } from './pdfTabStripUtils'
@@ -36,17 +37,17 @@ function PdfTabItem({
   dropSide,
   getTabLabel,
   getTabIcon,
-  tr,
   onSetActiveTab,
   onCloseTab,
   onOpenContextMenu,
   canDrag = true,
   buttonRef
 }: PdfTabItemProps) {
+  const { t } = useTranslation()
   const label = getTabLabel(tab)
   const labelRef = useRef<HTMLSpanElement>(null)
   const [isLabelTruncated, setIsLabelTruncated] = useState(false)
-  const closeLabel = `${tr('tab_close', 'Close')}: ${label}`
+  const closeLabel = `${t('tab_close', { defaultValue: 'Close' })}: ${label}`
 
   useLayoutEffect(() => {
     const labelElement = labelRef.current

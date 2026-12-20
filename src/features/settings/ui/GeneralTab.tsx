@@ -1,11 +1,9 @@
-import { useAppearance } from '@app/providers'
 import { SettingsTabIcon, SettingsTabIntro } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Settings02Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useShallow } from 'zustand/react/shallow'
 
 import PanelLayoutSettings from './appearance/PanelLayoutSettings'
 import SelectionColorSettings from './appearance/SelectionColorSettings'
@@ -25,15 +23,6 @@ const GENERAL_ICON = (
  * here.
  */
 const GeneralTab = memo(() => {
-  const { selectionColor, setSelectionColor, accentColor, setAccentColor } = useAppearance(
-    useShallow((s) => ({
-      selectionColor: s.selectionColor,
-      setSelectionColor: s.setSelectionColor,
-      accentColor: s.accentColor,
-      setAccentColor: s.setAccentColor
-    }))
-  )
-
   const { t } = useTranslation()
 
   return (
@@ -43,13 +32,9 @@ const GeneralTab = memo(() => {
       <div className="space-y-4">
         <PanelLayoutSettings />
 
-        <ThemeColorSettings accentColor={accentColor} setAccentColor={setAccentColor} t={t} />
+        <ThemeColorSettings t={t} />
 
-        <SelectionColorSettings
-          selectionColor={selectionColor}
-          setSelectionColor={setSelectionColor}
-          t={t}
-        />
+        <SelectionColorSettings t={t} />
 
         <LanguageSettings />
       </div>

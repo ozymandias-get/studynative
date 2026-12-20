@@ -56,7 +56,7 @@ export const useAppearance = create<AppearanceState>()(
         isLayoutSwapped: state.isLayoutSwapped
       }),
       /**
-       * Re-hydrates only the fields this store still owns (the same two
+       * Re-hydrates only the fields this store still owns (the same three
        * `partialize` writes), never a spread of the whole persisted entry.
        *
        * Older profiles carry removed keys on disk — the ambient glow

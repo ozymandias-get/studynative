@@ -54,5 +54,6 @@
     }
   },
   "toast_recent_work_removed": "\"{document}\" removed from recent work",
-  "toast_pinned_project_removed": "\"{name}\" removed from pinned projects"
+  "toast_pinned_project_removed": "\"{name}\" removed from pinned projects",
+  "notifications": "Notifications"
 }

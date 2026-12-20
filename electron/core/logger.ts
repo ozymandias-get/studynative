@@ -9,7 +9,6 @@
  */
 
 export {
-  createIssueLogReport,
   getPendingLogEntries,
   getRecentElectronLogs,
   getTotalLogCount,

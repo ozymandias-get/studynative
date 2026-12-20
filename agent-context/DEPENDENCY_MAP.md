@@ -29,15 +29,15 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 34   |
-| import             | 1652 |
+| import             | 1661 |
 | mixed              | 103  |
 | mixed-reexport     | 5    |
-| re-export          | 101  |
-| type-only          | 506  |
+| re-export          | 100  |
+| type-only          | 507  |
 | type-only-reexport | 19   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.
-- External paket kenari: **622**; unresolved internal import: **5**; calisma zamaninda uretilen dinamik import: **1**.
+- External paket kenari: **625**; unresolved internal import: **5**; calisma zamaninda uretilen dinamik import: **1**.
 
 ## Moduller arasi kenarlar
 
@@ -45,30 +45,30 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | ------------------------------------------------------------------- | ------ |
 | `feature-settings -> renderer-shared`                               | 119    |
 | `app-shell -> renderer-shared`                                      | 114    |
-| `feature-ai -> renderer-shared`                                     | 92     |
+| `feature-ai -> renderer-shared`                                     | 91     |
 | `feature-pdf -> renderer-shared`                                    | 86     |
-| `electron-feature-ai -> shared-contracts`                           | 52     |
-| `feature-settings -> shared-contracts`                              | 38     |
+| `electron-feature-ai -> shared-contracts`                           | 56     |
+| `feature-settings -> shared-contracts`                              | 41     |
 | `feature-ai -> shared-contracts`                                    | 36     |
 | `feature-pdf -> app-shell`                                          | 34     |
-| `feature-settings -> app-shell`                                     | 32     |
+| `feature-settings -> app-shell`                                     | 31     |
 | `electron-app -> electron-core`                                     | 24     |
 | `feature-ai -> app-shell`                                           | 22     |
 | `electron-feature-automation -> shared-contracts`                   | 21     |
+| `electron-feature-ai-view -> shared-contracts`                      | 20     |
 | `app-shell -> feature-ai`                                           | 19     |
 | `electron-feature-web-session -> shared-contracts`                  | 19     |
 | `electron-feature-native-messaging -> shared-contracts`             | 18     |
 | `app-shell -> shared-contracts`                                     | 17     |
 | `electron-feature-ai-view -> electron-core`                         | 17     |
-| `electron-feature-ai-view -> shared-contracts`                      | 17     |
 | `electron-feature-web-session -> electron-core`                     | 17     |
 | `app-shell -> feature-pdf`                                          | 16     |
-| `platform-bridge -> shared-contracts`                               | 16     |
-| `electron-feature-native-messaging -> electron-core`                | 15     |
+| `electron-feature-native-messaging -> electron-core`                | 16     |
 | `feature-pdf -> shared-contracts`                                   | 15     |
 | `feature-settings -> platform-bridge`                               | 15     |
+| `platform-bridge -> shared-contracts`                               | 15     |
+| `renderer-shared -> shared-contracts`                               | 15     |
 | `electron-core -> electron-app`                                     | 14     |
-| `renderer-shared -> shared-contracts`                               | 14     |
 | `electron-feature-ai -> electron-core`                              | 12     |
 | `electron-core -> shared-contracts`                                 | 11     |
 | `platform-bridge -> renderer-shared`                                | 11     |
@@ -182,27 +182,27 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 
 ## Unresolved internal importlar
 
-| From                                             | Line | Specifier                           | Neden                       |
-| ------------------------------------------------ | ---- | ----------------------------------- | --------------------------- |
-| `electron/features/ai-view/aiViewCdpSession.ts`  | 4    | `../../../shared/aiOriginPolicy.js` | no matching repository file |
-| `electron/features/ai/aiConfigScalars.ts`        | 15   | `../../../shared/aiOriginPolicy.js` | no matching repository file |
-| `electron/features/ai/aiRegistryHandlers.ts`     | 8    | `../../../shared/aiOriginPolicy.js` | no matching repository file |
-| `electron/features/ai/selectorIngestTransfer.ts` | 23   | `../../../shared/aiOriginPolicy.js` | no matching repository file |
-| `electron/features/ai/selectorTargets.ts`        | 25   | `../../../shared/aiOriginPolicy.js` | no matching repository file |
+| From                                                | Line | Specifier                                 | Neden                       |
+| --------------------------------------------------- | ---- | ----------------------------------------- | --------------------------- |
+| `electron/features/ai-view/aiViewCdpSession.ts`     | 4    | `../../../shared/lib/keyedSerialQueue.js` | no matching repository file |
+| `electron/features/ai-view/aiViewState.ts`          | 3    | `../../../shared/lib/keyedSerialQueue.js` | no matching repository file |
+| `electron/features/web-session/siteSessionLock.ts`  | 15   | `../../../shared/lib/keyedSerialQueue.js` | no matching repository file |
+| `src/features/ai/hooks/usePrompts.ts`               | 3    | `@shared/types/prompt`                    | no matching repository file |
+| `src/features/ai/lib/selectorRepair/repairQueue.ts` | 17   | `@shared-core/lib/keyedSerialQueue`       | no matching repository file |
 
 ## External paketler (ilk 20)
 
 | Paket                              | Dosya |
 | ---------------------------------- | ----- |
-| `react`                            | 259   |
-| `react-i18next`                    | 86    |
-| `@hugeicons/core-free-icons`       | 83    |
+| `react`                            | 258   |
+| `react-i18next`                    | 89    |
+| `@hugeicons/core-free-icons`       | 82    |
 | `electron`                         | 60    |
 | `@heroui/react`                    | 43    |
 | `i18next`                          | 18    |
 | `@tanstack/react-query`            | 15    |
+| `zustand`                          | 14    |
 | `react-dom`                        | 12    |
-| `zustand`                          | 12    |
 | `pdfjs-dist`                       | 10    |
 | `@vitejs/plugin-react`             | 2     |
 | `@hugeicons/react`                 | 1     |

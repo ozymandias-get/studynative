@@ -1,10 +1,9 @@
 import { Logger } from '@shared/lib/logger'
 
-import { type DragEvent, type RefObject, useCallback, useMemo, useRef, useState } from 'react'
+import { type DragEvent, useCallback, useMemo, useRef, useState } from 'react'
 
 interface DragDropReturn {
   isDragOver: boolean
-  containerRef: RefObject<HTMLDivElement | null>
   dragHandlers: {
     onDragEnter: (e: DragEvent) => void
     onDragOver: (e: DragEvent) => void
@@ -13,41 +12,33 @@ interface DragDropReturn {
   }
 }
 
+function hasFileType(e: DragEvent): boolean {
+  const types = e.dataTransfer?.types
+  return Boolean(types && [...types].includes('Files'))
+}
+
 /**
- * Handle external file drag & drop.
- * Simpler version of useExternalDragDrop that handles single file open
+ * Handles external file drag & drop and forwards the first dropped PDF file.
  */
 export function useSharedDragDrop(onFileReceived: (file: File) => void): DragDropReturn {
   const [isDragOver, setIsDragOver] = useState(false)
   const dragCounterRef = useRef(0)
-  const containerRef = useRef<HTMLDivElement>(null)
 
-  const hasFileType = useCallback((e: DragEvent) => {
-    const types = e.dataTransfer?.types
-    return Boolean(types && [...types].includes('Files'))
+  const handleDragEnter = useCallback((e: DragEvent) => {
+    if (!hasFileType(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+
+    dragCounterRef.current++
+    setIsDragOver(true)
   }, [])
 
-  const handleDragEnter = useCallback(
-    (e: DragEvent) => {
-      if (!hasFileType(e)) return
-      e.preventDefault()
-      e.stopPropagation()
-
-      dragCounterRef.current++
-      setIsDragOver(true)
-    },
-    [hasFileType]
-  )
-
-  const handleDragOver = useCallback(
-    (e: DragEvent) => {
-      if (!hasFileType(e)) return
-      e.preventDefault()
-      e.stopPropagation()
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
-    },
-    [hasFileType]
-  )
+  const handleDragOver = useCallback((e: DragEvent) => {
+    if (!hasFileType(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+  }, [])
 
   const handleDragLeave = useCallback((e: DragEvent) => {
     const types = e.dataTransfer?.types
@@ -93,7 +84,7 @@ export function useSharedDragDrop(onFileReceived: (file: File) => void): DragDro
         Logger.error('[DragDrop] Error processing drop:', error)
       }
     },
-    [hasFileType, onFileReceived]
+    [onFileReceived]
   )
 
   const dragHandlers = useMemo(
@@ -108,7 +99,6 @@ export function useSharedDragDrop(onFileReceived: (file: File) => void): DragDro
 
   return {
     isDragOver,
-    containerRef,
     dragHandlers
   }
 }

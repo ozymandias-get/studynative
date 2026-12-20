@@ -12,6 +12,7 @@ import {
 import { APP_CONFIG } from '../../app/constants.js'
 import { Logger } from '../../core/logger.js'
 import { createBridgeRequestHandler } from './nativeMessagingBridgeHandler.js'
+import type { SharedSecretProvider } from './nativeMessagingBridgeIo.js'
 import { broadcastNativeMessaging } from './nativeMessagingBroadcast.js'
 import { NativeMessagingCredentials } from './nativeMessagingCredentials.js'
 import { claimBridgeEnvironment, resolveBridgeEnvironment } from './nativeMessagingEnvironment.js'
@@ -53,7 +54,7 @@ import {
   resolveBridgePortRange
 } from './nativeMessagingTypes.js'
 
-class NativeMessagingManager {
+class NativeMessagingManager implements SharedSecretProvider {
   private _connectionStatus: NativeMessagingConnectionStatus = 'disconnected'
   private _port: number = BRIDGE_PORT
   private _portRange: BridgePortRange = resolveBridgePortRange('prod')

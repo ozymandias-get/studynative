@@ -3,8 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 /**
  * Placement and focus restoration shared by the PDF and AI tab overflow menus.
  *
- * The menu opens inside a narrow strip near the bottom of the window, so it
- * prefers to open upward, flips below only when there is more room there, and
+ * The menu opens near the tab bar, so it prefers to open below, flips above
+ * only when the trigger sits near the bottom and there is more room there, and
  * caps its height to the chosen side. Focus moves to the first enabled item on
  * open and returns to the trigger only when the user has not moved focus
  * somewhere else while the menu closed.
@@ -17,8 +17,17 @@ export function useTabOverflowMenu(isOpen: boolean) {
   const [menuMaxHeight, setMenuMaxHeight] = useState(224)
 
   useEffect(() => {
-    if (!isOpen) return
-    surfaceRef.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus()
+    if (isOpen) {
+      wasOpenRef.current = true
+      surfaceRef.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus()
+      return
+    }
+    if (!wasOpenRef.current) return
+    wasOpenRef.current = false
+    const active = document.activeElement
+    if (!active || active === document.body || !active.isConnected) {
+      triggerRef.current?.focus()
+    }
   }, [isOpen])
 
   // Keep the panel inside the visible band: prefer below, flip above when the
@@ -45,19 +54,6 @@ export function useTabOverflowMenu(isOpen: boolean) {
     updatePlacement()
     window.addEventListener('resize', updatePlacement)
     return () => window.removeEventListener('resize', updatePlacement)
-  }, [isOpen])
-
-  useEffect(() => {
-    if (isOpen) {
-      wasOpenRef.current = true
-      return
-    }
-    if (!wasOpenRef.current) return
-    wasOpenRef.current = false
-    const active = document.activeElement
-    if (!active || active === document.body || !active.isConnected) {
-      triggerRef.current?.focus()
-    }
   }, [isOpen])
 
   return { surfaceRef, triggerRef, menuPlacement, menuMaxHeight }

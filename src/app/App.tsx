@@ -75,10 +75,9 @@ function App() {
     [confirm, t]
   )
 
-  const { leftPanelProps, readingProps, rootDragHandlers, isInteractionBlocked, isPanelResizing } =
+  const { leftPanelProps, readingProps, rootDragHandlers, isInteractionBlocked } =
     usePdfWorkspaceState({
       isInteractionBlocked: panelResize.isResizing,
-      isPanelResizing: panelResize.isResizing,
       confirmFileMismatch
     })
 
@@ -177,7 +176,6 @@ function App() {
           isResizing={isResizing}
           leftPanelProps={combinedLeftPanelProps}
           isInteractionBlocked={isInteractionBlocked}
-          isPanelResizing={isPanelResizing}
           isAiSurfaceActive={!isAiFocusSurface}
           aiViewSurfaceState={aiViewSurfaceState}
           onOpenSettings={handleOpenSettings}

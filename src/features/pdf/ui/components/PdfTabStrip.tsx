@@ -72,10 +72,7 @@ function PdfTabStrip({
   onAddTab,
   onHome
 }: PdfTabStripProps) {
-  const { t, tr, getTabLabel, getTabIcon, isPdfHomeActive } = usePdfTabStripDerived(
-    tabs,
-    activeTabId
-  )
+  const { t, getTabLabel, getTabIcon, isPdfHomeActive } = usePdfTabStripDerived(tabs, activeTabId)
   const focusMode = useAppearance((s) => s.focusMode)
   const toggleFocusMode = useAppearance((s) => s.toggleFocusMode)
   const rowRef = useRef<HTMLDivElement>(null)
@@ -235,7 +232,6 @@ function PdfTabStrip({
   const tabActions: PdfTabActions = {
     getTabLabel,
     getTabIcon,
-    tr,
     onSetActiveTab,
     onCloseTab,
     onOpenContextMenu: handleOpenContextMenu
@@ -257,7 +253,7 @@ function PdfTabStrip({
         )}
         <div
           role="tablist"
-          aria-label={tr('pdf_tablist_label', 'PDF tabs')}
+          aria-label={t('pdf_tablist_label', { defaultValue: 'PDF tabs' })}
           className="flex min-w-0 flex-1 items-center gap-1.5"
           onKeyDown={handleRowKeyDown}
         >
@@ -310,7 +306,6 @@ function PdfTabStrip({
       <TabContextMenu
         contextMenu={contextMenu}
         tab={contextMenuTab}
-        tr={tr}
         onCloseTab={onCloseTab}
         onDismiss={() => setContextMenu(null)}
         triggerRef={contextMenuTriggerRef}

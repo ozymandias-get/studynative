@@ -13,6 +13,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const EXTENSION_DIR = path.join(process.cwd(), 'extensions/studynative-session-extension/content')
 const ENGINE_SOURCE = readFileSync(path.join(EXTENSION_DIR, 'selector-engine.js'), 'utf-8')
 const PICKER_DOM_SOURCE = readFileSync(path.join(EXTENSION_DIR, 'pickerDom.js'), 'utf-8')
+const CONTENT_RUNTIME_SOURCE = readFileSync(
+  path.join(EXTENSION_DIR, '../lib/contentRuntime.js'),
+  'utf-8'
+)
 const LEARNING_SOURCE = readFileSync(path.join(EXTENSION_DIR, 'learning.js'), 'utf-8')
 
 interface SentMessage {
@@ -72,9 +76,11 @@ describe('behavioral learning content script', () => {
         lastError: undefined
       }
     })
-    // `background.js` injects `pickerDom.js` before learning; its IIFE
-    // destructures the shared helpers from that global, so run it first here too.
+    // `background.js` injects `pickerDom.js` and `contentRuntime.js` before
+    // learning; the content script destructures the shared helpers from those
+    // globals, so run them first here too.
     new Function(PICKER_DOM_SOURCE)()
+    new Function(CONTENT_RUNTIME_SOURCE)()
     ;(globalThis as { StudyNativeSelectorEngine?: unknown }).StudyNativeSelectorEngine =
       new Function(`${ENGINE_SOURCE}\n;return StudyNativeSelectorEngine;`)()
     ;(

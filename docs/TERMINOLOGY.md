@@ -29,7 +29,7 @@ authoritative sources for the strings themselves are
 | Magic Picker    | Sihirli Seçici     | The element picker in the Chrome extension                   |
 | Session         | Oturum             | A signed-in AI web session                                   |
 | Site session    | Site oturumu       | One site's login, taken from Chrome or made in the app       |
-| Model           | Model              | A site or API model shortcut (untranslated)                  |
+| Model           | Model              | A web AI platform shortcut (untranslated)                    |
 | Web session     | Web oturumu        | An AI session hosted in a managed WebContentsView            |
 
 ## Managed remote content

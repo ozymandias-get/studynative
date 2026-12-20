@@ -14,6 +14,11 @@ const MAX_URL_LENGTH = 8192
 const FORBIDDEN_SCHEME_PATTERN =
   /[\u0000-\u0020\u007f-\u00a0\u00ad\u2000-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/
 
+interface UrlParseOutcome {
+  status: UrlValidationResult
+  url: URL | null
+}
+
 /**
  * Shared input guard for every URL parser here.
  *
@@ -30,20 +35,27 @@ function normalizeUrlInput(rawUrl: string): string | null {
   return trimmed
 }
 
+/** Parses once and classifies the result against the allow-list. */
+function parseUrlWithStatus(rawUrl: string, allowedProtocols: readonly string[]): UrlParseOutcome {
+  const trimmed = normalizeUrlInput(rawUrl)
+  if (trimmed === null) return { status: 'invalid_format', url: null }
+  try {
+    const parsed = new URL(trimmed)
+    if (!allowedProtocols.includes(parsed.protocol)) {
+      return { status: 'protocol_not_allowed', url: null }
+    }
+    return { status: 'ok', url: parsed }
+  } catch {
+    return { status: 'invalid_format', url: null }
+  }
+}
+
 /** Parses `rawUrl` and returns it only when its protocol is allow-listed. */
 export function parseUrlWithAllowedProtocols(
   rawUrl: string,
   allowedProtocols: readonly string[]
 ): URL | null {
-  const trimmed = normalizeUrlInput(rawUrl)
-  if (trimmed === null) return null
-  try {
-    const parsed = new URL(trimmed)
-    if (!allowedProtocols.includes(parsed.protocol)) return null
-    return parsed
-  } catch {
-    return null
-  }
+  return parseUrlWithStatus(rawUrl, allowedProtocols).url
 }
 
 /** Parses an HTTP(S) URL; returns null for malformed or non-HTTP(S) input. */
@@ -61,13 +73,13 @@ export function validateHttpUrl(
   rawUrl: string,
   allowedProtocols: readonly string[] = HTTP_PROTOCOLS
 ): UrlValidationResult {
-  const trimmed = normalizeUrlInput(rawUrl)
-  if (trimmed === null) return 'invalid_format'
-  try {
-    const parsed = new URL(trimmed)
-    if (!allowedProtocols.includes(parsed.protocol)) return 'protocol_not_allowed'
-    return 'ok'
-  } catch {
-    return 'invalid_format'
-  }
+  return parseUrlWithStatus(rawUrl, allowedProtocols).status
+}
+
+/** Classifies and returns the parsed URL in a single parse for form validation. */
+export function validateAndParseUrl(
+  rawUrl: string,
+  allowedProtocols: readonly string[] = HTTP_PROTOCOLS
+): { status: UrlValidationResult; url: URL | null } {
+  return parseUrlWithStatus(rawUrl, allowedProtocols)
 }

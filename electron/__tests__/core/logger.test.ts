@@ -319,24 +319,6 @@ describe('electron/core/logger', () => {
     })
   })
 
-  describe('createIssueLogReport', () => {
-    it('generates a report with environment section', async () => {
-      const { Logger, createIssueLogReport } = await loadLogger()
-      Logger.error('test error for report')
-      const report = createIssueLogReport({ appVersion: '1.0.0', language: 'en' })
-      expect(report).toContain('StudyNative Error Report')
-      expect(report).toContain('App Version: 1.0.0')
-      expect(report).toContain('Language: en')
-      expect(report).toContain('test error for report')
-    })
-
-    it('shows "No buffered logs" when buffer is empty', async () => {
-      const { createIssueLogReport } = await loadLogger()
-      const report = createIssueLogReport({ appVersion: '0.0.0', language: 'tr' })
-      expect(report).toContain('No buffered logs yet.')
-    })
-  })
-
   // The `initLogger` no-throw cases that used to live here asserted only
   // `expect(() => initLogger(...)).not.toThrow()`. The observable contract —
   // an unarmed logger must not create directories, and flushing before arming

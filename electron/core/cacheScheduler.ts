@@ -14,6 +14,7 @@ import {
   stopIdleDetection
 } from './cacheCleanup/index.js'
 import { measureSmartCacheBreakdown } from './cacheMonitor.js'
+import { unrefTimer } from './coreHelpers.js'
 import { Logger } from './logger.js'
 import { getCachePressure, shouldTriggerAutoClean, SMART_CACHE_CONFIG } from './smartCachePolicy.js'
 
@@ -135,18 +136,6 @@ function clearSmartTimer(): void {
   if (smartTimer) {
     clearInterval(smartTimer)
     smartTimer = null
-  }
-}
-
-function unrefTimer(timer: ReturnType<typeof setInterval> | null): void {
-  if (
-    timer &&
-    typeof timer === 'object' &&
-    timer !== null &&
-    'unref' in timer &&
-    typeof (timer as unknown as { unref: () => void }).unref === 'function'
-  ) {
-    ;(timer as unknown as { unref: () => void }).unref()
   }
 }
 

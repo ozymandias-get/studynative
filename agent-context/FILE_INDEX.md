@@ -13,9 +13,9 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | Electron main process | 192   |
 | Electron preload      | 3     |
 | Production source     | 255   |
-| Renderer              | 298   |
+| Renderer              | 290   |
 | Scripts               | 15    |
-| Shared contracts      | 45    |
+| Shared contracts      | 46    |
 | Tests                 | 445   |
 
 ## Aciklama kaniti
@@ -24,7 +24,7 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | -------------------- | ----- |
 | verified             | 116   |
 | source-documentation | 210   |
-| structural           | 1007  |
+| structural           | 1000  |
 | unverified           | 0     |
 
 ## Bolunmus dosya listeleri
@@ -32,10 +32,10 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | Liste                                                                                   | Dosya |
 | --------------------------------------------------------------------------------------- | ----- |
 | [Renderer features](files/renderer-features.md)                                         | 255   |
-| [Renderer app shell, shared layer and platform bridge](files/renderer-shell-shared.md)  | 298   |
+| [Renderer app shell, shared layer and platform bridge](files/renderer-shell-shared.md)  | 290   |
 | [Electron main process](files/electron-main.md)                                         | 192   |
 | [Electron preload](files/electron-preload.md)                                           | 3     |
-| [Shared contracts](files/shared-contracts.md)                                           | 45    |
+| [Shared contracts](files/shared-contracts.md)                                           | 46    |
 | [Browser extensions](files/extensions.md)                                               | 23    |
 | [Tests](files/tests.md)                                                                 | 445   |
 | [Scripts, configuration, documentation and assets](files/tooling-config-docs-assets.md) | 72    |

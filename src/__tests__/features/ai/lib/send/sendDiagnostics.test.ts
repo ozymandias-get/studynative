@@ -57,6 +57,30 @@ describe('createSendDiagnostics', () => {
       autoSend: false
     })
   })
+
+  it('normalizes the source document into both diagnostics fields', () => {
+    const result = createSendDiagnostics({
+      pipeline: 'text',
+      currentAI: 'chatgpt',
+      autoSend: true,
+      sourceDocument: { name: '  Paratiroid Hastalıkları.pdf  ' }
+    })
+
+    expect(result.sourceDocument).toEqual({ name: 'Paratiroid Hastalıkları.pdf' })
+    expect(result.sourceDocumentName).toBe('Paratiroid Hastalıkları.pdf')
+  })
+
+  it('omits source document fields for blank names', () => {
+    const result = createSendDiagnostics({
+      pipeline: 'text',
+      currentAI: 'chatgpt',
+      autoSend: true,
+      sourceDocument: { name: '   ' }
+    })
+
+    expect(result.sourceDocument).toBeUndefined()
+    expect(result.sourceDocumentName).toBeUndefined()
+  })
 })
 
 describe('attachDiagnostics', () => {

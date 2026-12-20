@@ -65,8 +65,7 @@ const electronApi: ElectronApi = {
       return ''
     }
   },
-  onShellOpenPdf: (filePathCallback) =>
-    onEvent(IPC_CHANNELS.OPEN_PDF_FROM_SHELL, (filePath) => filePathCallback(filePath)),
+  onShellOpenPdf: (filePathCallback) => onEvent(IPC_CHANNELS.OPEN_PDF_FROM_SHELL, filePathCallback),
   notifyShellPdfReady: () => typedSend(IPC_CHANNELS.SHELL_PDF_READY),
   shellIntegration: {
     getStatus: () => unwrapIpcResult(typedInvoke(IPC_CHANNELS.SHELL_INTEGRATION_STATUS)),
@@ -126,13 +125,9 @@ const electronApi: ElectronApi = {
     renameProfile: (profileId, name) =>
       unwrapIpcResult(typedInvoke(IPC_CHANNELS.NATIVE_MESSAGING_RENAME_PROFILE, profileId, name)),
     onExtensionConnected: (extensionConnectedCallback) =>
-      onEvent(IPC_CHANNELS.NATIVE_MESSAGING_EXTENSION_CONNECTED, () =>
-        extensionConnectedCallback()
-      ),
+      onEvent(IPC_CHANNELS.NATIVE_MESSAGING_EXTENSION_CONNECTED, extensionConnectedCallback),
     onExtensionDisconnected: (extensionDisconnectedCallback) =>
-      onEvent(IPC_CHANNELS.NATIVE_MESSAGING_EXTENSION_DISCONNECTED, () =>
-        extensionDisconnectedCallback()
-      )
+      onEvent(IPC_CHANNELS.NATIVE_MESSAGING_EXTENSION_DISCONNECTED, extensionDisconnectedCallback)
   },
 
   aiView: {

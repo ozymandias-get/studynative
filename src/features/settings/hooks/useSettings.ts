@@ -1,7 +1,9 @@
+import type { UpdateCheckResult } from '@shared-core/types'
+
 import { useAppVersion } from '@platform/electron/api/useSettingsSystemApi'
 import { useOpenExternal } from '@platform/electron/api/useSystemApi'
 
-import { type UpdateInfo, useUpdate } from '@app/providers'
+import { useUpdate } from '@app/providers'
 import { APP_CONSTANTS } from '@shared/constants/appConstants'
 
 import { useCallback, useMemo } from 'react'
@@ -9,7 +11,7 @@ import { useCallback, useMemo } from 'react'
 interface UseSettingsReturn {
   appVersion: string | null
   updateStatus: 'checking' | 'error' | 'available' | 'latest' | 'idle'
-  updateInfo: UpdateInfo | null
+  updateInfo: UpdateCheckResult | null
   checkForUpdates: () => Promise<void>
   openReleasesPage: () => Promise<void>
 }

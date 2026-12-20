@@ -15,16 +15,10 @@ import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { getStorageItem } from '@shared/hooks/localStorageUtils'
 import { hasElectronApi } from '@shared/lib/electronApi'
 import { hydratePreferenceStores } from '@shared/stores/hydratePreferenceStores'
-import { useLanguageInit } from '@shared/stores/languageStore'
 import ErrorBoundary from '@ui/components/ErrorBoundary'
 
 import i18next from 'i18next'
 import { createRoot } from 'react-dom/client'
-
-function InitWrapper({ children }: { children: React.ReactNode }) {
-  useLanguageInit()
-  return <>{children}</>
-}
 
 const rootElement = document.getElementById('root') as HTMLElement
 const root = createRoot(rootElement)
@@ -97,11 +91,9 @@ async function bootstrap() {
   } else {
     root.render(
       <AppProviders>
-        <InitWrapper>
-          <ErrorBoundary reloadOnRetry>
-            <App />
-          </ErrorBoundary>
-        </InitWrapper>
+        <ErrorBoundary reloadOnRetry>
+          <App />
+        </ErrorBoundary>
       </AppProviders>
     )
   }

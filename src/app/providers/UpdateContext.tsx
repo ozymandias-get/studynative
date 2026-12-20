@@ -12,14 +12,12 @@ import {
   useState
 } from 'react'
 
-export type UpdateInfo = UpdateCheckResult
-
 interface UpdateContextType {
   hasUpdateAvailable: boolean
-  updateInfo: UpdateInfo | null
+  updateInfo: UpdateCheckResult | null
   isCheckingUpdate: boolean
   hasCheckedUpdate: boolean
-  checkForUpdates: () => Promise<UpdateInfo>
+  checkForUpdates: () => Promise<UpdateCheckResult>
 }
 
 const UPDATE_CHECK_DELAY = 5000
@@ -33,12 +31,12 @@ function UpdateProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer)
   }, [])
 
-  const { data, isLoading, isFetching, isFetched, refetch } = useCheckForUpdates(isEnabled)
+  const { data, isFetching, isFetched, refetch } = useCheckForUpdates(isEnabled)
 
-  const updateInfo: UpdateInfo | null = data ?? null
+  const updateInfo: UpdateCheckResult | null = data ?? null
   const hasUpdateAvailable = !!data?.available
 
-  const checkForUpdates = useCallback(async (): Promise<UpdateInfo> => {
+  const checkForUpdates = useCallback(async (): Promise<UpdateCheckResult> => {
     const result = await refetch()
     return result.data ?? { available: false, error: 'Refetch failed' }
   }, [refetch])
@@ -47,13 +45,11 @@ function UpdateProvider({ children }: { children: ReactNode }) {
     () => ({
       hasUpdateAvailable,
       updateInfo,
-      // `isLoading` is only true for the initial cache-empty fetch in TanStack
-      // Query v5; manual refetch() calls are tracked by `isFetching`.
-      isCheckingUpdate: (isLoading || isFetching) && isEnabled,
+      isCheckingUpdate: isFetching && isEnabled,
       hasCheckedUpdate: isFetched,
       checkForUpdates
     }),
-    [hasUpdateAvailable, updateInfo, isLoading, isFetching, isEnabled, isFetched, checkForUpdates]
+    [hasUpdateAvailable, updateInfo, isFetching, isEnabled, isFetched, checkForUpdates]
   )
 
   return <UpdateContext.Provider value={contextValue}>{children}</UpdateContext.Provider>

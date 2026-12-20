@@ -352,9 +352,11 @@ async function handleSeriousError(type: string, error: unknown) {
   await flushToDisk().catch((flushError: unknown) => {
     console.error('[App] Failed to flush logs during critical error handling:', flushError)
   })
-  await saveCrashReport(type, error).catch((reportError: unknown) => {
+  try {
+    saveCrashReport(type, error)
+  } catch (reportError: unknown) {
     console.error('[App] Failed to save crash report:', reportError)
-  })
+  }
 
   if (app.isReady()) {
     const message = error instanceof Error ? error.message : String(error)
@@ -365,7 +367,7 @@ async function handleSeriousError(type: string, error: unknown) {
   }
 }
 
-async function saveCrashReport(type: string, error: unknown): Promise<void> {
+function saveCrashReport(type: string, error: unknown): void {
   const userDataPath = app.getPath('userData')
   const logsDir = path.join(userDataPath, 'logs')
   // The report must be on disk before the quit/dialog path continues; an async
@@ -380,7 +382,7 @@ async function saveCrashReport(type: string, error: unknown): Promise<void> {
     error instanceof Error && error.stack ? redactAndLimit(error.stack, MAX_CRASH_STACK_CHARS) : ''
   const now = new Date().toISOString()
 
-  const logs = getRecentElectronLogs().slice(-CRASH_REPORT_LOG_LIMIT)
+  const logs = getRecentElectronLogs(CRASH_REPORT_LOG_LIMIT)
   const logsBlock =
     logs.length > 0
       ? redactAndLimit(

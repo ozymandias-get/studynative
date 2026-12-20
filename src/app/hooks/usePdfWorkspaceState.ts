@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next'
 
 interface UsePdfWorkspaceStateParams {
   isInteractionBlocked: boolean
-  isPanelResizing: boolean
   /**
    * Asks the user whether a relink target with a different name should open.
    *
@@ -21,7 +20,6 @@ interface UsePdfWorkspaceStateParams {
 
 export function usePdfWorkspaceState({
   isInteractionBlocked,
-  isPanelResizing,
   confirmFileMismatch
 }: UsePdfWorkspaceStateParams) {
   const { t } = useTranslation()
@@ -190,9 +188,8 @@ export function usePdfWorkspaceState({
       leftPanelProps,
       readingProps,
       rootDragHandlers,
-      isInteractionBlocked,
-      isPanelResizing
+      isInteractionBlocked
     }),
-    [t, leftPanelProps, readingProps, rootDragHandlers, isInteractionBlocked, isPanelResizing]
+    [t, leftPanelProps, readingProps, rootDragHandlers, isInteractionBlocked]
   )
 }

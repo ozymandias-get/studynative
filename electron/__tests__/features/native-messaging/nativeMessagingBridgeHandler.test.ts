@@ -58,6 +58,7 @@ import { openSiteSessionRound } from '../../../features/web-session/siteSessionB
 function createManager() {
   return {
     _sharedSecret: SECRET,
+    getPairingCode: () => SECRET,
     _extensionLastSeenAt: 0,
     _extensionProtocolVersion: null,
     _expectedExtensionOrigin: EXTENSION_ORIGIN,

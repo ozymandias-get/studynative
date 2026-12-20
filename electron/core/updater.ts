@@ -3,6 +3,7 @@ import { app, net } from 'electron'
 import { failure, success } from '../../shared/lib/typedIpc.js'
 import type { UpdateCheckResult } from '../../shared/types/system.js'
 import { APP_CONFIG } from '../app/constants.js'
+import { unrefTimer } from './coreHelpers.js'
 import { hasTrustedIpcSender } from './ipcSecurity.js'
 import { Logger } from './logger.js'
 import { registerIpcHandler } from './typedIpcMain.js'
@@ -156,7 +157,7 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
   try {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 12000)
-    if (typeof timeoutId.unref === 'function') timeoutId.unref()
+    unrefTimer(timeoutId)
     try {
       response = await globalThis.fetch(url, {
         headers: {
@@ -193,7 +194,7 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
         }
         settle({ error: 'Fallback request timed out' })
       }, 12000)
-      if (typeof fallbackTimeoutId.unref === 'function') fallbackTimeoutId.unref()
+      unrefTimer(fallbackTimeoutId)
 
       request.setHeader('Accept', 'application/vnd.github.v3+json')
       request.setHeader('User-Agent', `Electron-App/${app.getVersion()}`)
@@ -347,7 +348,6 @@ export function initUpdater() {
     () => {
       return success(app.getVersion())
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 }

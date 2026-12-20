@@ -35,4 +35,7 @@ export interface HealthTone {
 export type SelectorHealthState = SelectorHealth | 'missing'
 
 /** Matches `useLanguage` / `languageStore` `t` (nested keys resolved at runtime). */
-export type TranslateFn = (key: string, params?: Record<string, string>) => string
+export interface TranslateFn {
+  (key: string): string
+  (key: string, params: Record<string, string>): string
+}

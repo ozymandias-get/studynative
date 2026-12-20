@@ -4,6 +4,12 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key
+  })
+}))
+
 vi.mock('@shared/ui/components/primitives', async () => {
   const ReactModule = await import('react')
   const PassThrough = ({ children }: { children?: React.ReactNode }) => <>{children}</>
@@ -49,7 +55,6 @@ function renderItem(overrides: Partial<React.ComponentProps<typeof PdfTabItem>> 
       dropSide={null}
       getTabLabel={() => 'Doc'}
       getTabIcon={() => null}
-      tr={(key, fallback) => fallback ?? key}
       onSetActiveTab={onSetActiveTab}
       onCloseTab={onCloseTab}
       onOpenContextMenu={vi.fn()}

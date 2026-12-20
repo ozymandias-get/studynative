@@ -80,6 +80,8 @@ function contrastRatio(first: number, second: number): number {
 
 const DARK_ACCENT_FOREGROUND = '#0c0c0e'
 const LIGHT_ACCENT_FOREGROUND = '#f4f4f5'
+const DARK_ACCENT_FOREGROUND_LUMINANCE = getRelativeLuminance(DARK_ACCENT_FOREGROUND)
+const LIGHT_ACCENT_FOREGROUND_LUMINANCE = getRelativeLuminance(LIGHT_ACCENT_FOREGROUND)
 
 /**
  * Picks the dark or light ink that keeps the best WCAG contrast on a user's
@@ -88,8 +90,8 @@ const LIGHT_ACCENT_FOREGROUND = '#f4f4f5'
  */
 export function getAccentForegroundColor(hex: string): string {
   const luminance = getRelativeLuminance(hex)
-  const darkContrast = contrastRatio(luminance, getRelativeLuminance(DARK_ACCENT_FOREGROUND))
-  const lightContrast = contrastRatio(luminance, getRelativeLuminance(LIGHT_ACCENT_FOREGROUND))
+  const darkContrast = contrastRatio(luminance, DARK_ACCENT_FOREGROUND_LUMINANCE)
+  const lightContrast = contrastRatio(luminance, LIGHT_ACCENT_FOREGROUND_LUMINANCE)
   return darkContrast >= lightContrast ? DARK_ACCENT_FOREGROUND : LIGHT_ACCENT_FOREGROUND
 }
 
@@ -118,14 +120,9 @@ export function hexToRgba(hex: string, alpha: number = 1): string {
 
   const prefixedHex = hex.startsWith('#') ? hex : `#${hex}`
   if (!isValidHexColor(prefixedHex)) return `rgba(0, 0, 0, ${safeAlpha})`
-  const cleanHex = prefixedHex.slice(1)
-
-  const fullHex =
-    cleanHex.length === 3 ? [...cleanHex].map((char) => char + char).join('') : cleanHex
-
-  const r = parseInt(fullHex.substring(0, 2), 16)
-  const g = parseInt(fullHex.substring(2, 4), 16)
-  const b = parseInt(fullHex.substring(4, 6), 16)
+  const channels = parseHexChannels(prefixedHex)
+  if (!channels) return `rgba(0, 0, 0, ${safeAlpha})`
+  const [r, g, b] = channels
 
   return `rgba(${r}, ${g}, ${b}, ${safeAlpha})`
 }

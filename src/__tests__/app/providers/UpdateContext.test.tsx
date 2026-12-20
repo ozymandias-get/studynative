@@ -17,7 +17,7 @@ describe('UpdateContext', () => {
     mockRefetch = vi.fn()
     vi.mocked(useCheckForUpdates).mockReturnValue({
       data: undefined,
-      isLoading: false,
+      isFetching: false,
       isFetched: false,
       refetch: mockRefetch
     } as any)
@@ -44,7 +44,7 @@ describe('UpdateContext', () => {
       (_enabled) =>
         ({
           data: undefined,
-          isLoading: true,
+          isFetching: true,
           isFetched: false,
           refetch: mockRefetch
         }) as any
@@ -71,7 +71,7 @@ describe('UpdateContext', () => {
   it('provides update states correctly', () => {
     vi.mocked(useCheckForUpdates).mockReturnValue({
       data: { available: true, version: '1.2.3' },
-      isLoading: false,
+      isFetching: false,
       isFetched: true,
       refetch: mockRefetch
     } as any)

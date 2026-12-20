@@ -1,7 +1,9 @@
 import {
   buildComposerContinuityScript,
+  COMPOSER_NODE_ID_PATTERN,
   isAllowedAttachmentCheckScript,
-  isAllowedClearComposerTagScript
+  isAllowedClearComposerTagScript,
+  parseStringLiteral
 } from '../../../shared/constants/cdpScripts.js'
 import { STALE_CONTENT_DETECTION_SCRIPT } from '../../../shared/constants/staleContentScript.js'
 import { Logger } from '../../core/logger.js'
@@ -51,13 +53,8 @@ function isContinuityCheckScript(script: string): boolean {
       script
     )
   if (!match) return false
-  let nodeId: unknown
-  try {
-    nodeId = JSON.parse(match[1])
-  } catch {
-    return false
-  }
-  if (typeof nodeId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(nodeId)) return false
+  const nodeId = parseStringLiteral(match[1])
+  if (!nodeId || !COMPOSER_NODE_ID_PATTERN.test(nodeId)) return false
   return script === buildComposerContinuityScript(nodeId)
 }
 

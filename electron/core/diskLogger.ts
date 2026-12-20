@@ -6,6 +6,7 @@ import {
   getTotalLogCount,
   redactSensitive
 } from '../../src/shared/lib/logger.js'
+import { unrefTimer } from './coreHelpers.js'
 
 let diskLogPath: string | null = null
 // Absolute count of entries already flushed (see getTotalLogCount). Raw
@@ -45,13 +46,7 @@ function startFlushInterval(): void {
       console.warn('[DiskLogger] Scheduled log flush failed:', error)
     })
   }, FLUSH_INTERVAL_MS)
-  if (
-    flushIntervalTimer &&
-    typeof flushIntervalTimer === 'object' &&
-    'unref' in flushIntervalTimer
-  ) {
-    flushIntervalTimer.unref()
-  }
+  unrefTimer(flushIntervalTimer)
 }
 
 function stopFlushInterval(): void {
@@ -66,13 +61,7 @@ function startCleanupInterval(): void {
   cleanupIntervalTimer = setInterval(() => {
     void cleanOldLogs()
   }, CLEANUP_INTERVAL_MS)
-  if (
-    cleanupIntervalTimer &&
-    typeof cleanupIntervalTimer === 'object' &&
-    'unref' in cleanupIntervalTimer
-  ) {
-    cleanupIntervalTimer.unref()
-  }
+  unrefTimer(cleanupIntervalTimer)
 }
 
 function stopCleanupInterval(): void {
@@ -106,10 +95,8 @@ async function flushOnce(): Promise<void> {
     const dateStr = new Date().toISOString().slice(0, 10)
     const logFile = path.join(logDir, `studynative-${dateStr}.log`)
 
-    const sanitize =
-      typeof redactSensitive === 'function' ? redactSensitive : (text: string) => text
     const lines = entries.map(
-      (e) => `[${e.timestamp}] [${e.level.toUpperCase()}] ${sanitize(String(e.message))}`
+      (e) => `[${e.timestamp}] [${e.level.toUpperCase()}] ${redactSensitive(String(e.message))}`
     )
     const payload = lines.join('\n') + '\n'
     const payloadBytes = Buffer.byteLength(payload, 'utf-8')

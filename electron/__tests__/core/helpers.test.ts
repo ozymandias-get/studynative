@@ -15,7 +15,8 @@ type CoreHelpers = typeof import('../../core/coreHelpers.js')
 // filename is the part that matters: renaming it would silently orphan the
 // user's saved config, and the "inside userData" and "distinct" checks follow
 // from the same three assertions.
-const PATHS: Array<[keyof CoreHelpers, string]> = [
+type PathHelperKey = 'getCustomPlatformsPath' | 'getAiConfigPath' | 'getAppSettingsPath'
+const PATHS: Array<[PathHelperKey, string]> = [
   ['getCustomPlatformsPath', 'ai_custom_platforms.json'],
   ['getAiConfigPath', 'ai_custom_selectors.json'],
   ['getAppSettingsPath', 'app_settings.json']

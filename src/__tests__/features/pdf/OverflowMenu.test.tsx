@@ -7,6 +7,12 @@ import { File01Icon } from '@hugeicons/core-free-icons'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key
+  })
+}))
+
 const tabs: PdfTab[] = [
   { id: 't1', file: null, title: 'First Tab' },
   { id: 't2', file: null, title: 'Second Tab' }
@@ -16,7 +22,6 @@ function renderMenu(props: Partial<React.ComponentProps<typeof OverflowMenu>> = 
   const onSetActiveTab = vi.fn()
   const onCloseTab = vi.fn()
   const onOpenContextMenu = vi.fn()
-  const tr = vi.fn((_key: string, fallback: string) => fallback)
 
   const utils = render(
     <TooltipProvider>
@@ -24,7 +29,6 @@ function renderMenu(props: Partial<React.ComponentProps<typeof OverflowMenu>> = 
         overflowTabs={tabs}
         getTabLabel={(tab) => tab.title ?? 'Tab'}
         getTabIcon={() => <AppIcon icon={File01Icon} size={14} />}
-        tr={tr}
         onSetActiveTab={onSetActiveTab}
         onCloseTab={onCloseTab}
         onOpenContextMenu={onOpenContextMenu}
@@ -33,7 +37,7 @@ function renderMenu(props: Partial<React.ComponentProps<typeof OverflowMenu>> = 
     </TooltipProvider>
   )
 
-  return { ...utils, onSetActiveTab, onCloseTab, onOpenContextMenu, tr }
+  return { ...utils, onSetActiveTab, onCloseTab, onOpenContextMenu }
 }
 
 function openMenu() {

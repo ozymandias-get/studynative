@@ -108,21 +108,52 @@ export function getAiServiceColor(id: string): string | undefined {
   return AI_SERVICE_COLORS[id]
 }
 
+/** Provider-specific domain guards for the legacy inactive platform subset. */
+const AI_SERVICE_DOMAIN_REGEXES: Record<string, string> = {
+  copilot: '^https://copilot\\.microsoft\\.com(/conversation)?/?$',
+  grok: '^https://(www\\.)?grok\\.com(/chat(/[a-zA-Z0-9-]+)?)?/?$',
+  huggingchat: '^https://huggingface\\.co/chat(/conversation/[a-zA-Z0-9-]+)?/?$',
+  manus: '^https://(www\\.)?manus\\.im(/chat(/[a-zA-Z0-9-]+)?)?/?$',
+  mistral: '^https://chat\\.mistral\\.ai(/chat(/[a-zA-Z0-9-]+)?)?/?$',
+  perplexity: '^https://(www\\.)?perplexity\\.ai(/search(/[a-zA-Z0-9-]+)?)?/?$'
+}
+
+/** Providers that predate the catalogue and keep a legacy inactive alias. */
+export const INACTIVE_AI_CHAT_PLATFORM_IDS = [
+  'copilot',
+  'grok',
+  'huggingchat',
+  'manus',
+  'mistral',
+  'perplexity'
+] as const
+
+/** Legacy display names that differed from the catalogue label. */
+const AI_SERVICE_META_NAMES: Record<string, string> = {
+  mistral: 'Mistral'
+}
+
 export const ADDITIONAL_AI_CHAT_PLATFORMS: Record<string, AiPlatform> = Object.fromEntries(
-  CHAT_SERVICES.map(([id, name, url]) => [
-    id,
-    {
+  CHAT_SERVICES.map(([id, name, url]) => {
+    const domainRegex = AI_SERVICE_DOMAIN_REGEXES[id]
+    return [
       id,
-      name,
-      displayName: name,
-      icon: id,
-      url,
-      color: AI_SERVICE_COLORS[id] ?? '#64748b',
-      partition: `persist:ai_${id}`,
-      defaultEnabled: false,
-      // No provider-specific automation is claimed for catalogue entries.
-      selectors: { input: null, button: null, waitFor: null },
-      submitMode: 'mixed'
-    }
-  ])
+      {
+        id,
+        name,
+        displayName: name,
+        icon: id,
+        url,
+        color: AI_SERVICE_COLORS[id] ?? '#64748b',
+        partition: `persist:ai_${id}`,
+        defaultEnabled: false,
+        // No provider-specific automation is claimed for catalogue entries.
+        selectors: { input: null, button: null, waitFor: null },
+        submitMode: 'mixed',
+        ...(domainRegex
+          ? { meta: { displayName: AI_SERVICE_META_NAMES[id] ?? name, domainRegex } }
+          : {})
+      }
+    ]
+  })
 )

@@ -8,15 +8,13 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockSetFocusMode = vi.fn()
-const mockToggleFocusMode = vi.fn()
 
 vi.mock('@app/providers', () => ({
   useAppearance: (selector: (s: any) => any) =>
     selector({
       isLayoutSwapped: false,
       focusMode: null,
-      setFocusMode: mockSetFocusMode,
-      toggleFocusMode: mockToggleFocusMode
+      setFocusMode: mockSetFocusMode
     }),
   useUpdate: () => ({
     hasUpdateAvailable: false,
@@ -58,15 +56,13 @@ describe('useAppShellState', () => {
   })
 
   describe('focus', () => {
-    it('routes focus actions to the appearance context', () => {
+    it('routes the focus close action to the appearance context', () => {
       const { result } = renderHook(() => useAppShellState())
 
       act(() => {
-        result.current.focus.toggle('pdf')
         result.current.focus.close()
       })
 
-      expect(mockToggleFocusMode).toHaveBeenCalledWith('pdf')
       expect(mockSetFocusMode).toHaveBeenCalledWith(null)
     })
   })

@@ -5,11 +5,11 @@ export {
   CloseIcon,
   DownloadIcon,
   ExternalLinkIcon,
+  GithubIcon,
   LoaderIcon,
   RefreshIcon,
   TrashIcon
 } from './icons/IconsAction'
-export { GithubIcon } from './icons/IconsAI'
 export {
   GlobeIcon,
   GridIcon,

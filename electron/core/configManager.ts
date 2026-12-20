@@ -3,6 +3,7 @@ import { promises as fs } from 'fs'
 import path from 'path'
 
 import { Logger } from './logger.js'
+import { SerialTaskQueue } from './serialTaskQueue.js'
 
 const PROHIBITED_CONFIG_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
@@ -52,7 +53,7 @@ export class ConfigManager<T extends object> {
    * Single operation queue that serializes all read and write operations.
    * This prevents race conditions where a read and write could interleave.
    */
-  private operationQueue: Promise<unknown> = Promise.resolve()
+  private operationQueue = new SerialTaskQueue()
 
   constructor(filePath: string) {
     this.filePath = filePath
@@ -87,20 +88,6 @@ export class ConfigManager<T extends object> {
     this.fileEnsured = true
   }
 
-  /**
-   * Enqueues an operation in the serial queue to prevent race conditions.
-   * All reads and writes are serialized through this queue.
-   */
-  private enqueue<T>(operation: () => Promise<T>): Promise<T> {
-    const result = this.operationQueue.then(operation, operation) as Promise<T>
-    // Ensure queue continues even if operation fails
-    this.operationQueue = result.then(
-      () => undefined,
-      () => undefined
-    )
-    return result
-  }
-
   /** Last load anomaly observed while reading the config file. */
   public getLastLoadStatus(): ConfigLoadStatus {
     return this.lastLoadStatus
@@ -115,30 +102,37 @@ export class ConfigManager<T extends object> {
     }
   }
 
+  private async readRawConfigUnlocked(): Promise<{ ok: true; value: T } | { ok: false }> {
+    const data = await fs.readFile(this.filePath, 'utf8')
+    if (!data.trim()) {
+      this.lastLoadStatus = 'empty'
+      Logger.warn('[ConfigManager] Config file is empty; using defaults:', this.filePath)
+      return { ok: false }
+    }
+    const parsed = tryParseConfig<T>(data)
+    if (!parsed.ok) {
+      this.lastLoadStatus = 'corrupt'
+      await this.preserveCorruptFile()
+      return { ok: false }
+    }
+    this.lastLoadStatus = 'ok'
+    return { ok: true, value: parsed.value }
+  }
+
   public async read(shouldForce: boolean = false): Promise<T> {
-    return this.enqueue(async () => {
+    return this.operationQueue.run(async () => {
       if (this.cache && !shouldForce) return cloneConfig(this.cache)
       if (shouldForce) {
         this.fileEnsured = false
       }
       try {
         await this.ensureFile()
-        const data = await fs.readFile(this.filePath, 'utf8')
-        if (!data.trim()) {
-          this.lastLoadStatus = 'empty'
-          Logger.warn('[ConfigManager] Config file is empty; using defaults:', this.filePath)
-          this.cache = (this.cache || {}) as T
+        const loaded = await this.readRawConfigUnlocked()
+        if (loaded.ok) {
+          this.cache = cloneConfig(loaded.value)
           return cloneConfig(this.cache)
         }
-        const parsed = tryParseConfig<T>(data)
-        if (!parsed.ok) {
-          this.lastLoadStatus = 'corrupt'
-          await this.preserveCorruptFile()
-          this.cache = (this.cache || {}) as T
-          return cloneConfig(this.cache)
-        }
-        this.lastLoadStatus = 'ok'
-        this.cache = cloneConfig(parsed.value)
+        this.cache = (this.cache || {}) as T
         return cloneConfig(this.cache)
       } catch (error) {
         this.fileEnsured = false
@@ -177,7 +171,7 @@ export class ConfigManager<T extends object> {
   }
 
   public async write(config: T): Promise<boolean> {
-    return this.enqueue(async () => {
+    return this.operationQueue.run(async () => {
       try {
         await this.ensureFile()
         await this.persist(config)
@@ -191,29 +185,15 @@ export class ConfigManager<T extends object> {
   }
 
   public async update(updater: (current: T) => T | Promise<T>): Promise<boolean> {
-    return this.enqueue(async () => {
+    return this.operationQueue.run(async () => {
       try {
         await this.ensureFile()
         let current: T
         if (this.cache) {
           current = cloneConfig(this.cache)
         } else {
-          const content = await fs.readFile(this.filePath, 'utf8')
-          if (!content.trim()) {
-            this.lastLoadStatus = 'empty'
-            Logger.warn('[ConfigManager] Config file is empty; using defaults:', this.filePath)
-            current = {} as T
-          } else {
-            const parsed = tryParseConfig<T>(content)
-            if (!parsed.ok) {
-              this.lastLoadStatus = 'corrupt'
-              await this.preserveCorruptFile()
-              current = {} as T
-            } else {
-              this.lastLoadStatus = 'ok'
-              current = parsed.value
-            }
-          }
+          const loaded = await this.readRawConfigUnlocked()
+          current = loaded.ok ? loaded.value : ({} as T)
         }
         await this.persist(await updater(current))
         return true

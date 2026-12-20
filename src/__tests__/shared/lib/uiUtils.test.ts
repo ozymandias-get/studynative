@@ -4,7 +4,13 @@
  * Pure utility functions used throughout the app for class merging and
  * color manipulation. If these break, dozens of components break too.
  */
-import { cn, hexToRgba, isValidHexColor } from '@shared/lib/uiUtils'
+import {
+  cn,
+  getAccentForegroundColor,
+  getRelativeLuminance,
+  hexToRgba,
+  isValidHexColor
+} from '@shared/lib/uiUtils'
 
 import { describe, expect, it } from 'vitest'
 
@@ -79,5 +85,44 @@ describe('hexToRgba', () => {
 
   it('defaults alpha to 1', () => {
     expect(hexToRgba('#ffffff')).toBe('rgba(255, 255, 255, 1)')
+  })
+
+  it('accepts uppercase 3-digit hex', () => {
+    expect(hexToRgba('#ABC', 1)).toBe('rgba(170, 187, 204, 1)')
+  })
+
+  it('falls back for unsupported hex lengths', () => {
+    expect(hexToRgba('#abcd', 1)).toBe('rgba(0, 0, 0, 1)')
+    expect(hexToRgba('#ffffffff', 0.5)).toBe('rgba(0, 0, 0, 0.5)')
+    expect(hexToRgba('#12345', 1)).toBe('rgba(0, 0, 0, 1)')
+  })
+
+  it('clamps alpha and falls back when alpha is not finite', () => {
+    expect(hexToRgba('#ff0000', -1)).toBe('rgba(255, 0, 0, 0)')
+    expect(hexToRgba('#ff0000', 2)).toBe('rgba(255, 0, 0, 1)')
+    expect(hexToRgba('#ff0000', Number.NaN)).toBe('rgba(255, 0, 0, 1)')
+  })
+})
+
+describe('getRelativeLuminance', () => {
+  it('computes WCAG relative luminance', () => {
+    expect(getRelativeLuminance('#000000')).toBe(0)
+    expect(getRelativeLuminance('#ffffff')).toBe(1)
+    expect(getRelativeLuminance('#7b84ff')).toBe(0.27933482004305965)
+    expect(getRelativeLuminance('#123456')).toBe(0.03256466884775973)
+  })
+
+  it('falls back to black for invalid input', () => {
+    expect(getRelativeLuminance('not-a-color')).toBe(0)
+  })
+})
+
+describe('getAccentForegroundColor', () => {
+  it('picks dark ink on light accents and light ink on dark accents', () => {
+    expect(getAccentForegroundColor('#ffff00')).toBe('#0c0c0e')
+    expect(getAccentForegroundColor('#7b84ff')).toBe('#0c0c0e')
+    expect(getAccentForegroundColor('#000000')).toBe('#f4f4f5')
+    expect(getAccentForegroundColor('#123456')).toBe('#f4f4f5')
+    expect(getAccentForegroundColor('#ffffff')).toBe('#0c0c0e')
   })
 })

@@ -15,9 +15,9 @@
  * reconnect is driven by the alarm system rather than by a timer.
  */
 
-// Helpers shared with the side panel (see lib/hostPatterns.js and
-// lib/profileName.js).
-importScripts('lib/hostPatterns.js', 'lib/profileName.js')
+// Helpers shared with the side panel (see lib/errorUtils.js,
+// lib/hostPatterns.js and lib/profileName.js).
+importScripts('lib/errorUtils.js', 'lib/hostPatterns.js', 'lib/profileName.js')
 
 const BRIDGE_HOST = '127.0.0.1'
 /**
@@ -233,11 +233,6 @@ async function computeHmac(body, secret) {
   const signature = await crypto.subtle.sign('HMAC', key, bodyData)
   const hashArray = [...new Uint8Array(signature)]
   return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-function errorMessage(error) {
-  if (error && typeof error.message === 'string') return error.message
-  return String(error)
 }
 
 function getExtensionOrigin() {

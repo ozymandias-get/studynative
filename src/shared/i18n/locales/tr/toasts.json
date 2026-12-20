@@ -54,5 +54,6 @@
     }
   },
   "toast_recent_work_removed": "\"{document}\" geçmişten kaldırıldı",
-  "toast_pinned_project_removed": "\"{name}\" sabitlerden kaldırıldı"
+  "toast_pinned_project_removed": "\"{name}\" sabitlerden kaldırıldı",
+  "notifications": "Bildirimler"
 }

@@ -33,28 +33,16 @@
   const USER_TURN_SELECTOR =
     '[data-message-author-role="user"], [data-testid*="user-message" i], [data-testid*="human-message" i], [class*="user-message" i], [class*="human-message" i]'
 
+  const {
+    cleanupPrevious,
+    createMessageListenerSlot,
+    sendToWorker: sendContentMessage
+  } = globalThis.StudyNativeContentRuntime
+
   let active = null
-  let messageListener = null
+  const messageListener = createMessageListenerSlot()
 
-  function removeMessageListener() {
-    if (!messageListener) return
-    try {
-      chrome.runtime.onMessage.removeListener(messageListener)
-    } catch {
-      // Listener already dropped.
-    }
-    messageListener = null
-  }
-
-  for (const cleanupName of ['__studynativeLearningCleanup', '__studynativePickerCleanup']) {
-    if (typeof globalThis[cleanupName] === 'function') {
-      try {
-        globalThis[cleanupName]()
-      } catch {
-        // Ignore cleanup failure from previous instance.
-      }
-    }
-  }
+  cleanupPrevious(['__studynativeLearningCleanup', '__studynativePickerCleanup'])
 
   const { elementOf, isUserEvent } = globalThis.StudyNativePickerDom
 
@@ -114,19 +102,7 @@
   }
 
   function sendToWorker(message) {
-    return new Promise((resolve) => {
-      try {
-        chrome.runtime.sendMessage(message, (response) => {
-          if (chrome.runtime.lastError) {
-            resolve({ ok: false })
-            return
-          }
-          resolve(response || { ok: false })
-        })
-      } catch {
-        resolve({ ok: false })
-      }
-    })
+    return sendContentMessage(message, () => ({ ok: false }))
   }
 
   function composerEdge(current, node) {
@@ -827,7 +803,7 @@
 
   function teardown() {
     stopActive('cleanup')
-    removeMessageListener()
+    messageListener.remove()
     if (globalThis.__studynativeLearningCleanup === teardown) {
       delete globalThis.__studynativeLearningCleanup
     }
@@ -836,7 +812,7 @@
   globalThis.__studynativeLearningCleanup = teardown
 
   if (chrome.runtime?.onMessage?.addListener) {
-    messageListener = (message) => {
+    const listener = (message) => {
       if (!message || typeof message !== 'object') return
       if (message.type !== 'studynative_selector_learn') return
       const sessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
@@ -844,6 +820,7 @@
       if (message.startHref && message.startHref !== location.href) return
       start({ sessionId })
     }
-    chrome.runtime.onMessage.addListener(messageListener)
+    messageListener.set(listener)
+    chrome.runtime.onMessage.addListener(listener)
   }
 })()

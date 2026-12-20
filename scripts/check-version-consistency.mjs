@@ -53,7 +53,7 @@ for (const file of [readmeEn, readmeTr]) {
   if (/\/badge\/version-\d+\.\d+\.\d+-/.test(text)) {
     fail(`${relative(root, file)}: remove static English semver badge (use dynamic/json)`)
   }
-  if (/%Cm-\d+\.\d+\.\d+-/.test(text)) {
+  if (/\/badge\/(?:S%C3%BCr%C3%BCm|Sürüm)-\d+\.\d+\.\d+-/i.test(text)) {
     fail(`${relative(root, file)}: remove static Turkish semver badge (use dynamic/json)`)
   }
 }

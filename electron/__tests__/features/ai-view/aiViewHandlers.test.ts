@@ -6,11 +6,13 @@ const ipcOn = vi.fn()
 // Hoisted: the manager mock factory pulls in the real module, which imports
 // `electron` before the plain consts above are initialised.
 const appOn = vi.hoisted(() => vi.fn())
+const appOff = vi.hoisted(() => vi.fn())
 const releaseAllAiViewHosts = vi.hoisted(() => vi.fn())
+const detachAiViewEventSink = vi.hoisted(() => vi.fn())
 
 vi.mock('electron', () => ({
   // The reload watcher subscribes through `app.on('browser-window-created')`.
-  app: { on: appOn, getLocale: () => 'en' },
+  app: { on: appOn, off: appOff, getLocale: () => 'en' },
   ipcMain: { handle: ipcHandle, on: ipcOn },
   WebContentsView: class {},
   shell: { openExternal: vi.fn(async () => undefined) },
@@ -95,7 +97,7 @@ vi.mock('../../../features/ai-view/aiWebContentsViewManager.js', async () => {
     detachAiViewHost: vi.fn(() => true),
     destroyAiView: vi.fn(async () => true),
     destroyAllAiViews: vi.fn(async () => undefined),
-    setAiViewEventSink: vi.fn(),
+    setAiViewEventSink: vi.fn(() => detachAiViewEventSink),
     executeAiViewScript: vi.fn(async () => 'ok'),
     pasteAiView: vi.fn(() => true),
     focusAiView: vi.fn(() => true),
@@ -399,7 +401,8 @@ describe('ai view IPC - shutdown', () => {
     vi.clearAllMocks()
     hasTrustedIpcSender.mockReturnValue(true)
     await disposeAiViewHandlers()
-    expect(manager.setAiViewEventSink).toHaveBeenLastCalledWith(null)
+    expect(detachAiViewEventSink).toHaveBeenCalledTimes(1)
+    expect(appOff).toHaveBeenCalledWith('browser-window-created', expect.any(Function))
     expect(manager.destroyAllAiViews).toHaveBeenCalledTimes(1)
   })
 })

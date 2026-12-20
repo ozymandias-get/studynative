@@ -13,6 +13,7 @@ import {
 } from '../web-session/siteSessionBridge.js'
 import { SITE_SESSION_ROUND_MAX_AGE_MS } from '../web-session/siteSessionRoundGuard.js'
 import { handleCookiePost } from './nativeMessagingBridgeCookieHandler.js'
+import type { SharedSecretProvider } from './nativeMessagingBridgeIo.js'
 import {
   ENVIRONMENT_HEADER,
   getOriginPolicy,
@@ -54,7 +55,7 @@ function normalizeRequestPath(url: string | undefined): string {
   return trimmed || '/'
 }
 
-export function createBridgeRequestHandler(manager: unknown) {
+export function createBridgeRequestHandler(manager: SharedSecretProvider) {
   /**
    * One round per Chrome profile.
    *
@@ -306,7 +307,7 @@ export function createBridgeRequestHandler(manager: unknown) {
 async function handleSiteListRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: unknown,
+  manager: SharedSecretProvider,
   profile: RequestProfile,
   openRound: () => Promise<SiteSessionRound>
 ): Promise<void> {
@@ -448,7 +449,7 @@ async function readProfileEndpointField(
 async function handleProfileName(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: unknown,
+  manager: SharedSecretProvider,
   profile: RequestProfile
 ): Promise<void> {
   const read = await readProfileEndpointField(req, res, profile, 'name', { allowEmpty: true })
@@ -502,7 +503,7 @@ async function handleProfileName(
 async function handleProfileRepair(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: unknown,
+  manager: SharedSecretProvider,
   profile: RequestProfile,
   onAuthenticated?: () => void
 ): Promise<void> {
@@ -574,7 +575,7 @@ async function handleProfileRepair(
 async function handleLegacySiteListRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: unknown
+  manager: SharedSecretProvider
 ): Promise<void> {
   if (
     !requireManagerSignature(

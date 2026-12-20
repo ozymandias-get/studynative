@@ -33,7 +33,6 @@ interface MainWorkspaceProps {
   isResizing: boolean
   leftPanelProps: ComponentProps<typeof LeftPanel>
   isInteractionBlocked?: boolean
-  isPanelResizing?: boolean
   /** Which AI surface this workspace represents; only the active one positions native views. */
   isAiSurfaceActive: boolean
   aiViewSurfaceState: AiViewSurfaceState
@@ -64,7 +63,6 @@ function MainWorkspace({
   isResizing,
   leftPanelProps,
   isInteractionBlocked,
-  isPanelResizing,
   isAiSurfaceActive,
   aiViewSurfaceState,
   onOpenSettings
@@ -87,7 +85,7 @@ function MainWorkspace({
         <LeftPanel
           {...leftPanelProps}
           isInteractionBlocked={isInteractionBlocked}
-          isPanelResizing={isPanelResizing}
+          isPanelResizing={isResizing}
         />
       </div>
 

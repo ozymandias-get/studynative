@@ -32,6 +32,22 @@ const CAPTURE_THROTTLE_MS = 500
 /** Maximum concurrent capture operations. */
 const MAX_CONCURRENT_CAPTURES = 1
 
+function isValidCropRect(rect: { x: number; y: number; width: number; height: number }): boolean {
+  return (
+    Number.isInteger(rect.x) &&
+    Number.isInteger(rect.y) &&
+    Number.isInteger(rect.width) &&
+    Number.isInteger(rect.height) &&
+    rect.x >= 0 &&
+    rect.y >= 0 &&
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.width <= MAX_CAPTURE_DIMENSION &&
+    rect.height <= MAX_CAPTURE_DIMENSION &&
+    rect.width * rect.height <= MAX_CAPTURE_AREA
+  )
+}
+
 let lastCaptureTime = 0
 let activeCaptures = 0
 let hasRegisteredScreenshotHandlers = false
@@ -44,73 +60,45 @@ export function registerScreenshotHandlers() {
   registerIpcHandler(
     IPC_CHANNELS.CAPTURE_SCREEN,
     async (event, rect?) => {
+      const now = Date.now()
+      const elapsedSinceLastCapture = now - lastCaptureTime
+      // A backward wall-clock jump must not lock capture out indefinitely;
+      // treat a negative elapsed interval as no recent capture and re-stamp.
+      const isThrottled =
+        lastCaptureTime > 0 &&
+        elapsedSinceLastCapture >= 0 &&
+        elapsedSinceLastCapture < CAPTURE_THROTTLE_MS
+      if (isThrottled || activeCaptures >= MAX_CONCURRENT_CAPTURES) {
+        Logger.warn('[Screenshot] Capture rejected: rate-limited')
+        return failure('internal_error', 'Capture rejected: rate-limited')
+      }
+
+      const win = BrowserWindow.fromWebContents(event.sender)
+      if (!win || win.isDestroyed()) return failure('internal_error', 'Window not available')
+
+      if (rect && !isValidCropRect(rect)) {
+        Logger.warn('[Screenshot] Capture rejected: invalid or out-of-bounds rect', {
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height
+        })
+        return failure('internal_error', 'Invalid or out-of-bounds rect')
+      }
+
+      lastCaptureTime = now
+      activeCaptures++
       try {
-        const now = Date.now()
-        const elapsedSinceLastCapture = now - lastCaptureTime
-        // A backward wall-clock jump must not lock capture out indefinitely;
-        // treat a negative elapsed interval as no recent capture and re-stamp.
-        const isThrottled =
-          lastCaptureTime > 0 &&
-          elapsedSinceLastCapture >= 0 &&
-          elapsedSinceLastCapture < CAPTURE_THROTTLE_MS
-        if (isThrottled || activeCaptures >= MAX_CONCURRENT_CAPTURES) {
-          Logger.warn('[Screenshot] Capture rejected: rate-limited')
-          return failure('internal_error', 'Capture rejected: rate-limited')
-        }
-
-        const win = BrowserWindow.fromWebContents(event.sender)
-        if (!win || win.isDestroyed()) return failure('internal_error', 'Window not available')
-
-        if (rect) {
-          if (
-            typeof rect.x !== 'number' ||
-            typeof rect.y !== 'number' ||
-            typeof rect.width !== 'number' ||
-            typeof rect.height !== 'number' ||
-            !Number.isFinite(rect.x) ||
-            !Number.isFinite(rect.y) ||
-            !Number.isFinite(rect.width) ||
-            !Number.isFinite(rect.height) ||
-            !Number.isInteger(rect.x) ||
-            !Number.isInteger(rect.y) ||
-            !Number.isInteger(rect.width) ||
-            !Number.isInteger(rect.height) ||
-            rect.x < 0 ||
-            rect.y < 0 ||
-            rect.width <= 0 ||
-            rect.height <= 0 ||
-            rect.width > MAX_CAPTURE_DIMENSION ||
-            rect.height > MAX_CAPTURE_DIMENSION ||
-            rect.width * rect.height > MAX_CAPTURE_AREA
-          ) {
-            Logger.warn('[Screenshot] Capture rejected: invalid or out-of-bounds rect', {
-              x: rect.x,
-              y: rect.y,
-              width: rect.width,
-              height: rect.height
-            })
-            return failure('internal_error', 'Invalid or out-of-bounds rect')
-          }
-        }
-
-        lastCaptureTime = now
-        activeCaptures++
-        try {
-          const image = await win.webContents.capturePage(rect)
-          // `toPNG()` still compresses synchronously (NativeImage has no async
-          // encoder), but it avoids the additional base64 pass `toDataURL()`
-          // runs in the main process, and keeps that 33% inflation off IPC.
-          return success(image.toPNG())
-        } finally {
-          activeCaptures--
-        }
-      } catch (error) {
-        Logger.error('[Screenshot] Capture failed:', error)
-        return failure('internal_error', error instanceof Error ? error.message : String(error))
+        const image = await win.webContents.capturePage(rect)
+        // `toPNG()` still compresses synchronously (NativeImage has no async
+        // encoder), but it avoids the additional base64 pass `toDataURL()`
+        // runs in the main process, and keeps that 33% inflation off IPC.
+        return success(image.toPNG())
+      } finally {
+        activeCaptures--
       }
     },
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(
@@ -218,9 +206,9 @@ export function registerScreenshotHandlers() {
           }
         )
 
-        if (!writeResult.ok && writeResult.reservation.entry) {
-          const reservation = writeResult.reservation
-          const entry = reservation.entry
+        if (!writeResult.ok) {
+          const { reservation } = writeResult
+          const { entry } = reservation
           if (entry) {
             for (let attempt = 1; attempt < 3; attempt++) {
               await new Promise<void>((resolve) => setTimeout(resolve, 50 * attempt))
@@ -254,7 +242,7 @@ export function registerScreenshotHandlers() {
 
         hasWriteSucceeded = writeResult.ok
         if (!writeResult.ok) {
-          if ('lastError' in writeResult && writeResult.lastError) {
+          if (writeResult.lastError) {
             Logger.error('[Clipboard] Copy failed after retries:', writeResult.lastError)
           } else if (!writeResult.reservation.entry) {
             Logger.warn('[Clipboard] Copy rejected: no snapshot available')

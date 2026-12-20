@@ -1,5 +1,5 @@
 import { APP_SETTINGS_SYNC_KEYS } from '../../../shared/constants/appSettingsKeys.js'
-import { failure, success } from '../../../shared/lib/typedIpc.js'
+import { success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { ConfigManager } from '../../core/configManager.js'
 import { getAppSettingsPath } from '../../core/coreHelpers.js'
@@ -41,8 +41,7 @@ export function registerAppSettingsHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.GET_APP_SETTINGS,
     async () => success(await getManager().read()),
-    hasTrustedIpcSender,
-    failure('unauthorized', 'Not authorized')
+    hasTrustedIpcSender
   )
 
   registerIpcHandler(

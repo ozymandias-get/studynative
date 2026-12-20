@@ -1,4 +1,3 @@
-import { canonicalizeHostname } from '@shared-core/selectorConfig'
 import type { AiRegistryResponse, AiSelectorConfig } from '@shared-core/types'
 
 import { invalidateConfigCaches } from '@shared/lib/configCacheEpoch'
@@ -17,18 +16,11 @@ export const AI_CONFIG_KEY = (hostname?: string) =>
 /**
  * Drops every cached view of a host's selector config after a write.
  *
- * The config is cached under the exact hostname the caller used and under its
- * canonical form, plus the aggregate key the list views read. A write that
- * refreshed only one of them left the others serving the old selector, so the
- * three invalidations live in one place instead of being repeated per mutation.
+ * Prefix invalidation of `['ai', 'config']` covers the exact hostname, its
+ * canonical form, and the aggregate key the list views read in one call.
  */
-export function invalidateAiConfigQueries(queryClient: QueryClient, hostname: string): void {
+export function invalidateAiConfigQueries(queryClient: QueryClient, _hostname: string): void {
   invalidateConfigCaches()
-  queryClient.invalidateQueries({ queryKey: AI_CONFIG_KEY(hostname) })
-  const canonical = canonicalizeHostname(hostname)
-  if (canonical && canonical !== hostname) {
-    queryClient.invalidateQueries({ queryKey: AI_CONFIG_KEY(canonical) })
-  }
   queryClient.invalidateQueries({ queryKey: AI_CONFIG_KEY() })
 }
 

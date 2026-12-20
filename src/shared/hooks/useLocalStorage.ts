@@ -92,7 +92,7 @@ function useBaseStorage<T>({
   }, [key, readFromStorage])
 
   // QueryClient for single-source-of-truth invalidation, taken from React Query's
-  // own context. `QueryProvider` mounts the app's singleton there, so every
+  // own context. `AppProviders` mounts the app's singleton there, so every
   // consumer inside the app has a client; a component rendered without a provider
   // (an isolated test) simply has nothing to invalidate.
   //

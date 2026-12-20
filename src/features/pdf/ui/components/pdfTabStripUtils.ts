@@ -13,7 +13,6 @@ import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 export interface PdfTabActions {
   getTabLabel: (tab: PdfTab) => string
   getTabIcon: (tab: PdfTab) => ReactNode
-  tr: (key: string, fallback: string) => string
   onSetActiveTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
   onOpenContextMenu: (event: ReactMouseEvent, tabId: string) => void

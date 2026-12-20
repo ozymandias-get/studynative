@@ -1,5 +1,6 @@
 import type { WebContents, WebContentsView } from 'electron'
 
+import { createKeyedSerialQueue } from '../../../shared/lib/keyedSerialQueue.js'
 import type {
   AiViewBounds,
   AiViewEvent,
@@ -82,6 +83,8 @@ export interface ManagedAiView {
   /** Stamp that invalidates the completion of an older navigation attempt. */
   pendingNavigationEpoch: number
   disposeBridge: () => void
+  /** Removes the focus observer from this view's `WebContents`. */
+  disposeFocus: () => void
   /**
    * Removes the provider shortcut guard from this view's `WebContents`.
    *
@@ -149,24 +152,10 @@ export function nextGeneration(): number {
  * Per id, not global: an unrelated AI tab must not have to wait for another
  * tab's target resolution to finish.
  */
-export const lifecycleTails = new Map<string, Promise<void>>()
+export const lifecycleQueue = createKeyedSerialQueue()
 
 export function enqueueLifecycle<T>(viewId: string, run: () => Promise<T> | T): Promise<T> {
-  const previous = lifecycleTails.get(viewId) ?? Promise.resolve()
-  // `run` on both settled paths: a rejected predecessor (an attach whose target
-  // could not be resolved) must not cancel the destroy queued behind it.
-  const settled = previous.then(run, run)
-  const tail = settled.then(
-    () => undefined,
-    () => undefined
-  )
-  lifecycleTails.set(viewId, tail)
-  void tail.then(() => {
-    // Drop the entry once this view's queue drains so the map cannot grow with
-    // every id the user has ever opened.
-    if (lifecycleTails.get(viewId) === tail) lifecycleTails.delete(viewId)
-  })
-  return settled
+  return lifecycleQueue.enqueue(viewId, run)
 }
 
 type EventListener = (event: AiViewEvent) => void

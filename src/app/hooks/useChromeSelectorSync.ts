@@ -24,9 +24,8 @@ export function useChromeSelectorSync(): void {
     const api = getElectronApi()
     if (!api || typeof api.onAiConfigChanged !== 'function') return
 
-    return api.onAiConfigChanged((hostname) => {
+    return api.onAiConfigChanged(() => {
       invalidateConfigCaches()
-      if (hostname) queryClient.invalidateQueries({ queryKey: AI_CONFIG_KEY(hostname) })
       queryClient.invalidateQueries({ queryKey: AI_CONFIG_KEY() })
     })
   }, [])

@@ -9,8 +9,6 @@
     "allowSyntheticDefaultImports": true,
     "allowJs": false,
     "strict": true,
-    "noImplicitAny": true,
-    "strictNullChecks": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
@@ -18,13 +16,9 @@
     "types": ["node"],
     // Node/Electron path aliases
     "paths": {
-      "@app/*": ["../src/app/*"],
       "@shared/*": ["../src/shared/*"],
       "@shared-core/*": ["../shared/*"],
-      "@electron/*": ["../electron/*"],
-      "@ui/*": ["../src/shared/ui/*"],
-      "@features/*": ["../src/features/*"],
-      "@platform/*": ["../src/platform/*"]
+      "@electron/*": ["../electron/*"]
     },
     "outDir": "../dist/electron",
     "rootDir": "..",
@@ -36,5 +30,5 @@
     "../src/shared/lib/logger.ts",
     "../src/shared/lib/formatUtils.ts"
   ],
-  "exclude": ["../electron/**/__tests__/**/*", "../electron/__tests__/**/*"]
+  "exclude": ["../electron/**/__tests__/**/*"]
 }

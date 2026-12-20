@@ -37,9 +37,7 @@ vi.mock('@electron/features/ai/aiManager', () => ({
   AI_REGISTRY: {
     gemini: { partition: 'persist:gemini' },
     chatgpt: { partition: 'persist:chatgpt' },
-    google: { partition: 'persist:gemini_web_profile' }
-  },
-  INACTIVE_PLATFORMS: {
+    google: { partition: 'persist:gemini_web_profile' },
     old_platform: { partition: 'persist:old_platform' }
   }
 }))

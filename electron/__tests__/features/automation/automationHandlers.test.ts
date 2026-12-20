@@ -116,7 +116,7 @@ describe('automationHandlers', () => {
     // Options may be omitted entirely.
     const waitOk = await handler?.(trustedEvent, 'generateWaitForSubmitReadyScript', config)
     expect(waitOk).toEqual({ ok: true, data: 'wait-script' })
-    expect(generateWaitForSubmitReadyScript).toHaveBeenLastCalledWith(config, undefined)
+    expect(generateWaitForSubmitReadyScript).toHaveBeenLastCalledWith(config)
 
     // Malformed payloads are rejected by the IPC guard.
     for (const invalidCall of [

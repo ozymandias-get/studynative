@@ -62,12 +62,6 @@ function patternSchemesOf(pattern) {
   return [parsed.scheme]
 }
 
-/** The URL scheme of a match pattern, or an empty string. */
-function patternSchemeOf(pattern) {
-  const parsed = parseMatchPattern(pattern)
-  return parsed ? parsed.scheme : ''
-}
-
 /** Whether a host is the pattern host itself or one of its subdomains. */
 function hostIsCovered(host, patternHost) {
   if (patternHost === '*') return Boolean(host)
