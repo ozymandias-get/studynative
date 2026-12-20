@@ -13,6 +13,10 @@ const pickerDomSource = readFileSync(
   'extensions/studynative-session-extension/content/pickerDom.js',
   'utf8'
 )
+const contentRuntimeSource = readFileSync(
+  'extensions/studynative-session-extension/lib/contentRuntime.js',
+  'utf8'
+)
 const engineSource = readFileSync(
   'extensions/studynative-session-extension/content/selector-engine.js',
   'utf8'
@@ -380,6 +384,9 @@ describe('In-page Magic Selector (content/picker.js)', () => {
     // evaluated in the same order in one context here.
     vm.runInContext(pickerDomSource, context, {
       filename: 'extensions/studynative-session-extension/content/pickerDom.js'
+    })
+    vm.runInContext(contentRuntimeSource, context, {
+      filename: 'extensions/studynative-session-extension/lib/contentRuntime.js'
     })
     vm.runInContext(engineSource, context, {
       filename: 'extensions/studynative-session-extension/content/selector-engine.js'

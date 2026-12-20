@@ -16,6 +16,10 @@ import vm from 'node:vm'
  */
 const SIDEPANEL_LIB_FILES: ReadonlyArray<readonly [string, string]> = [
   [
+    readFileSync('extensions/studynative-session-extension/lib/errorUtils.js', 'utf8'),
+    'extensions/studynative-session-extension/lib/errorUtils.js'
+  ],
+  [
     readFileSync('extensions/studynative-session-extension/lib/hostPatterns.js', 'utf8'),
     'extensions/studynative-session-extension/lib/hostPatterns.js'
   ],
