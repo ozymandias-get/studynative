@@ -61,7 +61,8 @@ describe('OverflowMenu', () => {
     openMenu()
 
     const dialog = screen.getByRole('dialog')
-    expect(dialog.parentElement).toHaveClass('top-full')
+    expect(dialog.parentElement).toHaveAttribute('data-tab-overflow-menu', 'pdf')
+    expect(dialog.parentElement).toHaveStyle({ top: '128px' })
     expect(dialog).toHaveStyle({ maxHeight: '224px' })
   })
 
@@ -80,7 +81,8 @@ describe('OverflowMenu', () => {
     openMenu()
 
     const dialog = screen.getByRole('dialog')
-    expect(dialog.parentElement).toHaveClass('bottom-full')
+    expect(dialog.parentElement).toHaveAttribute('data-tab-overflow-menu', 'pdf')
+    expect(dialog.parentElement).toHaveStyle({ bottom: '76px' })
   })
 
   it('opens with dialog semantics and a labeled surface', () => {
@@ -92,7 +94,7 @@ describe('OverflowMenu', () => {
     expect(firstTab).toBeInTheDocument()
     expect(firstTab).toHaveAttribute('type', 'button')
     expect(firstTab).not.toBeDisabled()
-    const closeButtons = screen.getAllByRole('button', { name: 'Close tab' })
+    const closeButtons = screen.getAllByRole('button', { name: /^Close tab: / })
     expect(closeButtons).toHaveLength(2)
     expect(closeButtons[0]).toHaveAttribute('type', 'button')
   })
@@ -114,7 +116,7 @@ describe('OverflowMenu', () => {
   it('closes a tab and keeps the popover open for multiple closes', () => {
     const { onCloseTab } = renderMenu()
     openMenu()
-    const closeButtons = screen.getAllByRole('button', { name: 'Close tab' })
+    const closeButtons = screen.getAllByRole('button', { name: /^Close tab: / })
     fireEvent.click(closeButtons[0])
     expect(onCloseTab).toHaveBeenCalledWith('t1')
     expect(screen.getByRole('dialog')).toBeInTheDocument()

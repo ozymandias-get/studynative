@@ -215,7 +215,7 @@ describe('native viewer — AI text actions', () => {
     await waitFor(() => expect(mocks.sendTextDirectToAi).toHaveBeenCalledTimes(1))
     expect(mocks.queueTextForAi).not.toHaveBeenCalled()
     // Kaynak başlığı doğrudan gönderimde korunur.
-    expect(mocks.sendTextDirectToAi.mock.calls[0][0]).toContain('📄 Sayfa ')
+    expect(mocks.sendTextDirectToAi.mock.calls[0][0]).toContain('📄 Page ')
   })
 
   /**

@@ -43,7 +43,7 @@ describe('planSingleMessageSend', () => {
 
   it('plans a single text with its source header', () => {
     const plan = planSingleMessageSend([textItem('t1', 'hello', 13)])
-    expect(plan?.combinedBody).toBe('📄 Sayfa 13\nhello')
+    expect(plan?.combinedBody).toBe('📄 Page 13\nhello')
     expect(plan?.itemIds).toEqual(['t1'])
     expect(plan?.images).toHaveLength(0)
   })
@@ -69,7 +69,7 @@ describe('planSingleMessageSend', () => {
     expect(plan?.itemIds).toEqual(['t1', 'i1', 't2'])
     // Sıra korunur: A, görsel başlığı, B.
     expect(bodyParts[0]).toContain('A')
-    expect(bodyParts[1]).toContain('🖼️ Sayfa 13')
+    expect(bodyParts[1]).toContain('🖼️ Page 13')
     expect(bodyParts[2]).toContain('B')
   })
 
@@ -80,8 +80,8 @@ describe('planSingleMessageSend', () => {
 
   it('keeps different pages associated with their content', () => {
     const plan = planSingleMessageSend([textItem('t1', 'A', 11), textItem('t2', 'B', 12)])
-    expect(plan?.combinedBody).toContain('Sayfa 11')
-    expect(plan?.combinedBody).toContain('Sayfa 12')
+    expect(plan?.combinedBody).toContain('Page 11')
+    expect(plan?.combinedBody).toContain('Page 12')
   })
 })
 

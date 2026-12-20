@@ -85,11 +85,10 @@ describe('ConfirmDialog', () => {
     expect(dialog.parentElement?.parentElement).toBe(document.body)
   })
 
-  it('keeps focus in the confirmation after a HeroUI dropdown closes', async () => {
+  it('keeps focus in the confirmation opened from the draft clear control', async () => {
     render(<DraftOverflowMenu onClearAll={vi.fn()} totalItems={2} itemIds={['a', 'b']} />)
 
     fireEvent.click(screen.getByTestId('ai-draft-overflow'))
-    fireEvent.click(screen.getByTestId('ai-draft-clear-all'))
 
     const dialog = await screen.findByRole('alertdialog')
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))

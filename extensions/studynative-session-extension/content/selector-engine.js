@@ -233,9 +233,7 @@ var StudyNativeSelectorEngine = (function () {
   const al = (el.getAttribute("aria-label") || "").toLowerCase();
   const title = (el.getAttribute("title") || "").toLowerCase();
   const tid = (el.getAttribute("data-testid") || el.getAttribute("data-test-id") || "").toLowerCase();
-  const text = String(
-    el.innerText || el.textContent || ""
-  ).replace(/\s+/g, " ").trim().slice(0, 120).toLowerCase();
+  const text = String(el.innerText || el.textContent || "").replaceAll(/\s+/g, " ").trim().slice(0, 120).toLowerCase();
   const cls = el instanceof HTMLElement && typeof el.className === "string" ? el.className.toLowerCase() : "";
   const voiceSignals = [al, title, tid, text, cls].join(" ");
   const hasDictation = el.hasAttribute("data-start-dictation") || el.hasAttribute("data-cancel-dictation") || el.hasAttribute("data-submit-dictation");

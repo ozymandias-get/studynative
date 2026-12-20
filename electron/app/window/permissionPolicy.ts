@@ -353,7 +353,7 @@ export function evaluateWebPermission(request: WebPermissionRequest): WebPermiss
   const isMainFrame = request.isMainFrame !== false
 
   if (partition === APP_SESSION_PARTITION) {
-    if (!isAppDocumentUrl(request.requestingUrl ?? request.requestingOrigin)) {
+    if (!isAppDocumentUrl(request.requestingUrl || request.requestingOrigin)) {
       return deny('origin_not_registered')
     }
     if (PASSIVE_PERMISSIONS.has(permission) || permission === 'media') {
@@ -371,12 +371,16 @@ export function evaluateWebPermission(request: WebPermissionRequest): WebPermiss
     return deny('subframe_denied')
   }
 
-  const requestingUrlHost = hostnameOf(request.requestingUrl)
-  const requestingOriginHost = hostnameOf(request.requestingOrigin)
-  if (request.requestingUrl !== undefined && !requestingUrlHost) {
+  // Electron may report an empty requestingUrl when only the origin is
+  // available; treat an empty string as absent instead of malformed.
+  const rawRequestingUrl = request.requestingUrl ?? ''
+  const rawRequestingOrigin = request.requestingOrigin ?? ''
+  const requestingUrlHost = rawRequestingUrl ? hostnameOf(rawRequestingUrl) : null
+  const requestingOriginHost = rawRequestingOrigin ? hostnameOf(rawRequestingOrigin) : null
+  if (rawRequestingUrl && !requestingUrlHost) {
     return deny('malformed_origin')
   }
-  if (request.requestingOrigin !== undefined && !requestingOriginHost) {
+  if (rawRequestingOrigin && !requestingOriginHost) {
     return deny('malformed_origin')
   }
   const host = requestingUrlHost ?? requestingOriginHost

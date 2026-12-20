@@ -125,14 +125,17 @@ export function TabOverflowMenuShell({
       />
 
       {isOpen &&
-        portalStyle &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
             ref={menuRef}
             data-tab-overflow-menu={menuId}
             className="z-popover fixed"
-            style={{ ...portalStyle, maxWidth: 'calc(100vw - 16px)' }}
+            style={
+              portalStyle
+                ? { ...portalStyle, maxWidth: 'calc(100vw - 16px)' }
+                : { visibility: 'hidden' }
+            }
           >
             {children}
           </div>,

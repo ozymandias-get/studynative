@@ -1,6 +1,6 @@
 # FILE INDEX — Renderer app shell, shared layer and platform bridge
 
-290 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+291 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
 - `src/app/App.tsx` — `app-shell` — Renderer composition root: providers, workspace/focus overlays and draft layers (verified) — exports: `default` — tests: `src/__tests__/app/App.onboarding.test.tsx` — 303 lines
 - `src/app/components/BrowserFallback.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 59 lines
@@ -189,6 +189,7 @@
 - `src/shared/styles/modules/_toast-overlay.css` — `renderer-shared` — Stylesheet: _toast-overlay.css (structural) — exports: — — tests: — — 28 lines
 - `src/shared/styles/modules/_utilities.css` — `renderer-shared` — Stylesheet: _utilities.css (structural) — exports: — — tests: — — 102 lines
 - `src/shared/types/global.d.ts` — `renderer-shared` — Global TypeScript augmentations for ImportMeta env and window.electronAPI (verified) — exports: — — tests: — — 21 lines
+- `src/shared/types/prompt.ts` — `renderer-shared` — Structural summary — exports types (Prompt) (structural) — exports: `Prompt` — tests: — — 5 lines
 - `src/shared/ui/components/AiSiteLoader.tsx` — `renderer-shared` — Structural summary — exports default export (default) (structural) — exports: `default` — tests: `src/__tests__/shared/ui/components/AiSiteLoader.test.tsx` — 63 lines
 - `src/shared/ui/components/ErrorBoundary.tsx` — `renderer-shared` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/components/ui/ErrorBoundary.extended.test.tsx` — 275 lines
 - `src/shared/ui/components/Icons.tsx` — `renderer-shared` — Module re-exporting 18 public symbol(s) from other modules (structural) — exports: `AppIcon`, `CheckIcon`, `CloseIcon`, `DownloadIcon`, `ExternalLinkIcon` (+13 more) — tests: `src/__tests__/features/pdf/OverflowMenu.test.tsx` — 22 lines
@@ -277,7 +278,7 @@
 - `src/shared/ui/components/primitives/SettingsTabIcon.tsx` — `renderer-shared` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 30 lines
 - `src/shared/ui/components/primitives/SettingsTabIntro.tsx` — `renderer-shared` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 41 lines
 - `src/shared/ui/components/primitives/TabContextMenuShell.tsx` — `renderer-shared` — Structural summary — exports components (TabContextMenuShell) (structural) — exports: `TabContextMenuShell` — tests: — — 56 lines
-- `src/shared/ui/components/primitives/TabOverflowMenuShell.tsx` — `renderer-shared` — Structural summary — exports components (TabOverflowMenuShell) (structural) — exports: `TabOverflowMenuShell` — tests: — — 144 lines
+- `src/shared/ui/components/primitives/TabOverflowMenuShell.tsx` — `renderer-shared` — Structural summary — exports components (TabOverflowMenuShell) (structural) — exports: `TabOverflowMenuShell` — tests: — — 147 lines
 - `src/shared/ui/components/primitives/TabPill.tsx` — `renderer-shared` — Structural summary — exports components (TabPillContainer, TabPillIcon); constants (TabPill, TabPillLabel) (structural) — exports: `TabPill`, `TabPillContainer`, `TabPillIcon`, `TabPillLabel` — tests: — — 114 lines
 - `src/shared/ui/components/primitives/TabStripHomeButton.tsx` — `renderer-shared` — Structural summary — exports components (TabStripHomeButton) (structural) — exports: `TabStripHomeButton` — tests: `src/__tests__/shared/ui/components/primitives/TabStripHomeButton.test.tsx` — 41 lines
 - `src/shared/ui/components/primitives/ToolbarButton.tsx` — `renderer-shared` — Structural summary — exports components (ToolbarButton) (structural) — exports: `ToolbarButton` — tests: — — 155 lines

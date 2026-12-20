@@ -72,8 +72,8 @@
 - `electron/__tests__/features/automation/domIsolation.test.ts` — `electron-tests`/automation — Test suite: automation DOM isolation regressions (1 evidence target(s)) (structural) — exports: — — tests: — — 64 lines
 - `electron/__tests__/features/automation/errorClassifier.test.ts` — `electron-tests`/automation — Test suite: errorClassifier (1 evidence target(s)) (structural) — exports: — — tests: — — 170 lines
 - `electron/__tests__/features/automation/errorClassifierParity.test.ts` — `electron-tests`/automation — Test suite: error classifier parity (host vs guest runtime) (2 evidence target(s)) (structural) — exports: — — tests: — — 139 lines
-- `electron/__tests__/features/automation/extensionBehavioralLearning.test.ts` — `electron-tests`/automation — Test suite: behavioral learning content script (3 evidence target(s)) (structural) — exports: — — tests: — — 594 lines
-- `electron/__tests__/features/automation/extensionMagicSelector.test.ts` — `electron-tests`/automation — Test suite: chrome magic selector content script (3 evidence target(s)) (structural) — exports: — — tests: — — 731 lines
+- `electron/__tests__/features/automation/extensionBehavioralLearning.test.ts` — `electron-tests`/automation — Test suite: behavioral learning content script (4 evidence target(s)) (structural) — exports: — — tests: — — 594 lines
+- `electron/__tests__/features/automation/extensionMagicSelector.test.ts` — `electron-tests`/automation — Test suite: chrome magic selector content script (4 evidence target(s)) (structural) — exports: — — tests: — — 731 lines
 - `electron/__tests__/features/automation/extensionSelectorLifecycle.test.ts` — `electron-tests`/automation — Test suite: extension selector transfer lifecycle (2 evidence target(s)) (structural) — exports: — — tests: — — 898 lines
 - `electron/__tests__/features/automation/fallbackPipeline.test.ts` — `electron-tests`/automation — Test suite: injected fallback pipeline (3 evidence target(s)) (structural) — exports: — — tests: — — 312 lines
 - `electron/__tests__/features/automation/guestTestHelpers.ts` — `electron-tests`/automation — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 113 lines
@@ -135,7 +135,7 @@
 - `src/__tests__/app/App.onboarding.test.tsx` — `renderer-tests` — Test suite: App onboarding gate (14 evidence target(s)) (structural) — exports: — — tests: — — 90 lines
 - `src/__tests__/app/components/Toast/ToastContainer.overlay.test.tsx` — `renderer-tests` — Test suite: ToastContainer native overlay bridge (2 evidence target(s)) (structural) — exports: — — tests: — — 364 lines
 - `src/__tests__/app/components/Toast/ToastContainer.test.tsx` — `renderer-tests` — Test suite: ToastContainer (2 evidence target(s)) (structural) — exports: — — tests: — — 361 lines
-- `src/__tests__/app/components/ui/confirm-dialog.test.tsx` — `renderer-tests` — Test suite: ConfirmDialog (2 evidence target(s)) (structural) — exports: — — tests: — — 123 lines
+- `src/__tests__/app/components/ui/confirm-dialog.test.tsx` — `renderer-tests` — Test suite: ConfirmDialog (2 evidence target(s)) (structural) — exports: — — tests: — — 122 lines
 - `src/__tests__/app/components/ui/dialogEscapeOwnership.test.tsx` — `renderer-tests` — Test suite: dialog Escape ownership with a real HeroUI Select (3 evidence target(s)) (structural) — exports: — — tests: — — 104 lines
 - `src/__tests__/app/components/ui/menu.test.tsx` — `renderer-tests` — Test suite: MenuSurface (1 evidence target(s)) (structural) — exports: — — tests: — — 45 lines
 - `src/__tests__/app/components/ui/switch.test.tsx` — `renderer-tests` — Test suite: Switch (1 evidence target(s)) (structural) — exports: — — tests: — — 48 lines
@@ -251,7 +251,7 @@
 - `src/__tests__/features/onboarding/LanguageSelectionDialog.test.tsx` — `renderer-tests`/onboarding — Test suite: LanguageSelectionDialog (2 evidence target(s)) (structural) — exports: — — tests: — — 109 lines
 - `src/__tests__/features/pdf/ContextMenu.test.tsx` — `renderer-tests`/pdf — Test suite: ContextMenu (1 evidence target(s)) (structural) — exports: — — tests: — — 111 lines
 - `src/__tests__/features/pdf/GoogleDrivePanel.test.tsx` — `renderer-tests`/pdf — Test suite: GoogleDrivePanel (5 evidence target(s)) (structural) — exports: — — tests: — — 70 lines
-- `src/__tests__/features/pdf/OverflowMenu.test.tsx` — `renderer-tests`/pdf — Test suite: OverflowMenu (4 evidence target(s)) (structural) — exports: — — tests: — — 131 lines
+- `src/__tests__/features/pdf/OverflowMenu.test.tsx` — `renderer-tests`/pdf — Test suite: OverflowMenu (4 evidence target(s)) (structural) — exports: — — tests: — — 133 lines
 - `src/__tests__/features/pdf/PdfInlineDraftComposer.test.tsx` — `renderer-tests`/pdf — Test suite: PdfInlineDraftComposer (1 evidence target(s)) (structural) — exports: — — tests: — — 188 lines
 - `src/__tests__/features/pdf/PdfPageNav.test.tsx` — `renderer-tests`/pdf — Test suite: PdfPageNav (2 evidence target(s)) (structural) — exports: — — tests: — — 183 lines
 - `src/__tests__/features/pdf/PdfSearchBar.test.tsx` — `renderer-tests`/pdf — Test suite: PdfSearchBar (2 evidence target(s)) (structural) — exports: — — tests: — — 213 lines
@@ -375,9 +375,9 @@
 - `src/__tests__/features/settings/siteSessions/ExtensionPairingDialog.test.tsx` — `renderer-tests`/settings — Test suite: ExtensionPairingDialog (5 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
 - `src/__tests__/features/settings/siteSessions/ExtensionProfileSelector.test.tsx` — `renderer-tests`/settings — Test suite: ExtensionProfileSelector (7 evidence target(s)) (structural) — exports: — — tests: — — 422 lines
 - `src/__tests__/features/settings/siteSessions/SiteSessionCard.test.tsx` — `renderer-tests`/settings — Test suite: SiteSessionCard (3 evidence target(s)) (structural) — exports: — — tests: — — 146 lines
-- `src/__tests__/features/settings/siteSessions/extensionMagicSelectorUi.test.ts` — `renderer-tests`/settings — Test suite: Side Panel Magic Selector UI & state consistency (8 evidence target(s)) (structural) — exports: — — tests: — — 498 lines
+- `src/__tests__/features/settings/siteSessions/extensionMagicSelectorUi.test.ts` — `renderer-tests`/settings — Test suite: Side Panel Magic Selector UI & state consistency (10 evidence target(s)) (structural) — exports: — — tests: — — 505 lines
 - `src/__tests__/features/settings/siteSessions/extensionPopupSync.test.ts` — `renderer-tests`/settings — Test suite: extension popup import feedback (2 evidence target(s)) (structural) — exports: — — tests: — — 313 lines
-- `src/__tests__/features/settings/siteSessions/sidePanelVmHarness.ts` — `renderer-tests`/settings — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 82 lines
+- `src/__tests__/features/settings/siteSessions/sidePanelVmHarness.ts` — `renderer-tests`/settings — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 86 lines
 - `src/__tests__/features/settings/siteSessions/useSiteSessionsState.test.tsx` — `renderer-tests`/settings — Test suite: useSiteSessionsState (5 evidence target(s)) (structural) — exports: — — tests: — — 329 lines
 - `src/__tests__/features/settings/siteSessions/wsTranslations.test.ts` — `renderer-tests`/settings — Test suite: site session translations (2 evidence target(s)) (structural) — exports: — — tests: — — 206 lines
 - `src/__tests__/features/settings/ui/shared/aiPlatformPresentation.test.ts` — `renderer-tests`/settings — Test suite: getAiPlatformIcon (2 evidence target(s)) (structural) — exports: — — tests: — — 56 lines

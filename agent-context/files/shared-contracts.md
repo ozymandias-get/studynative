@@ -1,6 +1,6 @@
 # FILE INDEX — Shared contracts
 
-46 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+47 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
 - `shared/aiOriginPolicy.ts` — `shared-contracts` — Shared origin policy for AI platform URLs and selector transfers. (source-documentation) — exports: `isAllowedAiOriginUrl`, `isLoopbackHostname` — tests: — — 29 lines
 - `shared/constants/aiChatCatalog.ts` — `shared-contracts` — Structural summary — exports functions (getAiServiceColor); constants (ADDITIONAL_AI_CHAT_PLATFORMS, INACTIVE_AI_CHAT_PLATFORM_IDS) (structural) — exports: `ADDITIONAL_AI_CHAT_PLATFORMS`, `INACTIVE_AI_CHAT_PLATFORM_IDS`, `getAiServiceColor` — tests: `electron/__tests__/features/web-session/extensionBridgeContract.test.ts`, `src/__tests__/shared/constants/aiChatCatalog.test.ts` — 160 lines
@@ -21,6 +21,7 @@
 - `shared/constants/staleContentScript.ts` — `shared-contracts` — Fixed script used to detect a stale AI conversation page. (source-documentation) — exports: `STALE_CONTENT_DETECTION_SCRIPT` — tests: `electron/__tests__/features/ai-view/aiViewScriptAllowlist.test.ts` — 63 lines
 - `shared/constants/toastLimits.ts` — `shared-contracts` — How many toasts the stack may hold at once. (source-documentation) — exports: `MAX_TOASTS` — tests: — — 9 lines
 - `shared/lib/errorClassifier.ts` — `shared-contracts` — Error Classifier Tek bir sınıflandırıcı, otomasyon hatalarını kategoriye ayırır ve her kategori için deterministik bir "sonraki adım" politikası üretir. (source-documentation) — exports: `AutomationErrorCategory`, `ClassifiedError`, `RetryStrategy`, `classifyAutomationError`, `normalizeErrorCode` — tests: `electron/__tests__/features/automation/errorClassifier.test.ts`, `electron/__tests__/features/automation/errorClassifierParity.test.ts` — 381 lines
+- `shared/lib/keyedSerialQueue.ts` — `shared-contracts` — Keyed serial queue. (source-documentation) — exports: `KeyedSerialQueue`, `createKeyedSerialQueue` — tests: — — 46 lines
 - `shared/lib/typedIpc.ts` — `shared-contracts` — IpcResult success/failure helpers and shared result types (verified) — exports: `IpcResult`, `failure`, `success` — tests: — — 29 lines
 - `shared/selectorConfig.ts` — `shared-contracts` — Structural summary — exports functions (canonicalizeHostname, normalizeSelectorHealth, normalizeSubmitMode, toAutomationConfig) (structural) — exports: `canonicalizeHostname`, `normalizeSelectorHealth`, `normalizeSubmitMode`, `toAutomationConfig` — tests: `src/__tests__/shared/selectorConfig.test.ts` — 119 lines
 - `shared/selectorDiscovery/index.ts` — `shared-contracts` — Public surface of the automatic Magic Selector discovery contract. (source-documentation) — exports: `DISCOVERY_BUTTON_MIN_SCORE`, `DISCOVERY_INPUT_MIN_SCORE`, `DISCOVERY_MIN_SCORE_GAP`, `DISCOVERY_PAIR_MIN_SCORE`, `DiscoveryVerdict` (+6 more) — tests: `electron/__tests__/features/automation/selectorDiscovery.test.ts` — 22 lines

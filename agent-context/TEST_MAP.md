@@ -9,7 +9,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | direct-import           | 662  | Statik import/export-from; relationKind type-only/mixed olabilir |
 | dynamic-import          | 96   | Kod icindeki import()/require/vi.importActual                    |
 | mock-reference          | 423  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
-| explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
+| explicit-file-reference | 81   | Kaynakta dosya yoluna isaret eden string referansi               |
 | filename-candidate      | 19   | Yalnizca dosya adi benzerligi; dogrulanmamis aday                |
 | measured-coverage       | 0    | Gercek coverage ciktisi olmadan uretilmez                        |
 
@@ -108,7 +108,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | Module                              | Dosya | Direct/dynamic test |
 | ----------------------------------- | ----- | ------------------- |
 | `app-shell`                         | 84    | 54                  |
-| `chrome-extension`                  | 23    | 0                   |
+| `chrome-extension`                  | 25    | 0                   |
 | `documentation`                     | 23    | 0                   |
 | `electron-app`                      | 18    | 24                  |
 | `electron-core`                     | 30    | 32                  |
@@ -130,8 +130,8 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `feature-settings`                  | 74    | 37                  |
 | `platform-bridge`                   | 13    | 20                  |
 | `project-config`                    | 34    | 5                   |
-| `renderer-shared`                   | 193   | 102                 |
-| `shared-contracts`                  | 46    | 75                  |
+| `renderer-shared`                   | 194   | 102                 |
+| `shared-contracts`                  | 47    | 75                  |
 | `tooling-scripts`                   | 15    | 3                   |
 
 ## Bir dosya icin test bulma

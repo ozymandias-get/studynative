@@ -86,7 +86,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** Owns every embedded remote WebContentsView: targets, attach/lifecycle, bounds sync, event bridge, contract validation, pending close, CDP text/image transfer, keyboard guard and context menu
 - **Giris noktalari:** `electron/features/ai-view/aiWebContentsViewManager.ts`, `electron/features/ai-view/aiViewHandlers.ts`, `electron/features/ai-view/aiViewTargets.ts`, `electron/features/ai-view/aiViewContract.ts`, `electron/features/ai-view/aiViewEventBridge.ts`
 - **Public API:** `electron/features/ai-view/aiViewHandlers.ts`, `electron/features/ai-view/aiWebContentsViewManager.ts`, `electron/features/ai-view/aiViewTargets.ts`
-- **Bagimli oldugu moduller:** `electron-app` (7 runtime), `electron-core` (17 runtime), `electron-feature-ai` (6 runtime), `electron-feature-toast-overlay` (2 runtime), `shared-contracts` (10 runtime, 10 type-only)
+- **Bagimli oldugu moduller:** `electron-app` (7 runtime), `electron-core` (17 runtime), `electron-feature-ai` (6 runtime), `electron-feature-toast-overlay` (2 runtime), `shared-contracts` (12 runtime, 10 type-only)
 - **Kullanan moduller:** `electron-app` (4 runtime), `electron-feature-ai` (4 runtime), `electron-feature-automation` (7 runtime), `electron-feature-native-messaging` (1 dynamic), `electron-feature-toast-overlay` (1 runtime)
 
 ## Automation runtime and selector engine (`electron-feature-automation`)
@@ -150,7 +150,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** Per-site Chrome session import: target derivation, switch config, cookie routing/import/wipe, locks, partitions, quarantine, list cache and IPC handlers
 - **Giris noktalari:** `electron/features/web-session/siteSessionHandlers.ts`, `electron/features/web-session/siteSessionService.ts`, `electron/features/web-session/siteSessionBridge.ts`, `electron/features/web-session/siteSessionImporter.ts`
 - **Public API:** `electron/features/web-session/siteSessionHandlers.ts`, `electron/features/web-session/siteSessionService.ts`
-- **Bagimli oldugu moduller:** `electron-app` (5 runtime), `electron-core` (17 runtime), `electron-feature-ai` (3 runtime), `electron-feature-native-messaging` (1 runtime), `shared-contracts` (9 runtime, 10 type-only)
+- **Bagimli oldugu moduller:** `electron-app` (5 runtime), `electron-core` (17 runtime), `electron-feature-ai` (3 runtime), `electron-feature-native-messaging` (1 runtime), `shared-contracts` (10 runtime, 10 type-only)
 - **Kullanan moduller:** `electron-app` (2 runtime), `electron-feature-ai` (1 runtime), `electron-feature-native-messaging` (3 runtime)
 
 ## Electron preload bridge (`electron-preload`)
@@ -174,7 +174,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** AI panel chrome, home page, tab strip, AI sender/pipelines and selector-repair staging on the renderer side
 - **Giris noktalari:** `src/features/ai/index.ts`, `src/features/ai/aiViewSurface.ts`, `src/features/ai/viewState.ts`, `src/features/ai/ui/AiViewSurface.tsx`, `src/features/ai/hooks/useAiSender.ts`
 - **Public API:** `src/features/ai/index.ts`, `src/features/ai/aiViewSurface.ts`, `src/features/ai/viewState.ts`
-- **Bagimli oldugu moduller:** `app-shell` (16 runtime, 6 type-only), `platform-bridge` (5 runtime), `renderer-shared` (89 runtime, 2 type-only), `shared-contracts` (6 runtime, 29 type-only, 1 dynamic)
+- **Bagimli oldugu moduller:** `app-shell` (16 runtime, 6 type-only), `platform-bridge` (5 runtime), `renderer-shared` (89 runtime, 3 type-only), `shared-contracts` (7 runtime, 29 type-only, 1 dynamic)
 - **Kullanan moduller:** `app-shell` (6 runtime, 11 type-only, 2 dynamic), `feature-pdf` (1 runtime, 1 type-only), `feature-settings` (4 runtime, 1 type-only)
 
 ## Onboarding feature (`feature-onboarding`)
@@ -231,7 +231,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Giris noktalari:** `src/shared/hooks/aiContent/createAiContentController.ts`, `src/shared/styles/index.css`, `src/shared/styles/modules/_theme.css`, `src/shared/i18n/i18next.ts`, `src/shared/stores/hydratePreferenceStores.ts`
 - **Public API:** `src/shared/ui/components/primitives/index.ts`, `src/shared/hooks/index.ts`, `src/shared/i18n/i18next.ts`, `src/shared/stores/hydratePreferenceStores.ts`
 - **Bagimli oldugu moduller:** `feature-pdf` (1 runtime, 1 type-only, 2 dynamic), `shared-contracts` (3 runtime, 12 type-only)
-- **Kullanan moduller:** `app-shell` (111 runtime, 3 type-only), `electron-core` (3 runtime), `feature-ai` (89 runtime, 2 type-only), `feature-onboarding` (7 runtime), `feature-pdf` (86 runtime), `feature-screenshot` (3 runtime), `feature-settings` (117 runtime, 2 type-only), `platform-bridge` (11 runtime)
+- **Kullanan moduller:** `app-shell` (111 runtime, 3 type-only), `electron-core` (3 runtime), `feature-ai` (89 runtime, 3 type-only), `feature-onboarding` (7 runtime), `feature-pdf` (86 runtime), `feature-screenshot` (3 runtime), `feature-settings` (117 runtime, 2 type-only), `platform-bridge` (11 runtime)
 
 ## Renderer and architecture tests (`renderer-tests`)
 
@@ -247,7 +247,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Giris noktalari:** `shared/constants/ipcChannels.ts`, `shared/types/ipcContract.ts`, `shared/types/electronApi.ts`, `shared/lib/typedIpc.ts`, `shared/selectorConfig.ts`, `shared/selectorRepair/index.ts`, `shared/selectorDiscovery/index.ts`
 - **Public API:** `shared/types/index.ts`, `shared/selectorRepair/index.ts`, `shared/selectorDiscovery/index.ts`, `shared/selectorConfig.ts`
 - **Bagimli oldugu moduller:** —
-- **Kullanan moduller:** `app-shell` (2 runtime, 15 type-only), `electron-app` (4 runtime), `electron-core` (8 runtime, 3 type-only), `electron-feature-ai` (27 runtime, 29 type-only), `electron-feature-ai-view` (10 runtime, 10 type-only), `electron-feature-automation` (9 runtime, 12 type-only), `electron-feature-native-messaging` (8 runtime, 10 type-only), `electron-feature-pdf` (1 runtime), `electron-feature-screenshot` (1 runtime), `electron-feature-settings` (2 runtime), `electron-feature-shell-open` (1 runtime, 1 type-only), `electron-feature-toast-overlay` (3 runtime, 2 type-only), `electron-feature-web-session` (9 runtime, 10 type-only), `electron-preload` (3 runtime, 2 type-only), `feature-ai` (6 runtime, 29 type-only, 1 dynamic), `feature-pdf` (2 runtime, 13 type-only), `feature-settings` (10 runtime, 31 type-only), `platform-bridge` (1 runtime, 14 type-only), `renderer-shared` (3 runtime, 12 type-only)
+- **Kullanan moduller:** `app-shell` (2 runtime, 15 type-only), `electron-app` (4 runtime), `electron-core` (8 runtime, 3 type-only), `electron-feature-ai` (27 runtime, 29 type-only), `electron-feature-ai-view` (12 runtime, 10 type-only), `electron-feature-automation` (9 runtime, 12 type-only), `electron-feature-native-messaging` (8 runtime, 10 type-only), `electron-feature-pdf` (1 runtime), `electron-feature-screenshot` (1 runtime), `electron-feature-settings` (2 runtime), `electron-feature-shell-open` (1 runtime, 1 type-only), `electron-feature-toast-overlay` (3 runtime, 2 type-only), `electron-feature-web-session` (10 runtime, 10 type-only), `electron-preload` (3 runtime, 2 type-only), `feature-ai` (7 runtime, 29 type-only, 1 dynamic), `feature-pdf` (2 runtime, 13 type-only), `feature-settings` (10 runtime, 31 type-only), `platform-bridge` (1 runtime, 14 type-only), `renderer-shared` (3 runtime, 12 type-only)
 
 ## Repository tooling scripts (`tooling-scripts`)
 

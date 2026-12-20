@@ -29,15 +29,15 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 34   |
-| import             | 1661 |
+| import             | 1665 |
 | mixed              | 103  |
 | mixed-reexport     | 5    |
 | re-export          | 100  |
-| type-only          | 507  |
+| type-only          | 508  |
 | type-only-reexport | 19   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.
-- External paket kenari: **625**; unresolved internal import: **5**; calisma zamaninda uretilen dinamik import: **1**.
+- External paket kenari: **625**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
 
 ## Moduller arasi kenarlar
 
@@ -45,19 +45,19 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | ------------------------------------------------------------------- | ------ |
 | `feature-settings -> renderer-shared`                               | 119    |
 | `app-shell -> renderer-shared`                                      | 114    |
-| `feature-ai -> renderer-shared`                                     | 91     |
+| `feature-ai -> renderer-shared`                                     | 92     |
 | `feature-pdf -> renderer-shared`                                    | 86     |
 | `electron-feature-ai -> shared-contracts`                           | 56     |
 | `feature-settings -> shared-contracts`                              | 41     |
-| `feature-ai -> shared-contracts`                                    | 36     |
+| `feature-ai -> shared-contracts`                                    | 37     |
 | `feature-pdf -> app-shell`                                          | 34     |
 | `feature-settings -> app-shell`                                     | 31     |
 | `electron-app -> electron-core`                                     | 24     |
+| `electron-feature-ai-view -> shared-contracts`                      | 22     |
 | `feature-ai -> app-shell`                                           | 22     |
 | `electron-feature-automation -> shared-contracts`                   | 21     |
-| `electron-feature-ai-view -> shared-contracts`                      | 20     |
+| `electron-feature-web-session -> shared-contracts`                  | 20     |
 | `app-shell -> feature-ai`                                           | 19     |
-| `electron-feature-web-session -> shared-contracts`                  | 19     |
 | `electron-feature-native-messaging -> shared-contracts`             | 18     |
 | `app-shell -> shared-contracts`                                     | 17     |
 | `electron-feature-ai-view -> electron-core`                         | 17     |
@@ -179,16 +179,6 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | From                                             | Line | Neden                                                   |
 | ------------------------------------------------ | ---- | ------------------------------------------------------- |
 | `scripts/generate-extension-selector-engine.mjs` | 59   | non-static dynamic import cannot be resolved statically |
-
-## Unresolved internal importlar
-
-| From                                                | Line | Specifier                                 | Neden                       |
-| --------------------------------------------------- | ---- | ----------------------------------------- | --------------------------- |
-| `electron/features/ai-view/aiViewCdpSession.ts`     | 4    | `../../../shared/lib/keyedSerialQueue.js` | no matching repository file |
-| `electron/features/ai-view/aiViewState.ts`          | 3    | `../../../shared/lib/keyedSerialQueue.js` | no matching repository file |
-| `electron/features/web-session/siteSessionLock.ts`  | 15   | `../../../shared/lib/keyedSerialQueue.js` | no matching repository file |
-| `src/features/ai/hooks/usePrompts.ts`               | 3    | `@shared/types/prompt`                    | no matching repository file |
-| `src/features/ai/lib/selectorRepair/repairQueue.ts` | 17   | `@shared-core/lib/keyedSerialQueue`       | no matching repository file |
 
 ## External paketler (ilk 20)
 
