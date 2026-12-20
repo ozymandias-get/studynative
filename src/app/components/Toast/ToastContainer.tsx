@@ -26,7 +26,7 @@ const ToastContainer = memo(function ToastContainer() {
   const { t, i18n } = useTranslation()
   const { toasts, removeToast } = useToastList()
   const queue = useToastQueue<HeroToastPayload>()
-  const queueKeysRef = useRef(new Map<string, string>())
+  const queueKeysRef = useRef(new Map<string, { key: string; fingerprint: string }>())
   /** Prevents a duplicated overlay intent from running action/dismiss twice. */
   const decidedToastIdsRef = useRef(new Set<string>())
   const toastsRef = useRef(toasts)
@@ -67,22 +67,45 @@ const ToastContainer = memo(function ToastContainer() {
       decidedToastIdsRef.current.delete(id)
     }
 
-    for (const [id, key] of queueKeysRef.current) {
+    for (const [id, entry] of queueKeysRef.current) {
       if (activeIds.has(id)) continue
-      queue.close(key)
+      queue.close(entry.key)
       queueKeysRef.current.delete(id)
     }
 
     for (const toast of toasts) {
-      if (queueKeysRef.current.has(toast.id)) continue
+      const fingerprint = JSON.stringify([
+        toast.type,
+        toast.message,
+        toast.title ?? null,
+        toast.params ?? null,
+        toast.actionLabel ?? null,
+        toast.duration ?? null
+      ])
+      const existing = queueKeysRef.current.get(toast.id)
+      if (existing) {
+        if (existing.fingerprint === fingerprint) continue
+        if (
+          typeof queue.update === 'function' &&
+          queue.update(existing.key, { toast } satisfies HeroToastPayload)
+        ) {
+          existing.fingerprint = fingerprint
+          continue
+        }
+        queue.close(existing.key)
+        queueKeysRef.current.delete(toast.id)
+      }
       const key = queue.add({ toast } satisfies HeroToastPayload, {
         timeout: toast.duration ?? TOAST_DURATION.DEFAULT,
         onClose: () => {
-          queueKeysRef.current.delete(toast.id)
-          removeToast(toast.id)
+          const current = queueKeysRef.current.get(toast.id)
+          if (current?.key === key) {
+            queueKeysRef.current.delete(toast.id)
+            removeToast(toast.id)
+          }
         }
       })
-      queueKeysRef.current.set(toast.id, key)
+      queueKeysRef.current.set(toast.id, { key, fingerprint })
     }
   }, [queue, removeToast, toasts])
 
@@ -182,8 +205,8 @@ const ToastContainer = memo(function ToastContainer() {
       } finally {
         // An action callback that throws must still release the toast; otherwise
         // the card (and the overlay's local row) would stay stuck forever.
-        const key = queueKeysRef.current.get(toast.id)
-        if (key) queue.close(key)
+        const entry = queueKeysRef.current.get(toast.id)
+        if (entry) queue.close(entry.key)
         else removeToast(toast.id)
       }
     },

@@ -86,6 +86,7 @@
   "ai_platform_default_label": "Default platform",
   "ai_platform_default_current": "This platform is the default one.",
   "ai_platform_default_hint": "The default platform opens when a new AI workspace starts.",
+  "ai_platform_default_disabled_hint": "Enable this platform before making it the default.",
   "ai_platform_address_label": "Address",
   "ai_platform_clear_data_hint": "Clears this platform's cookies, local storage and in-app session. It does not clear sessions imported from Chrome on other platforms.",
   "ai_platform_delete_hint": "Removes the custom platform from the catalogue. This cannot be undone.",

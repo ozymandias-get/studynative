@@ -29,6 +29,8 @@ import { useScreenshotPipeline } from './app-tool/useScreenshotPipeline'
 
 interface AppToolQueueState {
   pendingAiItems: AiDraftItem[]
+  /** Synchronous mirror of the queue for rollback/atomic decision paths. */
+  pendingAiItemsRef: { current: AiDraftItem[] }
   autoSend: boolean
   /**
    * Kısmen gönderilmiş öğe kimlikleri. Composer unmount olsa da kuyrukla
@@ -188,8 +190,8 @@ function AppToolProvider({ children }: { children: ReactNode }) {
   })
 
   const queueValue = useMemo<AppToolQueueState>(
-    () => ({ pendingAiItems, autoSend: isAutoSend, unsafeSendIdsRef }),
-    [pendingAiItems, isAutoSend, unsafeSendIdsRef]
+    () => ({ pendingAiItems, pendingAiItemsRef, autoSend: isAutoSend, unsafeSendIdsRef }),
+    [pendingAiItems, pendingAiItemsRef, isAutoSend, unsafeSendIdsRef]
   )
 
   const screenshotValue = useMemo<AppToolScreenshotState>(

@@ -60,7 +60,7 @@ function MenuItem({
       data-slot="menu-item"
       data-checked={isCheckable ? (checked ? 'true' : 'false') : undefined}
       className={cn(
-        'text-sn-12 flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-medium transition-colors',
+        'text-sn-12 flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-start font-medium transition-colors',
         'hover:bg-default focus-visible:ring-focus focus-visible:ring-2 focus-visible:outline-none',
         'disabled:cursor-not-allowed disabled:opacity-50',
         isDanger ? 'text-danger hover:bg-danger-soft' : 'text-foreground',
@@ -70,6 +70,7 @@ function MenuItem({
     >
       {icon && (
         <span
+          aria-hidden="true"
           className={cn(
             'shrink-0 [&>svg]:size-3.5 [&>svg]:shrink-0',
             isDanger ? 'text-danger' : 'text-muted'
@@ -83,7 +84,10 @@ function MenuItem({
         <AppIcon icon={Tick02Icon} size={14} className="text-accent shrink-0" aria-hidden />
       )}
       {shortcut && (
-        <kbd className="text-sn-10 border-border bg-default text-muted shrink-0 rounded border px-1.5 py-0.5 font-mono">
+        <kbd
+          dir="ltr"
+          className="text-sn-10 border-border bg-default text-muted shrink-0 rounded border px-1.5 py-0.5 font-mono"
+        >
           {shortcut}
         </kbd>
       )}

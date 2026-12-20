@@ -44,6 +44,7 @@
   "ws_clear_all_btn": "Çekilen Oturumları Temizle",
   "ws_clear_all_progress": "{done}/{total} oturum temizleniyor...",
   "ws_clear_all_hint": "Yalnızca içe aktarma anahtarı açık olan siteler temizlenir; uygulama içinde yaptığınız giriş korunur. Anahtarlar açık kalır, bu yüzden oturumlar bir sonraki turda yeniden çekilir.",
+  "ws_clear_all_disabled_hint": "Temizlenecek aktarılmış oturum yok.",
   "ws_clear_all_result_success": "{count} sitenin oturumu temizlendi.",
   "ws_clear_all_result_partial": "{success} temizlendi, {failed} başarısız: {sites}",
   "ws_clear_all_result_failed": "Hiçbir oturum temizlenemedi: {sites}",

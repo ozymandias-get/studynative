@@ -102,7 +102,7 @@ describe('unified platform details', () => {
     expect(screen.getByText('ws_status_imported_unverified')).toBeInTheDocument()
     expect(screen.getByText(/ws_last_pull/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('switch', { name: 'ws_toggle_label' }))
+    fireEvent.click(screen.getByRole('switch', { name: /ws_toggle_label/ }))
     expect(onToggleSession).toHaveBeenCalledWith('chatgpt')
   })
 

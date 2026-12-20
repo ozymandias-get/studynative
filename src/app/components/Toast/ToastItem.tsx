@@ -1,6 +1,7 @@
 import type { NotificationType, Toast } from '@app/providers'
 import { getElectronApi } from '@shared/lib/electronApi'
 import { cn } from '@shared/lib/uiUtils'
+import { WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import { Toast as HeroToast } from '@heroui/react'
@@ -99,7 +100,11 @@ export function getToastExternalUrls(text: string): Set<string> {
   return urls
 }
 
-function renderToastMessage(text: string, openExternal: (url: string) => void): ReactNode {
+function renderToastMessage(
+  text: string,
+  openExternal: (url: string) => void,
+  externalLinkLabel: string
+): ReactNode {
   const nodes: ReactNode[] = []
   let cursor = 0
   for (const match of text.matchAll(TOAST_LINK_PATTERN)) {
@@ -115,17 +120,20 @@ function renderToastMessage(text: string, openExternal: (url: string) => void): 
           key={`${index}-link`}
           type="button"
           role="link"
+          dir="ltr"
+          aria-label={`${value} — ${externalLinkLabel}`}
           onClick={(event) => {
             event.preventDefault()
             event.stopPropagation()
             openExternal(value)
           }}
-          className="text-accent focus-visible:ring-focus inline max-w-full rounded-sm text-left [overflow-wrap:anywhere] underline underline-offset-2 hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
+          className="text-accent focus-visible:ring-focus inline max-w-full rounded-sm text-start [overflow-wrap:anywhere] underline underline-offset-2 hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
         >
           {value}
           <AppIcon
             icon={LinkSquare02Icon}
             size={12}
+            aria-hidden="true"
             className="ms-0.5 inline-block align-[-0.125em]"
           />
         </button>
@@ -133,13 +141,14 @@ function renderToastMessage(text: string, openExternal: (url: string) => void): 
       if (punctuation) nodes.push(punctuation)
     } else {
       nodes.push(
-        <code
-          key={`${index}-path`}
-          title={value}
-          className="text-sn-11 border-border bg-default inline rounded border [box-decoration-break:clone] px-1 font-mono [overflow-wrap:anywhere] select-all"
-        >
-          {value}
-        </code>
+        <WithTooltip key={`${index}-path`} label={value}>
+          <code
+            dir="ltr"
+            className="text-sn-11 border-border bg-default inline rounded border [box-decoration-break:clone] px-1 font-mono [overflow-wrap:anywhere] select-all"
+          >
+            {value}
+          </code>
+        </WithTooltip>
       )
       if (punctuation) nodes.push(punctuation)
     }
@@ -240,8 +249,9 @@ const ToastItem = memo(function ToastItem({
         </HeroToast.Title>
         <HeroToast.Description
           data-testid="toast-message"
+          tabIndex={toast.type === 'success' ? undefined : 0}
           className={cn(
-            'text-sn-12 text-muted leading-relaxed break-words',
+            'text-sn-12 text-muted focus-visible:ring-focus rounded-sm leading-relaxed break-words focus-visible:ring-2 focus-visible:outline-none',
             // Success confirmations stay a compact preview; diagnostics keep
             // their full text (links and paths) inside a capped scroll area so
             // an unusually long error cannot stretch the toast past the screen.
@@ -250,14 +260,14 @@ const ToastItem = memo(function ToastItem({
               : 'custom-scrollbar max-h-24 overflow-y-auto overscroll-contain'
           )}
         >
-          {renderToastMessage(message, handleOpenExternal)}
+          {renderToastMessage(message, handleOpenExternal, t('opens_in_new_tab'))}
         </HeroToast.Description>
         {toast.actionLabel && (
           <HeroToast.ActionButton
             variant="ghost"
             size="sm"
             onPress={handleAction}
-            className="text-sn-11 text-accent mt-1 h-auto justify-start self-start px-0 underline underline-offset-2 hover:bg-transparent hover:opacity-80"
+            className="text-sn-11 text-accent focus-visible:ring-focus mt-1 h-auto justify-start self-start rounded-sm px-0 underline underline-offset-2 hover:bg-transparent hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
           >
             {t(toast.actionLabel)}
           </HeroToast.ActionButton>

@@ -14,6 +14,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState
@@ -120,6 +121,7 @@ function FocusOverlay({
   const overlayRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const lastFocusedRef = useRef<HTMLElement | null>(null)
+  const focusTitleId = useId()
   const [isRevealSettled, setIsRevealSettled] = useState(false)
   const [shouldShowEscHint, setShouldShowEscHint] = useState(true)
   const isClosingRef = useRef(false)
@@ -181,6 +183,7 @@ function FocusOverlay({
       if (event.key !== 'Escape') return
       const target = event.target instanceof Element ? event.target : null
       if (target && typeof target.closest === 'function') {
+        if (target.closest('[data-escape-owned]')) return
         const nestedLayer = target.closest(
           '[data-slot="menu-surface"], [role="menu"], [role="listbox"], [role="dialog"]'
         )
@@ -208,8 +211,9 @@ function FocusOverlay({
 
   useEffect(() => {
     lastFocusedRef.current = (document.activeElement as HTMLElement | null) ?? null
+    overlayRef.current?.focus({ preventScroll: true })
     const focusTimer = window.setTimeout(
-      () => closeButtonRef.current?.focus(),
+      () => closeButtonRef.current?.focus({ preventScroll: true }),
       OVERLAY_FOCUS_TRANSFER_MS
     )
     return () => {
@@ -237,7 +241,8 @@ function FocusOverlay({
       ref={overlayRef}
       role="dialog"
       aria-modal="true"
-      aria-label={focusTitle}
+      aria-labelledby={focusTitleId}
+      tabIndex={-1}
       onClick={handleBackdropClick}
       onKeyDown={(event) => {
         // The document-level handler owns Escape (it has to ignore inputs and
@@ -260,13 +265,20 @@ function FocusOverlay({
             in this flow row instead of floating over the title and close button. */}
         <header className="border-border bg-surface flex h-12 shrink-0 items-center border-b">
           <div className="flex min-w-0 flex-1 items-center gap-3 px-4">
-            <span className="text-sn-12 text-muted min-w-0 flex-1 truncate font-medium">
+            <h2
+              id={focusTitleId}
+              className="text-sn-12 text-muted m-0 min-w-0 flex-1 truncate font-medium"
+            >
               {focusTitle}
-            </span>
+            </h2>
             {shouldShowEscHint && (
-              <div className="animate-surface-in text-foreground text-sn-11 border-border bg-overlay shadow-overlay pointer-events-none flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium">
+              <div
+                role="status"
+                aria-live="polite"
+                className="animate-surface-in text-foreground text-sn-11 border-border bg-overlay shadow-overlay pointer-events-none flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium"
+              >
                 <Kbd size="xs">Esc</Kbd>
-                <span className="hidden truncate sm:inline">{t('focus_esc_hint')}</span>
+                <span className="truncate">{t('focus_esc_hint')}</span>
               </div>
             )}
             <FocusCloseButton
@@ -283,8 +295,12 @@ function FocusOverlay({
           >
             <Suspense
               fallback={
-                <div className="flex h-full items-center justify-center">
-                  <InlineSpinner size="xl" className="text-accent" />
+                <div
+                  role="status"
+                  aria-label={t('loading')}
+                  className="flex h-full items-center justify-center"
+                >
+                  <InlineSpinner size="xl" className="text-accent" aria-hidden />
                 </div>
               }
             >

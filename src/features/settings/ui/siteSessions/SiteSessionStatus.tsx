@@ -22,7 +22,11 @@ export function SiteSessionLastError({
   t: SiteSessionTranslate
 }) {
   if (!code) return null
-  return <p className="text-sn-11 text-danger">{t(`ws_error_${code}`)}</p>
+  return (
+    <p role="alert" className="text-sn-11 text-danger">
+      {t(`ws_error_${code}`)}
+    </p>
+  )
 }
 
 /** App-name chips for a shared (Google) session; the wrapper stays with the caller. */

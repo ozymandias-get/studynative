@@ -2,7 +2,7 @@ import { SITE_SESSION_PROTOCOL_VERSION } from '@shared-core/constants/siteSessio
 import type { NativeMessagingExtensionProfile } from '@shared-core/types'
 
 import { Input } from '@app/components/ui/input'
-import { Button } from '@shared/ui/components/primitives'
+import { Button, IconButton, WithTooltip } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
 import {
@@ -12,9 +12,10 @@ import {
   PencilEdit01Icon,
   Tick02Icon
 } from '@hugeicons/core-free-icons'
-import { memo } from 'react'
+import { memo, useEffect, useRef } from 'react'
 
 type Translate = (key: string, options?: Record<string, string>) => string
+const PROFILE_NAME_MAX_LENGTH = 60
 
 function isProfileOutdated(profile: NativeMessagingExtensionProfile): boolean {
   return profile.protocolVersion !== null && profile.protocolVersion < SITE_SESSION_PROTOCOL_VERSION
@@ -105,10 +106,17 @@ function ExtensionProfileRow({
   onSelect
 }: ExtensionProfileRowProps) {
   const displayName = profileDisplayName(profile, index, t)
+  const renameInputRef = useRef<HTMLInputElement>(null)
+  const hasRenameChange = renameValue.trim() !== (profile.customName ?? '').trim()
+
+  useEffect(() => {
+    if (isRenaming) renameInputRef.current?.focus()
+  }, [isRenaming])
 
   return (
     <div
       role="listitem"
+      data-escape-owned={isRenaming ? '' : undefined}
       className={`border-border flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ${
         isSelected ? 'bg-surface-secondary border-accent/30' : 'bg-transparent'
       }`}
@@ -122,19 +130,35 @@ function ExtensionProfileRow({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {isRenaming ? (
-              <Input
-                size="sm"
-                value={renameValue}
-                maxLength={60}
-                aria-label={t('ws_profile_rename_label')}
-                placeholder={displayName}
-                onChange={(event) => onRenameValueChange(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') onSaveRename(profile)
-                  if (event.key === 'Escape') onCancelRename()
-                }}
-                className="max-w-56"
-              />
+              <>
+                <Input
+                  ref={renameInputRef}
+                  data-escape-owned={isRenaming ? '' : undefined}
+                  size="sm"
+                  value={renameValue}
+                  maxLength={PROFILE_NAME_MAX_LENGTH}
+                  aria-label={t('ws_profile_rename_label')}
+                  placeholder={displayName}
+                  onChange={(event) => onRenameValueChange(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      if (event.nativeEvent.isComposing) return
+                      event.preventDefault()
+                      if (hasRenameChange) onSaveRename(profile)
+                      return
+                    }
+                    if (event.key === 'Escape') {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      onCancelRename()
+                    }
+                  }}
+                  className="max-w-56"
+                />
+                <span className="text-sn-10 text-muted tabular-nums">
+                  {renameValue.length}/{PROFILE_NAME_MAX_LENGTH}
+                </span>
+              </>
             ) : (
               <span className="text-sn-13 text-foreground truncate font-semibold">
                 {displayName}
@@ -154,17 +178,18 @@ function ExtensionProfileRow({
       <div className="flex shrink-0 items-center gap-1.5">
         {isRenaming ? (
           <>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => onSaveRename(profile)}
-              disabled={isProfileActionPending}
-              aria-label={t('ws_profile_rename_save')}
-              title={t('ws_profile_rename_save')}
-            >
-              <AppIcon icon={Tick02Icon} size={14} />
-            </Button>
+            <WithTooltip label={t('ws_profile_rename_save')}>
+              <IconButton
+                type="button"
+                variant="ghost"
+                size="compact"
+                onClick={() => onSaveRename(profile)}
+                disabled={isProfileActionPending || !hasRenameChange}
+                aria-label={t('ws_profile_rename_save')}
+              >
+                <AppIcon icon={Tick02Icon} size={14} />
+              </IconButton>
+            </WithTooltip>
             {profile.customName ? (
               <Button
                 type="button"
@@ -174,46 +199,50 @@ function ExtensionProfileRow({
                   onSaveRename(profile, '')
                 }}
                 disabled={isProfileActionPending}
+                className="focus-visible:ring-focus focus-visible:ring-2 focus-visible:outline-none"
               >
                 <span className="text-sn-11">{t('ws_profile_rename_clear')}</span>
               </Button>
             ) : null}
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={onCancelRename}
-              disabled={isProfileActionPending}
-              aria-label={t('ws_profile_rename_cancel')}
-              title={t('ws_profile_rename_cancel')}
-            >
-              <AppIcon icon={Cancel01Icon} size={14} />
-            </Button>
+            <WithTooltip label={t('ws_profile_rename_cancel')}>
+              <IconButton
+                type="button"
+                variant="ghost"
+                size="compact"
+                onClick={onCancelRename}
+                disabled={isProfileActionPending}
+                aria-label={t('ws_profile_rename_cancel')}
+              >
+                <AppIcon icon={Cancel01Icon} size={14} />
+              </IconButton>
+            </WithTooltip>
           </>
         ) : (
           <>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => onStartRename(profile)}
-              disabled={isProfileActionPending}
-              aria-label={`${t('ws_profile_rename_btn')} ${displayName}`}
-              title={t('ws_profile_rename_btn')}
-            >
-              <AppIcon icon={PencilEdit01Icon} size={14} />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => void onRemove(profile)}
-              disabled={isProfileActionPending}
-              aria-label={`${t('ws_profile_remove_btn')} ${displayName}`}
-              title={t('ws_profile_remove_btn')}
-            >
-              <AppIcon icon={Delete02Icon} size={14} />
-            </Button>
+            <WithTooltip label={t('ws_profile_rename_btn')}>
+              <IconButton
+                type="button"
+                variant="ghost"
+                size="compact"
+                onClick={() => onStartRename(profile)}
+                disabled={isProfileActionPending}
+                aria-label={`${t('ws_profile_rename_btn')} ${displayName}`}
+              >
+                <AppIcon icon={PencilEdit01Icon} size={14} />
+              </IconButton>
+            </WithTooltip>
+            <WithTooltip label={t('ws_profile_remove_btn')}>
+              <IconButton
+                type="button"
+                variant="ghost"
+                size="compact"
+                onClick={() => void onRemove(profile)}
+                disabled={isProfileActionPending}
+                aria-label={`${t('ws_profile_remove_btn')} ${displayName}`}
+              >
+                <AppIcon icon={Delete02Icon} size={14} />
+              </IconButton>
+            </WithTooltip>
             <Button
               type="button"
               variant={isSelected ? 'outline' : 'secondary'}

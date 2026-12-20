@@ -9,7 +9,7 @@ import { AppIcon } from '@ui/components/Icons'
 
 import { Disclosure } from '@heroui/react'
 import { Add01Icon, AlertCircleIcon, Loading03Icon } from '@hugeicons/core-free-icons'
-import { type FormEvent, memo, useId, useState } from 'react'
+import { type FormEvent, memo, useEffect, useId, useRef, useState } from 'react'
 
 import { useSettingsDirty } from '../modal/settingsDirtyGuard'
 import { validateProviderBaseUrl } from './providerValidation'
@@ -37,6 +37,16 @@ const AddAiModelForm = memo(function AddAiModelForm({
   const urlId = useId()
   const nameErrorId = useId()
   const urlErrorId = useId()
+  const nameInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!shouldShowAddForm) return
+    const input = nameInputRef.current
+    if (!input) return
+    input.focus()
+    const frame = requestAnimationFrame(() => input.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [shouldShowAddForm])
 
   // Only a visible form with typed content can lose data. Opening the form and
   // closing it again must not make the modal ask for confirmation.
@@ -98,7 +108,17 @@ const AddAiModelForm = memo(function AddAiModelForm({
     <Disclosure isExpanded={shouldShowAddForm}>
       <Disclosure.Content>
         <SettingsSection icon={<AppIcon icon={Add01Icon} size={16} />} title={t('add_custom_ai')}>
-          <form onSubmit={handleAddAi} className="flex flex-col gap-4">
+          <form
+            onSubmit={handleAddAi}
+            data-escape-owned=""
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return
+              event.preventDefault()
+              event.stopPropagation()
+              setShouldShowAddForm(false)
+            }}
+            className="flex flex-col gap-4"
+          >
             <div className="@container">
               <div className="grid grid-cols-1 gap-4 @min-[520px]:grid-cols-2">
                 <div className="text-sn-12 space-y-1.5">
@@ -109,6 +129,7 @@ const AddAiModelForm = memo(function AddAiModelForm({
                     {t('name')}
                   </Label>
                   <Input
+                    ref={nameInputRef}
                     id={nameId}
                     value={newAiName}
                     disabled={isAdding}
@@ -118,15 +139,15 @@ const AddAiModelForm = memo(function AddAiModelForm({
                     }}
                     onBlur={() => setNameError(validateName(newAiName))}
                     placeholder={t('placeholder_ai_name')}
-                    aria-invalid={!!nameError}
+                    aria-invalid={nameError ? true : undefined}
                     aria-describedby={nameError ? nameErrorId : undefined}
                     className="text-sn-12"
                   />
                   {/* Reserved slot: validation never pushes the form down. */}
                   <span
                     id={nameErrorId}
-                    role="alert"
-                    aria-live="polite"
+                    role={nameError ? 'alert' : undefined}
+                    aria-live={nameError ? 'polite' : undefined}
                     className="text-danger text-sn-11 flex min-h-[1.25rem] items-center gap-1 px-1"
                   >
                     {nameError && (
@@ -146,6 +167,9 @@ const AddAiModelForm = memo(function AddAiModelForm({
                   </Label>
                   <Input
                     id={urlId}
+                    type="url"
+                    inputMode="url"
+                    dir="ltr"
                     value={newAiUrl}
                     disabled={isAdding}
                     onChange={(e) => {
@@ -154,14 +178,14 @@ const AddAiModelForm = memo(function AddAiModelForm({
                     }}
                     onBlur={() => setUrlError(validateUrl(newAiUrl))}
                     placeholder="https://..."
-                    aria-invalid={!!urlError}
+                    aria-invalid={urlError ? true : undefined}
                     aria-describedby={urlError ? urlErrorId : undefined}
                     className="text-sn-12"
                   />
                   <span
                     id={urlErrorId}
-                    role="alert"
-                    aria-live="polite"
+                    role={urlError ? 'alert' : undefined}
+                    aria-live={urlError ? 'polite' : undefined}
                     className="text-danger text-sn-11 flex min-h-[1.25rem] items-center gap-1 px-1"
                   >
                     {urlError && (
@@ -178,13 +202,18 @@ const AddAiModelForm = memo(function AddAiModelForm({
               <Button
                 type="submit"
                 variant="secondary"
-                disabled={isAdding || !newAiName.trim() || !newAiUrl.trim()}
+                disabled={isAdding}
+                aria-busy={isAdding}
                 size="sm"
                 className="border-border-secondary bg-surface-tertiary text-foreground hover:bg-default-hover gap-1.5 border"
               >
                 {isAdding ? (
                   <>
-                    <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
+                    <AppIcon
+                      icon={Loading03Icon}
+                      size={14}
+                      className="animate-spin motion-reduce:animate-none"
+                    />
                     <span>{t('adding')}</span>
                   </>
                 ) : (

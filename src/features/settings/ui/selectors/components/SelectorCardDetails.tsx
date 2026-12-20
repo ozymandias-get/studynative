@@ -1,5 +1,7 @@
 import type { AiSelectorConfig, SubmitMode } from '@shared-core/types'
 
+import { WithTooltip } from '@shared/ui/components/primitives'
+
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { memo } from 'react'
 
@@ -49,12 +51,11 @@ const SelectorCardDetails = memo(function SelectorCardDetails({
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span
-            className="text-sn-13 text-foreground truncate font-semibold"
-            title={savedHost ?? undefined}
-          >
-            {savedHost || t('selectors_host_unavailable')}
-          </span>
+          <WithTooltip label={savedHost ?? undefined}>
+            <span dir="ltr" className="text-sn-13 text-foreground truncate font-semibold">
+              {savedHost || t('selectors_host_unavailable')}
+            </span>
+          </WithTooltip>
           {hasExistingTab && (
             <span className="text-sn-10 text-muted border-border/80 bg-surface shrink-0 rounded-full border px-2 py-0.5 font-medium">
               {t('selectors_tab_ready')}
@@ -63,7 +64,10 @@ const SelectorCardDetails = memo(function SelectorCardDetails({
         </div>
 
         {selectorHealth === 'needs_repick' && (
-          <p className="text-sn-12 border-warning/30 bg-warning-soft text-warning-soft-foreground rounded-lg border px-3 py-2 leading-relaxed">
+          <p
+            role="alert"
+            className="text-sn-12 border-warning/30 bg-warning-soft text-warning-soft-foreground rounded-lg border px-3 py-2 leading-relaxed"
+          >
             {t('selectors_repick_warning')}
           </p>
         )}

@@ -84,7 +84,7 @@ describe('platform selector section', () => {
     fireEvent.click(screen.getByRole('button', { name: /selectors_test_current_tab/ }))
     expect(onTestSelectors).toHaveBeenCalledWith('chatgpt', view.selectorEntry, 'chatgpt')
 
-    fireEvent.click(screen.getByRole('button', { name: 'delete_selectors' }))
+    fireEvent.click(screen.getByRole('button', { name: /delete_selectors/ }))
     expect(onDeleteSelectors).toHaveBeenCalledWith('openai.com')
 
     fireEvent.click(screen.getByRole('button', { name: /selectors_open_site/ }))

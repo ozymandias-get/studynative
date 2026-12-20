@@ -35,7 +35,7 @@ const SelectorDiagnosticTile = memo(function SelectorDiagnosticTile({
       <p className="text-sn-13 text-foreground font-semibold">
         {diagnostics?.strategy || t('selectors_no_match')}
       </p>
-      <p className="text-sn-12 text-muted break-all">
+      <p className="text-sn-12 text-muted font-mono break-all" dir="ltr">
         {diagnostics?.matchedSelector || diagnostics?.requestedSelector || t('selectors_no_match')}
       </p>
       {diagnostics && (
@@ -63,9 +63,10 @@ const SelectorValidationPanel = memo(function SelectorValidationPanel({
 
   return (
     <div
+      role={validation.status === 'error' ? 'alert' : 'status'}
       className={`flex flex-col gap-3 rounded-xl border p-4 ${
         validation.status === 'success'
-          ? 'border-emerald-500/30 bg-emerald-500/10'
+          ? 'border-success/30 bg-success/10'
           : validation.status === 'loading'
             ? 'border-accent/30 bg-default'
             : 'border-danger/30 bg-danger/10'
@@ -78,7 +79,7 @@ const SelectorValidationPanel = memo(function SelectorValidationPanel({
         <span
           className={`text-sn-13 font-semibold ${
             validation.status === 'success'
-              ? 'text-emerald-400'
+              ? 'text-success'
               : validation.status === 'loading'
                 ? 'text-accent'
                 : 'text-danger'
@@ -93,7 +94,7 @@ const SelectorValidationPanel = memo(function SelectorValidationPanel({
       </div>
 
       {validation.diagnostics && (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 @min-[640px]:grid-cols-2">
           <SelectorDiagnosticTile
             labelKey="input_label"
             diagnostics={validation.diagnostics.input}

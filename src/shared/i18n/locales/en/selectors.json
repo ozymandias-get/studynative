@@ -30,6 +30,7 @@
   "selectors_submit_mode_click": "Click",
   "selectors_submit_mode_enter_key": "Enter",
   "selectors_open_site": "Open Site",
+  "selectors_open_site_hint": "Closes Settings and opens this platform's tab.",
   "selectors_test_current_tab": "Test on current tab",
   "selectors_open_tab_and_test": "Open tab and test",
   "selectors_test_open_tab_timeout": "The platform tab did not become ready in time. Open the tab and try again.",

@@ -2,7 +2,7 @@ import { Dialog, DialogDescription, DialogFooter, DialogTitle } from '@app/compo
 import type { ConfirmDialogProps } from '@shared/hooks/useConfirmDialog'
 import { Button } from '@shared/ui/components/primitives'
 
-import { useId } from 'react'
+import { type RefObject, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function ConfirmDialog({
@@ -18,6 +18,7 @@ export function ConfirmDialog({
   const { t } = useTranslation()
   const titleId = useId()
   const descriptionId = useId()
+  const cancelButtonRef = useRef<HTMLButtonElement>(null)
   const resolvedConfirmLabel = confirmLabel ?? t('confirm')
   const resolvedCancelLabel = cancelLabel ?? t('cancel')
   return (
@@ -28,15 +29,19 @@ export function ConfirmDialog({
       role="alertdialog"
       ariaLabelledBy={titleId}
       ariaDescribedBy={description ? descriptionId : undefined}
+      initialFocusRef={
+        variant === 'destructive' ? (cancelButtonRef as RefObject<HTMLElement | null>) : undefined
+      }
       panelClassName="px-6 py-5"
     >
       <DialogTitle id={titleId}>{title}</DialogTitle>
       {description && <DialogDescription id={descriptionId}>{description}</DialogDescription>}
       <DialogFooter>
-        <Button variant="outline" size="sm" onClick={onCancel}>
+        <Button ref={cancelButtonRef} type="button" variant="outline" size="sm" onClick={onCancel}>
           {resolvedCancelLabel}
         </Button>
         <Button
+          type="button"
           variant={variant === 'destructive' ? 'destructive-outline' : 'default'}
           size="sm"
           onClick={onConfirm}

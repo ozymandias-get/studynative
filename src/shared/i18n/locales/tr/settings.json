@@ -86,6 +86,7 @@
   "ai_platform_default_label": "Varsayılan platform",
   "ai_platform_default_current": "Bu platform varsayılan olarak seçili.",
   "ai_platform_default_hint": "Yeni bir AI çalışma alanı açıldığında varsayılan platform açılır.",
+  "ai_platform_default_disabled_hint": "Varsayılan yapmadan önce bu platformu etkinleştirin.",
   "ai_platform_address_label": "Adres",
   "ai_platform_clear_data_hint": "Bu platformun çerezlerini, yerel depolamasını ve uygulama içi oturumunu temizler. Diğer platformlarda Chrome'dan aktarılan oturumları temizlemez.",
   "ai_platform_delete_hint": "Özel platformu katalogdan kaldırır. Bu işlem geri alınamaz.",

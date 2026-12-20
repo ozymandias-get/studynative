@@ -185,12 +185,7 @@ function ErrorPanel({
   onCopy
 }: ErrorPanelProps) {
   return (
-    <div
-      className="aesthetic-error-boundary"
-      role="alert"
-      aria-live="assertive"
-      data-testid="aesthetic-error-boundary"
-    >
+    <div className="aesthetic-error-boundary" data-testid="aesthetic-error-boundary">
       <div className="err-ambient" />
       <div className="err-grid" />
 
@@ -204,13 +199,15 @@ function ErrorPanel({
           </div>
         </div>
 
-        <h2 className="err-title">{title || translate('error_boundary_title')}</h2>
+        <div role="alert" aria-live="assertive">
+          <h2 className="err-title">{title || translate('error_boundary_title')}</h2>
 
-        {error?.message && (
-          <p className="err-message" data-testid="error-boundary-message">
-            {error.message}
-          </p>
-        )}
+          {error?.message && (
+            <p className="err-message" data-testid="error-boundary-message">
+              {error.message}
+            </p>
+          )}
+        </div>
 
         <p className="err-hint">
           {translate('error_boundary_kbd_hint', {
@@ -246,10 +243,15 @@ function ErrorPanel({
 
         <details className="err-details">
           <summary>
-            <AppIcon icon={ArrowRight01Icon} size={12} className="err-chevron" />
+            <AppIcon
+              icon={ArrowRight01Icon}
+              size={12}
+              aria-hidden="true"
+              className="err-chevron rtl:rotate-180"
+            />
             {translate('technical_details')}
           </summary>
-          <pre className="err-stack" data-testid="error-boundary-stack">
+          <pre className="err-stack" dir="ltr" data-testid="error-boundary-stack">
             {componentStack || translate('no_stack_trace')}
           </pre>
         </details>

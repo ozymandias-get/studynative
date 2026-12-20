@@ -1,7 +1,7 @@
 import { GOOGLE_AI_WEB_SESSION_PARTITION } from '@shared-core/constants/googleAiWebApps'
 import type { AiPlatform } from '@shared-core/types'
 
-import { Button } from '@shared/ui/components/primitives'
+import { Button, InlineSpinner, WithTooltip } from '@shared/ui/components/primitives'
 import { RefreshIcon, TrashIcon } from '@ui/components/Icons'
 
 import { memo } from 'react'
@@ -58,16 +58,18 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
               {t('is_default_model')}
             </span>
           ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!isEnabled}
-              onClick={onSetDefault}
-              className="shrink-0"
-            >
-              <span className="text-sn-11 font-semibold">{t('set_as_default')}</span>
-            </Button>
+            <WithTooltip label={!isEnabled ? t('ai_platform_default_disabled_hint') : undefined}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!isEnabled}
+                onClick={onSetDefault}
+                className="shrink-0"
+              >
+                <span className="text-sn-11 font-semibold">{t('set_as_default')}</span>
+              </Button>
+            </WithTooltip>
           )}
         </div>
       </div>
@@ -77,9 +79,11 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
           <span className="text-sn-10 tracking-sn-label text-muted font-semibold uppercase">
             {t('ai_platform_address_label')}
           </span>
-          <code className="text-sn-11 text-foreground truncate font-mono" title={site.url}>
-            {hostname}
-          </code>
+          <WithTooltip label={site.url}>
+            <code dir="ltr" className="text-sn-11 text-foreground truncate font-mono">
+              {hostname}
+            </code>
+          </WithTooltip>
         </div>
       )}
 
@@ -101,10 +105,15 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
             variant="outline"
             size="sm"
             disabled={isClearingData}
+            aria-busy={isClearingData}
             onClick={onClearData}
             className="shrink-0 gap-1.5"
           >
-            <RefreshIcon className="h-3.5 w-3.5" />
+            {isClearingData ? (
+              <InlineSpinner className="size-3.5" aria-hidden />
+            ) : (
+              <RefreshIcon className="h-3.5 w-3.5" />
+            )}
             <span className="text-sn-11 font-semibold">{t('reset')}</span>
           </Button>
         </div>
@@ -122,10 +131,15 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
               variant="destructive-outline"
               size="sm"
               disabled={isDeleting}
+              aria-busy={isDeleting}
               onClick={onDelete}
               className="shrink-0 gap-1.5"
             >
-              <TrashIcon className="h-3.5 w-3.5" />
+              {isDeleting ? (
+                <InlineSpinner className="size-3.5" aria-hidden />
+              ) : (
+                <TrashIcon className="h-3.5 w-3.5" />
+              )}
               <span className="text-sn-11 font-semibold">{t('delete')}</span>
             </Button>
           </div>

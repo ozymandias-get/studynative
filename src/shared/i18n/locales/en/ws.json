@@ -44,6 +44,7 @@
   "ws_clear_all_btn": "Clear Imported Sessions",
   "ws_clear_all_progress": "Clearing {done}/{total} sessions...",
   "ws_clear_all_hint": "Only the sites whose import switch is on are cleared; a session you signed into inside the app is kept. The switches stay on, so the sessions are pulled again at the next round.",
+  "ws_clear_all_disabled_hint": "There are no imported sessions to clear.",
   "ws_clear_all_result_success": "{count} site sessions were cleared.",
   "ws_clear_all_result_partial": "{success} cleared, {failed} failed: {sites}",
   "ws_clear_all_result_failed": "No session could be cleared: {sites}",

@@ -16,6 +16,7 @@ import { SettingsIcon } from '@ui/components/Icons'
 
 import { memo, useCallback, useRef, useState } from 'react'
 
+import { useSettingsDirty } from '../../modal/settingsDirtyGuard'
 import ExtensionProfileRow from './ExtensionProfileRow'
 
 type Translate = (key: string, options?: Record<string, string>) => string
@@ -70,6 +71,7 @@ function ExtensionProfileSelector({
   const actionInFlight = useRef(false)
   const [renameTargetId, setRenameTargetId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
+  useSettingsDirty('extension-profile-rename', renameTargetId !== null)
   const isProfileActionPending =
     isActionPending ||
     selectMutation.isPending ||
@@ -118,8 +120,13 @@ function ExtensionProfileSelector({
 
   const onSaveRename = useCallback(
     (profile: NativeMessagingExtensionProfile, value: string = renameValue) => {
-      if (!beginAction()) return
       const name = value.trim()
+      if (name === (profile.customName ?? '').trim()) {
+        setRenameTargetId(null)
+        setRenameValue('')
+        return
+      }
+      if (!beginAction()) return
       void renameMutation
         .mutateAsync({ profileId: profile.id, name })
         .then((result) => {
@@ -222,12 +229,16 @@ function ExtensionProfileSelector({
         <p className="text-sn-12 text-muted leading-relaxed">{t('ws_profile_desc')}</p>
 
         {selectedProfileId === null && (
-          <p className="text-sn-11 text-warning bg-warning/10 border-warning/20 rounded-lg border px-3 py-2 leading-relaxed">
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-sn-11 text-warning bg-warning/10 border-warning/20 rounded-lg border px-3 py-2 leading-relaxed"
+          >
             {t('ws_profile_none_selected')}
           </p>
         )}
 
-        <div className="flex flex-col gap-2" role="list">
+        <div className="flex flex-col gap-2" role="list" aria-label={t('ws_profile_title')}>
           {profiles.map((profile, index) => (
             <ExtensionProfileRow
               key={profile.id}

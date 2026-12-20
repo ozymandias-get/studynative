@@ -101,7 +101,7 @@ describe('PanelResizer', () => {
       />
     )
 
-    fireEvent.keyDown(container.querySelector('[role="separator"]')!, { key: 'Enter' })
+    fireEvent.keyDown(container.querySelector('[role="separator"]')!, { key: 'Tab' })
 
     expect(onKeyboardResize).not.toHaveBeenCalled()
     expect(onDoubleClick).not.toHaveBeenCalled()

@@ -4,6 +4,8 @@ import { AppIcon } from '@ui/components/Icons'
 
 import { Accordion } from '@heroui/react'
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
+import i18next from 'i18next'
+import { useTranslation } from 'react-i18next'
 
 import type { SelectorHealthState, TranslateFn } from '../types'
 
@@ -65,14 +67,16 @@ function resolveHealthState(row: LocatorRow, configHealth: SelectorHealthState):
 }
 
 const STATE_STYLES: Record<string, string> = {
-  ready: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
+  ready: 'border-success/30 bg-success/10 text-success',
   migrated: 'border-accent/30 bg-default text-accent',
-  repaired: 'border-sky-500/30 bg-sky-500/10 text-sky-400',
-  needs_repick: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+  repaired: 'border-info/30 bg-info/10 text-info',
+  needs_repick: 'border-warning/30 bg-warning/10 text-warning',
   missing: 'border-border bg-default text-muted'
 }
 
 export default function SelectorLocatorHealth({ config, t }: SelectorLocatorHealthProps) {
+  const { i18n } = useTranslation()
+  const repairLocale = i18n?.resolvedLanguage ?? i18n?.language ?? i18next.language
   const rows = [resolveRow(config, 'input'), resolveRow(config, 'button')]
   const configHealth: SelectorHealthState = config?.health ?? 'ready'
 
@@ -105,7 +109,7 @@ export default function SelectorLocatorHealth({ config, t }: SelectorLocatorHeal
                   const state = row.hasLocator ? resolveHealthState(row, configHealth) : 'missing'
                   return (
                     <li key={row.kind} className="flex flex-wrap items-center gap-2">
-                      <span className="text-sn-12 text-foreground w-16 shrink-0 font-medium">
+                      <span className="text-sn-12 text-foreground min-w-16 shrink-0 font-medium">
                         {t(row.labelKey)}
                       </span>
                       <span
@@ -120,7 +124,7 @@ export default function SelectorLocatorHealth({ config, t }: SelectorLocatorHeal
                           {t('selectors_repair_summary', {
                             confidence: t(`selectors_confidence_${row.confidenceLevel ?? 'high'}`),
                             date: row.repairedAt
-                              ? new Date(row.repairedAt).toLocaleDateString()
+                              ? new Date(row.repairedAt).toLocaleDateString(repairLocale)
                               : '—'
                           })}
                         </span>

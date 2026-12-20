@@ -3,9 +3,11 @@ import { ConfirmDialog } from '@app/components/ui/confirm-dialog'
 import MainWorkspace from '@app/ui/MainWorkspace'
 import SettingsModalHost from '@app/ui/SettingsModalHost'
 import { useLanguage } from '@shared/stores/languageStore'
+import { InlineSpinner } from '@shared/ui/components/primitives'
 
 import type { RefObject } from 'react'
 import { lazy, memo, Suspense, useCallback, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 const FocusOverlay = lazy(() => import('@app/ui/FocusOverlay'))
 const ScreenshotTool = lazy(() =>
@@ -62,10 +64,15 @@ function App() {
     focus
   } = useAppShellState()
 
+  const { t } = useTranslation()
   const { confirm, props: confirmProps } = useConfirmDialog()
   const confirmFileMismatch = useCallback(
-    (message: string) => confirm({ title: message }),
-    [confirm]
+    (message: string) =>
+      confirm({
+        title: t('relink_file_mismatch_title'),
+        description: message
+      }),
+    [confirm, t]
   )
 
   const { leftPanelProps, readingProps, rootDragHandlers, isInteractionBlocked, isPanelResizing } =
@@ -178,7 +185,18 @@ function App() {
       )}
 
       {focus.mode !== null && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-label={t('loading')}
+              className="z-modal bg-background fixed inset-0 flex items-center justify-center"
+            >
+              <InlineSpinner size="xl" className="text-accent" aria-hidden />
+              <span className="sr-only">{t('loading')}</span>
+            </div>
+          }
+        >
           <FocusOverlay
             key="focus-overlay"
             mode={focus.mode}

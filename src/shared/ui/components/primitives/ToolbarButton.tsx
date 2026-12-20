@@ -2,7 +2,14 @@ import { cn } from '@shared/lib/uiUtils'
 import { AppIcon, type IconSvgElement } from '@shared/ui/components/Icons'
 
 import { ToggleButton } from '@heroui/react'
-import { type ElementType, forwardRef } from 'react'
+import {
+  type AriaAttributes,
+  type ElementType,
+  forwardRef,
+  useCallback,
+  useLayoutEffect,
+  useRef
+} from 'react'
 
 import { IconButton, type IconButtonSize } from './icon-button'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
@@ -22,6 +29,9 @@ interface ToolbarButtonProps {
   size?: IconButtonSize
   tooltipSide?: 'top' | 'right' | 'bottom' | 'left'
   tooltipAvoidCollisions?: boolean
+  'aria-expanded'?: boolean
+  'aria-haspopup'?: AriaAttributes['aria-haspopup']
+  'aria-controls'?: string
 }
 
 function isIconSvgElement(icon: ElementType | IconSvgElement): icon is IconSvgElement {
@@ -39,11 +49,39 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
       disabled: isDisabled = false,
       size = 'default',
       tooltipSide,
-      tooltipAvoidCollisions: shouldTooltipAvoidCollisions
+      tooltipAvoidCollisions: shouldTooltipAvoidCollisions,
+      'aria-expanded': ariaExpanded,
+      'aria-haspopup': ariaHasPopup,
+      'aria-controls': ariaControls
     },
     ref
   ) => {
     const isToggle = isActive !== undefined
+    const toggleRef = useRef<HTMLButtonElement | null>(null)
+    const setToggleRef = useCallback(
+      (node: HTMLButtonElement | null) => {
+        toggleRef.current = node
+        if (typeof ref === 'function') ref(node)
+        else if (ref) ref.current = node
+      },
+      [ref]
+    )
+
+    useLayoutEffect(() => {
+      if (!isToggle) return
+      const node = toggleRef.current
+      if (!node) return
+      const attributes: Array<[string, string | boolean | undefined]> = [
+        ['aria-expanded', ariaExpanded],
+        ['aria-haspopup', ariaHasPopup],
+        ['aria-controls', ariaControls]
+      ]
+      for (const [name, value] of attributes) {
+        if (value === undefined) node.removeAttribute(name)
+        else node.setAttribute(name, value === true ? 'true' : String(value))
+      }
+    })
+
     const controlSize = size === 'compact' ? 'size-7 md:size-7' : 'size-8 md:size-8'
     const iconElement = isIconSvgElement(icon) ? (
       <AppIcon icon={icon} size={16} />
@@ -56,13 +94,16 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
 
     const content = isToggle ? (
       <ToggleButton
-        ref={ref}
+        ref={setToggleRef}
         isIconOnly
         isSelected={isActive}
         isDisabled={isDisabled}
         variant={isActive ? 'default' : 'ghost'}
         onChange={() => onClick?.()}
         aria-label={tooltip}
+        aria-expanded={ariaExpanded}
+        aria-haspopup={ariaHasPopup}
+        aria-controls={ariaControls}
         className={cn(
           'inline-flex shrink-0 items-center justify-center rounded-md p-0 [&>svg]:m-0',
           controlSize,
@@ -81,6 +122,9 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
         onClick={onClick}
         disabled={isDisabled}
         aria-label={tooltip}
+        aria-expanded={ariaExpanded}
+        aria-haspopup={ariaHasPopup}
+        aria-controls={ariaControls}
         className={cn('text-muted hover:text-foreground', className)}
       >
         {iconElement}

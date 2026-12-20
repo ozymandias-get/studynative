@@ -18,7 +18,7 @@ import { Logger } from '@shared/lib/logger'
 import { SettingsTabIcon } from '@shared/ui/components/primitives'
 import { GridIcon } from '@ui/components/Icons'
 
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import AddAiModelForm from './models/AddAiModelForm'
@@ -71,6 +71,8 @@ const ModelsTab = memo(function ModelsTab({ onClose }: ModelsTabProps = {}) {
     confirm
   })
   const googleSectionRef = useRef<HTMLDivElement>(null)
+  const googleHighlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [isGoogleSessionHighlighted, setIsGoogleSessionHighlighted] = useState(false)
 
   const modelsList = useMemo(() => Object.values(aiSites).map((site) => site.id), [aiSites])
 
@@ -126,7 +128,7 @@ const ModelsTab = memo(function ModelsTab({ onClose }: ModelsTabProps = {}) {
         }
       } catch (error) {
         Logger.error('[ModelsTab] deleteCustomAi failed', error)
-        showError('toast_ai_config_delete_failed')
+        showError(t('toast_ai_config_delete_failed'))
       }
     },
     [
@@ -177,10 +179,17 @@ const ModelsTab = memo(function ModelsTab({ onClose }: ModelsTabProps = {}) {
         reloadActiveContent()
       } catch (error) {
         Logger.error('[ModelsTab] clearAiModelData failed', error)
-        showError('toast_ai_model_data_clear_failed')
+        showError(t('toast_ai_model_data_clear_failed'))
       }
     },
     [t, aiSites, clearAiModelData, reloadActiveContent, showError, confirm]
+  )
+
+  useEffect(
+    () => () => {
+      if (googleHighlightTimerRef.current) clearTimeout(googleHighlightTimerRef.current)
+    },
+    []
   )
 
   const handleManageGoogleSession = useCallback(() => {
@@ -193,6 +202,11 @@ const ModelsTab = memo(function ModelsTab({ onClose }: ModelsTabProps = {}) {
       behavior: shouldReduceMotion ? 'auto' : 'smooth',
       block: 'nearest'
     })
+    if (!element.hasAttribute('tabindex')) element.tabIndex = -1
+    element.focus({ preventScroll: true })
+    setIsGoogleSessionHighlighted(true)
+    if (googleHighlightTimerRef.current) clearTimeout(googleHighlightTimerRef.current)
+    googleHighlightTimerRef.current = setTimeout(() => setIsGoogleSessionHighlighted(false), 1600)
   }, [])
 
   const googleView = useMemo(() => findGoogleSessionView(sessions.views), [sessions.views])
@@ -214,6 +228,7 @@ const ModelsTab = memo(function ModelsTab({ onClose }: ModelsTabProps = {}) {
 
       return (
         <PlatformDetails
+          key={key}
           aiKey={key}
           site={site}
           t={translate}
@@ -292,6 +307,7 @@ const ModelsTab = memo(function ModelsTab({ onClose }: ModelsTabProps = {}) {
           <div className="flex flex-col gap-4">
             <GoogleSharedSessionSection
               ref={googleSectionRef}
+              highlighted={isGoogleSessionHighlighted}
               view={googleView}
               queryState={sessions.queryState}
               isBusy={sessions.isBusy}

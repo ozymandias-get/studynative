@@ -45,7 +45,7 @@ function SiteSessionRiskNotice({
     <>
       <div className="border-border bg-surface-secondary flex flex-col gap-5 rounded-xl border p-4">
         <div className="flex flex-col gap-2.5">
-          <NoticeListHeading title={t('ws_risk_list_title')} titleClassName="text-amber-400" />
+          <NoticeListHeading title={t('ws_risk_list_title')} titleClassName="text-warning" />
 
           <ol className="flex flex-col gap-2">
             {riskItems.map((item, index) => (
@@ -54,7 +54,7 @@ function SiteSessionRiskNotice({
                 marker={
                   <span
                     aria-hidden
-                    className="text-sn-11 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-500/15 font-semibold text-amber-400"
+                    className="text-sn-11 bg-warning/15 text-warning flex size-5 shrink-0 items-center justify-center rounded-full font-semibold"
                   >
                     {index + 1}
                   </span>
@@ -67,7 +67,7 @@ function SiteSessionRiskNotice({
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <NoticeListHeading title={t('ws_mitigation_title')} titleClassName="text-emerald-400" />
+          <NoticeListHeading title={t('ws_mitigation_title')} titleClassName="text-success" />
 
           <ul className="flex flex-col gap-2">
             {mitigationItems.map((item) => (
@@ -76,7 +76,7 @@ function SiteSessionRiskNotice({
                 marker={
                   <span
                     aria-hidden
-                    className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400"
+                    className="bg-success/15 text-success flex size-5 shrink-0 items-center justify-center rounded-full"
                   >
                     <CheckIcon className="h-3 w-3" />
                   </span>

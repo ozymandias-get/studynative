@@ -5,7 +5,7 @@ import { usePdfTabStore } from '@features/pdf'
 
 import ErrorBoundary from '@ui/components/ErrorBoundary'
 
-import { lazy, memo, useCallback, useMemo, useRef } from 'react'
+import { lazy, memo, Suspense, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const PdfTabStrip = lazy(() =>
@@ -97,15 +97,17 @@ const FocusPdfBody = memo(function FocusPdfBody({
   return (
     <>
       {pdfTabs.length > 0 && (
-        <PdfTabStrip
-          tabs={pdfTabs}
-          activeTabId={activePdfTabId}
-          onSetActiveTab={setActivePdfTab}
-          onCloseTab={closePdfTab}
-          onMoveTab={movePdfTab}
-          onAddTab={addEmptyPdfTab || handleSelectPdf}
-          onHome={goToPdfHome}
-        />
+        <Suspense fallback={null}>
+          <PdfTabStrip
+            tabs={pdfTabs}
+            activeTabId={activePdfTabId}
+            onSetActiveTab={setActivePdfTab}
+            onCloseTab={closePdfTab}
+            onMoveTab={movePdfTab}
+            onAddTab={addEmptyPdfTab || handleSelectPdf}
+            onHome={goToPdfHome}
+          />
+        </Suspense>
       )}
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <ErrorBoundary title={t('error_pdf_viewer')}>

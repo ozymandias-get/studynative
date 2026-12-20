@@ -18,7 +18,14 @@ function SettingsAddToggleButton({
   onToggle
 }: SettingsAddToggleButtonProps) {
   return (
-    <Button type="button" onClick={onToggle} variant="outline" size="sm" className="gap-1.5">
+    <Button
+      type="button"
+      onClick={onToggle}
+      variant="outline"
+      size="sm"
+      aria-expanded={isExpanded}
+      className="gap-1.5"
+    >
       {isExpanded ? (
         <>
           <AppIcon icon={Cancel01Icon} size={14} />

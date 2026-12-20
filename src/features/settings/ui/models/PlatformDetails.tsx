@@ -2,7 +2,7 @@ import type { AiPlatform } from '@shared-core/types'
 import type { SiteSessionView } from '@shared-core/types/siteSession'
 
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
-import { memo, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 
 import type { SelectorView } from '../selectors/selectorView'
 import type { TranslateFn } from '../selectors/types'
@@ -77,6 +77,11 @@ const PlatformDetails = memo(function PlatformDetails({
   // The first section is part of the panel's own open animation. Only a later
   // switch gets the short content fade, so the two opacity layers never stack.
   const [hasChangedSection, setHasChangedSection] = useState(false)
+
+  useEffect(() => {
+    setSection('general')
+    setHasChangedSection(false)
+  }, [aiKey])
 
   return (
     <div className="flex flex-col gap-3">

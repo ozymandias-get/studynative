@@ -102,6 +102,7 @@ const AiModelRow = memo(function AiModelRow({
   const hostname = hostnameOf(site.url)
   const platformLabel = getAiPlatformLabel(site, modelKey, t)
   const isDisclosureEnabled = Boolean(onToggleExpanded)
+  const favoriteLabel = `${t(isFavorite ? 'remove_favorite_model' : 'add_favorite_model')} — ${platformLabel}`
 
   return (
     <div
@@ -117,6 +118,7 @@ const AiModelRow = memo(function AiModelRow({
         <button
           type="button"
           aria-expanded={isExpanded}
+          aria-controls={`ai-platform-details-${modelKey}`}
           aria-label={`${t(isExpanded ? 'ai_platform_collapse' : 'ai_platform_expand')} — ${platformLabel}`}
           onClick={() => onToggleExpanded?.(modelKey)}
           className="focus-visible:inset-ring-focus hover:bg-surface-secondary/60 absolute inset-0 z-0 h-full w-full cursor-pointer rounded-2xl focus-visible:inset-ring-2 focus-visible:outline-none"
@@ -147,32 +149,53 @@ const AiModelRow = memo(function AiModelRow({
               }`}
             />
             <span className="sr-only">{isEnabled ? t('model_active') : t('model_inactive')}</span>
-            {hostname && <span className="text-muted truncate">{hostname}</span>}
+            {hostname && (
+              <WithTooltip label={hostname}>
+                {/* The span mirrors the row disclosure click without adding a Tab stop. */}
+                {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */}
+                <span
+                  dir="ltr"
+                  tabIndex={-1}
+                  onClick={(event) => {
+                    if (!isDisclosureEnabled) return
+                    event.stopPropagation()
+                    onToggleExpanded?.(modelKey)
+                  }}
+                  className={`text-muted pointer-events-auto min-w-0 truncate ${
+                    isDisclosureEnabled ? 'cursor-pointer' : ''
+                  }`}
+                >
+                  {hostname}
+                </span>
+              </WithTooltip>
+            )}
           </div>
         </div>
       </div>
 
       <div className="pointer-events-none relative z-10 flex shrink-0 items-center gap-1">
         {canFavorite && (
-          <IconButton
-            type="button"
-            size="compact"
-            variant="ghost"
-            aria-pressed={isFavorite}
-            aria-label={`${t(isFavorite ? 'remove_favorite_model' : 'add_favorite_model')} — ${platformLabel}`}
-            className={`pointer-events-auto ${isFavorite ? 'text-warning' : 'text-muted'}`}
-            onClick={(event) => {
-              event.preventDefault()
-              event.stopPropagation()
-              onToggleFavorite(modelKey)
-            }}
-          >
-            <AppIcon
-              icon={StarIcon}
-              size={16}
-              className={isFavorite ? 'fill-current' : undefined}
-            />
-          </IconButton>
+          <WithTooltip label={favoriteLabel}>
+            <IconButton
+              type="button"
+              size="compact"
+              variant="ghost"
+              aria-pressed={isFavorite}
+              aria-label={favoriteLabel}
+              className={`pointer-events-auto ${isFavorite ? 'text-warning' : 'text-muted'}`}
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                onToggleFavorite(modelKey)
+              }}
+            >
+              <AppIcon
+                icon={StarIcon}
+                size={16}
+                className={isFavorite ? 'fill-current' : undefined}
+              />
+            </IconButton>
+          </WithTooltip>
         )}
 
         {isLastModel ? (
@@ -198,8 +221,9 @@ const AiModelRow = memo(function AiModelRow({
           <AppIcon
             icon={ArrowRight01Icon}
             size={14}
-            className={`text-muted group-hover/row:text-foreground pointer-events-none ms-0.5 shrink-0 transition-transform ${
-              isExpanded ? 'rotate-90' : ''
+            aria-hidden="true"
+            className={`text-muted group-hover/row:text-foreground pointer-events-none ms-0.5 shrink-0 transition-transform motion-reduce:transition-none rtl:rotate-180 ${
+              isExpanded ? 'rotate-90 rtl:rotate-90' : ''
             }`}
           />
         )}

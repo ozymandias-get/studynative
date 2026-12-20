@@ -57,6 +57,7 @@ interface DialogProps {
   role?: 'dialog' | 'alertdialog'
   ariaLabelledBy?: string
   ariaDescribedBy?: string
+  initialFocusRef?: React.RefObject<HTMLElement | null>
   children: React.ReactNode
   panelClassName?: string
 }
@@ -68,11 +69,12 @@ export function Dialog({
   role = 'dialog',
   ariaLabelledBy,
   ariaDescribedBy,
+  initialFocusRef,
   children,
   panelClassName
 }: DialogProps) {
   const dialogRef = React.useRef<HTMLDivElement>(null)
-  useDialogBehavior({ isOpen, onClose, dialogRef })
+  useDialogBehavior({ isOpen, onClose, dialogRef, initialFocusRef })
 
   if (!isOpen) return null
 
@@ -87,6 +89,7 @@ export function Dialog({
       <div
         ref={dialogRef}
         role={role}
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}

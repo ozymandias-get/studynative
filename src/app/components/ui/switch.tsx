@@ -56,10 +56,11 @@ const Switch = React.forwardRef<HTMLDivElement, SwitchProps>(function Switch(
     [isDisabled, onCheckedChange]
   )
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const input = rootRef.current?.querySelector<HTMLInputElement>('input[role="switch"], input')
     if (!input) return
     if (id) input.id = id
+    else input.removeAttribute('id')
     input.setAttribute('aria-checked', String(isChecked))
   }, [id, isChecked])
 

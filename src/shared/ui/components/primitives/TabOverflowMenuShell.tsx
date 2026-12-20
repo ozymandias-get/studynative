@@ -44,7 +44,7 @@ export function TabOverflowMenuShell({
   children
 }: TabOverflowMenuShellProps) {
   return (
-    <div ref={wrapperRef} className="relative ml-auto shrink-0">
+    <div ref={wrapperRef} className="relative ms-auto shrink-0">
       <ToolbarButton
         ref={triggerRef}
         icon={MoreHorizontalIcon}
@@ -52,12 +52,14 @@ export function TabOverflowMenuShell({
         tooltip={label}
         tooltipSide={tooltipSide}
         isActive={isOpen}
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
         onClick={onToggleOpen}
       />
 
       {isOpen && (
         <div
-          className={`z-dropdown absolute right-0 ${
+          className={`z-dropdown absolute end-0 ${
             placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
           }`}
         >

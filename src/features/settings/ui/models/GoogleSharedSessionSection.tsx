@@ -12,6 +12,7 @@ interface GoogleSharedSessionSectionProps {
   view: SiteSessionView | null
   queryState: SiteSessionQueryState
   isBusy: boolean
+  highlighted?: boolean
   onToggle: (siteId: string) => void
   t: SiteSessionTranslate
 }
@@ -28,7 +29,10 @@ interface GoogleSharedSessionSectionProps {
  * prove.
  */
 const GoogleSharedSessionSection = forwardRef<HTMLDivElement, GoogleSharedSessionSectionProps>(
-  function GoogleSharedSessionSection({ view, queryState, isBusy, onToggle, t }, ref) {
+  function GoogleSharedSessionSection(
+    { view, queryState, isBusy, highlighted = false, onToggle, t },
+    ref
+  ) {
     const placeholder =
       queryState === 'loading'
         ? { role: 'status' as const, className: 'text-muted', key: 'ws_session_loading' }
@@ -45,7 +49,15 @@ const GoogleSharedSessionSection = forwardRef<HTMLDivElement, GoogleSharedSessio
             }
 
     return (
-      <div ref={ref} id="google-shared-session">
+      <div
+        ref={ref}
+        id="google-shared-session"
+        tabIndex={-1}
+        data-highlighted={highlighted ? 'true' : undefined}
+        className={`focus-visible:ring-focus rounded-2xl transition-shadow focus-visible:ring-2 focus-visible:outline-none ${
+          highlighted ? 'ring-accent/60 ring-2' : ''
+        }`}
+      >
         <SettingsSection
           icon={<GlobeIcon className="h-4 w-4" />}
           title={t('ws_google_shared_title')}

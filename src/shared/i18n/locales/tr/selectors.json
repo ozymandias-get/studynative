@@ -30,6 +30,7 @@
   "selectors_submit_mode_click": "Tıkla",
   "selectors_submit_mode_enter_key": "Enter",
   "selectors_open_site": "Siteyi Aç",
+  "selectors_open_site_hint": "Ayarları kapatır ve bu platformun sekmesini açar.",
   "selectors_test_current_tab": "Geçerli sekmede test et",
   "selectors_open_tab_and_test": "Sekmeyi aç ve test et",
   "selectors_test_open_tab_timeout": "Platform sekmesi zamanında hazır olmadı. Sekmeyi açıp tekrar deneyin.",

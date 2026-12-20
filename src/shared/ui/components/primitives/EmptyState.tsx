@@ -39,6 +39,7 @@ export const EmptyState = ({
     >
       {Icon && (
         <div
+          aria-hidden="true"
           className={cn(
             'border-border bg-default text-muted flex items-center justify-center rounded-xl border',
             sizeConfig.iconSize

@@ -88,7 +88,10 @@ function SiteSessionCard({
             <p className="text-sn-13 text-foreground font-semibold [overflow-wrap:anywhere] break-words">
               {t(view.labelKey)}
             </p>
-            <p className="text-sn-11 text-muted mt-0.5 [overflow-wrap:anywhere] break-words">
+            <p
+              dir="ltr"
+              className="text-sn-11 text-muted mt-0.5 [overflow-wrap:anywhere] break-words"
+            >
               {subtitle}
             </p>
             {/* Readiness lives with the name, not buried under the switch. */}
@@ -103,7 +106,7 @@ function SiteSessionCard({
           className="flex shrink-0 flex-col items-end gap-1.5"
           aria-busy={isClearing || undefined}
         >
-          <label htmlFor={switchId} className="text-sn-11 text-muted font-medium">
+          <label htmlFor={switchId} className="text-sn-11 text-muted cursor-pointer font-medium">
             {t('ws_toggle_label')}
           </label>
           {isClearing && (

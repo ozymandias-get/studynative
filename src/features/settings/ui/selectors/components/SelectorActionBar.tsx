@@ -1,4 +1,4 @@
-import { Button } from '@shared/ui/components/primitives'
+import { Button, InlineSpinner, WithTooltip } from '@shared/ui/components/primitives'
 import { LoaderIcon, RefreshIcon, TrashIcon } from '@ui/components/Icons'
 
 import { memo } from 'react'
@@ -33,23 +33,26 @@ const SelectorActionBar = memo(function SelectorActionBar({
 }: SelectorActionBarProps) {
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={!hasSelectors || isTesting || validation.status === 'loading'}
-        onClick={onTestSelectors}
-        className="gap-2 rounded-lg"
-      >
-        {validation.status === 'loading' ? (
-          <LoaderIcon className="h-3.5 w-3.5" />
-        ) : (
-          <RefreshIcon className="h-3.5 w-3.5" />
-        )}
-        <span className="text-sn-11 font-semibold">
-          {t(canTestOnCurrentTab ? 'selectors_test_current_tab' : 'selectors_open_tab_and_test')}
-        </span>
-      </Button>
+      <WithTooltip label={!hasSelectors ? t('selectors_test_no_config') : undefined}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!hasSelectors || isTesting || validation.status === 'loading'}
+          aria-busy={isTesting || validation.status === 'loading'}
+          onClick={onTestSelectors}
+          className="gap-2 rounded-lg"
+        >
+          {validation.status === 'loading' ? (
+            <LoaderIcon className="h-3.5 w-3.5" />
+          ) : (
+            <RefreshIcon className="h-3.5 w-3.5" />
+          )}
+          <span className="text-sn-11 font-semibold">
+            {t(canTestOnCurrentTab ? 'selectors_test_current_tab' : 'selectors_open_tab_and_test')}
+          </span>
+        </Button>
+      </WithTooltip>
 
       {selectorEntry && (
         <Button
@@ -58,10 +61,15 @@ const SelectorActionBar = memo(function SelectorActionBar({
           size="sm"
           onClick={() => onDeleteSelectors(selectorEntry.hostname)}
           disabled={isDeleting}
-          aria-label={t('delete_selectors')}
+          aria-busy={isDeleting}
+          aria-label={`${t('reset')} — ${t('delete_selectors')}`}
           className="gap-2 rounded-lg"
         >
-          <TrashIcon className="h-3.5 w-3.5" />
+          {isDeleting ? (
+            <InlineSpinner className="size-3.5" aria-hidden />
+          ) : (
+            <TrashIcon className="h-3.5 w-3.5" />
+          )}
           <span className="text-sn-11 font-semibold">{t('reset')}</span>
         </Button>
       )}

@@ -7,6 +7,7 @@ import {
 } from '@app/components/Toast/toastOverlayBridge'
 import ToastQueueRow from '@app/components/Toast/ToastQueueRow'
 import { useToastQueue } from '@app/components/Toast/useToastQueue'
+import { LANGUAGES } from '@shared/stores/languageStore'
 import type { Toast as ToastData } from '@shared/stores/toastStore'
 
 import { Toast } from '@heroui/react'
@@ -60,7 +61,7 @@ function ToastOverlayApp() {
   const lastSentHeightRef = useRef(0)
 
   const queue = useToastQueue<{ toast: ToastData }>()
-  const keysRef = useRef(new Map<string, string>())
+  const keysRef = useRef(new Map<string, { key: string; fingerprint: string }>())
   // Re-render/measure after the mirror queue commits a new row. The snapshot
   // effect above only sees the incoming state; HeroUI mounts the card a render
   // later, so measuring on `state.toasts` alone measured an empty stack.
@@ -110,37 +111,66 @@ function ToastOverlayApp() {
   }, [state.toasts.length, hasStateReceived, visibleCount])
 
   useEffect(() => {
-    if (!state.language || i18n.language === state.language) return
-    void i18n.changeLanguage(state.language)
+    if (!state.language) return
+    const language = state.language
+    const knownLanguage = LANGUAGES[language]
+    const rtlLanguage = ['ar', 'he', 'fa', 'ur'].includes(language)
+    const direction =
+      knownLanguage?.dir ??
+      (typeof i18n.dir === 'function' ? i18n.dir(language) : undefined) ??
+      (rtlLanguage ? 'rtl' : 'ltr')
+    document.documentElement.dir = direction
+    document.documentElement.lang = language
+    if (i18n.language !== language) void i18n.changeLanguage(language)
   }, [i18n, state.language])
 
-  // One-way mirror. New ids are added once; disappearing ids close their local
-  // entry so the same exit animation the in-DOM stack uses still plays. The
-  // local `timeout` is always zero: expiry belongs to the main queue.
+  // One-way mirror. New ids are added once; updated rows replace their local
+  // entry so the overlay shows the latest content/type; disappearing ids close
+  // their entry with the same exit animation the in-DOM stack uses. The local
+  // `timeout` is always zero: expiry belongs to the main queue.
   useEffect(() => {
     const active = new Set(state.toasts.map((toast) => toast.id))
 
-    for (const [id, key] of keysRef.current) {
+    for (const [id, entry] of keysRef.current) {
       if (active.has(id)) continue
-      queue.close(key)
+      queue.close(entry.key)
       keysRef.current.delete(id)
     }
 
     for (const item of state.toasts) {
-      if (keysRef.current.has(item.id)) continue
+      const fingerprint = JSON.stringify([
+        item.type,
+        item.message,
+        item.title ?? null,
+        item.params ?? null,
+        item.actionLabel ?? null
+      ])
+      const existing = keysRef.current.get(item.id)
+      if (existing) {
+        if (existing.fingerprint === fingerprint) continue
+        if (
+          typeof queue.update === 'function' &&
+          queue.update(existing.key, { toast: toMirrorToast(item) })
+        ) {
+          existing.fingerprint = fingerprint
+          continue
+        }
+        queue.close(existing.key)
+        keysRef.current.delete(item.id)
+      }
       const key = queue.add({ toast: toMirrorToast(item) }, { timeout: 0 })
-      keysRef.current.set(item.id, key)
+      keysRef.current.set(item.id, { key, fingerprint })
     }
   }, [queue, state.toasts])
 
   const handleDecision = useCallback(
     (id: string, decision: 'close' | 'action') => {
       apiRef.current?.intent({ id, decision })
-      const key = keysRef.current.get(id)
+      const entry = keysRef.current.get(id)
       // The main renderer owns the real close; closing locally only starts the
       // visual exit. If the store no longer has the row (a race), the next
       // snapshot removes it for good.
-      if (key) queue.close(key)
+      if (entry) queue.close(entry.key)
     },
     [queue]
   )

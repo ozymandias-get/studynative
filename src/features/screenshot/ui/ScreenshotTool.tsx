@@ -1,7 +1,7 @@
 import { useCaptureScreen } from '@platform/electron/api/useSystemApi'
 
 import { useToastActions } from '@app/providers'
-import { useNativeViewOcclusion } from '@shared/hooks'
+import { trapTabFocusInContainer, useNativeViewOcclusion } from '@shared/hooks'
 import { Logger } from '@shared/lib/logger'
 import { cn } from '@shared/lib/uiUtils'
 
@@ -67,6 +67,8 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
   // React's render closure and must see the pointer position of the current
   // event, not the one from the render that attached them.
   const isSelectingRef = useRef(false)
+  const pointerActiveRef = useRef(false)
+  const lastMoveEventRef = useRef<Event | null>(null)
   const startPosRef = useRef<Point>(SELECTION_ORIGIN)
   const endPosRef = useRef<Point>(SELECTION_ORIGIN)
   // useId can contain characters that are awkward inside `url(#…)`; keep the
@@ -82,6 +84,7 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
   const resetSelection = useCallback(() => {
     captureEpochRef.current += 1
     isSelectingRef.current = false
+    pointerActiveRef.current = false
     startPosRef.current = SELECTION_ORIGIN
     endPosRef.current = SELECTION_ORIGIN
     setIsCapturing(false)
@@ -118,19 +121,29 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
     e.preventDefault()
+    pointerActiveRef.current = true
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId)
+    } catch {
+      // Pointer capture can fail if the pointer is already released.
+    }
     beginSelection({ x: e.clientX, y: e.clientY })
   }
 
   const handleMouseDown = (e: ReactMouseEvent) => {
-    if (e.button !== 0) return
+    if (pointerActiveRef.current || e.button !== 0) return
+    e.preventDefault()
     beginSelection({ x: e.clientX, y: e.clientY })
   }
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    lastMoveEventRef.current = e.nativeEvent
     updateSelection({ x: e.clientX, y: e.clientY })
   }
 
   const handleMouseMove = (e: ReactMouseEvent) => {
+    if (pointerActiveRef.current) return
+    lastMoveEventRef.current = e.nativeEvent
     updateSelection({ x: e.clientX, y: e.clientY })
   }
 
@@ -172,6 +185,7 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
           }
         } else {
           Logger.warn('[ScreenshotTool] Empty capture result')
+          showError('toast_capture_failed')
         }
         if (captureEpochRef.current === captureEpoch) {
           onClose()
@@ -210,6 +224,7 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
         setEndPos(point)
       }
       isSelectingRef.current = false
+      pointerActiveRef.current = false
       setIsSelecting(false)
 
       const rect = getSelectionRect(startPosRef.current, endPosRef.current)
@@ -226,7 +241,9 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
     const handleRelease = (event: { clientX: number; clientY: number }) => {
       finishSelection({ x: event.clientX, y: event.clientY })
     }
-    const handleMove = (event: { clientX: number; clientY: number }) => {
+    const handleMove = (event: MouseEvent | PointerEvent) => {
+      if (lastMoveEventRef.current === event) return
+      if (pointerActiveRef.current && event.type === 'mousemove') return
       updateSelection({ x: event.clientX, y: event.clientY })
     }
     // Pointer cancel / window blur: discard the half-drawn rectangle, close
@@ -269,7 +286,17 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
     overlayRef.current?.focus({ preventScroll: true })
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        trapTabFocusInContainer(e, overlayRef.current)
+        if (!e.defaultPrevented) {
+          e.preventDefault()
+          overlayRef.current?.focus({ preventScroll: true })
+        }
+        return
+      }
       if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
       resetSelection()
       onClose()
     }
@@ -289,6 +316,7 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
   const isSelectionNearBottom =
     typeof window !== 'undefined' &&
     selectionRect.top + selectionRect.height > window.innerHeight - 48
+  const isSelectionNearTop = typeof window !== 'undefined' && selectionRect.top < 48
   const indicatorHorizontalClass =
     typeof window !== 'undefined' && selectionRect.left < 72
       ? 'at-left'
@@ -303,8 +331,9 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
       aria-modal="true"
       aria-label={t('screenshot_select_area')}
       tabIndex={-1}
+      data-escape-owned=""
       ref={overlayRef}
-      className="screenshot-overlay focus-visible:inset-ring-focus focus-visible:inset-ring-2 focus-visible:outline-none"
+      className="screenshot-overlay focus-visible:inset-ring-focus touch-none focus-visible:inset-ring-2 focus-visible:outline-none"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onMouseDown={handleMouseDown}
@@ -354,9 +383,11 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
             }}
           >
             <div
+              dir="ltr"
               className={cn(
-                'screenshot-size-indicator',
-                isSelectionNearBottom && 'above',
+                'screenshot-size-indicator tabular-nums',
+                isSelectionNearBottom && !isSelectionNearTop && 'above',
+                isSelectionNearTop && 'below',
                 indicatorHorizontalClass
               )}
             >

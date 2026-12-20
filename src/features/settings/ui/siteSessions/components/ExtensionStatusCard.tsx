@@ -3,8 +3,8 @@ import type { NativeMessagingExtensionInfo } from '@shared-core/types'
 import { useNativeMessagingStatusQuery } from '@platform/electron/api/useNativeMessagingApi'
 
 import { getElectronApi } from '@shared/lib/electronApi'
-import { Button, SettingsSection } from '@shared/ui/components/primitives'
-import { AppIcon, SettingsIcon } from '@ui/components/Icons'
+import { Button, SettingsSection, WithTooltip } from '@shared/ui/components/primitives'
+import { AppIcon, ExternalLinkIcon, SettingsIcon } from '@ui/components/Icons'
 
 import {
   Copy01Icon,
@@ -66,13 +66,13 @@ function ExtensionStatusCard({
   }
 
   const dotColor = (info: NativeMessagingExtensionInfo | null): string => {
-    if (!info) return 'bg-default'
+    if (!info) return 'bg-muted/40'
     if (info.status === 'connected') {
       return info.paired ? 'bg-success' : 'bg-warning'
     }
     if (info.status === 'error') return 'bg-danger'
     if (info.status === 'connecting') return 'bg-warning'
-    return 'bg-default'
+    return 'bg-muted/40'
   }
 
   // The files being ready is not the same as Chrome loading them, and loading
@@ -117,9 +117,11 @@ function ExtensionStatusCard({
               // Any supported site makes the extension talk to the app; Gemini
               // is the one the button has always opened, and the label says so.
               onClick={() => getElectronApi()?.openExternal('https://gemini.google.com/app')}
-              className="text-warning hover:text-foreground @max-[420px]:flex-1"
+              aria-label={`${t('ws_extension_wake_btn')} (${t('opens_in_new_tab')})`}
+              className="text-warning hover:text-foreground focus-visible:ring-focus gap-1.5 focus-visible:ring-2 focus-visible:outline-none @max-[420px]:flex-1"
             >
               <span className="text-sn-11 font-semibold">{t('ws_extension_wake_btn')}</span>
+              <ExternalLinkIcon className="size-3.5" />
             </Button>
           )}
           <Button
@@ -128,10 +130,15 @@ function ExtensionStatusCard({
             size="xs"
             onClick={() => void install()}
             disabled={isInstalling}
+            aria-busy={isInstalling}
             className="gap-1.5 @max-[420px]:flex-1"
           >
             {isInstalling ? (
-              <AppIcon icon={Loading03Icon} size={14} className="animate-spin" />
+              <AppIcon
+                icon={Loading03Icon}
+                size={14}
+                className="animate-spin motion-reduce:animate-none"
+              />
             ) : (
               <AppIcon icon={FolderImportIcon} size={14} />
             )}
@@ -193,13 +200,15 @@ function ExtensionStatusCard({
                   : t('ws_extension_install_copy_btn')}
               </span>
             </Button>
+            <span role="status" aria-live="polite" className="sr-only">
+              {isPathCopied ? t('ws_extension_install_copied') : ''}
+            </span>
           </div>
-          <code
-            className="text-sn-10 text-muted truncate font-mono select-all"
-            title={installed.path}
-          >
-            {installed.path}
-          </code>
+          <WithTooltip label={installed.path}>
+            <code dir="ltr" className="text-sn-10 text-muted truncate font-mono select-all">
+              {installed.path}
+            </code>
+          </WithTooltip>
           <p className="text-sn-11 text-muted leading-relaxed">{t('ws_extension_install_hint')}</p>
           <p className="text-sn-11 text-muted leading-relaxed">{t(installStatusKey)}</p>
           {installed.refreshed && hasInstalledLoaded && (

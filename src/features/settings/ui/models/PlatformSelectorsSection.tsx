@@ -1,4 +1,4 @@
-import { Button } from '@shared/ui/components/primitives'
+import { Button, WithTooltip } from '@shared/ui/components/primitives'
 import { ExternalLinkIcon } from '@ui/components/Icons'
 
 import { memo } from 'react'
@@ -56,16 +56,18 @@ const PlatformSelectorsSection = memo(function PlatformSelectorsSection({
             {hasSelectors ? t('selectors_active') : t('no_selectors')}
           </span>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onOpenSite(aiKey)}
-          className="shrink-0 gap-1.5 rounded-lg"
-        >
-          <ExternalLinkIcon />
-          <span className="text-sn-11 font-semibold">{t('selectors_open_site')}</span>
-        </Button>
+        <WithTooltip label={t('selectors_open_site_hint')}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onOpenSite(aiKey)}
+            className="focus-visible:ring-focus shrink-0 gap-1.5 rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <ExternalLinkIcon className="size-3.5" />
+            <span className="text-sn-11 font-semibold">{t('selectors_open_site')}</span>
+          </Button>
+        </WithTooltip>
       </div>
 
       {!hasSelectors && (

@@ -1,7 +1,7 @@
-import { useNativeViewOcclusion } from '@shared/hooks'
+import { trapTabFocusInContainer, useNativeViewOcclusion } from '@shared/hooks'
 import { InlineSpinner } from '@shared/ui/components/primitives'
 
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
@@ -16,18 +16,50 @@ interface SettingsModalHostProps {
 }
 
 /** Full-screen lazy-loading fallback — panel-level loading uses `InlineSpinner` at `xl` size. */
-function SettingsModalFallback() {
+function SettingsModalFallback({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
+  const fallbackRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const node = fallbackRef.current
+    node?.focus({ preventScroll: true })
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        onClose()
+        return
+      }
+      if (event.key === 'Tab') {
+        trapTabFocusInContainer(event, node)
+        if (!event.defaultPrevented) {
+          event.preventDefault()
+          node?.focus({ preventScroll: true })
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown, true)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true)
+      if (previous?.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [onClose])
+
   return (
     <div
+      ref={fallbackRef}
       role="status"
+      tabIndex={-1}
       aria-busy="true"
       aria-live="polite"
       aria-atomic="true"
-      className="z-modal fixed inset-0 flex items-center justify-center bg-[var(--backdrop)] p-4"
+      className="z-modal fixed inset-0 flex items-center justify-center bg-[var(--backdrop)] p-4 outline-none"
     >
       <div className="flex flex-col items-center gap-3">
-        <InlineSpinner size="xl" className="border-border border-t-primary" />
+        <InlineSpinner size="xl" className="border-border border-t-primary" aria-hidden />
         <span className="text-sn-12 text-muted tracking-sn-caps font-medium uppercase">
           {t('loading')}
         </span>
@@ -51,9 +83,11 @@ function SettingsModalHost({ isOpen, onClose, initialTab }: SettingsModalHostPro
   // full-window occluder, not a dialog: it does not touch body scroll lock.
   useNativeViewOcclusion(isOpen, 'all')
 
+  if (!isOpen) return null
+
   return createPortal(
-    <Suspense fallback={<SettingsModalFallback />}>
-      {isOpen && <SettingsModal isOpen={isOpen} onClose={onClose} initialTab={initialTab} />}
+    <Suspense fallback={<SettingsModalFallback onClose={onClose} />}>
+      <SettingsModal isOpen={isOpen} onClose={onClose} initialTab={initialTab} />
     </Suspense>,
     document.body
   )

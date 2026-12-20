@@ -18,6 +18,8 @@ import { useTranslation } from 'react-i18next'
 
 /** Fixed pixel step for keyboard-driven resizing (ArrowLeft/ArrowRight). */
 const RESIZE_KEY_STEP_PX = 32
+/** Larger step used with Shift+Arrow. */
+const RESIZE_KEY_LARGE_STEP_PX = RESIZE_KEY_STEP_PX * 4
 
 interface PanelResizerProps {
   panelWidthPercent: number
@@ -122,20 +124,38 @@ const PanelResizer = memo(
 
     const handleKeyDown = useCallback(
       (event: ReactKeyboardEvent<HTMLDivElement>) => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home') return
+        if (
+          event.key !== 'ArrowLeft' &&
+          event.key !== 'ArrowRight' &&
+          event.key !== 'Home' &&
+          event.key !== 'End' &&
+          event.key !== 'Enter'
+        ) {
+          return
+        }
         event.preventDefault()
-        if (event.key === 'Home') {
+        if (event.key === 'Home' || event.key === 'Enter') {
           onDoubleClick?.()
           return
         }
-        const direction = isResizeReversed ? -1 : 1
-        onKeyboardResize?.(
-          event.key === 'ArrowLeft'
-            ? -RESIZE_KEY_STEP_PX * direction
-            : RESIZE_KEY_STEP_PX * direction
-        )
+        if (event.key === 'End') {
+          const currentLeftPx = (panelWidthPercent / 100) * safeViewportWidth
+          onKeyboardResize?.(safeMaxLeft - currentLeftPx)
+          return
+        }
+        const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
+        const direction = (isResizeReversed ? -1 : 1) * (isRtl ? -1 : 1)
+        const step = event.shiftKey ? RESIZE_KEY_LARGE_STEP_PX : RESIZE_KEY_STEP_PX
+        onKeyboardResize?.(event.key === 'ArrowLeft' ? -step * direction : step * direction)
       },
-      [isResizeReversed, onDoubleClick, onKeyboardResize]
+      [
+        isResizeReversed,
+        onDoubleClick,
+        onKeyboardResize,
+        panelWidthPercent,
+        safeMaxLeft,
+        safeViewportWidth
+      ]
     )
 
     return (
@@ -147,9 +167,10 @@ const PanelResizer = memo(
         aria-valuemin={minPercent}
         aria-valuemax={maxPercent}
         aria-valuenow={Math.round(panelWidthPercent)}
-        aria-keyshortcuts="ArrowLeft ArrowRight Home"
+        aria-valuetext={`${Math.round(panelWidthPercent)}%`}
+        aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Home End Enter"
         tabIndex={0}
-        className="panel-resizer"
+        className="panel-resizer focus-visible:ring-focus focus-visible:ring-2 focus-visible:outline-none"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

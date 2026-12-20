@@ -2,7 +2,8 @@ import type { SelectionMenuFeedback } from '@features/pdf'
 import { PdfInlineDraftComposer } from '@features/pdf'
 
 import type { PdfSourceMeta } from '@app/providers/ai/pdfSource'
-import { useAppToolActions, useAppToolScreenshotState } from '@app/providers/AppToolContext'
+import * as AppToolContext from '@app/providers/AppToolContext'
+import { useNativeViewOcclusion } from '@shared/hooks'
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -10,6 +11,33 @@ import { useTranslation } from 'react-i18next'
 
 import { computeCaptureMenuAnchor } from './captureChoiceMenu/computeCaptureMenuAnchor'
 import { useCaptureChoiceActions } from './captureChoiceMenu/useCaptureChoiceActions'
+
+interface QueueStateSnapshot {
+  pendingAiItems?: ReadonlyArray<{ id: string }>
+  pendingAiItemsRef?: { current: ReadonlyArray<{ id: string }> }
+}
+
+const readOptionalQueueStateHook = (() => {
+  try {
+    const hook = (
+      AppToolContext as unknown as {
+        useAppToolQueueState?: () => QueueStateSnapshot
+      }
+    ).useAppToolQueueState
+    return typeof hook === 'function' ? hook : null
+  } catch {
+    return null
+  }
+})()
+
+function useOptionalQueueState(): QueueStateSnapshot | null {
+  return readOptionalQueueStateHook ? readOptionalQueueStateHook() : null
+}
+
+function snapshotPendingItemIds(queueState: QueueStateSnapshot | null): Set<string> {
+  const items = queueState?.pendingAiItemsRef?.current ?? queueState?.pendingAiItems ?? []
+  return new Set(items.map((item) => item.id))
+}
 
 /**
  * Yakalama sonrası ikili menü — alan görseli, tam sayfa görseli **ve tam sayfa
@@ -85,7 +113,7 @@ import { useCaptureChoiceActions } from './captureChoiceMenu/useCaptureChoiceAct
 function CaptureChoiceMenu() {
   const { t } = useTranslation()
   const { pendingAreaCapture, pendingFullPageCapture, pendingFullPageTextCapture } =
-    useAppToolScreenshotState()
+    AppToolContext.useAppToolScreenshotState()
   const {
     confirmPendingAreaAsDraft,
     dismissPendingArea,
@@ -97,9 +125,11 @@ function CaptureChoiceMenu() {
     dismissPendingFullPageText,
     queueTextForAi,
     canQueueDraftItems,
+    removePendingAiItem,
     sendTextDirectToAi,
     sendImageDirectToAi
-  } = useAppToolActions()
+  } = AppToolContext.useAppToolActions()
+  const queueState = useOptionalQueueState()
   const [feedback, setFeedback] = useState<SelectionMenuFeedback>('idle')
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   /** Bu menünün kendi yüzeyi — dış-tıklama ve "menünün içi" kontrolü için. */
@@ -218,37 +248,64 @@ function CaptureChoiceMenu() {
    */
   const handleAddToDraft = useCallback(
     (instruction?: string) => {
-      if (feedback === 'working') return
+      if (feedback === 'working' || sendingRef.current) return
       const trimmedInstruction = instruction?.trim()
       let isAccepted = false
 
       /**
        * Image capture + optional instruction is two queue items. Use the queue's
        * synchronous capacity check when available so both are accepted or neither
-       * is; otherwise queue the instruction first and only confirm the capture when
-       * the instruction was accepted. A rejected instruction must never look like
-       * a successful add just because the image fit in the last free slot.
+       * is; without it, if the instruction is rejected after the image was queued,
+       * roll the image back so no orphan item stays in the draft. A rejected
+       * instruction must never look like a successful add just because the image
+       * fit in the last free slot.
        */
       const confirmImageCaptureAsDraft = (
         confirmCapture: () => boolean,
-        source: PdfSourceMeta | null
+        source: PdfSourceMeta | null,
+        captureId?: string | null
       ): boolean => {
         if (!trimmedInstruction) return confirmCapture()
+
+        const beforeIds = snapshotPendingItemIds(queueState)
+        const rollbackNewImage = () => {
+          const afterItems =
+            queueState?.pendingAiItemsRef?.current ?? queueState?.pendingAiItems ?? []
+          const addedItem = afterItems.find((item) => !beforeIds.has(item.id))
+          const rollbackId = addedItem?.id ?? captureId
+          if (rollbackId && typeof removePendingAiItem === 'function') {
+            removePendingAiItem(rollbackId)
+          }
+        }
+
         if (typeof canQueueDraftItems === 'function') {
           if (!canQueueDraftItems(2)) return false
           if (!confirmCapture()) return false
-          return queueTextForAi(trimmedInstruction, { source })
+          if (queueTextForAi(trimmedInstruction, { source })) return true
+          rollbackNewImage()
+          return false
         }
-        if (!queueTextForAi(trimmedInstruction, { source })) return false
-        return confirmCapture()
+
+        if (!confirmCapture()) return false
+        if (queueTextForAi(trimmedInstruction, { source })) return true
+        rollbackNewImage()
+        return false
       }
 
       if (pendingAreaRef.current) {
         const source = pendingAreaRef.current.meta?.source ?? null
-        isAccepted = confirmImageCaptureAsDraft(confirmPendingAreaAsDraft, source)
+        isAccepted = confirmImageCaptureAsDraft(
+          confirmPendingAreaAsDraft,
+          source,
+          pendingAreaRef.current.id
+        )
       } else if (pendingFullPageRef.current) {
         const source = pendingFullPageRef.current.meta?.source ?? null
-        isAccepted = confirmImageCaptureAsDraft(confirmPendingFullPageAsDraft, source)
+        isAccepted = confirmImageCaptureAsDraft(
+          confirmPendingFullPageAsDraft,
+          source,
+          pendingFullPageRef.current.id
+        )
       } else if (pendingTextRef.current) {
         if (trimmedInstruction) {
           isAccepted = queueTextForAi(`${trimmedInstruction}\n\n${pendingTextRef.current.text}`, {
@@ -276,7 +333,9 @@ function CaptureChoiceMenu() {
       confirmPendingFullPageTextAsDraft,
       dismissPendingFullPageText,
       feedback,
+      queueState,
       queueTextForAi,
+      removePendingAiItem,
       showFeedbackFor
     ]
   )
@@ -306,10 +365,16 @@ function CaptureChoiceMenu() {
     (!!pendingAreaCapture || !!pendingFullPageCapture || !!pendingFullPageTextCapture) &&
     hiddenCaptureId !== pendingKey
 
+  useNativeViewOcclusion(hasPending && Boolean(anchor), 'all')
+
   useEffect(() => {
     if (!hasPending) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dismiss()
+      if (event.defaultPrevented) return
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      dismiss()
     }
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target instanceof Node ? event.target : null
@@ -343,7 +408,7 @@ function CaptureChoiceMenu() {
     pendingAreaCapture?.meta?.source?.page ?? pendingFullPageCapture?.meta?.source?.page ?? null
 
   return createPortal(
-    <div ref={surfaceRef}>
+    <div ref={surfaceRef} data-escape-owned="">
       <PdfInlineDraftComposer
         top={anchor.top}
         left={anchor.left}

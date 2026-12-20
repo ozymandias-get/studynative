@@ -3,7 +3,7 @@ import type { SiteSessionView } from '@shared-core/types/siteSession'
 
 import { Button } from '@shared/ui/components/primitives'
 
-import { memo } from 'react'
+import { memo, useId } from 'react'
 
 import SettingsToggleSwitch from '../shared/SettingsToggleSwitch'
 import { getSiteSessionImportedAt } from '../siteSessions/sessionStatus'
@@ -40,6 +40,8 @@ const PlatformSessionSection = memo(function PlatformSessionSection({
   onManageGoogle,
   t
 }: PlatformSessionSectionProps) {
+  const switchId = useId()
+
   if (!view) {
     if (queryState === 'loading') {
       return (
@@ -86,12 +88,12 @@ const PlatformSessionSection = memo(function PlatformSessionSection({
           <div className="flex flex-wrap items-center gap-1.5">
             <SiteSessionMemberChips names={memberNames} />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" aria-live="polite">
             <SiteSessionStatusDot status={view.status} />
             <span className="text-sn-11 text-muted">{t(`ws_status_${view.status}`)}</span>
             {importedAt && (
               <span className="text-sn-11 text-muted">
-                · {t('ws_last_pull', { time: importedAt })}
+                <span aria-hidden="true">·</span> {t('ws_last_pull', { time: importedAt })}
               </span>
             )}
           </div>
@@ -123,9 +125,12 @@ const PlatformSessionSection = memo(function PlatformSessionSection({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="text-sn-11 text-muted font-medium">{t('ws_toggle_label')}</span>
+          <label htmlFor={switchId} className="text-sn-11 text-muted cursor-pointer font-medium">
+            {t('ws_toggle_label')}
+          </label>
           <SettingsToggleSwitch
-            aria-label={t('ws_toggle_label')}
+            id={switchId}
+            aria-label={`${t('ws_toggle_label')} — ${t(view.labelKey)} (${view.hostname})`}
             checked={view.enabled}
             onChange={() => onToggle(view.siteId)}
             disabled={isBusy}
