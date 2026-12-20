@@ -94,6 +94,10 @@
       }
     }
     for (const timer of current.timers) window.clearTimeout(timer)
+    if (current.attempt) {
+      if (current.attempt.timer) window.clearTimeout(current.attempt.timer)
+      if (current.attempt.windowTimer) window.clearTimeout(current.attempt.windowTimer)
+    }
     try {
       current.observer.disconnect()
     } catch {
@@ -133,6 +137,22 @@
     } catch {
       return false
     }
+  }
+
+  // Events crossing an open Shadow DOM boundary are retargeted to the host on
+  // document-level listeners; composedPath()[0] is the real inner element.
+  function eventTargetElement(event) {
+    if (!event) return null
+    let target = event.target
+    try {
+      if (typeof event.composedPath === 'function') {
+        const path = event.composedPath()
+        if (path && path.length > 0) target = path[0]
+      }
+    } catch {
+      // Fall back to event.target.
+    }
+    return elementOf(target)
   }
 
   function insideComposerRegion(current, node) {
@@ -281,9 +301,8 @@
       control.getAttribute('aria-label') || '',
       control.getAttribute('title') || '',
       control.getAttribute('data-testid') || '',
+      control.getAttribute('data-test-id') || '',
       control.getAttribute('name') || '',
-      control.getAttribute('id') || '',
-      typeof control.className === 'string' ? control.className : '',
       String(control.innerText || control.textContent || '').slice(0, 160)
     ].join(' ')
   }
@@ -414,6 +433,7 @@
     }
     if (!hadContent) return false
     clearAttempt(current)
+    current.mutationsSeen = 0
     const baseline = snapshotConversation(current)
     current.attempt = {
       kind,
@@ -586,7 +606,9 @@
     // The worker already recorded and broadcast the real transfer result
     // (saved, timeout, save_failed, unpaired, ...). Sending another stop reason
     // here would overwrite it with a generic learning failure.
-    stopActive()
+    // Only close the session this attempt belongs to; a newer learning session
+    // may already have replaced `active` while sendToWorker was pending.
+    if (active === current) stopActive()
   }
 
   function start(config) {
@@ -637,7 +659,7 @@
       'focusin',
       (event) => {
         if (!isUserEvent(event)) return
-        if (insideComposerRegion(current, elementOf(event.target))) current.focusedOnce = true
+        if (insideComposerRegion(current, eventTargetElement(event))) current.focusedOnce = true
       },
       true
     )
@@ -647,7 +669,7 @@
         type,
         (event) => {
           if (!isUserEvent(event)) return
-          if (!composerEdge(current, elementOf(event.target))) return
+          if (!composerEdge(current, eventTargetElement(event))) return
           current.edited = true
         },
         true
@@ -660,7 +682,7 @@
         if (!isUserEvent(event)) return
         if (event.key !== 'Enter' || event.isComposing) return
         if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return
-        if (!composerEdge(current, elementOf(event.target))) return
+        if (!composerEdge(current, eventTargetElement(event))) return
         let discovered = null
         try {
           discovered = ENGINE.discoverComposerPair()
@@ -678,7 +700,7 @@
       'click',
       (event) => {
         if (!isUserEvent(event)) return
-        const target = elementOf(event.target)
+        const target = eventTargetElement(event)
         if (!target) return
         let control = null
         try {
@@ -733,9 +755,9 @@
     )
 
     if (current.conversationRoot && typeof MutationObserver === 'function') {
-      let mutations = 0
       current.observer = new MutationObserver((records) => {
         if (!active || active !== current) return
+        if (Date.now() < (current.mutationCooldownUntil || 0)) return
         if (!current.attempt && String(location.href || '') !== current.startHref) {
           stopActive('navigated')
           return
@@ -773,16 +795,16 @@
               attempt.newConversationBlock = true
               attempt.hrefWhenMessageAdded = String(location.href || '')
             }
-            mutations += 1
-            if (mutations >= MAX_MUTATIONS) {
-              try {
-                current.observer.disconnect()
-              } catch {
-                // Ignore.
-              }
-              // Do not leave a session open with a dead observer.
-              stopActive('mutation_limit')
-              return
+            // Once the new user block is confirmed, keep the observer out of
+            // the streaming answer; the attempt evaluation is already scheduled.
+            if (attempt.newConversationBlock) continue
+            current.mutationsSeen = (current.mutationsSeen || 0) + 1
+            if (current.mutationsSeen >= MAX_MUTATIONS) {
+              // Throttle this burst instead of permanently disarming the
+              // observer for the rest of the session.
+              current.mutationsSeen = 0
+              current.mutationCooldownUntil = Date.now() + 1000
+              break
             }
           }
         }

@@ -358,35 +358,78 @@ async function resolveSelectorBridge() {
   if (!secret) return { state: SELECTOR_UNPAIRED }
   pruneSelectorSessions()
 
-  const ports = []
-  if (typeof bridgePort === 'number') ports.push(bridgePort)
-  // A restarted app can listen on another port of the range. The remembered
-  // port is tried first, then the whole range: otherwise the user has to
-  // reopen the panel after every app restart.
-  for (let port = PORT_START; port <= PORT_END; port++) {
-    if (!ports.includes(port)) ports.push(port)
-  }
-
-  for (const port of ports) {
-    const result = await fetchSelectorSites(port, secret)
+  const applyBridgeResult = async (port, result) => {
+    if (!result) return null
     if (result.outcome === SELECTOR_REVOKED) return { state: SELECTOR_REVOKED }
     if (result.outcome === SELECTOR_UNPAIRED) return { state: SELECTOR_UNPAIRED }
-    if (result.outcome === 'ok' || result.outcome === SELECTOR_UNSUPPORTED) {
-      const nextInstanceId =
-        typeof result.instanceId === 'string' && result.instanceId ? result.instanceId : null
-      if (bridgePort !== port || (nextInstanceId && bridgeInstanceId !== nextInstanceId)) {
-        bridgePort = port
-        if (nextInstanceId) bridgeInstanceId = nextInstanceId
-        await persistState({ bridgePort, bridgeInstanceId })
+    if (result.outcome !== 'ok' && result.outcome !== SELECTOR_UNSUPPORTED) return null
+    const nextInstanceId =
+      typeof result.instanceId === 'string' && result.instanceId ? result.instanceId : null
+    if (bridgePort !== port || (nextInstanceId && bridgeInstanceId !== nextInstanceId)) {
+      bridgePort = port
+      if (nextInstanceId) bridgeInstanceId = nextInstanceId
+      await persistState({ bridgePort, bridgeInstanceId })
+    }
+    if (result.outcome === 'ok') {
+      selectorSupported = true
+      selectorSites = result.sites
+      await persistState({ [SELECTOR_SITES_KEY]: selectorSites })
+      return { state: 'ok' }
+    }
+    selectorSupported = false
+    return { state: SELECTOR_UNSUPPORTED }
+  }
+
+  // Prefer the remembered port when it still answers, so an app restart on a
+  // known port never races with another listener. Only if it is unreachable do
+  // we scan the rest of the range concurrently.
+  if (typeof bridgePort === 'number') {
+    const remembered = await fetchSelectorSites(bridgePort, secret)
+    const rememberedState = await applyBridgeResult(bridgePort, remembered)
+    if (rememberedState) return rememberedState
+  }
+
+  const ports = []
+  for (let port = PORT_START; port <= PORT_END; port++) {
+    if (port !== bridgePort) ports.push(port)
+  }
+  if (ports.length > 0) {
+    const probes = ports.map((port) =>
+      fetchSelectorSites(port, secret).then((result) => ({ port, result }))
+    )
+    const winner = await new Promise((resolve) => {
+      let remaining = probes.length
+      let settled = false
+      const finish = (value) => {
+        if (settled) return
+        settled = true
+        resolve(value)
       }
-      if (result.outcome === 'ok') {
-        selectorSupported = true
-        selectorSites = result.sites
-        await persistState({ [SELECTOR_SITES_KEY]: selectorSites })
-        return { state: 'ok' }
+      for (const probe of probes) {
+        probe
+          .then(({ port, result }) => {
+            const outcome = result && result.outcome
+            if (
+              outcome === 'ok' ||
+              outcome === SELECTOR_UNSUPPORTED ||
+              outcome === SELECTOR_UNPAIRED ||
+              outcome === SELECTOR_REVOKED
+            ) {
+              finish({ port, result })
+              return
+            }
+            remaining -= 1
+            if (remaining <= 0) finish(null)
+          })
+          .catch(() => {
+            remaining -= 1
+            if (remaining <= 0) finish(null)
+          })
       }
-      selectorSupported = false
-      return { state: SELECTOR_UNSUPPORTED }
+    })
+    if (winner) {
+      const winnerState = await applyBridgeResult(winner.port, winner.result)
+      if (winnerState) return winnerState
     }
   }
 
@@ -415,10 +458,15 @@ function hostOfUrl(url) {
   if (typeof url !== 'string' || !url) return null
   try {
     const parsed = new URL(url)
-    // Selector transfers and their stored source URLs are HTTPS-only on the
-    // app side; treating an HTTP tab as a target would offer a pick the app
-    // can never accept.
-    if (parsed.protocol !== 'https:') return null
+    if (parsed.protocol !== 'https:') {
+      const host = parsed.hostname.toLowerCase()
+      if (
+        parsed.protocol !== 'http:' ||
+        !['localhost', '127.0.0.1', '::1', '[::1]'].includes(host)
+      ) {
+        return null
+      }
+    }
     return parsed.hostname.toLowerCase()
   } catch {
     return null
@@ -441,7 +489,11 @@ function selectorOriginPatterns(host) {
   if (!normalized) return []
   // Both spellings are probed: depending on the Chrome version and the grant,
   // `contains` matches the exact host pattern and/or the wildcard one.
-  return [`https://${normalized}/*`, `https://*.${normalized}/*`]
+  const patterns = [`https://${normalized}/*`, `https://*.${normalized}/*`]
+  if (['localhost', '127.0.0.1', '::1', '[::1]'].includes(normalized)) {
+    patterns.push(`http://${normalized}/*`, `http://*.${normalized}/*`)
+  }
+  return patterns
 }
 
 /** Whether the extension may inject the picker into this host. */
@@ -568,6 +620,12 @@ async function startSelectorPick(tabId, field, auto = false) {
   const result = Array.isArray(injection) ? injection[0] : null
   if (!result) return { success: false, error: 'cannot_inject', detail: 'no_injection_result' }
 
+  const liveUrlAfterPickInject = await readTabUrl(tabId)
+  const liveHostAfterPickInject = hostOfUrl(liveUrlAfterPickInject)
+  if (!liveHostAfterPickInject || liveHostAfterPickInject !== target.host) {
+    return { success: false, error: 'target_changed' }
+  }
+
   // Only a successful injection may replace the previous session of this tab.
   const previous = selectorSessions.filter((session) => session.tabId === tabId)
   let hasCancelledPrevious = false
@@ -644,6 +702,12 @@ async function startSelectorLearning(tabId) {
   const result = Array.isArray(injection) ? injection[0] : null
   if (!result) return { success: false, error: 'cannot_inject', detail: 'no_injection_result' }
 
+  const liveUrlAfterLearnInject = await readTabUrl(tabId)
+  const liveHostAfterLearnInject = hostOfUrl(liveUrlAfterLearnInject)
+  if (!liveHostAfterLearnInject || liveHostAfterLearnInject !== target.host) {
+    return { success: false, error: 'target_changed' }
+  }
+
   // Only a successful injection may replace the previous session of this tab.
   const previous = selectorSessions.filter((session) => session.tabId === tabId)
   let hasCancelledPrevious = false
@@ -686,7 +750,7 @@ async function startSelectorLearning(tabId) {
 }
 
 /** Sends one pick to the app and tells the panel what the app did with it. */
-async function postSelectorPick(session, payload) {
+async function postSelectorPick(session, payload, allowReconnect = true) {
   if (isProfileRevoked) return { state: SELECTOR_REVOKED }
   const secret = bridgeSecret
   if (!secret) return { state: SELECTOR_UNPAIRED }
@@ -738,15 +802,39 @@ async function postSelectorPick(session, payload) {
       selectorTransferSigningPayload(session.requestId, body),
       secret
     )
-    const response = await fetch(`http://${BRIDGE_HOST}:${bridgePort}${SELECTOR_TRANSFER_PATH}`, {
-      method: 'POST',
-      headers,
-      body,
-      // The transfer is now only a signed HTTP hop plus one local config write.
-      // Ten seconds is far above that path while still ending a stalled bridge;
-      // it is deliberately not extended to cover work the app no longer does.
-      signal: AbortSignal.timeout(10000)
-    })
+    let response
+    try {
+      response = await fetch(`http://${BRIDGE_HOST}:${bridgePort}${SELECTOR_TRANSFER_PATH}`, {
+        method: 'POST',
+        headers,
+        body,
+        // The transfer is now only a signed HTTP hop plus one local config write.
+        // Ten seconds is far above that path while still ending a stalled bridge;
+        // it is deliberately not extended to cover work the app no longer does.
+        signal: AbortSignal.timeout(10000)
+      })
+    } catch (fetchError) {
+      if (
+        allowReconnect &&
+        fetchError &&
+        fetchError.name !== 'TimeoutError' &&
+        typeof bridgePort === 'number'
+      ) {
+        // The cached port can be stale after StudyNative restarts on another
+        // port. Forget it and rediscover the bridge once before giving up.
+        bridgePort = null
+        selectorSupported = false
+        await persistState({ bridgePort: null, bridgeInstanceId: null, [SELECTOR_SITES_KEY]: [] })
+        const bridge = await resolveSelectorBridge()
+        if (bridge.state === 'ok') {
+          return postSelectorPick(session, payload, false)
+        }
+        return {
+          state: bridge.state === SELECTOR_UNSUPPORTED ? SELECTOR_REJECTED : bridge.state
+        }
+      }
+      throw fetchError
+    }
 
     let result = null
     try {
@@ -902,7 +990,7 @@ async function handleSelectorPickResult(message, sender) {
   }
   // The document check keeps a result from a previous page (the tab navigated
   // and the new page injected its own script) out of this session.
-  if (Number.isInteger(sender.frameId) && sender.frameId !== session.frameId) {
+  if (!Number.isInteger(sender.frameId) || sender.frameId !== session.frameId) {
     return { ok: false, state: SELECTOR_REJECTED, message: 'Seçim başka bir çerçeveden geldi.' }
   }
   if (

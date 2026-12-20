@@ -23,7 +23,7 @@ const INTERNAL_SELECTOR_MARKER =
  * `buildCssCandidates` and would indicate code smuggling rather than a selector.
  * Attribute selectors (`[aria-label="Send"]`) are legal and explicitly allowed.
  */
-const UNSAFE_SELECTOR_CHARS = /[{};<>\\`\n\r]/
+const UNSAFE_SELECTOR_CHARS = /[{};<>\x60\u0000-\u001F\u007F]/
 
 /** True when a matched selector is a runtime marker rather than a CSS selector. */
 export function isInternalMarkerSelector(selector: unknown): boolean {

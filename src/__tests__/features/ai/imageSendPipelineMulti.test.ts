@@ -294,9 +294,9 @@ describe('executeImageSendPipeline', () => {
       const result = await executeImageSendPipeline(params)
 
       expect(content.paste).toHaveBeenCalledTimes(3)
-      // Pipeline dürüst bir aşama bildirir: hedefe **her şey** yazıldı
-      // (3 görsel + prompt), yalnızca submit tıklaması yapılmadı.
-      expect(result.stage).toBe('applied')
+      // Tüm içerik hedefte (3 görsel + prompt) ancak submit-ready başarısız:
+      // gönderim denenmedi, bu yüzden sonuç `partial` olarak raporlanır.
+      expect(result.stage).toBe('partial')
 
       // ...ama başarısız bir sonuçta `applied` "güvenle tekrar gönderilebilir"
       // demek **değildir**: kutu dolu, aynı içeriği tekrar yollamak ikinci bir

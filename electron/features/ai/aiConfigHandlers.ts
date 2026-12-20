@@ -14,6 +14,7 @@ import {
   locatorHealthPatch,
   locatorSnapshotSignature,
   mergeConfig,
+  migrateConfigMap,
   readMigratedConfigMap,
   resolveConfigForHostname,
   syncWaitForOnInputPick
@@ -157,10 +158,11 @@ function filterStaleRepairPatch(
         candidate.baseSelector !== (existing?.[field] ?? null)
       const hasStartedBeforeLatestWrite =
         existingTs > 0 &&
+        candidate.baseSelector === undefined &&
+        !existingCandidate &&
         (candidate.lastSeenAt < existingTs ||
-          (candidate.baseSelector === undefined && candidate.firstSeenAt < existingTs) ||
-          (baseTs > 0 && existingTs > baseTs)) &&
-        !existingCandidate
+          candidate.firstSeenAt < existingTs ||
+          (baseTs > 0 && existingTs > baseTs))
       const hasCounterRegressed =
         Boolean(existingCandidate) && candidate.lastSeenAt < (existingCandidate?.lastSeenAt ?? 0)
       if (
@@ -387,7 +389,11 @@ export async function saveAiConfigPatch(
   const manager = getAiConfigManager()
   let isRejectedStale = false
   const hasBeenWritten = await manager.update((currentMap) => {
-    const migrated = currentMap as AiConfigMap
+    const rawMap = currentMap as AiConfigMap
+    const rawExact = rawMap[normalizedHostname]
+    const rawExisting =
+      rawExact ?? resolveConfigForHostname(rawMap, normalizedHostname) ?? undefined
+    const migrated = migrateConfigMap(rawMap).data
     const exact = migrated[normalizedHostname]
     const existing = exact ?? resolveConfigForHostname(migrated, normalizedHostname) ?? undefined
 
@@ -406,7 +412,8 @@ export async function saveAiConfigPatch(
     }
     if (
       options?.expectedSignature !== undefined &&
-      locatorSnapshotSignature(existing) !== options.expectedSignature
+      locatorSnapshotSignature(existing) !== options.expectedSignature &&
+      locatorSnapshotSignature(rawExisting) !== options.expectedSignature
     ) {
       isRejectedStale = true
       return migrated

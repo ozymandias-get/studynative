@@ -141,7 +141,7 @@ const generateVerifyLocatorScript = (input: VerifyLocatorInput): string => {
                 };
             }
 
-            const prevActive = document.activeElement;
+            const prevActive = probeDeepActiveElement();
             const probeText = '.';
             const startHref = String(location.href || '');
             let attempts = [];
@@ -229,6 +229,7 @@ const generateVerifyLocatorScript = (input: VerifyLocatorInput): string => {
                 // can still be a twin (voice/mic) before the send button swaps in.
                 const probeDeadline = Date.now() + 1200;
                 while (Date.now() < probeDeadline) {
+                    if (typeof isAborted === 'function' && isAborted()) break;
                     // A user edit or a navigation makes the rest of the window
                     // pointless: stop waiting and let the cleanup rules decide.
                     if (hasExternalEdit || hasUserSendAttempt) break;
@@ -288,7 +289,7 @@ const generateVerifyLocatorScript = (input: VerifyLocatorInput): string => {
                     if (
                         prevActive &&
                         prevActive !== composerEl &&
-                        document.activeElement === composerEl
+                        probeDeepActiveElement() === composerEl
                     ) {
                         if (typeof composerEl.blur === 'function') composerEl.blur();
                         if (typeof prevActive.focus === 'function') prevActive.focus();
@@ -321,6 +322,7 @@ const generateVerifyLocatorScript = (input: VerifyLocatorInput): string => {
             const deadline = Date.now() + initialWaitMs;
             let attempts = [];
             while (Date.now() < deadline) {
+                if (typeof isAborted === 'function' && isAborted()) break;
                 attempts = collect();
                 if (attempts.length > 0) break;
                 await new Promise((resolve) => setTimeout(resolve, 100));

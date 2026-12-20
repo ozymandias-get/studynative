@@ -11,15 +11,19 @@ import { selectorRepairRuntime } from './lib/selectorRepairRuntime.js'
 import { shadowRootRegistryRuntime } from './lib/shadowRootRegistry.js'
 import { siteStrategyRuntime } from './lib/siteStrategyRuntime.js'
 
-const commonHelpersCache = new Map<'pick' | 'reject', string>()
+const commonHelpersCache = new Map<string, string>()
 
-export function buildCommonHelpers(ambiguousSelectorBehavior: 'pick' | 'reject'): string {
-  const cached = commonHelpersCache.get(ambiguousSelectorBehavior)
+export function buildCommonHelpers(
+  ambiguousSelectorBehavior: 'pick' | 'reject',
+  ownsAbortController = false
+): string {
+  const cacheKey = `${ambiguousSelectorBehavior}:${ownsAbortController ? 'send' : 'ro'}`
+  const cached = commonHelpersCache.get(cacheKey)
   if (cached !== undefined) {
     return cached
   }
   const built = [
-    getBaseHelpers(ambiguousSelectorBehavior),
+    getBaseHelpers(ambiguousSelectorBehavior, ownsAbortController),
     // Sıralama önemli: önce error classifier (selectorEngine kullanır),
     // sonra cache, dom arama, güven skoru, self-heal evidence, fallback,
     // selector engine.
@@ -40,6 +44,6 @@ export function buildCommonHelpers(ambiguousSelectorBehavior: 'pick' | 'reject')
     selectorEngine,
     interactionHelpers
   ].join('\n')
-  commonHelpersCache.set(ambiguousSelectorBehavior, built)
+  commonHelpersCache.set(cacheKey, built)
   return built
 }

@@ -34,7 +34,15 @@ export const fallbackPipeline = `    /**
             try {
                 const candidate = strategy.fn(kind, config);
                 if (candidate && candidate.element) {
-                    const confidence = computeConfidenceScore(candidate, kind, config);
+                    const computed = computeConfidenceScore(candidate, kind, config);
+                    const confidence = {
+                        score: typeof candidate.score === 'number' && Number.isFinite(candidate.score)
+                            ? candidate.score
+                            : computed.score,
+                        level: typeof candidate.level === 'string' && candidate.level
+                            ? candidate.level
+                            : computed.level
+                    };
                     const isRejected =
                         confidence.level === 'low' ||
                         (confidence.level === 'medium' && depth < 2);
@@ -45,7 +53,8 @@ export const fallbackPipeline = `    /**
                         resolved = {
                             element: candidate.element,
                             matchedSelector: candidate.matchedSelector || strategy.name + ':auto',
-                            strategy: strategy.name
+                            strategy: strategy.name,
+                            score: confidence.score
                         };
                         // Target integrity: preserve the runner-up gap when the
                         // strategy reports one (semantic does). The pipeline
@@ -124,10 +133,8 @@ export const fallbackPipeline = `    /**
         if (kind === 'input') {
             for (const root of roots) {
                 try {
-                    root.querySelectorAll('[role="textbox"]').forEach(el => candidates.push(el));
-                    root.querySelectorAll('textarea').forEach(el => candidates.push(el));
-                    root.querySelectorAll('div[contenteditable="true"]').forEach(el => candidates.push(el));
-                    root.querySelectorAll('input[type="text"], input[type="search"]').forEach(el => candidates.push(el));
+                    root.querySelectorAll('[role="textbox"], [role="searchbox"], textarea, [contenteditable="true"], [contenteditable="plaintext-only"]').forEach(el => candidates.push(el));
+                    root.querySelectorAll('input:not([type]), input[type="text"], input[type="search"]').forEach(el => candidates.push(el));
                 } catch (error) {
                     logSelectorError(error);
                 }
@@ -145,7 +152,9 @@ export const fallbackPipeline = `    /**
             for (const root of roots) {
                 try {
                     root.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(el => {
-                        if (!__isDictationControl(el) && !candidateSet.has(el)) {
+                        if (!__isDictationControl(el)
+                            && !candidateSet.has(el)
+                            && (typeof __isLikelySendButton !== 'function' || __isLikelySendButton(el, buttonLookup))) {
                             candidates.push(el);
                             candidateSet.add(el);
                         }
@@ -200,6 +209,8 @@ export const fallbackPipeline = `    /**
             element: best.element,
             matchedSelector: best.matchedSelector,
             strategy: 'semantic',
+            score: best.score,
+            level: best.level,
             scoreGap: scoreGap
         };
     };

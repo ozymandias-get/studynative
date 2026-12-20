@@ -37,6 +37,13 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
      * bir gönder düğmesi "bulundu" sayılmaz; aksi halde tıklama sessizce
      * yutulur ve mesaj hiç gitmez.
      */
+    const __getStrategyRoots = () => {
+        try {
+            if (typeof getSearchRoots === 'function') return getSearchRoots();
+        } catch (e) {}
+        return [document];
+    };
+
     const __isVisibleCandidate = (el, minWidth, minHeight) => {
         if (!el || !el.isConnected) return false;
         let rect;
@@ -97,10 +104,13 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
      */
     const __findComposerContainer = (shouldRequireControls) => {
         let input = null;
-        try {
-            input = document.querySelector(__COMPOSER_INPUT_SELECTOR);
-        } catch (e) {
-            input = null;
+        const searchRoots = __getStrategyRoots();
+        for (let r = 0; r < searchRoots.length && !input; r++) {
+            try {
+                input = searchRoots[r].querySelector(__COMPOSER_INPUT_SELECTOR);
+            } catch (e) {
+                input = null;
+            }
         }
         if (input && input.closest) {
             for (let i = 0; i < __COMPOSER_CONTAINER_SELECTORS.length; i++) {
@@ -116,15 +126,17 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
             }
         }
         for (let i = 0; i < __COMPOSER_CONTAINER_SELECTORS.length; i++) {
-            let container = null;
-            try {
-                container = document.querySelector(__COMPOSER_CONTAINER_SELECTORS[i]);
-            } catch (e) {
-                container = null;
+            for (let r = 0; r < searchRoots.length; r++) {
+                let container = null;
+                try {
+                    container = searchRoots[r].querySelector(__COMPOSER_CONTAINER_SELECTORS[i]);
+                } catch (e) {
+                    container = null;
+                }
+                if (!container) continue;
+                if (shouldRequireControls && !__containsClickableControl(container)) continue;
+                return container;
             }
-            if (!container) continue;
-            if (shouldRequireControls && !__containsClickableControl(container)) continue;
-            return container;
         }
         return null;
     };
@@ -189,15 +201,18 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
     };
 
     const __tryGenericInputFallback = () => {
+        const roots = __getStrategyRoots();
         for (let i = 0; i < __SELECTOR_INPUT_RULES.length; i++) {
             const rule = __SELECTOR_INPUT_RULES[i];
-            const el = __findVisibleBySelector(document, rule.selector, rule.minWidth, rule.minHeight);
-            if (el) {
-                return {
-                    element: el,
-                    matchedSelector: 'generic:input:' + rule.selector,
-                    strategy: 'provider'
-                };
+            for (let r = 0; r < roots.length; r++) {
+                const el = __findVisibleBySelector(roots[r], rule.selector, rule.minWidth, rule.minHeight);
+                if (el) {
+                    return {
+                        element: el,
+                        matchedSelector: 'generic:input:' + rule.selector,
+                        strategy: 'provider'
+                    };
+                }
             }
         }
         return null;
@@ -234,7 +249,7 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
                 };
             }
         }
-        const roots = composer ? [composer, document] : [document];
+        const roots = composer ? [composer].concat(__getStrategyRoots()) : __getStrategyRoots();
         for (let i = 0; i < roots.length; i++) {
             const found = __findButtonInRoot(roots[i]);
             if (found) {
@@ -274,7 +289,7 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
             ['builtin:chatgpt', ['chatgpt.com']],
             ['builtin:gemini', ['gemini.google.com']],
             ['builtin:aistudio', ['aistudio.google.com']],
-            ['builtin:notebooklm', ['notebook.google.com']],
+            ['builtin:notebooklm', ['notebooklm.google.com']],
             ['builtin:m365', ['copilot.microsoft.com']]
         ];
         for (let i = 0; i < specs.length; i++) {
@@ -312,11 +327,18 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
     };
     const __runSiteStrategy = (hostname, kind) => {
         const matches = __listApplicableStrategies(hostname);
+        let hasRunGenericProducer = false;
         for (let i = 0; i < matches.length; i++) {
+            const strategy = matches[i];
+            const producer = strategy && strategy.produce;
+            if (producer === __tryGenericByKind) {
+                if (hasRunGenericProducer) continue;
+                hasRunGenericProducer = true;
+            }
             try {
-                const result = matches[i].produce(kind);
+                const result = producer(kind);
                 if (result && result.element) {
-                    return Object.assign({ strategyId: matches[i].id }, result);
+                    return Object.assign({ strategyId: strategy.id }, result);
                 }
             } catch (e) {
                 // strateji patlarsa sessizce sonrakine geç

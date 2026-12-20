@@ -10,7 +10,7 @@ const generateValidateSelectorsScript = (config: AutomationConfig): string => {
   const buttonCheck = isEnterOnly
     ? `const buttonResult = { element: null };
             const isButtonFound = true;`
-    : `const buttonResult = await waitForElement(config.button, 'button', diagnostics.button, config, 2000, true);
+    : `const buttonResult = await waitForElement(config.button, 'button', diagnostics.button, config, 2000, false);
             const isButtonFound = Boolean(buttonResult.element);`
 
   return registerTrustedAiViewScript(`

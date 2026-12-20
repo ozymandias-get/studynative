@@ -1,5 +1,9 @@
-export const getBaseHelpers = (ambiguousSelectorBehavior: 'pick' | 'reject') => `\n
+export const getBaseHelpers = (
+  ambiguousSelectorBehavior: 'pick' | 'reject',
+  ownsAbortController = false
+) => `\n
     const AMBIGUOUS_SELECTOR_BEHAVIOR = '${ambiguousSelectorBehavior}';
+    const __OWNS_ABORT_CONTROLLER = ${ownsAbortController ? 'true' : 'false'};
     const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     const now = () => (typeof performance !== 'undefined' && typeof performance.now === 'function'
         ? performance.now()
@@ -62,13 +66,29 @@ export const getBaseHelpers = (ambiguousSelectorBehavior: 'pick' | 'reject') => 
     // timeout. The renderer aborts via window.__studynativeAbortController.abort()
     // on did-navigate / did-navigate-in-page; every script run installs a
     // fresh controller so aborted state never leaks into the next run.
+    let __capturedAbortSignal = null;
     const getAbortSignal = () => {
         try {
             if (typeof window === 'undefined') return null;
-            if (!window.__studynativeAbortController || window.__studynativeAbortController.signal.aborted) {
+            // Capture the signal for the lifetime of this script run. A later
+            // script replaces the global controller, so reading the global
+            // object again in isAborted() would silently un-cancel this run.
+            if (__capturedAbortSignal) return __capturedAbortSignal;
+            if (__OWNS_ABORT_CONTROLLER) {
+                // A new send run supersedes any active run: cancel it and start
+                // from a fresh controller + submit-attempt flag.
+                const previous = window.__studynativeAbortController;
+                if (previous && previous.signal && !previous.signal.aborted) {
+                    try { previous.abort(); } catch (_) {}
+                }
                 window.__studynativeAbortController = new AbortController();
+                try { window.__studynativeSubmitAttempted = false; } catch (_) {}
+            } else if (!window.__studynativeAbortController || window.__studynativeAbortController.signal.aborted) {
+                window.__studynativeAbortController = new AbortController();
+                try { window.__studynativeSubmitAttempted = false; } catch (_) {}
             }
-            return window.__studynativeAbortController.signal;
+            __capturedAbortSignal = window.__studynativeAbortController.signal;
+            return __capturedAbortSignal;
         } catch (_) {
             return null;
         }
@@ -76,6 +96,7 @@ export const getBaseHelpers = (ambiguousSelectorBehavior: 'pick' | 'reject') => 
 
     const isAborted = () => {
         try {
+            if (__capturedAbortSignal) return Boolean(__capturedAbortSignal.aborted);
             const controller = typeof window !== 'undefined' ? window.__studynativeAbortController : null;
             return Boolean(controller && controller.signal && controller.signal.aborted);
         } catch (_) {

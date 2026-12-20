@@ -338,7 +338,17 @@ export function readSmallBody(
       if (isSettled) return
       isSettled = true
       cleanup()
-      if (destroy) destroyRequest()
+      if (destroy) {
+        try {
+          if (res && typeof res.once === 'function' && res.writableFinished === false) {
+            res.once('finish', destroyRequest)
+          } else {
+            destroyRequest()
+          }
+        } catch {
+          destroyRequest()
+        }
+      }
       resolve(value)
     }
 

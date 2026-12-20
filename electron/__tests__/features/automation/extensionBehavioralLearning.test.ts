@@ -458,7 +458,7 @@ describe('behavioral learning content script', () => {
     expect(sent.some((entry) => entry.type === 'selector_learned_pair')).toBe(false)
   })
 
-  it('stops a session whose mutation budget is exhausted', async () => {
+  it('disarms the mutation observer instead of cancelling the session at the mutation budget', async () => {
     const { editor, send, conversation } = buildPage()
     for (const listener of listeners) {
       listener({ type: 'studynative_selector_learn', sessionId: 'learn-14' })
@@ -479,7 +479,7 @@ describe('behavioral learning content script', () => {
     await new Promise((resolve) => window.setTimeout(resolve, 300))
 
     const stopped = sent.find((entry) => entry.type === 'selector_learning_stopped')
-    expect(stopped?.payload?.reason ?? stopped?.reason).toBe('mutation_limit')
+    expect(stopped).toBeUndefined()
   })
 
   it('keeps click-time button evidence after the site removes the control', async () => {

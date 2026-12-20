@@ -76,7 +76,16 @@ export async function resolveSendContext({
     content
   })
 
-  const currentUrl = content.getURL()
+  if (!isContentUsable(contentRef, content, scheduledContent)) {
+    return { success: false, error: 'webview_destroyed' }
+  }
+  let currentUrl = ''
+  try {
+    const rawUrl = content.getURL()
+    currentUrl = typeof rawUrl === 'string' ? rawUrl : ''
+  } catch {
+    return { success: false, error: 'webview_destroyed' }
+  }
   if (!currentUrl) {
     return { success: false, error: 'webview_url_missing' }
   }

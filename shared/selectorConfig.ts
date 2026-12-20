@@ -40,6 +40,16 @@ export function canonicalizeHostname(hostname: unknown): string | null {
     return null
   }
 
+  // IP literals and bare loopback hosts are already exact; running the label
+  // heuristics on them would turn `127.0.0.1` into `0.1`.
+  if (
+    normalized === 'localhost' ||
+    normalized.includes(':') ||
+    /^\d{1,3}(?:\.\d{1,3}){3}$/.test(normalized)
+  ) {
+    return normalized
+  }
+
   const labels = normalized.split('.').filter(Boolean)
   if (labels.length === 0) {
     return null
@@ -60,11 +70,10 @@ export function canonicalizeHostname(hostname: unknown): string | null {
     labels.shift()
   }
 
-  if (labels.length <= registrableLabelCount) {
-    return labels.join('.')
-  }
-
-  return labels.slice(-registrableLabelCount).join('.')
+  // Only strip the known prefixes above. Collapsing arbitrary subdomains onto
+  // the registrable domain would merge distinct products (e.g. Gemini,
+  // NotebookLM and AI Studio all live under google.com).
+  return labels.join('.')
 }
 
 export function normalizeSelectorHealth(value: unknown): SelectorHealth | undefined {

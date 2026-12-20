@@ -46,6 +46,9 @@ import {
 /** The success answer of a stored pick. */
 const STATUS_PICK_TOO_LARGE = 413
 
+/** Live clients waiting on the same idempotent transfer key. */
+const activeTransferWaiters = new Map<string, number>()
+
 /** How long a selector body may take to arrive before the request is closed. */
 const SELECTOR_BODY_TIMEOUT_MS = 10_000
 
@@ -81,9 +84,11 @@ interface SelectorBridgeManager {
 function watchClientDisconnect(
   req: IncomingMessage,
   res: ServerResponse,
-  controller: AbortController
+  controller: AbortController,
+  shouldKeepAlive?: () => boolean
 ): () => void {
   const abort = () => {
+    if (shouldKeepAlive?.()) return
     if (!controller.signal.aborted) controller.abort()
   }
   const handleRequestAborted = () => abort()
@@ -407,6 +412,13 @@ async function handleSelectorTransfer(
     const key = requestKey(profileId, requestId)
     const hash = bodyFingerprint(body)
     const now = Date.now()
+    const addWaiter = () =>
+      activeTransferWaiters.set(key, (activeTransferWaiters.get(key) || 0) + 1)
+    const releaseWaiter = () => {
+      const remaining = (activeTransferWaiters.get(key) || 1) - 1
+      if (remaining > 0) activeTransferWaiters.set(key, remaining)
+      else activeTransferWaiters.delete(key)
+    }
     const replay = lookupReplay(key, hash, now)
     if (replay.state === 'conflict') {
       // The id already belongs to another body. Replaying the stored answer
@@ -418,11 +430,17 @@ async function handleSelectorTransfer(
       // A retry of a request whose answer the first attempt already produced
       // (the extension may not have received it). The real status and body are
       // repeated: a saved pick answers 200, a refusal answers its own refusal.
-      const answer = await replay.answer
-      sendJson(res, answer.status, answer.body)
+      addWaiter()
+      try {
+        const answer = await replay.answer
+        sendJson(res, answer.status, answer.body)
+      } finally {
+        releaseWaiter()
+      }
       return
     }
 
+    addWaiter()
     const pending = beginRequest(key, hash)
     let answer: ReplayAnswer
     let isDeterministic = false
@@ -435,6 +453,7 @@ async function handleSelectorTransfer(
         isDeterministic = true
         pending.settle(answer, isDeterministic)
         sendJson(res, answer.status, answer.body)
+        releaseWaiter()
         return
       }
 
@@ -446,6 +465,7 @@ async function handleSelectorTransfer(
         isDeterministic = true
         pending.settle(answer, isDeterministic)
         sendJson(res, answer.status, answer.body)
+        releaseWaiter()
         return
       }
       const bodyRequestId = (parsedBody as { requestId?: unknown }).requestId
@@ -456,7 +476,11 @@ async function handleSelectorTransfer(
         isDeterministic = false
       } else {
         const disconnect = new AbortController()
-        const stopWatching = watchClientDisconnect(req, res, disconnect)
+        const stopWatching = watchClientDisconnect(req, res, disconnect, () => {
+          // Another client is waiting on the same in-flight request: closing
+          // this socket must not cancel the shared ingest for everyone.
+          return (activeTransferWaiters.get(key) || 0) > 1
+        })
         const startedAt = Date.now()
         const isAuthorized = () => manager.isProfileRevoked?.(profileId) !== true
         let outcome: SelectorIngestResult
@@ -544,6 +568,7 @@ async function handleSelectorTransfer(
     }
     pending.settle(answer, isDeterministic)
     sendJson(res, answer.status, answer.body)
+    releaseWaiter()
   } catch (error) {
     // The signature was valid, so this is our own failure (a profile write, a
     // destroyed renderer). Never leave the request unanswered.

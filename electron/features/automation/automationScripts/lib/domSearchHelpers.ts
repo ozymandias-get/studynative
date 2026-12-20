@@ -11,7 +11,10 @@ export const domSearchHelpers =
      */
     const __escapeCssStr = (str) => {
         if (typeof str !== 'string') return '';
-        return str.replace(/\\\\/g, '\\\\\\\\').replace(/"/g, '\\\\"');
+        return str
+            .replace(/\\\\/g, '\\\\\\\\')
+            .replace(/"/g, '\\\\"')
+            .replace(/[\\u0000-\\u001F\\u007F]/g, (ch) => '\\\\' + ch.charCodeAt(0).toString(16) + ' ');
     };
 
     // Identifier escaping (ids, class tokens). CSS.escape is absent in some
@@ -29,46 +32,43 @@ export const domSearchHelpers =
 
     __installShadowRootRegistry();
 
-    const collectShadowRoots = (root, accumulator, visitedHosts) => {
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
-        while (walker.nextNode()) {
-            const node = walker.currentNode;
-            // Registered closed roots are resolved via the attachShadow hook
-            // (see shadowRootRegistry): node.shadowRoot is null for them, but
-            // the WeakMap still knows the host → root link.
-            const shadowRoot = getShadowRootForHost(node);
-            if (shadowRoot && !visitedHosts.has(node)) {
-                visitedHosts.add(node);
-                accumulator.push(shadowRoot);
-                collectShadowRoots(shadowRoot, accumulator, visitedHosts);
-            }
-        }
-    };
-
     const getSearchRoots = () => {
         const roots = [document];
         const visitedShadowHosts = new Set();
         const visitedDocs = new Set([document]);
-        collectShadowRoots(document, roots, visitedShadowHosts);
-
-        // Same-origin iframe'ler de aranır: picker iframe içi eleman seçebiliyor,
-        // runtime da aynı kökleri aramalı. Cross-origin frame'ler erişilemez,
-        // sessizce atlanır.
-        const collectFrames = (doc) => {
+        const scanRoot = (root) => {
+            let walker;
             try {
-                doc.querySelectorAll('iframe, frame').forEach((frame) => {
-                    let inner = null;
-                    try { inner = frame.contentDocument; } catch (err) { return; }
-                    if (!inner || visitedDocs.has(inner)) return;
-                    visitedDocs.add(inner);
-                    roots.push(inner);
-                    collectShadowRoots(inner, roots, visitedShadowHosts);
-                    collectFrames(inner);
-                });
+                walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
             } catch (err) {
+                return;
+            }
+            let node = walker.nextNode();
+            while (node) {
+                const host = node;
+                const shadowRoot = getShadowRootForHost(host);
+                if (shadowRoot && !visitedShadowHosts.has(host)) {
+                    visitedShadowHosts.add(host);
+                    roots.push(shadowRoot);
+                    scanRoot(shadowRoot);
+                }
+                const tag = (host.tagName || '').toLowerCase();
+                if (tag === 'iframe' || tag === 'frame') {
+                    let inner = null;
+                    try { inner = host.contentDocument; } catch (err) { inner = null; }
+                    if (inner && !visitedDocs.has(inner)) {
+                        visitedDocs.add(inner);
+                        roots.push(inner);
+                        if (typeof __installShadowRootRegistryForWindow === 'function') {
+                            try { __installShadowRootRegistryForWindow(host.contentWindow); } catch (err) {}
+                        }
+                        scanRoot(inner);
+                    }
+                }
+                node = walker.nextNode();
             }
         };
-        collectFrames(document);
+        scanRoot(document);
         return roots;
     };
 
@@ -275,8 +275,12 @@ export const domSearchHelpers =
     };
 
     const findUniqueInRoot = (root, selector) => {
-        const matches = uniqueElements(Array.from(root.querySelectorAll(selector)));
-        return matches.length === 1 ? matches[0] : null;
+        try {
+            const matches = uniqueElements(Array.from(root.querySelectorAll(selector)));
+            return matches.length === 1 ? matches[0] : null;
+        } catch (_) {
+            return null;
+        }
     };
 
     const findRootFromHostChain = (hostChain) => {

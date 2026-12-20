@@ -55,8 +55,11 @@ export const fingerprintSearchHelpers = `    // Cross-root twin guards. A select
             selectorCandidates.push('#' + __escapeCssIdentifier(fingerprint.safeId));
         }
         if (fingerprint.dataTestId) {
-            selectorCandidates.push((tag !== '*' ? tag : '') + '[data-testid="' + __escapeCssStr(fingerprint.dataTestId) + '"]');
-            selectorCandidates.push('[data-testid="' + __escapeCssStr(fingerprint.dataTestId) + '"]');
+            const escapedTestId = __escapeCssStr(fingerprint.dataTestId);
+            selectorCandidates.push((tag !== '*' ? tag : '') + '[data-testid="' + escapedTestId + '"]');
+            selectorCandidates.push('[data-testid="' + escapedTestId + '"]');
+            selectorCandidates.push((tag !== '*' ? tag : '') + '[data-test-id="' + escapedTestId + '"]');
+            selectorCandidates.push('[data-test-id="' + escapedTestId + '"]');
         }
         if (fingerprint.name) {
             selectorCandidates.push((tag !== '*' ? tag : '') + '[name="' + __escapeCssStr(fingerprint.name) + '"]');
@@ -81,8 +84,11 @@ export const fingerprintSearchHelpers = `    // Cross-root twin guards. A select
         }
 
         for (const selector of uniqueStrings(selectorCandidates)) {
+            const isStrongIdentity = selector.indexOf('#') === 0
+                || selector.indexOf('[data-testid=') !== -1
+                || selector.indexOf('[data-test-id=') !== -1;
             const element = findUniqueInRoot(root, selector);
-            if (element && matchesClassTokens(element, fingerprint.classTokens)) {
+            if (element && (isStrongIdentity || matchesClassTokens(element, fingerprint.classTokens))) {
                 // Cross-root twin check (duplicated id / test id across
                 // roots): only a globally unique hit may be trusted here.
                 // Twins fall through to the descriptor / localPath sections,
@@ -123,21 +129,31 @@ export const fingerprintSearchHelpers = `    // Cross-root twin guards. A select
             if (fingerprint.type && candidate.getAttribute('type') !== fingerprint.type) return false;
             if (fingerprint.contentEditable && !(candidate.isContentEditable || candidate.getAttribute('contenteditable') === 'true')) return false;
             if (fingerprint.name && candidate.getAttribute('name') !== fingerprint.name) return false;
-            if (fingerprint.placeholder && candidate.getAttribute('placeholder') !== fingerprint.placeholder) return false;
-            if (fingerprint.ariaLabel && candidate.getAttribute('aria-label') !== fingerprint.ariaLabel) return false;
             // Identity attributes the old predicate ignored: an element whose
-            // id / test id / text disagrees with the saved fingerprint is
-            // evidence AGAINST identity, not a neutral mismatch.
-            if (fingerprint.safeId && candidate.getAttribute('id') !== fingerprint.safeId) return false;
+            // id / test id disagrees with the saved fingerprint is evidence
+            // AGAINST identity, not a neutral mismatch.
+            let strongIdentityMatched = false;
+            if (fingerprint.safeId) {
+                if (candidate.getAttribute('id') !== fingerprint.safeId) return false;
+                strongIdentityMatched = true;
+            }
             if (fingerprint.dataTestId) {
                 const tid = candidate.getAttribute('data-testid') || candidate.getAttribute('data-test-id');
                 if (tid !== fingerprint.dataTestId) return false;
+                strongIdentityMatched = true;
             }
-            if (fingerprint.text) {
-                const text = normalizeText(candidate.innerText || candidate.textContent || candidate.getAttribute('aria-label') || candidate.getAttribute('title'));
-                if (text !== normalizeText(fingerprint.text)) return false;
+            // A unique stable identity survives localized placeholder/label
+            // and utility-class churn; generic descriptors still require all
+            // semantic fields to agree.
+            if (!strongIdentityMatched) {
+                if (fingerprint.placeholder && candidate.getAttribute('placeholder') !== fingerprint.placeholder) return false;
+                if (fingerprint.ariaLabel && candidate.getAttribute('aria-label') !== fingerprint.ariaLabel) return false;
+                if (fingerprint.text) {
+                    const text = normalizeText(candidate.innerText || candidate.textContent || candidate.getAttribute('aria-label') || candidate.getAttribute('title'));
+                    if (text !== normalizeText(fingerprint.text)) return false;
+                }
+                if (!matchesClassTokens(candidate, fingerprint.classTokens)) return false;
             }
-            if (!matchesClassTokens(candidate, fingerprint.classTokens)) return false;
             return true;
         };
         const descriptorElement = findUniqueElementByPredicate(root, tag, descriptorPredicate);
@@ -180,13 +196,17 @@ export const fingerprintSearchHelpers = `    // Cross-root twin guards. A select
             return null;
         }
 
+        const hasHostChain = Array.isArray(fingerprint.hostChain) && fingerprint.hostChain.length > 0;
         const primaryRoot = findRootFromHostChain(fingerprint.hostChain);
         const orderedRoots = primaryRoot
             ? uniqueElements([primaryRoot].concat(getSearchRoots()))
             : getSearchRoots();
+        // When hostChain isolated a specific shadow root, uniqueness is scoped
+        // to that root; unrelated shadow trees may legitimately contain twins.
+        const uniquenessRoots = primaryRoot && hasHostChain ? [primaryRoot] : orderedRoots;
 
         for (const root of orderedRoots) {
-            const match = findElementByFingerprintInRoot(fingerprint, root, orderedRoots);
+            const match = findElementByFingerprintInRoot(fingerprint, root, uniquenessRoots);
             if (match) {
                 return match;
             }

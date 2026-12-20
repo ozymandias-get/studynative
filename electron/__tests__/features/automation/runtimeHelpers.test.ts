@@ -1,3 +1,4 @@
+import { getBaseHelpers } from '@electron/features/automation/automationScripts/lib/baseHelpers'
 import { errorClassifierRuntime } from '@electron/features/automation/automationScripts/lib/errorClassifierRuntime'
 import { eventDrivenWaitRuntime } from '@electron/features/automation/automationScripts/lib/eventDrivenWait'
 import { siteStrategyRuntime } from '@electron/features/automation/automationScripts/lib/siteStrategyRuntime'
@@ -273,6 +274,34 @@ describe('runtime helpers (guest-page template strings)', () => {
       expect(elapsed).toBeLessThan(1500)
     }, 10000)
 
+    it('returns no result when the run is aborted even if check() would pass', async () => {
+      const abortHarness = `() => {
+        const now = () => Date.now();
+        const roundMs = (v) => Math.round(v);
+        const isAborted = () => true;
+        ${eventDrivenWaitRuntime}
+        return { wait: __eventDrivenWait }
+      }`
+      const helpers = (window.eval(abortHarness) as () => unknown)() as {
+        wait: (params: {
+          root: Element
+          check: () => boolean
+          timeoutMs: number
+          settleMs: number
+          minimumWaitMs: number
+        }) => Promise<{ result: unknown; aborted?: boolean }>
+      }
+      const result = await helpers.wait({
+        root: document.body,
+        check: () => true,
+        timeoutMs: 500,
+        settleMs: 0,
+        minimumWaitMs: 0
+      })
+      expect(result.result).toBeNull()
+      expect(result.aborted).toBe(true)
+    })
+
     it('falls back to document.body when root is invalid', async () => {
       const helpers = (window.eval(harness) as () => unknown)() as {
         wait: (params: {
@@ -291,6 +320,33 @@ describe('runtime helpers (guest-page template strings)', () => {
         minimumWaitMs: 0
       })
       expect(result.result).toBe(true)
+    })
+  })
+
+  describe('baseHelpers abort isolation', () => {
+    const harness = `() => {
+      ${getBaseHelpers('pick')}
+      return { getAbortSignal, isAborted }
+    }`
+
+    it('keeps an aborted run cancelled after a newer run installs a fresh controller', () => {
+      const w = window as typeof window & {
+        __studynativeAbortController?: AbortController
+      }
+      delete w.__studynativeAbortController
+
+      const runA = (window.eval(harness) as () => unknown)() as {
+        getAbortSignal: () => AbortSignal | null
+        isAborted: () => boolean
+      }
+      runA.getAbortSignal()
+      w.__studynativeAbortController!.abort()
+      expect(runA.isAborted()).toBe(true)
+
+      const runB = (window.eval(harness) as () => unknown)() as typeof runA
+      runB.getAbortSignal()
+      expect(runB.isAborted()).toBe(false)
+      expect(runA.isAborted()).toBe(true)
     })
   })
 })

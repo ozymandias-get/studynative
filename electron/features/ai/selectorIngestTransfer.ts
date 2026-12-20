@@ -7,6 +7,7 @@
  * the config sanitizer applies, so a parsed payload is already a candidate for
  * storage rather than a cast of wire data.
  */
+import { isAllowedAiOriginUrl } from '../../../shared/aiOriginPolicy.js'
 import {
   isSelectorRequestId,
   isSelectorTransferField,
@@ -37,7 +38,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 function normalizeUrlHost(value: string): string | null {
   try {
     const parsed = new URL(value)
-    if (parsed.protocol !== 'https:') return null
+    if (!isAllowedAiOriginUrl(parsed)) return null
     return parsed.hostname.toLowerCase() || null
   } catch {
     return null
@@ -263,7 +264,7 @@ export function urlPathOf(value: string | null | undefined): string | undefined 
 export function storedSourceUrl(value: string): string | null {
   try {
     const parsed = new URL(value)
-    if (parsed.protocol !== 'https:') return null
+    if (!isAllowedAiOriginUrl(parsed)) return null
     return `${parsed.origin}${parsed.pathname || '/'}`
   } catch {
     return null

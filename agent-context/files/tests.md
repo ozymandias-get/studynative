@@ -66,7 +66,7 @@
 - `electron/__tests__/features/ai/selectorTargets.test.ts` — `electron-tests`/ai — Test suite: selector site catalogue (2 evidence target(s)) (structural) — exports: — — tests: — — 242 lines
 - `electron/__tests__/features/automation/aiAutosendReliability.test.ts` — `electron-tests`/automation — Test suite: aiAutosendReliability (2 evidence target(s)) (structural) — exports: — — tests: — — 1027 lines
 - `electron/__tests__/features/automation/automationHandlers.test.ts` — `electron-tests`/automation — Test suite: automationHandlers (4 evidence target(s)) (structural) — exports: — — tests: — — 251 lines
-- `electron/__tests__/features/automation/automationScripts.test.ts` — `electron-tests`/automation — Test suite: automationScripts (1 evidence target(s)) (structural) — exports: — — tests: — — 1132 lines
+- `electron/__tests__/features/automation/automationScripts.test.ts` — `electron-tests`/automation — Test suite: automationScripts (1 evidence target(s)) (structural) — exports: — — tests: — — 1142 lines
 - `electron/__tests__/features/automation/clickSendComposerContinuity.test.ts` — `electron-tests`/automation — Test suite: clickSend composer continuity (1 evidence target(s)) (structural) — exports: — — tests: — — 127 lines
 - `electron/__tests__/features/automation/crossRootIdentity.test.ts` — `electron-tests`/automation — Test suite: cross-root target identity (1 evidence target(s)) (structural) — exports: — — tests: — — 194 lines
 - `electron/__tests__/features/automation/domIsolation.test.ts` — `electron-tests`/automation — Test suite: automation DOM isolation regressions (1 evidence target(s)) (structural) — exports: — — tests: — — 64 lines
@@ -78,7 +78,7 @@
 - `electron/__tests__/features/automation/fallbackPipeline.test.ts` — `electron-tests`/automation — Test suite: injected fallback pipeline (3 evidence target(s)) (structural) — exports: — — tests: — — 312 lines
 - `electron/__tests__/features/automation/guestTestHelpers.ts` — `electron-tests`/automation — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 113 lines
 - `electron/__tests__/features/automation/lib/domHelpers.test.ts` — `electron-tests`/automation — Test suite: escapeCssStringValue (4 evidence target(s)) (structural) — exports: — — tests: — — 289 lines
-- `electron/__tests__/features/automation/runtimeHelpers.test.ts` — `electron-tests`/automation — Test suite: runtime helpers (guest-page template strings) (3 evidence target(s)) (structural) — exports: — — tests: — — 297 lines
+- `electron/__tests__/features/automation/runtimeHelpers.test.ts` — `electron-tests`/automation — Test suite: runtime helpers (guest-page template strings) (4 evidence target(s)) (structural) — exports: — — tests: — — 353 lines
 - `electron/__tests__/features/automation/scripts/config.test.ts` — `electron-tests`/automation — Test suite: serializeAutomationConfig (1 evidence target(s)) (structural) — exports: — — tests: — — 64 lines
 - `electron/__tests__/features/automation/selectorAutoDiscoveryIntegration.test.ts` — `electron-tests`/automation — Test suite: automatic discovery against a real composer DOM (7 evidence target(s)) (structural) — exports: — — tests: — — 264 lines
 - `electron/__tests__/features/automation/selectorDiscovery.test.ts` — `electron-tests`/automation — Test suite: automatic composer discovery (generated engine) (2 evidence target(s)) (structural) — exports: — — tests: — — 456 lines
@@ -220,7 +220,7 @@
 - `src/__tests__/features/ai/lib/pinnedProjects.test.ts` — `renderer-tests`/ai — Test suite: pinned AI projects (2 evidence target(s)) (structural) — exports: — — tests: — — 138 lines
 - `src/__tests__/features/ai/lib/recentWork.test.ts` — `renderer-tests`/ai — Test suite: recent AI work (3 evidence target(s)) (structural) — exports: — — tests: — — 330 lines
 - `src/__tests__/features/ai/lib/send/cdpAttachmentPersistence.test.ts` — `renderer-tests`/ai — Test suite: hasAttachmentsPersisted (2 evidence target(s)) (structural) — exports: — — tests: — — 241 lines
-- `src/__tests__/features/ai/lib/send/cdpSendPipelines.test.ts` — `renderer-tests`/ai — Test suite: text pipeline CDP path (9 evidence target(s)) (structural) — exports: — — tests: — — 710 lines
+- `src/__tests__/features/ai/lib/send/cdpSendPipelines.test.ts` — `renderer-tests`/ai — Test suite: text pipeline CDP path (9 evidence target(s)) (structural) — exports: — — tests: — — 715 lines
 - `src/__tests__/features/ai/lib/send/imageClipboard.test.ts` — `renderer-tests`/ai — Test suite: copyImageToClipboardWithRetry (7 evidence target(s)) (structural) — exports: — — tests: — — 285 lines
 - `src/__tests__/features/ai/lib/send/imageSendDiagnostics.test.ts` — `renderer-tests`/ai — Test suite: submit-ready failure logging (5 evidence target(s)) (structural) — exports: — — tests: — — 232 lines
 - `src/__tests__/features/ai/lib/send/imageSendPipelineCancellation.test.ts` — `renderer-tests`/ai — Test suite: executeImageSendPipeline — cancellation (7 evidence target(s)) (structural) — exports: — — tests: — — 120 lines
@@ -232,7 +232,7 @@
 - `src/__tests__/features/ai/lib/send/sendDiagnostics.test.ts` — `renderer-tests`/ai — Test suite: roundMs (2 evidence target(s)) (structural) — exports: — — tests: — — 212 lines
 - `src/__tests__/features/ai/lib/send/sendResultSemantics.test.ts` — `renderer-tests`/ai — Test suite: send result draft ownership contract (2 evidence target(s)) (structural) — exports: — — tests: — — 115 lines
 - `src/__tests__/features/ai/lib/send/sharedTestHelpers.ts` — `renderer-tests`/ai — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 78 lines
-- `src/__tests__/features/ai/lib/send/textSendPipelineCancellation.test.ts` — `renderer-tests`/ai — Test suite: a text send cancelled while its script runs (5 evidence target(s)) (structural) — exports: — — tests: — — 212 lines
+- `src/__tests__/features/ai/lib/send/textSendPipelineCancellation.test.ts` — `renderer-tests`/ai — Test suite: a text send cancelled while its script runs (5 evidence target(s)) (structural) — exports: — — tests: — — 213 lines
 - `src/__tests__/features/ai/model/home.test.ts` — `renderer-tests`/ai — Test suite: safeAiAccentColor (1 evidence target(s)) (structural) — exports: — — tests: — — 62 lines
 - `src/__tests__/features/ai/selectorRepair/applySelectorRepair.test.ts` — `renderer-tests`/ai — Test suite: applySelectorRepair (8 evidence target(s)) (structural) — exports: — — tests: — — 264 lines
 - `src/__tests__/features/ai/selectorRepair/concurrentRepair.test.ts` — `renderer-tests`/ai — Test suite: selector repair concurrency (6 evidence target(s)) (structural) — exports: — — tests: — — 230 lines
@@ -431,7 +431,7 @@
 - `src/__tests__/shared/lib/pdfDocumentIdentity.test.ts` — `renderer-tests` — Test suite: pdfDocumentId (1 evidence target(s)) (structural) — exports: — — tests: — — 42 lines
 - `src/__tests__/shared/lib/uiUtils.test.ts` — `renderer-tests` — Test suite: cn (className utility) (1 evidence target(s)) (structural) — exports: — — tests: — — 84 lines
 - `src/__tests__/shared/lib/urlUtils.test.ts` — `renderer-tests` — Test suite: parseUrlWithAllowedProtocols (1 evidence target(s)) (structural) — exports: — — tests: — — 27 lines
-- `src/__tests__/shared/selectorConfig.test.ts` — `renderer-tests` — Test suite: normalizeSubmitMode (1 evidence target(s)) (structural) — exports: — — tests: — — 224 lines
+- `src/__tests__/shared/selectorConfig.test.ts` — `renderer-tests` — Test suite: normalizeSubmitMode (1 evidence target(s)) (structural) — exports: — — tests: — — 236 lines
 - `src/__tests__/shared/selectorRepair.test.ts` — `renderer-tests` — Test suite: lookup strategy union (3 evidence target(s)) (structural) — exports: — — tests: — — 722 lines
 - `src/__tests__/shared/stores/appearanceStore.test.ts` — `renderer-tests` — Test suite: appearanceStore (1 evidence target(s)) (structural) — exports: — — tests: — — 206 lines
 - `src/__tests__/shared/stores/debouncedStorageAdapter.test.ts` — `renderer-tests` — Test suite: createDebouncedStorageAdapter (2 evidence target(s)) (structural) — exports: — — tests: — — 91 lines

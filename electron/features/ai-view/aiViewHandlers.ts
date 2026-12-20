@@ -1,6 +1,7 @@
 import { app, type BrowserWindow, ipcMain } from 'electron'
 
 import { failure, success } from '../../../shared/lib/typedIpc.js'
+import { isPersistableSelector } from '../../../shared/selectorRepair/selectorValidation.js'
 import type { AiViewAttachRequest, AiViewEvent } from '../../../shared/types/aiView.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { getMainWindow } from '../../app/windowManager.js'
@@ -327,13 +328,18 @@ export function registerAiViewHandlers(): void {
                     const selector = (value as { selector?: unknown }).selector
                     if (typeof selector !== 'string' || !selector.trim()) return null
                     const trimmedSelector = selector.trim().slice(0, 2000)
-                    if (!trimmedSelector) return null
+                    if (!trimmedSelector || !isPersistableSelector(trimmedSelector)) return null
                     const rawCandidates = (value as { candidates?: unknown }).candidates
                     const candidates = Array.isArray(rawCandidates)
                       ? rawCandidates
                           .filter((candidate): candidate is string => typeof candidate === 'string')
                           .map((candidate) => candidate.trim())
-                          .filter((candidate) => candidate.length > 0 && candidate.length <= 2000)
+                          .filter(
+                            (candidate) =>
+                              candidate.length > 0 &&
+                              candidate.length <= 2000 &&
+                              isPersistableSelector(candidate)
+                          )
                           .slice(0, 12)
                       : undefined
                     const rawFingerprint = (value as { fingerprint?: unknown }).fingerprint
@@ -413,10 +419,14 @@ function watchWindowForRendererReloads(window: BrowserWindow): void {
   })
 }
 
+let rendererReloadListener: ((event: unknown, window: BrowserWindow) => void) | null = null
+
 function watchForRendererReloads(): void {
-  app.on('browser-window-created', (_event, window) => {
+  if (rendererReloadListener) return
+  rendererReloadListener = (_event, window) => {
     watchWindowForRendererReloads(window)
-  })
+  }
+  app.on('browser-window-created', rendererReloadListener)
   // A window created before this registration (for example in a future
   // startup order or a reused module instance) must still be watched.
   const existingWindow = getMainWindow()
@@ -427,6 +437,13 @@ function watchForRendererReloads(): void {
 
 /** Called from the app cleanup chain so no managed WebContents outlives the window. */
 export async function disposeAiViewHandlers(): Promise<void> {
+  if (rendererReloadListener) {
+    if (typeof app.off === 'function') app.off('browser-window-created', rendererReloadListener)
+    else if (typeof app.removeListener === 'function') {
+      app.removeListener('browser-window-created', rendererReloadListener)
+    }
+    rendererReloadListener = null
+  }
   detachAiViewEventSink?.()
   detachAiViewEventSink = null
   setAiViewEventSink(null)

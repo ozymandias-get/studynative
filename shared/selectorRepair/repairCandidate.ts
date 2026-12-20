@@ -29,20 +29,24 @@ export function buildRepairCandidateId(params: {
   const { selector, strategy, fingerprint } = params
   const fingerprintParts = fingerprint
     ? [
-        fingerprint.tag,
-        fingerprint.role,
-        fingerprint.type,
-        fingerprint.ariaLabel,
-        fingerprint.dataTestId,
-        fingerprint.safeId,
-        fingerprint.name,
-        fingerprint.placeholder,
-        typeof fingerprint.contentEditable === 'boolean'
-          ? String(fingerprint.contentEditable)
-          : null
-      ]
-        .filter((part): part is string => typeof part === 'string' && part.length > 0)
-        .map((part) => part.toLowerCase())
+        ['tag', fingerprint.tag],
+        ['role', fingerprint.role],
+        ['type', fingerprint.type],
+        ['ariaLabel', fingerprint.ariaLabel],
+        ['dataTestId', fingerprint.dataTestId],
+        ['safeId', fingerprint.safeId],
+        ['name', fingerprint.name],
+        ['placeholder', fingerprint.placeholder],
+        ['text', fingerprint.text],
+        [
+          'contentEditable',
+          typeof fingerprint.contentEditable === 'boolean'
+            ? String(fingerprint.contentEditable)
+            : null
+        ]
+      ].map(([key, part]) =>
+        typeof part === 'string' && part.length > 0 ? `${key}=${part.toLowerCase()}` : `${key}=`
+      )
     : null
   return JSON.stringify([selector ?? null, strategy, fingerprintParts])
 }

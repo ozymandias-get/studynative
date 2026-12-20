@@ -183,6 +183,44 @@ const COMPOSER_INPUT_SELECTORS: ReadonlyArray<string> = [
  * durabildiği için (ölçülen ChatGPT durumu) bu kontrol, yanlış kabuğu reddetmenin
  * genel yoludur.
  */
+function collectSearchRoots(): ParentNode[] {
+  const roots: ParentNode[] = [document]
+  const seenRoots = new Set<ParentNode>([document])
+  const walk = (root: ParentNode): void => {
+    let elements: ArrayLike<Element>
+    try {
+      elements = root.querySelectorAll('*')
+    } catch {
+      return
+    }
+    for (let i = 0; i < elements.length; i++) {
+      const host = elements[i] as Element & { shadowRoot?: ShadowRoot | null }
+      const shadowRoot = host.shadowRoot || null
+      if (shadowRoot && !seenRoots.has(shadowRoot)) {
+        seenRoots.add(shadowRoot)
+        roots.push(shadowRoot)
+        walk(shadowRoot)
+      }
+      const tag = (host.tagName || '').toLowerCase()
+      if (tag === 'iframe' || tag === 'frame') {
+        let inner: Document | null = null
+        try {
+          inner = (host as HTMLIFrameElement).contentDocument
+        } catch {
+          inner = null
+        }
+        if (inner && !seenRoots.has(inner)) {
+          seenRoots.add(inner)
+          roots.push(inner)
+          walk(inner)
+        }
+      }
+    }
+  }
+  walk(document)
+  return roots
+}
+
 function hasClickableControl(root: Element): boolean {
   try {
     return (
@@ -204,11 +242,15 @@ function hasClickableControl(root: Element): boolean {
  */
 function findComposerContainer(shouldRequireControls: boolean): Element | null {
   let input: Element | null = null
-  for (const selector of COMPOSER_INPUT_SELECTORS) {
-    try {
-      input = document.querySelector(selector)
-    } catch {
-      continue
+  const searchRoots = collectSearchRoots()
+  for (const root of searchRoots) {
+    for (const selector of COMPOSER_INPUT_SELECTORS) {
+      try {
+        input = root.querySelector(selector)
+      } catch {
+        continue
+      }
+      if (input) break
     }
     if (input) break
   }
@@ -228,15 +270,17 @@ function findComposerContainer(shouldRequireControls: boolean): Element | null {
   }
 
   for (const selector of COMPOSER_CONTAINER_SELECTORS) {
-    let container: Element | null = null
-    try {
-      container = document.querySelector(selector)
-    } catch {
-      container = null
+    for (const root of searchRoots) {
+      let container: Element | null = null
+      try {
+        container = root.querySelector(selector)
+      } catch {
+        container = null
+      }
+      if (!container) continue
+      if (shouldRequireControls && !hasClickableControl(container)) continue
+      return container
     }
-    if (!container) continue
-    if (shouldRequireControls && !hasClickableControl(container)) continue
-    return container
   }
 
   return null
@@ -324,13 +368,16 @@ function findVisibleBySelector(
 }
 
 function tryGenericInputFallback(): SiteStrategyCandidate | null {
+  const roots = collectSearchRoots()
   for (const rule of SELECTOR_INPUT_RULES) {
-    const el = findVisibleBySelector(document, rule.selector, rule.minWidth, rule.minHeight)
-    if (el) {
-      return {
-        element: el,
-        matchedSelector: 'generic:input:' + rule.selector,
-        strategy: 'provider'
+    for (const root of roots) {
+      const el = findVisibleBySelector(root, rule.selector, rule.minWidth, rule.minHeight)
+      if (el) {
+        return {
+          element: el,
+          matchedSelector: 'generic:input:' + rule.selector,
+          strategy: 'provider'
+        }
       }
     }
   }
@@ -404,7 +451,7 @@ function tryGenericButtonFallback(): SiteStrategyCandidate | null {
   // girer: sayfada 7 adet `button[type="submit"]` olabiliyor (diyalogların
   // "Kapat" düğmeleri + gerçek gönder düğmesi) ve DOM sırasına göre seçmek
   // yanlış düğmeye basmak demek.
-  const roots: ReadonlyArray<ParentNode> = composer ? [composer, document] : [document]
+  const roots: ParentNode[] = composer ? [composer, ...collectSearchRoots()] : collectSearchRoots()
   for (const root of roots) {
     const found = findButtonInRoot(root)
     if (found) {
@@ -439,7 +486,7 @@ function ensureBuiltinsRegistered(): void {
     ['builtin:chatgpt', ['chatgpt.com']],
     ['builtin:gemini', ['gemini.google.com']],
     ['builtin:aistudio', ['aistudio.google.com']],
-    ['builtin:notebooklm', ['notebook.google.com']],
+    ['builtin:notebooklm', ['notebooklm.google.com']],
     ['builtin:m365', ['copilot.microsoft.com']]
   ] as const) {
     registerBuiltinStrategy(
@@ -459,12 +506,7 @@ function ensureBuiltinsRegistered(): void {
   registerBuiltinStrategy(
     {
       match: { hostPatterns: [''], priority: -100 },
-      produce: (kind) => {
-        if (kind === 'input') {
-          return tryGenericInputFallback()
-        }
-        return tryGenericButtonFallback()
-      }
+      produce: tryGenericByKind
     },
     'builtin:generic'
   )

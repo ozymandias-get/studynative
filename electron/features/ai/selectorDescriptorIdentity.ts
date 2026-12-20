@@ -205,6 +205,7 @@ export function compareDescriptorToFingerprint(
         presentString(descriptor.title),
         presentString(descriptor.dataTestId),
         presentString(descriptor.name),
+        presentString(descriptor.text),
         ...stringListOf(descriptor.classTokens)
       ])
     const isDescriptorNonSend =
@@ -288,7 +289,28 @@ export function hasSameDescriptorIdentity(
   left: VerificationDescriptor,
   right: VerificationDescriptor
 ): boolean {
-  return JSON.stringify(left) === JSON.stringify(right)
+  const canonical = (value: unknown): unknown => {
+    if (Array.isArray(value)) {
+      if (value.every((item) => typeof item === 'string')) {
+        return [...value].map((item) => item.trim()).sort()
+      }
+      return value.map(canonical)
+    }
+    if (value && typeof value === 'object') {
+      const record = value as Record<string, unknown>
+      const result: Record<string, unknown> = {}
+      for (const key of Object.keys(record).sort()) {
+        if (record[key] === undefined) continue
+        result[key] =
+          key === 'classTokens' && Array.isArray(record[key])
+            ? canonical(record[key])
+            : canonical(record[key])
+      }
+      return result
+    }
+    return value
+  }
+  return JSON.stringify(canonical(left)) === JSON.stringify(canonical(right))
 }
 
 /**
@@ -309,7 +331,7 @@ export function buildFingerprintFromDescriptor(
   if (!tag) return null
   if (
     descriptor.visible === false ||
-    descriptor.disabled === true ||
+    (descriptor.disabled === true && field !== 'button') ||
     descriptor.readOnly === true
   ) {
     return null
@@ -338,7 +360,14 @@ export function buildFingerprintFromDescriptor(
       role === 'button' ||
       (tag === 'input' && (type === 'submit' || type === 'button'))
     if (!isButtonLike) return null
-    const signals = [ariaLabel, title, dataTestId, name, ...classTokens]
+    const signals = [
+      ariaLabel,
+      title,
+      dataTestId,
+      name,
+      presentString(descriptor.text) || undefined,
+      ...classTokens
+    ]
     const isNonSend = descriptor.hasDictationAttr === true || hasNonSendControlSignal(signals)
     const isSend =
       descriptor.dataComposerSubmit === true || hasSendLikeSignal(signals) || type === 'submit'
@@ -355,7 +384,8 @@ export function buildFingerprintFromDescriptor(
     !isContentEditable &&
     !role &&
     !type &&
-    classTokens.length === 0
+    classTokens.length === 0 &&
+    !(field === 'button' && presentString(descriptor.text))
   ) {
     return null
   }

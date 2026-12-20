@@ -103,9 +103,21 @@ describe('canonicalizeHostname', () => {
     expect(canonicalizeHostname('www.example.de')).toBe('example.de')
   })
 
-  it('returns last 2 labels for unrecognised patterns', () => {
-    expect(canonicalizeHostname('a.b.c.d.example.org')).toBe('example.org')
-    expect(canonicalizeHostname('deeply.nested.subdomain.io')).toBe('subdomain.io')
+  it('keeps distinct subdomains of the same registrable domain apart', () => {
+    expect(canonicalizeHostname('gemini.google.com')).toBe('gemini.google.com')
+    expect(canonicalizeHostname('notebooklm.google.com')).toBe('notebooklm.google.com')
+    expect(canonicalizeHostname('aistudio.google.com')).toBe('aistudio.google.com')
+    expect(canonicalizeHostname('a.vercel.app')).not.toBe(canonicalizeHostname('b.vercel.app'))
+  })
+
+  it('preserves IPv4 and loopback addresses', () => {
+    expect(canonicalizeHostname('127.0.0.1')).toBe('127.0.0.1')
+    expect(canonicalizeHostname('localhost')).toBe('localhost')
+  })
+
+  it('keeps nested subdomains instead of collapsing them', () => {
+    expect(canonicalizeHostname('a.b.c.d.example.org')).toBe('a.b.c.d.example.org')
+    expect(canonicalizeHostname('deeply.nested.subdomain.io')).toBe('deeply.nested.subdomain.io')
   })
 
   it('handles bare hostnames (no TLD)', () => {

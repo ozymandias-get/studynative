@@ -328,6 +328,7 @@ export function buildResolveSendButtonScript(budget: ResolvedSubmitButtonBudget)
                                             lastNotReadyReason = typeof describeNotReady === 'function'
                                                 ? describeNotReady(element)
                                                 : 'not_interactive';
+                                            if (now() - lastActivityAt >= silenceMs) return gateClosedSentinel;
                                         } else {
                                             rejectedControl = wrongControl;
                                             try { invalidateCacheEntry('button', config.button, diagnostics.button); } catch (_) {}

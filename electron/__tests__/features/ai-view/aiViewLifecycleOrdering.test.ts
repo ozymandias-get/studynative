@@ -415,7 +415,7 @@ describe('AiWebContentsViewManager - platform deletion guard', () => {
     await expect(manager.destroyAiViewsForPlatform('custom_1')).rejects.toThrow(
       'platform_view_close_failed'
     )
-    expect(manager.getManagedAiView('tab-close')).not.toBeNull()
+    expect(manager.getManagedAiView('tab-close')).toBeNull()
 
     await manager.destroyAiViewsForPlatform('custom_1')
     expect(manager.getManagedAiView('tab-close')).toBeNull()

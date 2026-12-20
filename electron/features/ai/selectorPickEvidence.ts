@@ -71,7 +71,17 @@ export function fingerprintFromVerification(
     if (previous && !hasSameDescriptorIdentity(previous, attempt.descriptor)) return null
     if (!previous) descriptors.set(key, attempt.descriptor)
   }
-  if (descriptors.size !== 1) return null
+  if (descriptors.size === 0) return null
+  if (descriptors.size > 1) {
+    let reference: VerificationDescriptor | null = null
+    for (const descriptor of descriptors.values()) {
+      if (reference === null) {
+        reference = descriptor
+      } else if (!hasSameDescriptorIdentity(reference, descriptor)) {
+        return null
+      }
+    }
+  }
   const descriptor = descriptors.values().next().value
   if (!descriptor) return null
   return buildFingerprintFromDescriptor(descriptor, field)
@@ -89,11 +99,12 @@ export function hasMatchedPairWithComposer(raw: unknown, matchedSelector: string
 export function selectorPriority(selector: string): number {
   const s = selector.trim()
   if (!s) return 0
-  if (/^#[a-zA-Z][\w-]*$/.test(s)) return 100
+  if (/^#[^\s>+~\[\]]+$/.test(s)) return 100
   if (/\[(?:data-testid|data-test-id)\s*=/.test(s)) return 90
+  if (/\[(?:data-composer-submit|data-cy|data-qa)\b/.test(s)) return 90
   if (/\[aria-label\s*=/.test(s)) return 75
   if (/\[role\s*=/.test(s)) return 65
-  if (/\[name\s*=/.test(s)) return 60
+  if (/\[name\s*=/.test(s) || /\[title\s*=/.test(s)) return 60
   if (/\[placeholder\s*=/.test(s)) return 50
   if (/\[type\s*=/.test(s)) return 45
   if (/\[contenteditable/.test(s)) return 40

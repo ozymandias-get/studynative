@@ -62,6 +62,10 @@ export function cdpUploadDirectory(id: string): string {
 
 async function deleteLease(lease: UploadLease): Promise<void> {
   uploads.delete(lease.token)
+  if (uploads.size === 0 && sweepTimer) {
+    clearInterval(sweepTimer)
+    sweepTimer = null
+  }
   await rm(lease.directory, { recursive: true, force: true }).catch((error) => {
     Logger.warn('[AiViewCdp] temp upload cleanup failed:', error)
   })

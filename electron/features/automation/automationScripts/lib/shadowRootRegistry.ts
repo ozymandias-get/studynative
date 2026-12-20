@@ -18,21 +18,35 @@
  * It only appends bookkeeping — it never alters the returned root or the
  * created tree, so existing page behaviour is preserved.
  */
-export const shadowRootRegistryRuntime = `    const __installShadowRootRegistry = () => {
+export const shadowRootRegistryRuntime = `    const __hookShadowRootAttach = (targetWindow, hostMap) => {
+        try {
+            if (!targetWindow || typeof targetWindow.Element !== 'function') return;
+            if (targetWindow.__studynativeShadowHookInstalled) return;
+            const proto = targetWindow.Element.prototype;
+            if (!proto || typeof proto.attachShadow !== 'function') return;
+            targetWindow.__studynativeShadowHookInstalled = true;
+            const originalAttachShadow = proto.attachShadow;
+            proto.attachShadow = function attachShadow(init) {
+                const root = originalAttachShadow.call(this, init);
+                try { if (hostMap && typeof hostMap.set === 'function') hostMap.set(this, root); } catch (_) {}
+                return root;
+            };
+        } catch (_) {}
+    };
+    const __installShadowRootRegistryForWindow = (targetWindow) => {
+        if (typeof window === 'undefined') return;
+        try { __hookShadowRootAttach(targetWindow, window.__studynativeShadowHosts || null); } catch (_) {}
+    };
+    const __installShadowRootRegistry = () => {
         if (typeof window === 'undefined') return null;
-        if (window.__studynativeShadowHosts) return window.__studynativeShadowHosts;
+        if (window.__studynativeShadowHosts) {
+            __hookShadowRootAttach(window, window.__studynativeShadowHosts);
+            return window.__studynativeShadowHosts;
+        }
         try {
             const hosts = new WeakMap();
             window.__studynativeShadowHosts = hosts;
-            if (typeof Element === 'function' && typeof Element.prototype.attachShadow === 'function' && !window.__studynativeShadowHookInstalled) {
-                window.__studynativeShadowHookInstalled = true;
-                const originalAttachShadow = Element.prototype.attachShadow;
-                Element.prototype.attachShadow = function attachShadow(init) {
-                    const root = originalAttachShadow.call(this, init);
-                    try { hosts.set(this, root); } catch (_) {}
-                    return root;
-                };
-            }
+            __hookShadowRootAttach(window, hosts);
             return hosts;
         } catch (_) {
             return null;

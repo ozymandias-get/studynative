@@ -16,6 +16,7 @@ declare function buildCssCandidates(el: Element, kind: 'input' | 'button'): stri
 declare function cssEscape(value: string): string
 declare function escapeCssStringValue(value: string): string
 declare function getNthChild(el: Element): number | null
+declare function pickVerifiedPrimary(el: Element, candidates: string[]): string | null
 declare function getSafeClassTokens(el: Element): string[]
 declare function getSafeId(el: Element): string | null
 declare function isElementContentEditable(el: Element): boolean
@@ -416,9 +417,14 @@ export function discoverySelectorSegment(el: Element): string {
   const tag = el.tagName.toLowerCase()
   const safeId = getSafeId(el)
   if (safeId) return '#' + cssEscape(safeId)
-  const testId = el.getAttribute('data-testid')
-  if (testId && testId.length < 256) {
-    return tag + '[data-testid="' + escapeCssStringValue(testId) + '"]'
+  const testIdAttr = el.hasAttribute('data-testid')
+    ? 'data-testid'
+    : el.hasAttribute('data-test-id')
+      ? 'data-test-id'
+      : null
+  const testId = testIdAttr ? el.getAttribute(testIdAttr) : null
+  if (testIdAttr && testId && testId.length < 256) {
+    return tag + '[' + testIdAttr + '="' + escapeCssStringValue(testId) + '"]'
   }
   const nth = getNthChild(el)
   return nth ? tag + ':nth-child(' + nth + ')' : tag
@@ -444,7 +450,7 @@ export function discoveryHostChain(el: Element): Array<Record<string, unknown>> 
       selector: discoverySelectorSegment(host),
       tag: host.tagName.toLowerCase(),
       safeId: getSafeId(host),
-      dataTestId: host.getAttribute('data-testid'),
+      dataTestId: host.getAttribute('data-testid') || host.getAttribute('data-test-id'),
       classTokens: getSafeClassTokens(host),
       nthChild: getNthChild(host)
     })
@@ -471,7 +477,8 @@ export function discoveryBuildBundle(
   const type = el.getAttribute('type')
   const placeholder = el.getAttribute('placeholder')
   const ariaLabel = el.getAttribute('aria-label')
-  const dataTestId = el.getAttribute('data-testid')
+  const dataTestId = el.getAttribute('data-testid') || el.getAttribute('data-test-id')
+  const name = el.getAttribute('name')
   const safeId = getSafeId(el)
   const classTokens = getSafeClassTokens(el)
   const text =
@@ -489,11 +496,16 @@ export function discoveryBuildBundle(
   if (placeholder) fingerprint.placeholder = placeholder
   if (ariaLabel) fingerprint.ariaLabel = ariaLabel
   if (dataTestId) fingerprint.dataTestId = dataTestId
+  if (name) fingerprint.name = name
   if (safeId) fingerprint.safeId = safeId
   if (classTokens.length > 0) fingerprint.classTokens = classTokens
   fingerprint.localPath = discoveryLocalPath(el)
   fingerprint.hostChain = discoveryHostChain(el)
-  return { selector: candidates[0], candidates, fingerprint }
+  return {
+    selector: pickVerifiedPrimary(el, candidates) || candidates[0],
+    candidates,
+    fingerprint
+  }
 }
 
 /**

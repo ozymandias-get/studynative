@@ -211,8 +211,9 @@ export function discoveryResolveTextEntry(el: Element | null): Element | null {
 export function discoveryCollectRoots(): ParentNode[] {
   const roots: ParentNode[] = [document]
   const seenRoots = new Set<ParentNode>([document])
-  const maxRoots = 8
-  const maxHosts = 2500
+  const seenHosts = new Set<Element>()
+  let maxRoots = 24
+  let maxHosts = 20000
   let scannedHosts = 0
   const addRoot = (root: ParentNode): boolean => {
     if (seenRoots.has(root) || roots.length >= maxRoots) return false
@@ -220,36 +221,70 @@ export function discoveryCollectRoots(): ParentNode[] {
     roots.push(root)
     return true
   }
-  const walk = (root: ParentNode): void => {
-    if (roots.length >= maxRoots || scannedHosts >= maxHosts) return
-    let hosts: Element[] = []
-    try {
-      hosts = [...root.querySelectorAll('*')].slice(0, maxHosts - scannedHosts)
-    } catch {
-      return
+  const visitHost = (host: Element): void => {
+    if (seenHosts.has(host) || roots.length >= maxRoots) return
+    seenHosts.add(host)
+    const shadow = (host as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot
+    if (shadow && addRoot(shadow)) {
+      walk(shadow)
     }
-    for (const host of hosts) {
-      if (roots.length >= maxRoots || scannedHosts >= maxHosts) return
-      scannedHosts += 1
-      const shadow = (host as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot
-      if (shadow && addRoot(shadow)) {
-        walk(shadow)
+    if (roots.length >= maxRoots) return
+    const tag = (host.tagName || '').toLowerCase()
+    if (tag === 'iframe' || tag === 'frame') {
+      let inner: Document | null = null
+      try {
+        inner = (host as HTMLIFrameElement).contentDocument
+      } catch {
+        inner = null
       }
-      if (roots.length >= maxRoots || scannedHosts >= maxHosts) return
-      const tag = (host.tagName || '').toLowerCase()
-      if (tag === 'iframe' || tag === 'frame') {
-        let inner: Document | null = null
-        try {
-          inner = (host as HTMLIFrameElement).contentDocument
-        } catch {
-          inner = null
-        }
-        if (inner && addRoot(inner)) {
-          walk(inner)
-        }
+      if (inner && addRoot(inner)) {
+        walk(inner)
       }
     }
   }
+  const walk = (root: ParentNode): void => {
+    if (roots.length >= maxRoots || scannedHosts >= maxHosts) return
+    let walker: TreeWalker
+    try {
+      walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT)
+    } catch {
+      return
+    }
+    let node = walker.nextNode()
+    while (node && roots.length < maxRoots && scannedHosts < maxHosts) {
+      scannedHosts += 1
+      visitHost(node as Element)
+      if (roots.length >= maxRoots || scannedHosts >= maxHosts) return
+      node = walker.nextNode()
+    }
+  }
+
+  // Prioritize the focused composer's ancestor/shadow-host chain so a long
+  // conversation history cannot push the active editor past the host budget.
+  try {
+    let active: Element | null = document.activeElement
+    while (
+      active &&
+      (active as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot?.activeElement
+    ) {
+      active = (active.shadowRoot as ShadowRoot).activeElement
+    }
+    while (active) {
+      visitHost(active)
+      if (active.parentElement) {
+        active = active.parentElement
+      } else {
+        const parentRoot = typeof active.getRootNode === 'function' ? active.getRootNode() : null
+        active =
+          parentRoot && 'host' in parentRoot && (parentRoot as ShadowRoot).host instanceof Element
+            ? (parentRoot as ShadowRoot).host
+            : null
+      }
+    }
+  } catch {
+    // Active-element priority is best effort.
+  }
+
   walk(document)
   return roots
 }
@@ -450,8 +485,21 @@ export function discoveryScoreButtonCandidate(
   isWithinComposer: boolean
 ): { score: number; signals: string[]; rejected: string | null } {
   const signals: string[] = []
-  const blocked = discoveryRejectHiddenOrBlocked(el, signals)
-  if (blocked) return blocked
+  if (!discoveryIsVisibleElement(el)) return { score: 0, signals, rejected: 'hidden' }
+  const isDisabled = discoveryIsDisabled(el)
+  if (isDisabled) {
+    // Empty composers disable their send button; inert controls stay rejected.
+    let inert = false
+    try {
+      inert = Boolean(el.closest('[inert]'))
+    } catch {
+      inert = false
+    }
+    if (inert) {
+      return { score: 0, signals: ['blocked_control'], rejected: 'blocked_control' }
+    }
+    signals.push('disabled_submit')
+  }
   if (discoveryIsBlockedControl(el)) {
     return { score: 0, signals: ['blocked_control'], rejected: 'blocked_control' }
   }
@@ -530,6 +578,7 @@ export function discoveryScoreButtonCandidate(
   if (!isWithinComposer && !signals.includes('near_composer') && !discoveryHasSendSignal(el)) {
     return { score: 0, signals: ['unrelated_form'], rejected: 'pair_mismatch' }
   }
+  if (isDisabled) score = Math.max(0, score - 10)
   return { score: Math.min(100, score), signals, rejected: null }
 }
 

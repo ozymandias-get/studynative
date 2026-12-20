@@ -184,7 +184,7 @@ export function generateDiscoverComposerScript(input: DiscoverComposerInput = {}
 
             const composerRegion = discoveryFindComposerContainer(composerEl) || composerEl.parentElement || composerEl;
             const beforeSnapshot = discoverySnapshotRegion(composerRegion);
-            const prevActive = document.activeElement;
+            const prevActive = discoveryDeepActiveElement();
             let mutationCount = 0;
             let hasExternalEdit = false;
             let hasUserInterference = false;
@@ -194,14 +194,27 @@ export function generateDiscoverComposerScript(input: DiscoverComposerInput = {}
 
             const sentinelKeyOf = (element) => {
                 if (!element) return null;
+                let path = '';
+                try {
+                    const parts = [];
+                    let node = element;
+                    for (let d = 0; node && node.nodeType === 1 && node.parentElement && d < 8; d++) {
+                        const parent = node.parentElement;
+                        const index = Array.prototype.indexOf.call(parent.children, node);
+                        parts.unshift((node.tagName || '').toLowerCase() + ':' + index);
+                        node = parent;
+                    }
+                    path = parts.join('>');
+                } catch (_) { path = ''; }
                 return discoverySnapshotKey({
                     tag: (element.tagName || '').toLowerCase(),
                     role: element.getAttribute('role') || '',
                     type: element.getAttribute('type') || '',
-                    testId: element.getAttribute('data-testid') || '',
+                    testId: element.getAttribute('data-testid') || element.getAttribute('data-test-id') || '',
                     ariaLabel: element.getAttribute('aria-label') || '',
                     title: element.getAttribute('title') || '',
-                    composerSubmit: element.hasAttribute('data-composer-submit')
+                    composerSubmit: element.hasAttribute('data-composer-submit'),
+                    path: path
                 });
             };
 
@@ -228,8 +241,8 @@ export function generateDiscoverComposerScript(input: DiscoverComposerInput = {}
             const onExternalEdit = (event) => {
                 if (isOwnWrite) return;
                 try {
-                    const target = event.target;
                     const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+                    const target = path[0] || event.target;
                     if (path.includes(composerEl) || (target && composerEl.contains(target))) {
                         hasExternalEdit = true;
                     }
@@ -238,8 +251,11 @@ export function generateDiscoverComposerScript(input: DiscoverComposerInput = {}
             const onUserInteraction = (event) => {
                 if (isOwnWrite) return;
                 try {
-                    const target = event.target;
-                    if (target === composerEl || composerEl.contains(target)) hasUserInterference = true;
+                    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+                    const target = path[0] || event.target;
+                    if (target === composerEl || (target && composerEl.contains(target)) || path.includes(composerEl)) {
+                        hasUserInterference = true;
+                    }
                 } catch (_) {}
             };
             // The probe text is in the user's composer for the whole window. A
@@ -383,7 +399,7 @@ export function generateDiscoverComposerScript(input: DiscoverComposerInput = {}
                     if (
                         prevActive &&
                         prevActive !== composerEl &&
-                        document.activeElement === composerEl
+                        discoveryDeepActiveElement() === composerEl
                     ) {
                         if (typeof composerEl.blur === 'function') composerEl.blur();
                         if (typeof prevActive.focus === 'function') prevActive.focus();

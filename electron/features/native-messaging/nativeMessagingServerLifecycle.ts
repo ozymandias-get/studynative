@@ -39,12 +39,18 @@ export class NativeMessagingBridgeServer {
   private server: http.Server | null = null
   private healthCheckInterval: ReturnType<typeof setInterval> | null = null
   private isStopped = false
+  private startPromise: Promise<void> | null = null
 
   constructor(private readonly host: BridgeServerHost) {}
 
   start(): Promise<void> {
+    if (this.startPromise) return this.startPromise
     this.isStopped = false
-    return this.listenAttempt()
+    const attempt = this.listenAttempt().finally(() => {
+      if (this.startPromise === attempt) this.startPromise = null
+    })
+    this.startPromise = attempt
+    return attempt
   }
 
   private listenAttempt(): Promise<void> {

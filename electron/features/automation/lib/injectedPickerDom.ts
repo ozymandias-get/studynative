@@ -133,7 +133,9 @@ const STABLE_SELECTOR_PARTS = [
   ['isElementContentEditable', isElementContentEditable],
   ['cssEscape', cssEscape],
   ['escapeCssStringValue', escapeCssStringValue],
-  ['buildCssCandidates', buildCssCandidates]
+  ['buildCssCandidates', buildCssCandidates],
+  ['safeMatchesSelector', safeMatchesSelector],
+  ['pickVerifiedPrimary', pickVerifiedPrimary]
 ] as const
 
 export function buildInjectedPickerDomHelpers(): string {

@@ -1127,5 +1127,15 @@ describe('automationScripts', () => {
         expect(() => new Function(script), `Payload: ${JSON.stringify(payload)}`).not.toThrow()
       }
     })
+
+    it('injects a real whitespace normalizer into the generated script', () => {
+      const script = generateAutoSendScript(
+        { input: '#input', button: '#send', submitMode: 'click' },
+        'hello',
+        false
+      )
+      expect(script).toContain("replace(/\\s+/g, ' ')")
+      expect(script).not.toContain("replace(/s+/g, ' ')")
+    })
   })
 })

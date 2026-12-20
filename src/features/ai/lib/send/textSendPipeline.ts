@@ -363,7 +363,8 @@ export async function executeTextSendPipeline(
             }
             return attachDiagnostics(
               {
-                success: true,
+                success: submitOutcome !== 'delivery_unconfirmed',
+                ...(submitOutcome === 'delivery_unconfirmed' ? { error: 'submit_unverified' } : {}),
                 mode: clickStep.scriptResult?.mode || resolved.aiConfig.submitMode,
                 stage: submitOutcome === 'delivery_unconfirmed' ? 'uncertain' : 'applied',
                 submitOutcome
@@ -517,7 +518,8 @@ export async function executeTextSendPipeline(
     }
     return attachDiagnostics(
       {
-        success: true,
+        success: submitOutcome !== 'delivery_unconfirmed',
+        ...(submitOutcome === 'delivery_unconfirmed' ? { error: 'submit_unverified' } : {}),
         mode: sendStep.scriptResult?.mode || resolved.aiConfig.submitMode,
         stage: submitOutcome === 'delivery_unconfirmed' ? 'uncertain' : 'applied',
         submitOutcome

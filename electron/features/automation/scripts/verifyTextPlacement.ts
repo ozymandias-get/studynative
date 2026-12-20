@@ -62,7 +62,10 @@ export function buildTextVerificationScript(): string {
             // append'te eşitlik, beklenen boş olmadığından değişimi de
             // gerektirir. Beklenen, taslağın yalnızca bir parçasıysa
             // hedef durum sağlanmamış sayılır ve kısmi kabul edilmez.
-            if (actual === expectedFullContent(before, expectedNormalized, appendMode)) {
+            const acceptedAppend =
+                actual === expectedFullContent(before, expectedNormalized, appendMode) ||
+                (appendMode && before && expectedNormalized && actual === before + expectedNormalized);
+            if (acceptedAppend) {
                 return { applied: true, state: 'verified', delta: delta };
             }
             if (actual === before) {
@@ -135,13 +138,16 @@ export function buildTextVerificationScript(): string {
             // eşitlik bu koşulu kapsar). Replace'te aynı metnin yeniden
             // gönderimi değişmemiş olsa da hedef durum sayılır.
             const expectedFull = expectedFullContent(foldedBefore, foldedExpected, appendMode);
-            if (foldedActual === expectedFull) {
+            if (foldedActual === expectedFull ||
+                (appendMode && foldedBefore && foldedExpected && foldedActual === foldedBefore + foldedExpected)) {
                 return { applied: true, state: 'verified', delta: delta };
             }
             return strict;
         };
 
         const verifyTextPlacementWithRetries = async (element, expected, beforeVariants) => {
+            const abortedResult = () => ({ applied: false, state: 'unchanged', delta: 0 });
+            if (typeof isAborted === 'function' && isAborted()) return abortedResult();
             let placement = verifyTextPlacement(element, expected, beforeVariants);
             // Yalnızca alan HİÇ değişmediyse kısa bir pencere taranır: geç
             // (asenkron) DOM güncellemeleri burada yakalanır. Bu sırada
@@ -154,13 +160,17 @@ export function buildTextVerificationScript(): string {
             // karakter karakter yazımına yol açıyordu.
             const UNCHANGED_RETRY_DELAYS = [50, 120, 250];
             for (let attempt = 0; attempt < UNCHANGED_RETRY_DELAYS.length && !placement.applied && placement.state === 'unchanged'; attempt++) {
+                if (typeof isAborted === 'function' && isAborted()) return { applied: false, state: 'unchanged', delta: 0 };
                 await wait(UNCHANGED_RETRY_DELAYS[attempt]);
+                if (typeof isAborted === 'function' && isAborted()) return { applied: false, state: 'unchanged', delta: 0 };
                 placement = verifyTextPlacement(element, expected, beforeVariants);
             }
             if (!placement.applied && placement.state === 'partial') {
+                if (typeof isAborted === 'function' && isAborted()) return { applied: false, state: 'unchanged', delta: 0 };
                 // Kısmi yerleştirmede editörün son durumu gecikebilir; yalnızca
                 // TEK teyit okuması yapılır (yeniden yazma/ekleme yok).
                 await wait(80);
+                if (typeof isAborted === 'function' && isAborted()) return { applied: false, state: 'unchanged', delta: 0 };
                 const confirmed = verifyTextPlacement(element, expected, beforeVariants);
                 if (confirmed.applied) {
                     placement = confirmed;

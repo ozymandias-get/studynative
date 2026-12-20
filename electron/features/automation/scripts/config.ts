@@ -73,15 +73,13 @@ export function serializeAutomationConfig(config: AutomationConfig): SerializedA
       selectors: uniqueSelectors([
         config.input,
         ...(Array.isArray(config.inputCandidates) ? config.inputCandidates : []),
-        config.waitFor,
         ...repairInputSelectors
       ]),
       fingerprint: config.inputFingerprint || null,
       primary: config.input ?? null,
       primarySelectors: uniqueSelectors([
         config.input,
-        ...(Array.isArray(config.inputCandidates) ? config.inputCandidates : []),
-        config.waitFor
+        ...(Array.isArray(config.inputCandidates) ? config.inputCandidates : [])
       ]),
       repairSelector: repairInput,
       repairSelectors: repairInputSelectors,

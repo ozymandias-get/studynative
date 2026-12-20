@@ -99,7 +99,7 @@ describe('selector site catalogue', () => {
     expect(findSelectorSiteMatch('example.com', [first, second])?.ambiguous).toBe(true)
   })
 
-  it('refuses two sites sharing a hostname even when their entry paths differ', () => {
+  it('prefers the most specific path when two sites share a hostname', () => {
     const first = target({
       siteId: 'assistant-a',
       hostname: 'example.com',
@@ -111,14 +111,14 @@ describe('selector site catalogue', () => {
       pathPrefix: '/assistant-b'
     })
     const sites = [first, second]
-    expect(findSelectorSiteMatch('example.com', sites, '/assistant-a')?.ambiguous).toBe(true)
-    expect(matchSelectorSite('example.com', sites, '/assistant-a')).toBeNull()
-    expect(matchSelectorSite('example.com', sites, '/assistant-b')).toBeNull()
+    expect(findSelectorSiteMatch('example.com', sites, '/assistant-a')?.ambiguous).toBe(false)
+    expect(matchSelectorSite('example.com', sites, '/assistant-a')?.siteId).toBe('assistant-a')
+    expect(matchSelectorSite('example.com', sites, '/assistant-b')?.siteId).toBe('assistant-b')
     // A path below a site that only exists elsewhere is not that site.
     expect(matchSelectorSite('example.com', [first], '/other')).toBeNull()
   })
 
-  it('refuses built-in and custom sites colliding on the same hostname', () => {
+  it('allows a path-scoped custom site next to the built-in site on the same hostname', () => {
     const builtin = target({ siteId: 'chatgpt', hostname: 'chatgpt.com', hosts: ['chatgpt.com'] })
     const custom = target({
       siteId: 'custom:my-gpt',
@@ -126,9 +126,9 @@ describe('selector site catalogue', () => {
       hosts: ['chatgpt.com'],
       pathPrefix: '/g/custom'
     })
-    expect(findSelectorSiteMatch('chatgpt.com', [builtin, custom], '/g/custom')?.ambiguous).toBe(
-      true
-    )
+    const match = findSelectorSiteMatch('chatgpt.com', [builtin, custom], '/g/custom')
+    expect(match?.ambiguous).toBe(false)
+    expect(match?.site.siteId).toBe('custom:my-gpt')
   })
 
   it('keeps distinct subdomains with a shared canonical hostname independent', () => {
@@ -175,7 +175,7 @@ describe('selector site catalogue', () => {
         health: 'needs_repick'
       }
     })
-    expect(unattributed).toEqual({ input: 'unknown', button: 'unknown' })
+    expect(unattributed).toEqual({ input: 'needs_repick', button: 'needs_repick' })
 
     const staged = statusOfSite(chatgpt, {
       'chatgpt.com': {

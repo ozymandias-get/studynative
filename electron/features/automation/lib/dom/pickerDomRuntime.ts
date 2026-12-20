@@ -23,20 +23,31 @@ export function isElementContentEditable(el: Element): boolean {
 export function inferSendLikeControl(el: Element): boolean {
   const R =
     /\b(send|gönder|submit)\b|send-?message|sendmessage|send_message|composer-?send|send-button|sendbutton|submit_message|message_send|send_/i
+  const VOICE =
+    /(^|\s|-|_)(mikrofon|sesli|dikte|konuş|konus|mic|microphone|dictate|dictation|voice|speak|speech|talk|record|recording|transcribe|transcription|audio)(\s|-|_|$)/i
   const al = (el.getAttribute('aria-label') || '').toLowerCase()
-  if (R.test(al)) return true
   const title = (el.getAttribute('title') || '').toLowerCase()
-  if (R.test(title)) return true
   const tid = (
     el.getAttribute('data-testid') ||
     el.getAttribute('data-test-id') ||
     ''
   ).toLowerCase()
-  if (R.test(tid)) return true
-  if (el instanceof HTMLElement && typeof el.className === 'string') {
-    const cls = el.className.toLowerCase()
-    if (R.test(cls)) return true
-  }
+  const text = String((el as HTMLElement).innerText || el.textContent || '')
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120)
+    .toLowerCase()
+  const cls =
+    el instanceof HTMLElement && typeof el.className === 'string' ? el.className.toLowerCase() : ''
+  const voiceSignals = [al, title, tid, text, cls].join(' ')
+  const hasDictation =
+    el.hasAttribute('data-start-dictation') ||
+    el.hasAttribute('data-cancel-dictation') ||
+    el.hasAttribute('data-submit-dictation')
+  if (hasDictation || VOICE.test(voiceSignals)) return false
+  if (el.hasAttribute('data-composer-submit')) return true
+  if (R.test(al) || R.test(title) || R.test(tid) || R.test(text)) return true
+  if (cls && R.test(cls)) return true
   return false
 }
 export function getElementInfo(el: PickerElement): PickerElementInfo {
@@ -191,7 +202,13 @@ export { GENERATED_TOKEN_REGEX, SAFE_CLASS_TOKEN_REGEX }
 
 export function escapeCssStringValue(str: string): string {
   if (typeof str !== 'string' || !str) return ''
-  return str.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
+  return str
+    .replaceAll('\\', '\\\\')
+    .replaceAll('"', '\\"')
+    .replaceAll('\n', '\\a ')
+    .replaceAll('\r', '\\d ')
+    .replaceAll('\f', '\\c ')
+    .replaceAll('\0', '\\fffd ')
 }
 
 export function cssEscape(value: string): string {
@@ -311,9 +328,14 @@ export function buildSelectorSegment(el: Element) {
     return `#${cssEscape(safeId)}`
   }
 
-  const testId = el.getAttribute('data-testid')
-  if (testId && testId.length < 256) {
-    return `${tag}[data-testid="${escapeCssStringValue(testId)}"]`
+  const testIdAttr = el.hasAttribute('data-testid')
+    ? 'data-testid'
+    : el.hasAttribute('data-test-id')
+      ? 'data-test-id'
+      : null
+  const testId = testIdAttr ? el.getAttribute(testIdAttr) : null
+  if (testIdAttr && testId && testId.length < 256) {
+    return `${tag}[${testIdAttr}="${escapeCssStringValue(testId)}"]`
   }
 
   const nthChild = getNthChild(el)
@@ -343,7 +365,7 @@ export function buildHostChain(el: Element) {
       selector: buildSelectorSegment(host),
       tag: host.tagName.toLowerCase(),
       safeId: getSafeId(host),
-      dataTestId: host.getAttribute('data-testid'),
+      dataTestId: host.getAttribute('data-testid') || host.getAttribute('data-test-id'),
       classTokens: getSafeClassTokens(host),
       nthChild: getNthChild(host)
     })
@@ -364,7 +386,12 @@ export function buildCssCandidates(el: Element, kind: 'input' | 'button') {
   const tag = el.tagName.toLowerCase()
   const candidates: string[] = []
   const safeId = getSafeId(el)
-  const testId = el.getAttribute('data-testid')
+  const testIdAttr = el.hasAttribute('data-testid')
+    ? 'data-testid'
+    : el.hasAttribute('data-test-id')
+      ? 'data-test-id'
+      : null
+  const testId = testIdAttr ? el.getAttribute(testIdAttr) : null
   const name = el.getAttribute('name')
   const placeholder = el.getAttribute('placeholder')
   const ariaLabel = el.getAttribute('aria-label')
@@ -378,9 +405,9 @@ export function buildCssCandidates(el: Element, kind: 'input' | 'button') {
     pushCandidate(candidates, `#${cssEscape(safeId)}`)
   }
 
-  if (testId && testId.length < 256) {
-    pushCandidate(candidates, `${tag}[data-testid="${escapeCssStringValue(testId)}"]`)
-    pushCandidate(candidates, `[data-testid="${escapeCssStringValue(testId)}"]`)
+  if (testIdAttr && testId && testId.length < 256) {
+    pushCandidate(candidates, `${tag}[${testIdAttr}="${escapeCssStringValue(testId)}"]`)
+    pushCandidate(candidates, `[${testIdAttr}="${escapeCssStringValue(testId)}"]`)
   }
 
   if (name && name.length < 256) {
@@ -484,7 +511,12 @@ export function safeMatchesSelector(el: Element, selector: string): boolean {
 export function pickVerifiedPrimary(el: Element, candidates: string[]): string | null {
   if (!el || !Array.isArray(candidates) || candidates.length === 0) return null
   const verified = candidates.filter((c) => safeMatchesSelector(el, c))
-  if (verified.length === 0) return candidates[0] || null
+  if (verified.length === 0) {
+    // If the element supports matches(), every candidate failed verification:
+    // returning candidates[0] would persist a selector that cannot match it.
+    if (typeof el.matches === 'function') return null
+    return candidates[0] || null
+  }
   // Prefer a candidate that uniquely identifies `el` within its own root node
   // (Document or ShadowRoot). Querying `document` directly when `el` is inside
   // a ShadowRoot can match an unrelated outer element (e.g. a single `<button>`
@@ -598,7 +630,8 @@ export function generateLocatorBundle(
   const ariaLabel = el.getAttribute('aria-label')
   const isContentEditable = isElementContentEditable(el)
   const safeId = getSafeId(el)
-  const dataTestId = el.getAttribute('data-testid')
+  const dataTestId = el.getAttribute('data-testid') || el.getAttribute('data-test-id')
+  const name = el.getAttribute('name') || undefined
   const classTokens = getSafeClassTokens(el)
   const fingerprint: AutomationElementFingerprint = {
     ...buildFingerprintIdentityFields({
@@ -608,7 +641,7 @@ export function generateLocatorBundle(
       contentEditable: isContentEditable,
       includeText: kind === 'button',
       text: kind === 'button' ? getVisibleText(el) : null,
-      name: primaryAttribute?.attribute === 'name' ? primaryAttribute.value : undefined,
+      name: name || (primaryAttribute?.attribute === 'name' ? primaryAttribute.value : undefined),
       placeholder,
       ariaLabel,
       dataTestId,

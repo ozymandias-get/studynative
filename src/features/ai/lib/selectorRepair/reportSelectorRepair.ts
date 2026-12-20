@@ -20,6 +20,7 @@
  * repair, and this function never rejects, so a background failure can never
  * turn a successful send into an error.
  */
+import { canonicalizeHostname } from '@shared-core/selectorConfig'
 import type {
   AiPlatform,
   AiSelectorConfig,
@@ -47,7 +48,7 @@ interface ReportSelectorRepairParams {
   configCache: ConfigCache
 }
 
-function extractHostname(currentUrl: string): string | null {
+function extractRawHostname(currentUrl: string): string | null {
   try {
     return new URL(currentUrl).hostname.toLowerCase()
   } catch {
@@ -183,6 +184,13 @@ async function processRepair(params: {
   const latest = await readLatestSelectorConfig(hostname)
   const sendTime = asSingleSelectorConfig(aiConfig)
   const baseConfig = latest ?? sendTime ?? (aiConfig as AiSelectorConfig)
+  // Update the exact key that already exists in the store (for example
+  // `chat.deepseek.com`) instead of writing a canonical alias that the exact
+  // record would shadow on the next read.
+  const storageHostname =
+    (typeof latest?.sourceHostname === 'string' && latest.sourceHostname.trim().toLowerCase()) ||
+    canonicalizeHostname(hostname) ||
+    hostname
   const hasInputMoved = latest !== null && hasFieldLocatorMoved(sendTime, latest, 'input')
   const hasButtonMoved = latest !== null && hasFieldLocatorMoved(sendTime, latest, 'button')
 
@@ -211,7 +219,7 @@ async function processRepair(params: {
   if (!evaluation?.shouldPersist) return false
 
   const hasPersisted = await applySelectorRepair({
-    hostname,
+    hostname: storageHostname,
     patch: evaluation.patch,
     queryClient,
     configCache
@@ -234,15 +242,16 @@ export function reportSelectorRepair(params: ReportSelectorRepairParams): Promis
   const { aiConfig, currentUrl, diagnostics, queryClient, configCache } = params
 
   try {
-    const hostname = extractHostname(currentUrl)
+    const hostname = extractRawHostname(currentUrl)
     if (!hostname) return Promise.resolve(false)
+    const queueHostname = canonicalizeHostname(hostname) || hostname
 
     // Synchronous and cheap: a send that used no recovered locator never
     // touches the queue or the disk.
     const evidence = aggregateLogicalSendEvidence(diagnostics)
     if (!evidence) return Promise.resolve(false)
 
-    return enqueueSelectorRepair(hostname, () =>
+    return enqueueSelectorRepair(queueHostname, () =>
       processRepair({ hostname, evidence, aiConfig, queryClient, configCache })
     ).catch((err: unknown) => {
       // Failure isolation: log and return. The queue tail is never rejected, so

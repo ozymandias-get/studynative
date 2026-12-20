@@ -28,10 +28,19 @@ const generateClickSendScript = (
   options?: ClickSendScriptOptions
 ): string => {
   const serialized = serializeAutomationConfig(config)
+  const providedComposerNodeId = options?.composerNodeId
+  if (
+    providedComposerNodeId !== undefined &&
+    providedComposerNodeId !== null &&
+    (typeof providedComposerNodeId !== 'string' ||
+      !COMPOSER_NODE_ID_PATTERN.test(providedComposerNodeId))
+  ) {
+    throw new Error('invalid_composer_node_id')
+  }
   const expectedComposerNodeId =
-    typeof options?.composerNodeId === 'string' &&
-    COMPOSER_NODE_ID_PATTERN.test(options.composerNodeId)
-      ? options.composerNodeId
+    typeof providedComposerNodeId === 'string' &&
+    COMPOSER_NODE_ID_PATTERN.test(providedComposerNodeId)
+      ? providedComposerNodeId
       : null
   const performSubmitScript = buildPerformSubmitScript({
     includeInputLookupForEnter: true,

@@ -29,7 +29,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 34   |
-| import             | 1650 |
+| import             | 1652 |
 | mixed              | 103  |
 | mixed-reexport     | 5    |
 | re-export          | 101  |
@@ -37,7 +37,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | type-only-reexport | 19   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.
-- External paket kenari: **622**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
+- External paket kenari: **622**; unresolved internal import: **5**; calisma zamaninda uretilen dinamik import: **1**.
 
 ## Moduller arasi kenarlar
 
@@ -49,7 +49,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `feature-pdf -> renderer-shared`                                    | 86     |
 | `electron-feature-ai -> shared-contracts`                           | 52     |
 | `feature-settings -> shared-contracts`                              | 38     |
-| `feature-ai -> shared-contracts`                                    | 35     |
+| `feature-ai -> shared-contracts`                                    | 36     |
 | `feature-pdf -> app-shell`                                          | 34     |
 | `feature-settings -> app-shell`                                     | 32     |
 | `electron-app -> electron-core`                                     | 24     |
@@ -60,9 +60,9 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `electron-feature-native-messaging -> shared-contracts`             | 18     |
 | `app-shell -> shared-contracts`                                     | 17     |
 | `electron-feature-ai-view -> electron-core`                         | 17     |
+| `electron-feature-ai-view -> shared-contracts`                      | 17     |
 | `electron-feature-web-session -> electron-core`                     | 17     |
 | `app-shell -> feature-pdf`                                          | 16     |
-| `electron-feature-ai-view -> shared-contracts`                      | 16     |
 | `platform-bridge -> shared-contracts`                               | 16     |
 | `electron-feature-native-messaging -> electron-core`                | 15     |
 | `feature-pdf -> shared-contracts`                                   | 15     |
@@ -179,6 +179,16 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | From                                             | Line | Neden                                                   |
 | ------------------------------------------------ | ---- | ------------------------------------------------------- |
 | `scripts/generate-extension-selector-engine.mjs` | 59   | non-static dynamic import cannot be resolved statically |
+
+## Unresolved internal importlar
+
+| From                                             | Line | Specifier                           | Neden                       |
+| ------------------------------------------------ | ---- | ----------------------------------- | --------------------------- |
+| `electron/features/ai-view/aiViewCdpSession.ts`  | 4    | `../../../shared/aiOriginPolicy.js` | no matching repository file |
+| `electron/features/ai/aiConfigScalars.ts`        | 15   | `../../../shared/aiOriginPolicy.js` | no matching repository file |
+| `electron/features/ai/aiRegistryHandlers.ts`     | 8    | `../../../shared/aiOriginPolicy.js` | no matching repository file |
+| `electron/features/ai/selectorIngestTransfer.ts` | 23   | `../../../shared/aiOriginPolicy.js` | no matching repository file |
+| `electron/features/ai/selectorTargets.ts`        | 25   | `../../../shared/aiOriginPolicy.js` | no matching repository file |
 
 ## External paketler (ilk 20)
 

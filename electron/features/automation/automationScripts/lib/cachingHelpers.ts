@@ -175,8 +175,23 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
             // Function drift on the SAME node (same tag, same selector still
             // matching, but the control now serves another purpose): compare
             // the saved identity attributes. A single changed attribute is
-            // positive drift evidence — not uncertainty.
+            // positive drift evidence - not uncertainty.
             if (fingerprint && element.getAttribute) {
+                let strongIdentityMatched = false;
+                if (typeof fingerprint.dataTestId === 'string' && fingerprint.dataTestId) {
+                    let actualTid = null;
+                    try {
+                        actualTid = element.getAttribute('data-testid') || element.getAttribute('data-test-id');
+                    } catch (_) {
+                        actualTid = null;
+                    }
+                    if (actualTid !== fingerprint.dataTestId) return false;
+                    strongIdentityMatched = true;
+                }
+                if (typeof fingerprint.safeId === 'string' && fingerprint.safeId) {
+                    const actualId = element.id || (element.getAttribute && element.getAttribute('id'));
+                    if (actualId && actualId === fingerprint.safeId) strongIdentityMatched = true;
+                }
                 const pairs = [
                     ['role', fingerprint.role],
                     ['placeholder', fingerprint.placeholder],
@@ -188,6 +203,9 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
                     const attr = pairs[i][0];
                     const expected = pairs[i][1];
                     if (typeof expected === 'string' && expected) {
+                        // Localized/dynamic placeholder and aria-label text may
+                        // change while the strong id still identifies the node.
+                        if (strongIdentityMatched && (attr === 'placeholder' || attr === 'aria-label')) continue;
                         let actual = null;
                         try {
                             actual = element.getAttribute(attr);
@@ -197,15 +215,6 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
                         if (actual !== expected) return false;
                     }
                 }
-                if (typeof fingerprint.dataTestId === 'string' && fingerprint.dataTestId) {
-                    let actualTid = null;
-                    try {
-                        actualTid = element.getAttribute('data-testid') || element.getAttribute('data-test-id');
-                    } catch (_) {
-                        actualTid = null;
-                    }
-                    if (actualTid !== fingerprint.dataTestId) return false;
-                }
             }
         } catch (_) {
             return true;
@@ -213,7 +222,7 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
         return true;
     };
 
-    const getCachedElement = (kind, lookup, diagnostics) => {
+    const getCachedElement = (kind, lookup, diagnostics, config) => {
         const entry = getCacheEntry(kind, lookup);
 
         if (isCacheStale(entry)) {
@@ -306,7 +315,23 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
         diagnostics.matchedSelector = entry.matchedSelector || diagnostics.requestedSelector || null;
         entry.lastUsedAt = nowMs;
         entry.successCount = (entry.successCount || 0) + 1;
-        __replayRepairEvidence(entry, diagnostics);
+        const evidence = entry.repairEvidence;
+        if (evidence
+            && evidence.repairReason === 'blocked_send_control'
+            && typeof __annotateSelectorResolution === 'function'
+            && typeof isReadyForInteraction === 'function'
+            && isReadyForInteraction(element)) {
+            // The control was only temporarily disabled when first cached; a
+            // fresh annotation avoids replaying the stale blocked verdict.
+            __annotateSelectorResolution(diagnostics, kind, {
+                element,
+                matchedSelector: entry.matchedSelector,
+                strategy: evidence.strategy || 'semantic'
+            }, config);
+            entry.repairEvidence = __snapshotRepairEvidence(diagnostics, evidence.strategy || 'semantic');
+        } else {
+            __replayRepairEvidence(entry, diagnostics);
+        }
         return {
             element,
             matchedSelector: diagnostics.matchedSelector,

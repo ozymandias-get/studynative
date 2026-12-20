@@ -71,7 +71,7 @@ var StudyNativeSelectorEngine = (function () {
 };
         const escapeCssStringValue = function escapeCssStringValue(str) {
   if (typeof str !== "string" || !str) return "";
-  return str.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+  return str.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\a ").replaceAll("\r", "\\d ").replaceAll("\f", "\\c ").replaceAll("\0", "\\fffd ");
 };
         const buildSelectorSegment = function buildSelectorSegment(el) {
   const tag = el.tagName.toLowerCase();
@@ -79,9 +79,10 @@ var StudyNativeSelectorEngine = (function () {
   if (safeId) {
     return `#${cssEscape(safeId)}`;
   }
-  const testId = el.getAttribute("data-testid");
-  if (testId && testId.length < 256) {
-    return `${tag}[data-testid="${escapeCssStringValue(testId)}"]`;
+  const testIdAttr = el.hasAttribute("data-testid") ? "data-testid" : el.hasAttribute("data-test-id") ? "data-test-id" : null;
+  const testId = testIdAttr ? el.getAttribute(testIdAttr) : null;
+  if (testIdAttr && testId && testId.length < 256) {
+    return `${tag}[${testIdAttr}="${escapeCssStringValue(testId)}"]`;
   }
   const nthChild = getNthChild(el);
   return nthChild ? `${tag}:nth-child(${nthChild})` : tag;
@@ -105,7 +106,7 @@ var StudyNativeSelectorEngine = (function () {
       selector: buildSelectorSegment(host),
       tag: host.tagName.toLowerCase(),
       safeId: getSafeId(host),
-      dataTestId: host.getAttribute("data-testid"),
+      dataTestId: host.getAttribute("data-testid") || host.getAttribute("data-test-id"),
       classTokens: getSafeClassTokens(host),
       nthChild: getNthChild(host)
     });
@@ -117,7 +118,8 @@ var StudyNativeSelectorEngine = (function () {
   const tag = el.tagName.toLowerCase();
   const candidates = [];
   const safeId = getSafeId(el);
-  const testId = el.getAttribute("data-testid");
+  const testIdAttr = el.hasAttribute("data-testid") ? "data-testid" : el.hasAttribute("data-test-id") ? "data-test-id" : null;
+  const testId = testIdAttr ? el.getAttribute(testIdAttr) : null;
   const name = el.getAttribute("name");
   const placeholder = el.getAttribute("placeholder");
   const ariaLabel = el.getAttribute("aria-label");
@@ -129,9 +131,9 @@ var StudyNativeSelectorEngine = (function () {
   if (safeId) {
     pushCandidate(candidates, `#${cssEscape(safeId)}`);
   }
-  if (testId && testId.length < 256) {
-    pushCandidate(candidates, `${tag}[data-testid="${escapeCssStringValue(testId)}"]`);
-    pushCandidate(candidates, `[data-testid="${escapeCssStringValue(testId)}"]`);
+  if (testIdAttr && testId && testId.length < 256) {
+    pushCandidate(candidates, `${tag}[${testIdAttr}="${escapeCssStringValue(testId)}"]`);
+    pushCandidate(candidates, `[${testIdAttr}="${escapeCssStringValue(testId)}"]`);
   }
   if (name && name.length < 256) {
     pushCandidate(candidates, `${tag}[name="${escapeCssStringValue(name)}"]`);
@@ -195,7 +197,10 @@ var StudyNativeSelectorEngine = (function () {
         const pickVerifiedPrimary = function pickVerifiedPrimary(el, candidates) {
   if (!el || !Array.isArray(candidates) || candidates.length === 0) return null;
   const verified = candidates.filter((c) => safeMatchesSelector(el, c));
-  if (verified.length === 0) return candidates[0] || null;
+  if (verified.length === 0) {
+    if (typeof el.matches === "function") return null;
+    return candidates[0] || null;
+  }
   const rootNode = typeof el.getRootNode === "function" ? el.getRootNode() : null;
   const scope = rootNode && typeof rootNode.querySelectorAll === "function" ? rootNode : typeof document !== "undefined" && typeof document.querySelectorAll === "function" ? document : null;
   if (scope) {
@@ -224,16 +229,20 @@ var StudyNativeSelectorEngine = (function () {
 };
         const inferSendLikeControl = function inferSendLikeControl(el) {
   const R = /\b(send|gönder|submit)\b|send-?message|sendmessage|send_message|composer-?send|send-button|sendbutton|submit_message|message_send|send_/i;
+  const VOICE = /(^|\s|-|_)(mikrofon|sesli|dikte|konuş|konus|mic|microphone|dictate|dictation|voice|speak|speech|talk|record|recording|transcribe|transcription|audio)(\s|-|_|$)/i;
   const al = (el.getAttribute("aria-label") || "").toLowerCase();
-  if (R.test(al)) return true;
   const title = (el.getAttribute("title") || "").toLowerCase();
-  if (R.test(title)) return true;
   const tid = (el.getAttribute("data-testid") || el.getAttribute("data-test-id") || "").toLowerCase();
-  if (R.test(tid)) return true;
-  if (el instanceof HTMLElement && typeof el.className === "string") {
-    const cls = el.className.toLowerCase();
-    if (R.test(cls)) return true;
-  }
+  const text = String(
+    el.innerText || el.textContent || ""
+  ).replace(/\s+/g, " ").trim().slice(0, 120).toLowerCase();
+  const cls = el instanceof HTMLElement && typeof el.className === "string" ? el.className.toLowerCase() : "";
+  const voiceSignals = [al, title, tid, text, cls].join(" ");
+  const hasDictation = el.hasAttribute("data-start-dictation") || el.hasAttribute("data-cancel-dictation") || el.hasAttribute("data-submit-dictation");
+  if (hasDictation || VOICE.test(voiceSignals)) return false;
+  if (el.hasAttribute("data-composer-submit")) return true;
+  if (R.test(al) || R.test(title) || R.test(tid) || R.test(text)) return true;
+  if (cls && R.test(cls)) return true;
   return false;
 };
         const getElementInfo = function getElementInfo(el) {
@@ -396,7 +405,8 @@ var StudyNativeSelectorEngine = (function () {
   const ariaLabel = el.getAttribute("aria-label");
   const isContentEditable = isElementContentEditable(el);
   const safeId = getSafeId(el);
-  const dataTestId = el.getAttribute("data-testid");
+  const dataTestId = el.getAttribute("data-testid") || el.getAttribute("data-test-id");
+  const name = el.getAttribute("name") || void 0;
   const classTokens = getSafeClassTokens(el);
   const fingerprint = {
     ...buildFingerprintIdentityFields({
@@ -406,7 +416,7 @@ var StudyNativeSelectorEngine = (function () {
       contentEditable: isContentEditable,
       includeText: kind === "button",
       text: kind === "button" ? getVisibleText(el) : null,
-      name: primaryAttribute?.attribute === "name" ? primaryAttribute.value : void 0,
+      name: name || (primaryAttribute?.attribute === "name" ? primaryAttribute.value : void 0),
       placeholder,
       ariaLabel,
       dataTestId,
@@ -571,8 +581,9 @@ var StudyNativeSelectorEngine = (function () {
     const discoveryCollectRoots = function discoveryCollectRoots() {
   const roots = [document];
   const seenRoots = /* @__PURE__ */ new Set([document]);
-  const maxRoots = 8;
-  const maxHosts = 2500;
+  const seenHosts = /* @__PURE__ */ new Set();
+  let maxRoots = 24;
+  let maxHosts = 2e4;
   let scannedHosts = 0;
   const addRoot = (root) => {
     if (seenRoots.has(root) || roots.length >= maxRoots) return false;
@@ -580,36 +591,59 @@ var StudyNativeSelectorEngine = (function () {
     roots.push(root);
     return true;
   };
-  const walk = (root) => {
-    if (roots.length >= maxRoots || scannedHosts >= maxHosts) return;
-    let hosts = [];
-    try {
-      hosts = [...root.querySelectorAll("*")].slice(0, maxHosts - scannedHosts);
-    } catch {
-      return;
+  const visitHost = (host) => {
+    if (seenHosts.has(host) || roots.length >= maxRoots) return;
+    seenHosts.add(host);
+    const shadow = host.shadowRoot;
+    if (shadow && addRoot(shadow)) {
+      walk(shadow);
     }
-    for (const host of hosts) {
-      if (roots.length >= maxRoots || scannedHosts >= maxHosts) return;
-      scannedHosts += 1;
-      const shadow = host.shadowRoot;
-      if (shadow && addRoot(shadow)) {
-        walk(shadow);
+    if (roots.length >= maxRoots) return;
+    const tag = (host.tagName || "").toLowerCase();
+    if (tag === "iframe" || tag === "frame") {
+      let inner = null;
+      try {
+        inner = host.contentDocument;
+      } catch {
+        inner = null;
       }
-      if (roots.length >= maxRoots || scannedHosts >= maxHosts) return;
-      const tag = (host.tagName || "").toLowerCase();
-      if (tag === "iframe" || tag === "frame") {
-        let inner = null;
-        try {
-          inner = host.contentDocument;
-        } catch {
-          inner = null;
-        }
-        if (inner && addRoot(inner)) {
-          walk(inner);
-        }
+      if (inner && addRoot(inner)) {
+        walk(inner);
       }
     }
   };
+  const walk = (root) => {
+    if (roots.length >= maxRoots || scannedHosts >= maxHosts) return;
+    let walker;
+    try {
+      walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+    } catch {
+      return;
+    }
+    let node = walker.nextNode();
+    while (node && roots.length < maxRoots && scannedHosts < maxHosts) {
+      scannedHosts += 1;
+      visitHost(node);
+      if (roots.length >= maxRoots || scannedHosts >= maxHosts) return;
+      node = walker.nextNode();
+    }
+  };
+  try {
+    let active = document.activeElement;
+    while (active && active.shadowRoot?.activeElement) {
+      active = active.shadowRoot.activeElement;
+    }
+    while (active) {
+      visitHost(active);
+      if (active.parentElement) {
+        active = active.parentElement;
+      } else {
+        const parentRoot = typeof active.getRootNode === "function" ? active.getRootNode() : null;
+        active = parentRoot && "host" in parentRoot && parentRoot.host instanceof Element ? parentRoot.host : null;
+      }
+    }
+  } catch {
+  }
   walk(document);
   return roots;
 };
@@ -765,8 +799,20 @@ var StudyNativeSelectorEngine = (function () {
 };
     const discoveryScoreButtonCandidate = function discoveryScoreButtonCandidate(el, input, isWithinComposer) {
   const signals = [];
-  const blocked = discoveryRejectHiddenOrBlocked(el, signals);
-  if (blocked) return blocked;
+  if (!discoveryIsVisibleElement(el)) return { score: 0, signals, rejected: "hidden" };
+  const isDisabled = discoveryIsDisabled(el);
+  if (isDisabled) {
+    let inert = false;
+    try {
+      inert = Boolean(el.closest("[inert]"));
+    } catch {
+      inert = false;
+    }
+    if (inert) {
+      return { score: 0, signals: ["blocked_control"], rejected: "blocked_control" };
+    }
+    signals.push("disabled_submit");
+  }
   if (discoveryIsBlockedControl(el)) {
     return { score: 0, signals: ["blocked_control"], rejected: "blocked_control" };
   }
@@ -836,6 +882,7 @@ var StudyNativeSelectorEngine = (function () {
   if (!isWithinComposer && !signals.includes("near_composer") && !discoveryHasSendSignal(el)) {
     return { score: 0, signals: ["unrelated_form"], rejected: "pair_mismatch" };
   }
+  if (isDisabled) score = Math.max(0, score - 10);
   return { score: Math.min(100, score), signals, rejected: null };
 };
     const discoveryBestCandidate = function discoveryBestCandidate(candidates, scoreOf) {
@@ -1121,9 +1168,10 @@ var StudyNativeSelectorEngine = (function () {
   const tag = el.tagName.toLowerCase();
   const safeId = getSafeId(el);
   if (safeId) return "#" + cssEscape(safeId);
-  const testId = el.getAttribute("data-testid");
-  if (testId && testId.length < 256) {
-    return tag + '[data-testid="' + escapeCssStringValue(testId) + '"]';
+  const testIdAttr = el.hasAttribute("data-testid") ? "data-testid" : el.hasAttribute("data-test-id") ? "data-test-id" : null;
+  const testId = testIdAttr ? el.getAttribute(testIdAttr) : null;
+  if (testIdAttr && testId && testId.length < 256) {
+    return tag + "[" + testIdAttr + '="' + escapeCssStringValue(testId) + '"]';
   }
   const nth = getNthChild(el);
   return nth ? tag + ":nth-child(" + nth + ")" : tag;
@@ -1147,7 +1195,7 @@ var StudyNativeSelectorEngine = (function () {
       selector: discoverySelectorSegment(host),
       tag: host.tagName.toLowerCase(),
       safeId: getSafeId(host),
-      dataTestId: host.getAttribute("data-testid"),
+      dataTestId: host.getAttribute("data-testid") || host.getAttribute("data-test-id"),
       classTokens: getSafeClassTokens(host),
       nthChild: getNthChild(host)
     });
@@ -1165,7 +1213,8 @@ var StudyNativeSelectorEngine = (function () {
   const type = el.getAttribute("type");
   const placeholder = el.getAttribute("placeholder");
   const ariaLabel = el.getAttribute("aria-label");
-  const dataTestId = el.getAttribute("data-testid");
+  const dataTestId = el.getAttribute("data-testid") || el.getAttribute("data-test-id");
+  const name = el.getAttribute("name");
   const safeId = getSafeId(el);
   const classTokens = getSafeClassTokens(el);
   const text = kind === "button" ? String(el.innerText || el.textContent || "").replaceAll(/\s+/g, " ").trim().slice(0, 256) : "";
@@ -1177,11 +1226,16 @@ var StudyNativeSelectorEngine = (function () {
   if (placeholder) fingerprint.placeholder = placeholder;
   if (ariaLabel) fingerprint.ariaLabel = ariaLabel;
   if (dataTestId) fingerprint.dataTestId = dataTestId;
+  if (name) fingerprint.name = name;
   if (safeId) fingerprint.safeId = safeId;
   if (classTokens.length > 0) fingerprint.classTokens = classTokens;
   fingerprint.localPath = discoveryLocalPath(el);
   fingerprint.hostChain = discoveryHostChain(el);
-  return { selector: candidates[0], candidates, fingerprint };
+  return {
+    selector: pickVerifiedPrimary(el, candidates) || candidates[0],
+    candidates,
+    fingerprint
+  };
 };
     const discoveryComposerIsEmpty = function discoveryComposerIsEmpty(el) {
   if (!el) return false;
@@ -1233,14 +1287,29 @@ var StudyNativeSelectorEngine = (function () {
     return records;
   }
   for (const node of nodes) {
+    let domPath = "";
+    try {
+      const parts = [];
+      let cursor = node;
+      for (let d = 0; cursor && cursor.nodeType === 1 && cursor.parentElement && d < 8; d++) {
+        const parent = cursor.parentElement;
+        const index = Array.prototype.indexOf.call(parent.children, cursor);
+        parts.unshift(`${(cursor.tagName || "").toLowerCase()}:${index}`);
+        cursor = parent;
+      }
+      domPath = parts.join(">");
+    } catch {
+      domPath = "";
+    }
     records.push({
       tag: (node.tagName || "").toLowerCase(),
       role: node.getAttribute("role") || "",
       type: node.getAttribute("type") || "",
-      testId: node.getAttribute("data-testid") || "",
+      testId: node.getAttribute("data-testid") || node.getAttribute("data-test-id") || "",
       ariaLabel: node.getAttribute("aria-label") || "",
       title: node.getAttribute("title") || "",
       composerSubmit: node.hasAttribute("data-composer-submit"),
+      path: domPath,
       disabled: discoveryIsDisabled(node),
       visible: discoveryIsVisibleElement(node),
       rect: (() => {
@@ -1263,7 +1332,8 @@ var StudyNativeSelectorEngine = (function () {
     record.testId,
     record.ariaLabel,
     record.title,
-    record.composerSubmit ? "submit" : ""
+    record.composerSubmit ? "submit" : "",
+    record.path || ""
   ].join("|");
 };
     const discoveryDiffRegion = function discoveryDiffRegion(before, after) {
@@ -1517,8 +1587,12 @@ var StudyNativeSelectorEngine = (function () {
             try { control = node.closest('button, [role="button"], a'); } catch (e) { control = null; }
             if (control && roleBox.contains(control)) return null;
             var inner = null;
-            try { inner = roleBox.querySelector(textEntryQuery); } catch (e) { inner = null; }
-            if (inner && !isTextEntryControl(inner)) inner = null;
+            try {
+                var innerCandidates = roleBox.querySelectorAll(textEntryQuery);
+                for (var i = 0; i < innerCandidates.length; i++) {
+                    if (isTextEntryControl(innerCandidates[i])) { inner = innerCandidates[i]; break; }
+                }
+            } catch (e) { inner = null; }
             return inner || roleBox;
         };
 

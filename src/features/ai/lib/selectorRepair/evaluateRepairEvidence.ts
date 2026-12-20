@@ -354,6 +354,10 @@ function promoteLocator(params: {
       // old primary's fingerprint here would make the runtime reject the very
       // selector that just earned three successes.
       [fingerprintKey]: candidate.sourceFingerprint ?? null,
+      // Keep a derived waitFor in sync with a promoted input locator.
+      ...(kind === 'input' && (!config.waitFor || config.waitFor === config.input)
+        ? { waitFor: promoted.primary }
+        : {}),
       health: 'repaired',
       lastRepair
     },
@@ -403,7 +407,9 @@ export function evaluateSelectorRepairEvidence(
       // dropped instead of being carried into the next send. A plain
       // "not recovered" (nothing drifted) is silent — that is the common case
       // and must not cause a config write.
-      if (config.repair?.[kind] && evaluated.reason !== 'not_recovered') {
+      const preserveStaged =
+        evaluated.reason === 'operation_failed' || evaluated.reason === 'selector_unchanged'
+      if (config.repair?.[kind] && evaluated.reason !== 'not_recovered' && !preserveStaged) {
         nextRepair[kind] = null
         repairIntent[kind] = 'clear'
         hasRepairStateChanged = true
@@ -419,7 +425,6 @@ export function evaluateSelectorRepairEvidence(
     if (evaluated.shouldPersist) {
       repairIntent[kind] = 'update'
       hasRepairStateChanged = true
-      shouldPersist = true
     }
 
     const promotionConfig: AiSelectorConfig = { ...config, ...patch }
@@ -432,6 +437,13 @@ export function evaluateSelectorRepairEvidence(
     if (promotion.blocked) {
       reasons[kind] = 'flapping_repair'
       shouldRepick = true
+      // The site is already marked needs_repick. Keep the candidate that is
+      // already on disk untouched so a repeating lastSeenAt cannot trigger a
+      // disk write on every send for the rest of the flap window.
+      if (config.health === 'needs_repick') {
+        nextRepair[kind] = config.repair?.[kind] ?? null
+        delete repairIntent[kind]
+      }
       continue
     }
     if (promotion.promoted) {
@@ -468,7 +480,7 @@ export function evaluateSelectorRepairEvidence(
     shouldPersist = true
   }
 
-  if (!shouldPersist) {
+  if (!shouldPersist || Object.keys(patch).length === 0) {
     return null
   }
 

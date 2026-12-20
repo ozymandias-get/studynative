@@ -119,6 +119,7 @@ export const eventDrivenWaitRuntime = `    /**
             return null;
         };
 
+        let aborted = false;
         try {
             while (now() - start < timeoutMs) {
                 // Abort on SPA navigation / new-chat: the observer is
@@ -127,6 +128,7 @@ export const eventDrivenWaitRuntime = `    /**
                 // (isAborted is injected by the baseHelpers preamble; the
                 // typeof guard keeps this template self-contained for tests.)
                 if (typeof isAborted === 'function' && isAborted()) {
+                    aborted = true;
                     break;
                 }
                 const found = resultOrNull();
@@ -153,12 +155,32 @@ export const eventDrivenWaitRuntime = `    /**
                 const wakePromise = new Promise((resolve) => {
                     wakeResolve = resolve;
                 });
-                const timeoutPromise = new Promise((resolve) => setTimeout(resolve, Math.min(50, remaining)));
-                await Promise.race([wakePromise, timeoutPromise]);
+                let timeoutId = null;
+                const timeoutPromise = new Promise((resolve) => {
+                    timeoutId = setTimeout(resolve, Math.min(50, remaining));
+                });
+                try {
+                    await Promise.race([wakePromise, timeoutPromise]);
+                } finally {
+                    if (timeoutId !== null) clearTimeout(timeoutId);
+                }
             }
         } finally {
             wakeResolve = null;
             try { observer.disconnect(); } catch (_) {}
+        }
+
+        if (aborted) {
+            return {
+                result: null,
+                totalMs: roundMs(now() - start),
+                iterations,
+                mutationCount,
+                everReady: hasEverBeenReady,
+                firstReadyAtMs: firstReadyAtMs === null ? null : roundMs(firstReadyAtMs),
+                sinceLastMutationMs: roundMs(now() - lastMutationAt),
+                aborted: true
+            };
         }
 
         // timeout'a düştük — son bir kontrol daha yap

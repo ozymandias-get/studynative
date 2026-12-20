@@ -16,6 +16,7 @@
  *     The Google apps all canonicalise to `google.com`; adding it would let a
  *     pick on any Google page pass the site check, so it stays out.
  */
+import { isAllowedAiOriginUrl } from '../../../shared/aiOriginPolicy.js'
 import { GOOGLE_WEB_SESSION_APPS } from '../../../shared/constants/googleAiWebApps.js'
 import type {
   SelectorField,
@@ -74,7 +75,7 @@ function usableEntry(
   } catch {
     return null
   }
-  if (parsed.protocol !== 'https:') return null
+  if (!isAllowedAiOriginUrl(parsed)) return null
   const hostname = parsed.hostname.toLowerCase()
   if (!hostname) return null
   const canonicalHostname = canonicalizeHostname(hostname) || hostname
@@ -253,7 +254,10 @@ export function findSelectorSiteMatch(
   // sharing the same storage hostname cannot keep independent selectors, so
   // both are flagged as ambiguous rather than overwriting each other.
   const hasStorageConflict = sites.some(
-    (other) => other.siteId !== best.site.siteId && other.hostname === best.site.hostname
+    (other) =>
+      other.siteId !== best.site.siteId &&
+      other.hostname === best.site.hostname &&
+      (other.pathPrefix || '') === (best.site.pathPrefix || '')
   )
   const isAmbiguous =
     hasStorageConflict ||
@@ -334,7 +338,7 @@ export function statusOfSite(
     if (config.health === 'needs_repick') {
       if (repair?.[field]) return 'needs_repick'
       if (repair?.[other]) return isThisRepaired ? 'repaired' : 'ready'
-      return 'unknown'
+      return 'needs_repick'
     }
     if (config.health === 'repaired') {
       if (isThisRepaired) return 'repaired'

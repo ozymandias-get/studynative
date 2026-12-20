@@ -88,14 +88,29 @@ export function discoverySnapshotRegion(root: Element | null): Array<Record<stri
     return records
   }
   for (const node of nodes) {
+    let domPath = ''
+    try {
+      const parts: string[] = []
+      let cursor: Element | null = node
+      for (let d = 0; cursor && cursor.nodeType === 1 && cursor.parentElement && d < 8; d++) {
+        const parent: Element = cursor.parentElement
+        const index = Array.prototype.indexOf.call(parent.children, cursor)
+        parts.unshift(`${(cursor.tagName || '').toLowerCase()}:${index}`)
+        cursor = parent
+      }
+      domPath = parts.join('>')
+    } catch {
+      domPath = ''
+    }
     records.push({
       tag: (node.tagName || '').toLowerCase(),
       role: node.getAttribute('role') || '',
       type: node.getAttribute('type') || '',
-      testId: node.getAttribute('data-testid') || '',
+      testId: node.getAttribute('data-testid') || node.getAttribute('data-test-id') || '',
       ariaLabel: node.getAttribute('aria-label') || '',
       title: node.getAttribute('title') || '',
       composerSubmit: node.hasAttribute('data-composer-submit'),
+      path: domPath,
       disabled: discoveryIsDisabled(node),
       visible: discoveryIsVisibleElement(node),
       rect: (() => {
@@ -119,7 +134,8 @@ export function discoverySnapshotKey(record: Record<string, unknown>): string {
     record.testId,
     record.ariaLabel,
     record.title,
-    record.composerSubmit ? 'submit' : ''
+    record.composerSubmit ? 'submit' : '',
+    record.path || ''
   ].join('|')
 }
 

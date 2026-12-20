@@ -1,5 +1,6 @@
 import type { WebContents } from 'electron'
 
+import { isAllowedAiOriginUrl } from '../../../shared/aiOriginPolicy.js'
 import { Logger } from '../../core/logger.js'
 import { getManagedAiView, liveUrlOf, type ManagedAiView, views } from './aiViewState.js'
 import { isUrlTrustedForTarget } from './aiViewTargets.js'
@@ -62,7 +63,7 @@ export function captureDocumentGuard(viewId: string, expectedUrl?: string): Docu
   } catch {
     return { ok: false, reason: 'invalid_url' }
   }
-  if (parsed.protocol !== 'https:' || !isUrlTrustedForTarget(entry.target, url)) {
+  if (!isAllowedAiOriginUrl(parsed) || !isUrlTrustedForTarget(entry.target, url)) {
     return { ok: false, reason: 'untrusted_origin' }
   }
   return {
@@ -333,7 +334,7 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
       }, timeoutMs)
       timer.unref?.()
     })
-    const command = Promise.resolve(webContentsDebugger.sendCommand(method, params))
+    const command = Promise.resolve().then(() => webContentsDebugger.sendCommand(method, params))
     void command.catch((error) => {
       if (hasTimedOut) {
         Logger.warn('[AiViewCdp] CDP command rejected after timeout:', { method, error })

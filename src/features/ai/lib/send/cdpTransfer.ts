@@ -15,7 +15,8 @@
  */
 import {
   buildAttachmentCheckScript,
-  buildClearComposerTagScript
+  buildClearComposerTagScript,
+  buildComposerContinuityScript
 } from '@shared-core/constants/cdpScripts'
 import type { AiContentController } from '@shared-core/types/aiContent'
 import type { AiViewCdpTransferResult } from '@shared-core/types/aiView'
@@ -129,13 +130,11 @@ export async function isComposerContinuityIntact(
 ): Promise<boolean> {
   if (!composerNodeId) return false
   const liveUrl = content.getURL?.()
-  if (expectedUrl && liveUrl && !isSameDocumentUrl(liveUrl, expectedUrl)) return false
+  if (expectedUrl) {
+    if (!liveUrl || !isSameDocumentUrl(liveUrl, expectedUrl)) return false
+  }
   try {
-    return (
-      (await content.executeJavaScript(
-        `(() => { const __studynativeContinuityCheck = true; void __studynativeContinuityCheck; const el = document.querySelector('[data-studynative-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]'); return Boolean(el && el.isConnected); })()`
-      )) === true
-    )
+    return (await content.executeJavaScript(buildComposerContinuityScript(composerNodeId))) === true
   } catch (error) {
     reportSuppressedError('cdpTransfer.isComposerContinuityIntact', { cause: error })
     return false
@@ -176,11 +175,13 @@ export async function hasAttachmentsPersisted(
   }
   if (!composerNodeId) return false
   const stems = [...new Set(fileNames.map(attachmentFileStem).filter(Boolean))]
-  if (stems.length === 0 && blobOnlyCount <= 0 && unclassifiedCount <= 0) return false
+  const shortNameCount = fileNames.filter((name) => !attachmentFileStem(name)).length
+  const effectiveUnclassified = unclassifiedCount + shortNameCount
+  if (stems.length === 0 && blobOnlyCount <= 0 && effectiveUnclassified <= 0) return false
   const script = buildAttachmentCheckScript({
     stems,
     blobOnlyCount,
-    unclassifiedCount,
+    unclassifiedCount: effectiveUnclassified,
     composerNodeId
   })
   try {

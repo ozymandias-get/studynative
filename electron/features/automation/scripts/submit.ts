@@ -218,7 +218,7 @@ ${inputRepairCredit('                ')}`
             let isStreaming = false;
             try {
                 const CONVERSATION_NODES =
-                    'article, [data-message-author-role], [data-message-id], [data-testid*="conversation-turn" i], [data-testid*="user-message" i], [class*="message" i], [class*="markdown" i]';
+                    'article, [data-message-author-role], [data-message-id], [data-testid*="conversation-turn" i], [data-testid*="user-message" i], [class*="message" i]:not([role="alert"]):not([aria-live]):not([class*="error" i]):not([class*="toast" i]):not([class*="alert" i]):not([class*="status" i]):not([class*="warning" i]), [class*="markdown" i]:not([role="alert"]):not([class*="error" i])';
 
                 // 2026-10-17 ölçümü (canlı chatgpt.com, konuşma sayfası):
                 // getComposerRoot bir COMPOSER kabuğuna çözülür

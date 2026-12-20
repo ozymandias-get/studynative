@@ -214,21 +214,66 @@ async function applyImageViaCdpUnlocked(
       }
     }
 
-    let nodeId: number
+    let nodeId = 0
     try {
-      const documentResult = (await session.sendCommand('DOM.getDocument', {
-        depth: 1
-      })) as { root?: { nodeId?: number } } | undefined
-      const rootNodeId = documentResult?.root?.nodeId
-      if (typeof rootNodeId !== 'number') throw new Error('cdp_document_missing')
-      const selectorResult = (await session.sendCommand('DOM.querySelector', {
-        nodeId: rootNodeId,
-        selector: `input[type="file"][data-studynative-cdp-file="${probeToken}"]`
-      })) as { nodeId?: number } | undefined
-      if (typeof selectorResult?.nodeId !== 'number' || selectorResult.nodeId === 0) {
+      const lookupExpression = `(() => {
+        const attribute = 'data-studynative-cdp-file';
+        const value = ${JSON.stringify(probeToken)};
+        const visit = (root) => {
+          try { const direct = root.querySelector('input[type="file"][' + attribute + '="' + value + '"]'); if (direct) return direct; } catch (_) {}
+          let nodes = [];
+          try { nodes = root.querySelectorAll('*'); } catch (_) { return null; }
+          for (let i = 0; i < nodes.length; i++) {
+            const shadowRoot = nodes[i].shadowRoot;
+            if (shadowRoot) { const found = visit(shadowRoot); if (found) return found; }
+          }
+          let frames = [];
+          try { frames = root.querySelectorAll('iframe, frame'); } catch (_) {}
+          for (let j = 0; j < frames.length; j++) {
+            let innerDoc = null;
+            try { innerDoc = frames[j].contentDocument; } catch (_) {}
+            if (innerDoc) { const found = visit(innerDoc); if (found) return found; }
+          }
+          return null;
+        };
+        return visit(document);
+      })()`
+      const evalResult = (await session.sendCommand('Runtime.evaluate', {
+        expression: lookupExpression,
+        returnByValue: false,
+        awaitPromise: true
+      })) as { result?: { objectId?: string } } | undefined
+      const objectId = evalResult?.result?.objectId
+      if (objectId) {
+        const nodeResult = (await session.sendCommand('DOM.requestNode', { objectId })) as
+          { nodeId?: number } | undefined
+        try {
+          await session.sendCommand('Runtime.releaseObject', { objectId })
+        } catch {
+          // Object release is best effort.
+        }
+        if (typeof nodeResult?.nodeId === 'number' && nodeResult.nodeId > 0) {
+          nodeId = nodeResult.nodeId
+        }
+      }
+      if (nodeId <= 0) {
+        const documentResult = (await session.sendCommand('DOM.getDocument', {
+          depth: 1
+        })) as { root?: { nodeId?: number } } | undefined
+        const rootNodeId = documentResult?.root?.nodeId
+        if (typeof rootNodeId !== 'number') throw new Error('cdp_document_missing')
+        const selectorResult = (await session.sendCommand('DOM.querySelector', {
+          nodeId: rootNodeId,
+          selector: `input[type="file"][data-studynative-cdp-file="${probeToken}"]`
+        })) as { nodeId?: number } | undefined
+        if (typeof selectorResult?.nodeId !== 'number' || selectorResult.nodeId === 0) {
+          return { status: 'not_started', reason: 'file_input_node_missing' }
+        }
+        nodeId = selectorResult.nodeId
+      }
+      if (nodeId <= 0) {
         return { status: 'not_started', reason: 'file_input_node_missing' }
       }
-      nodeId = selectorResult.nodeId
     } catch (error) {
       Logger.warn('[AiViewCdp] DOM node lookup failed:', error)
       // Dosya girişi hazırlığı timeout'a uğradıysa fallback açılmaz.

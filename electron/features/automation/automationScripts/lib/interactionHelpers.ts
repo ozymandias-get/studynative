@@ -162,7 +162,22 @@ export const interactionHelpers = `    const queryElement = (lookup, kind, diagn
         if (style.visibility === 'hidden') {
             return 'visibility_hidden';
         }
-        if (!element.offsetWidth || !element.offsetHeight) {
+        let width = element.offsetWidth;
+        let height = element.offsetHeight;
+        if ((typeof width !== 'number' || width === 0) || (typeof height !== 'number' || height === 0)) {
+            try {
+                const rect = element.getBoundingClientRect();
+                width = rect.width;
+                height = rect.height;
+                if ((!width || !height) && element.firstElementChild
+                    && typeof element.firstElementChild.getBoundingClientRect === 'function') {
+                    const childRect = element.firstElementChild.getBoundingClientRect();
+                    width = Math.max(width || 0, childRect.width);
+                    height = Math.max(height || 0, childRect.height);
+                }
+            } catch (_) {}
+        }
+        if (!width || !height) {
             return 'zero_size';
         }
         if (element.disabled === true) {

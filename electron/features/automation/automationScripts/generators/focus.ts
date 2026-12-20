@@ -23,10 +23,10 @@ const generateFocusScript = (config: AutomationConfig, composerToken?: string): 
   return registerTrustedAiViewScript(`
     ${createScriptPreamble('focus', serialized)}
         try {
-            const result = await waitForElement(config.waitFor, 'input', diagnostics.input, config, 10000, false);
+            const result = await waitForElement(config.input, 'input', diagnostics.input, config, 10000, false);
             const element = result.element;
             if (!element) {
-                const error = resolveLookupError(config.waitFor, 'input_not_found', config.health);
+                const error = resolveLookupError(config.input, 'input_not_found', config.health);
                 return {
                     success: false,
                     error,
@@ -35,14 +35,30 @@ const generateFocusScript = (config: AutomationConfig, composerToken?: string): 
             }
 
             element.focus();
-            triggerLifecycleEvents(element);
 
             const composerToken = ${tokenLiteral};
             let composerNodeId = null;
             if (composerToken) {
-                document.querySelectorAll('[${CDP_COMPOSER_TAG_ATTRIBUTE}]').forEach((node) => {
-                    node.removeAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}');
-                });
+                const removeComposerTagDeep = (root) => {
+                    try {
+                        root.querySelectorAll('[${CDP_COMPOSER_TAG_ATTRIBUTE}]').forEach((node) => {
+                            node.removeAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}');
+                        });
+                    } catch (_) {}
+                    try {
+                        root.querySelectorAll('*').forEach((node) => {
+                            if (node.shadowRoot) removeComposerTagDeep(node.shadowRoot);
+                        });
+                    } catch (_) {}
+                    try {
+                        root.querySelectorAll('iframe, frame').forEach((frame) => {
+                            let doc = null;
+                            try { doc = frame.contentDocument; } catch (_) {}
+                            if (doc) removeComposerTagDeep(doc);
+                        });
+                    } catch (_) {}
+                };
+                removeComposerTagDeep(document);
                 element.setAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}', composerToken);
                 // Kalıcı düğüm kimliği: aynı öğede yeniden odaklamada aynı kalır;
                 // pipeline refocus'un farklı bir composer'a geçip geçmediğini

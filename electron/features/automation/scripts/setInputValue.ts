@@ -49,9 +49,35 @@ export function buildSetInputValueScript(): string {
              * devamı gibi görünebilir ve yanlış pozitif doğar. Her varyant
              * KENDİ başına denenir.
              */
-            const payloadHasLanded = (target, payload) => {
+            const payloadOccurrences = (target, payload) => {
+                const normalizedPayload = normalizeForCompare(payload);
+                if (!normalizedPayload) return 0;
+                const variants = [
+                    target.textContent || '',
+                    (function () { try { return target.innerText || ''; } catch (_) { return ''; } })()
+                ];
+                let maxCount = 0;
+                for (let i = 0; i < variants.length; i++) {
+                    const haystack = normalizeForCompare(variants[i]);
+                    let count = 0;
+                    let from = 0;
+                    while (from <= haystack.length - normalizedPayload.length) {
+                        const at = haystack.indexOf(normalizedPayload, from);
+                        if (at < 0) break;
+                        count += 1;
+                        from = at + Math.max(1, normalizedPayload.length);
+                    }
+                    if (count > maxCount) maxCount = count;
+                }
+                return maxCount;
+            };
+
+            const payloadHasLanded = (target, payload, previousCount) => {
                 const normalizedPayload = normalizeForCompare(payload);
                 if (!normalizedPayload) return false;
+                if (typeof previousCount === 'number') {
+                    return payloadOccurrences(target, payload) > previousCount;
+                }
                 const variants = [
                     target.textContent || '',
                     (function () { try { return target.innerText || ''; } catch (_) { return ''; } })()
@@ -144,8 +170,9 @@ export function buildSetInputValueScript(): string {
             };
 
             const pasteLargeText = async (target, text, prefix) => {
-                if (typeof isAborted === 'function' && isAborted()) return INSERT_UNVERIFIED;
+                if (typeof isAborted === 'function' && isAborted()) return null;
                 const payload = (prefix || '') + text;
+                const previousCount = APPEND_TEXT_MODE ? payloadOccurrences(target, payload) : undefined;
 
                 const dispatchBeforeInput = (data) => {
                     try {
@@ -166,13 +193,13 @@ export function buildSetInputValueScript(): string {
                 // restore and leave the wrong content behind).
                 dispatchSyntheticPaste(target, payload);
                 await wait(50);
-                if (typeof isAborted === 'function' && isAborted()) return INSERT_UNVERIFIED;
+                if (typeof isAborted === 'function' && isAborted()) return null;
                 // Editörler metni normalize eder (blok sınırındaki çift satır
                 // sonu tek satır sonuna dönüşebilir, görünmez karakterler
                 // eklenebilir); iki taraf da normalize edilerek TAM içerik
                 // karşılaştırılır. Eski baş-40 örnek karşılaştırması yalnızca
                 // ilk parçanın girmesini "başarılı yapıştırma" sayıyordu.
-                if (payloadHasLanded(target, payload)) return 'synthetic_paste';
+                if (payloadHasLanded(target, payload, previousCount)) return 'synthetic_paste';
                 // Sentetik paste reddedildi (editör \`isTrusted=false\` olayı
                 // yok sayıyor ya da kendi \`handlePaste\` implementasyonu metni
                 // almıyor). Sıradaki gerçek düzenleme kanalı \`execCommand\`:
@@ -180,16 +207,14 @@ export function buildSetInputValueScript(): string {
                 const execOutcome = await insertViaExecCommand(target, payload, true);
                 if (execOutcome === 'complete') {
                     await wait(0);
-                    if (payloadHasLanded(target, payload)) return 'exec_command_chunked';
+                    if (payloadHasLanded(target, payload, previousCount)) return 'exec_command_chunked';
                 }
                 // Some or all chunks may already be in the composer. Falling
                 // through to another insertion path would append the whole
                 // payload on top of them; stop and let verification classify it.
-                if (
-                    execOutcome === 'partial' ||
-                    execOutcome === 'aborted' ||
-                    (typeof isAborted === 'function' && isAborted())
-                ) {
+                if (typeof isAborted === 'function' && isAborted()) return null;
+                if (execOutcome === 'aborted') return null;
+                if (execOutcome === 'partial') {
                     return INSERT_UNVERIFIED;
                 }
 
@@ -198,7 +223,7 @@ export function buildSetInputValueScript(): string {
                 // mutasyonunu yapmadan gönderir. Etkisi ölçülür.
                 dispatchBeforeInput(payload);
                 await wait(0);
-                if (payloadHasLanded(target, payload)) return 'beforeinput';
+                if (payloadHasLanded(target, payload, previousCount)) return 'beforeinput';
 
                 try {
                     if (!APPEND_TEXT_MODE) {
@@ -337,6 +362,10 @@ export function buildSetInputValueScript(): string {
                     appendPrefix = hasContent ? doubleLinebreak : '';
                     if (value.length > LARGE_TEXT_THRESHOLD) {
                         const pastedAs = await pasteLargeText(element, value, appendPrefix);
+                        if (typeof isAborted === 'function' && isAborted()) {
+                            finishInput('cancelled');
+                            return;
+                        }
                         if (pastedAs) {
                             triggerLifecycleEvents(element);
                             finishInput(pastedAs);
@@ -356,6 +385,7 @@ export function buildSetInputValueScript(): string {
                     collapseSelectionToEnd();
                     const hasContent = element.textContent && element.textContent.trim().length > 0;
                     const payload = (hasContent ? doubleLinebreak : '') + value;
+                    const previousCount = APPEND_TEXT_MODE ? payloadOccurrences(element, payload) : undefined;
                     element.dispatchEvent(new InputEvent('beforeinput', {
                         bubbles: true,
                         cancelable: true,
@@ -364,7 +394,7 @@ export function buildSetInputValueScript(): string {
                         data: payload
                     }));
                     await wait(0);
-                    if (payloadHasLanded(element, payload)) {
+                    if (payloadHasLanded(element, payload, previousCount)) {
                         appendStrategy = 'beforeinput';
                     } else {
                         insertTextAtCaret(element, payload);
@@ -396,6 +426,10 @@ export function buildSetInputValueScript(): string {
                         sel && sel.addRange && sel.addRange(r);
                     } catch (_) {}
                     const pastedAs = await pasteLargeText(element, value, '');
+                    if (typeof isAborted === 'function' && isAborted()) {
+                        finishInput('cancelled');
+                        return;
+                    }
                     if (pastedAs) {
                         triggerLifecycleEvents(element);
                         finishInput(pastedAs);

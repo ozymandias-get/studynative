@@ -9,6 +9,10 @@ const CDP_ATTACHMENT_SELECTOR =
 const COMPOSER_TOKEN_PATTERN = /^[A-Za-z0-9-]{8,64}$/
 const COMPOSER_NODE_ID_PATTERN = /^[A-Za-z0-9-]{8,80}$/
 
+export function buildComposerContinuityScript(composerNodeId: string): string {
+  return `(() => { const __studynativeContinuityCheck = true; void __studynativeContinuityCheck; const attribute = 'data-studynative-cdp-node'; const value = ${JSON.stringify(composerNodeId)}; const visit = (root) => { try { const direct = root.querySelector('[' + attribute + '="' + value + '"]'); if (direct) return direct; } catch (_) {} let nodes = []; try { nodes = root.querySelectorAll('*'); } catch (_) { return null; } for (let i = 0; i < nodes.length; i++) { const shadowRoot = nodes[i].shadowRoot; if (shadowRoot) { const found = visit(shadowRoot); if (found) return found; } } let frames = []; try { frames = root.querySelectorAll('iframe, frame'); } catch (_) {} for (let j = 0; j < frames.length; j++) { let innerDoc = null; try { innerDoc = frames[j].contentDocument; } catch (_) {} if (innerDoc) { const found = visit(innerDoc); if (found) return found; } } return null; }; const el = visit(document); return Boolean(el && el.isConnected); })()`
+}
+
 export function buildClearComposerTagScript(
   composerToken: string,
   composerNodeId?: string | null

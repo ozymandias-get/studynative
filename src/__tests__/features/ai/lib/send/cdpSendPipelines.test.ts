@@ -416,7 +416,11 @@ describe('text pipeline CDP path', () => {
 
     const result = await executeTextSendPipeline(params)
 
-    expect(result).toMatchObject({ success: true, stage: 'uncertain' })
+    expect(result).toMatchObject({
+      success: false,
+      error: 'submit_unverified',
+      stage: 'uncertain'
+    })
     expect(reportSelectorRepair).not.toHaveBeenCalled()
   })
 
@@ -446,7 +450,8 @@ describe('text pipeline CDP path', () => {
     const result = await executeTextSendPipeline(params)
 
     expect(result).toMatchObject({
-      success: true,
+      success: false,
+      error: 'submit_unverified',
       stage: 'uncertain',
       submitOutcome: 'delivery_unconfirmed'
     })

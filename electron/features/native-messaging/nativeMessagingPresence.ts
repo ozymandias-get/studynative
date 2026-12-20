@@ -262,7 +262,8 @@ export function runLivenessTick(host: ExtensionPresenceHost, now: number): void 
       return
     }
     if (host._connectionStatus === 'connecting') {
-      const waitingElapsed = host._waitingSince === null ? 0 : Math.max(0, now - host._waitingSince)
+      if (host._waitingSince === null) host._waitingSince = now
+      const waitingElapsed = Math.max(0, now - host._waitingSince)
       if (waitingElapsed > RECONNECT_GRACE_MS) {
         host._connectionStatus = 'disconnected'
         host._waitingSince = null
@@ -283,7 +284,8 @@ export function runLivenessTick(host: ExtensionPresenceHost, now: number): void 
     forgetExtensionProtocolVersion(host)
     hasLostLegacyConnection = true
   } else if (host._connectionStatus === 'connecting') {
-    const waitingElapsed = host._waitingSince === null ? 0 : Math.max(0, now - host._waitingSince)
+    if (host._waitingSince === null) host._waitingSince = now
+    const waitingElapsed = Math.max(0, now - host._waitingSince)
     if (waitingElapsed > RECONNECT_GRACE_MS) {
       host._connectionStatus = 'disconnected'
       host._waitingSince = null

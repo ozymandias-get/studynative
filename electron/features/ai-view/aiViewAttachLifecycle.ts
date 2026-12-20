@@ -83,6 +83,11 @@ function cleanupPartialAttach(viewId: string, entry: ManagedAiView): void {
     return
   }
   try {
+    ;(entry as ManagedAiView & { disposeFocus?: () => void }).disposeFocus?.()
+  } catch (error) {
+    Logger.warn('[AiView] Failed to remove focus listener:', error)
+  }
+  try {
     entry.disposeBridge()
   } catch (error) {
     Logger.warn('[AiView] Failed to detach a partial bridge:', error)
@@ -272,7 +277,18 @@ function attachResolved(
     // The overlay is a sibling native view. Adding this one puts it on top, so
     // the toast layer has to be raised again or the next tab would cover it.
     raiseToastOverlay()
-    webContents.on('focus', () => noteFocusedSurface('ai', viewId))
+    const onWebContentsFocus = () => {
+      if (views.get(viewId)?.generation !== generation) return
+      noteFocusedSurface('ai', viewId)
+    }
+    webContents.on('focus', onWebContentsFocus)
+    ;(entry as ManagedAiView & { disposeFocus?: () => void }).disposeFocus = () => {
+      try {
+        webContents.off('focus', onWebContentsFocus)
+      } catch {
+        // WebContents may already be destroyed.
+      }
+    }
     view.setVisible(false)
     view.setBounds({ x: 0, y: 0, width: 0, height: 0 })
     // `shown` starts false and applyVisibility() only mutes on a state change,
@@ -394,6 +410,12 @@ function destroyEntry(viewId: string): boolean {
   cleanupCdpUploadsForView(viewId)
 
   try {
+    ;(entry as ManagedAiView & { disposeFocus?: () => void }).disposeFocus?.()
+  } catch (error) {
+    Logger.warn('[AiView] Failed to remove focus listener:', error)
+  }
+
+  try {
     entry.disposeBridge()
   } catch (error) {
     Logger.warn('[AiView] Failed to detach listeners:', error)
@@ -512,7 +534,12 @@ function destroyAiViewForPlatformDeletion(
     const entry = views.get(id)
     if (!entry || entry.sourceKey !== expectedSourceKey) return 'not_owned'
 
-    if (!(await closeWebContentsForPlatformDeletion(entry))) return 'close_failed'
+    if (!(await closeWebContentsForPlatformDeletion(entry))) {
+      // Even when close times out, retire the entry, detach listeners/native
+      // child and clean up CDP uploads so the view cannot stay as a zombie.
+      destroyEntry(id)
+      return 'close_failed'
+    }
     return destroyEntry(id) ? 'closed' : 'not_owned'
   })
 }

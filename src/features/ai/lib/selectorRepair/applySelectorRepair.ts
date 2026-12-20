@@ -42,7 +42,8 @@ interface ApplySelectorRepairParams {
  * @returns true when the patch reached the config store.
  */
 export async function applySelectorRepair(params: ApplySelectorRepairParams): Promise<boolean> {
-  const { hostname, patch, queryClient, configCache } = params
+  const { patch, queryClient, configCache } = params
+  const hostname = params.hostname.trim().toLowerCase()
 
   try {
     const api = getElectronApi()

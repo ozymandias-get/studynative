@@ -250,7 +250,18 @@ async function cleanupComposerTag(
         const escapedToken = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
           ? CSS.escape(token)
           : token.replace(/["\\\\]/g, '\\\\$&');
-        const el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + escapedToken + '"]');
+        const selector = '[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + escapedToken + '"]';
+        const visit = (root) => {
+          try { const direct = root.querySelector(selector); if (direct) return direct; } catch (_) {}
+          let nodes = [];
+          try { nodes = root.querySelectorAll('*'); } catch (_) { return null; }
+          for (let i = 0; i < nodes.length; i++) {
+            const shadowRoot = nodes[i].shadowRoot;
+            if (shadowRoot) { const found = visit(shadowRoot); if (found) return found; }
+          }
+          return null;
+        };
+        const el = visit(document);
         if (el) el.removeAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}');
         return true;
       })()`

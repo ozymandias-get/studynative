@@ -10,11 +10,12 @@ function createScriptPreamble(
 ) {
   const ambiguousSelectorBehavior =
     kind === 'auto_send' || kind === 'click_send' ? 'pick' : 'reject'
+  const ownsAbortController = kind === 'auto_send' || kind === 'click_send'
   return `
     (async function() {
-        ${buildCommonHelpers(ambiguousSelectorBehavior)}
+        ${buildCommonHelpers(ambiguousSelectorBehavior, ownsAbortController)}
         getAbortSignal();
-        try { if (typeof window !== 'undefined') window.__studynativeSubmitAttempted = false; } catch (_) {}
+        ${ownsAbortController ? "try { if (typeof window !== 'undefined') window.__studynativeSubmitAttempted = false; } catch (_) {}" : ''}
         const scriptStartedAt = now();
         const config = ${JSON.stringify(config)};
         const diagnostics = createDiagnostics('${kind}', {

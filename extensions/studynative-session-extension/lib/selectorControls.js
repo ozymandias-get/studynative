@@ -91,6 +91,18 @@ function originSchemeOfTabUrl(rawUrl) {
   return match ? match[1].toLowerCase() : 'https'
 }
 
+/** The web hostname of a tab URL, or null for non-web pages. */
+function hostnameOfTabUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl) return null
+  try {
+    const parsed = new URL(rawUrl)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null
+    return parsed.hostname.toLowerCase()
+  } catch {
+    return null
+  }
+}
+
 /** The origin patterns to request for a selector host under a known scheme. */
 function selectorPermissionOrigins(host, scheme) {
   const normalized = typeof host === 'string' ? host.trim().toLowerCase().replace(/^\.+/, '') : ''
@@ -562,11 +574,14 @@ async function initSelectorControls() {
       }
       currentOriginScheme = activeTab ? originSchemeOfTabUrl(activeTab.url) : 'https'
 
-      // If the active tab changed since the last refresh, refresh first so we
-      // never request permissions or start a pick against stale host state.
-      if (activeId !== tabId) {
+      const activeHost = activeTab ? hostnameOfTabUrl(activeTab.url) : null
+      // If the active tab (or the URL inside the same tab) changed since the
+      // last refresh, refresh first so we never request permissions or start
+      // a pick against stale host state.
+      if (activeId !== tabId || activeHost !== currentHost) {
         await refresh()
         if (tabId !== activeId || currentConnection !== 'ok' || !currentSite) {
+          showFeedback(SELECTOR_TEXTS.retry, 'info')
           return
         }
       }

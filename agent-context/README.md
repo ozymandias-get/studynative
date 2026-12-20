@@ -55,12 +55,12 @@ dogrudan ve dolayli iliskileri ayri gosterir; dongusel grafiklerde guvenlidir.
 | Kayit                                     | Adet        |
 | ----------------------------------------- | ----------- |
 | Indekslenen dosya                         | 1333        |
-| Sembol (public / internal)                | 2289 / 1002 |
+| Sembol (public / internal)                | 2291 / 1006 |
 | Modul                                     | 28          |
-| Bagimlilik kenari (iliski)                | 2370 (2418) |
+| Bagimlilik kenari (iliski)                | 2372 (2420) |
 | Test dosyasi                              | 412         |
 | IPC kanali                                | 67          |
-| Cozulemeyen internal import               | 0           |
+| Cozulemeyen internal import               | 5           |
 | Calisma zamaninda uretilen dinamik import | 1           |
 | Desteklenmeyen sembol/bicim               | 0           |
 

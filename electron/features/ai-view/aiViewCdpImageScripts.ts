@@ -10,8 +10,46 @@ import { CDP_COMPOSER_TAG_ATTRIBUTE, ESCAPE_ATTR_FN } from './aiViewCdpTextScrip
  * Ek göstergesi sayacı: yalnızca blob/data kaynaklı görseller ve attachment
  * işaretli öğeler sayılır. Genel `img` sayısı (avatar, ikon, logo) kanıt değildir.
  */
+const ATTACHMENT_NON_ERROR_FILTER =
+  ':not([role="alert"]):not([aria-invalid="true"]):not([class*="error" i]):not([class*="warning" i]):not([class*="invalid" i]):not([class*="limit" i]):not([class*="failed" i])'
+
 const ATTACHMENT_SELECTOR =
-  'img[src^="blob:"], img[src^="data:"], [data-testid*="attachment" i], [class*="attachment" i], [data-attachment]'
+  'img[src^="blob:"], img[src^="data:"], [data-testid*="attachment" i]' +
+  ATTACHMENT_NON_ERROR_FILTER +
+  ', [class*="attachment" i]' +
+  ATTACHMENT_NON_ERROR_FILTER +
+  ', [data-attachment]' +
+  ATTACHMENT_NON_ERROR_FILTER
+
+const CDP_DEEP_LOOKUP_FN = `
+    const __snDeepFindByAttr = (attribute, value) => {
+      const selector = '[' + attribute + '="' + studynativeEscapeAttr(value) + '"]';
+      const visit = (root) => {
+        try { const direct = root.querySelector(selector); if (direct) return direct; } catch (_) {}
+        let nodes = [];
+        try { nodes = root.querySelectorAll('*'); } catch (_) { return null; }
+        for (let i = 0; i < nodes.length; i++) {
+          const shadowRoot = nodes[i].shadowRoot;
+          if (shadowRoot) { const found = visit(shadowRoot); if (found) return found; }
+        }
+        let frames = [];
+        try { frames = root.querySelectorAll('iframe, frame'); } catch (_) {}
+        for (let j = 0; j < frames.length; j++) {
+          let innerDoc = null;
+          try { innerDoc = frames[j].contentDocument; } catch (_) {}
+          if (innerDoc) { const found = visit(innerDoc); if (found) return found; }
+        }
+        return null;
+      };
+      return visit(document);
+    };
+    const __snDeepActive = () => {
+      let active = document.activeElement;
+      while (active && active.shadowRoot && active.shadowRoot.activeElement) {
+        active = active.shadowRoot.activeElement;
+      }
+      return active;
+    };`
 
 /**
  * Ek kimliği (sayfa betiği): DOM düğümü kimliği ve sırası yerine içerik
@@ -155,13 +193,14 @@ export function probeFileInputExpression(
     const expectedMime = ${JSON.stringify(mimeType)};
     const expectedExt = ${JSON.stringify(fileExtension)};
     ${ESCAPE_ATTR_FN}
+    ${CDP_DEEP_LOOKUP_FN}
     ${ATTACHMENT_IDENTITY_FN}
     ${ACCEPT_MATCHES_FILE_FN}
     const resolveComposer = () => {
       if (composerToken) {
-        return document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(composerToken) + '"]');
+        return __snDeepFindByAttr('${CDP_COMPOSER_TAG_ATTRIBUTE}', composerToken);
       }
-      return document.activeElement;
+      return __snDeepActive();
     };
     const composerEl = resolveComposer();
     if (composerToken && !composerEl) return { found: false, composerTokenMissing: true };
@@ -269,6 +308,7 @@ export function probeFileInputExpression(
       filesAtChange: 0,
       mutations: 0,
       baselineAttachments,
+      targetEl: chosen,
       // Koruma kanıtı: başlangıç eklerinin kararlı/zayıf kimlikleri. Düğüm
       // kimliği yerine kimlik karşılaştırılır; re-render ile düğümü
       // yenilenen, yüklenirken boyutu değişen ya da blob URL'si yenilenen
@@ -346,7 +386,8 @@ export function probeStateExpression(
   return `(() => {
     const probe = window[${probeKeyLiteral}];
     ${ESCAPE_ATTR_FN}
-    let el = document.querySelector('input[type="file"][data-studynative-cdp-file="' + studynativeEscapeAttr(${probeTokenLiteral}) + '"]');
+    ${CDP_DEEP_LOOKUP_FN}
+    let el = __snDeepFindByAttr('data-studynative-cdp-file', ${probeTokenLiteral});
     const composerToken = ${composerToken ? JSON.stringify(composerToken) : 'null'};
     const fileName = ${JSON.stringify(fileName)};
     const expectedMime = ${JSON.stringify(mimeType)};
@@ -392,7 +433,7 @@ export function probeStateExpression(
       }
       if (!scopeRoot) {
         const composerEl = composerToken
-          ? document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(composerToken) + '"]')
+          ? __snDeepFindByAttr('${CDP_COMPOSER_TAG_ATTRIBUTE}', composerToken)
           : null;
         scopeRoot = boundaryScopeFor(composerEl);
       }
@@ -456,10 +497,19 @@ export function probeStateExpression(
         };
         const hasLoadedPreview = (root) => {
           try {
+            if (root.getAttribute && (
+              root.getAttribute('role') === 'alert' ||
+              root.getAttribute('aria-invalid') === 'true'
+            )) return false;
+            const className = typeof root.className === 'string' ? root.className : '';
+            if (/(error|warning|invalid|limit|failed)/i.test(className)) return false;
             const img = root.tagName === 'IMG' ? root : root.querySelector('img');
-            if (img && (img.getAttribute('src') || img.currentSrc)) return true;
+            if (img) {
+              const src = img.getAttribute('src') || img.currentSrc || '';
+              if (/^(blob|data):/i.test(src)) return true;
+            }
             const bg = (window.getComputedStyle ? window.getComputedStyle(root).backgroundImage : '') || '';
-            if (bg.includes('url(')) return true;
+            if (bg.includes('url(') && (bg.includes('blob:') || bg.includes('data:'))) return true;
           } catch (_) {}
           return false;
         };
@@ -575,20 +625,25 @@ export function cleanupProbeExpression(probeToken: string): string {
   const probeTokenLiteral = JSON.stringify(probeToken)
   return `(() => {
     ${ESCAPE_ATTR_FN}
+    ${CDP_DEEP_LOOKUP_FN}
     const probe = window[${probeKeyLiteral}];
-    const el = document.querySelector('input[type="file"][data-studynative-cdp-file="' + studynativeEscapeAttr(${probeTokenLiteral}) + '"]');
+    const el = __snDeepFindByAttr('data-studynative-cdp-file', ${probeTokenLiteral});
+    const targetEl = probe && probe.targetEl ? probe.targetEl : el;
     if (probe) {
-      if (probe.handler && el) {
-        try { el.removeEventListener('change', probe.handler); } catch (_) {}
+      if (probe.handler && targetEl) {
+        try { targetEl.removeEventListener('change', probe.handler); } catch (_) {}
       }
-      if (probe.inputHandler && el) {
-        try { el.removeEventListener('input', probe.inputHandler); } catch (_) {}
+      if (probe.inputHandler && targetEl) {
+        try { targetEl.removeEventListener('input', probe.inputHandler); } catch (_) {}
       }
       if (probe.observer) {
         try { probe.observer.disconnect(); } catch (_) {}
       }
     }
-    if (el) {
+    if (targetEl) {
+      try { targetEl.removeAttribute('data-studynative-cdp-file'); } catch (_) {}
+    }
+    if (el && el !== targetEl) {
       try { el.removeAttribute('data-studynative-cdp-file'); } catch (_) {}
     }
     try { delete window[${probeKeyLiteral}]; } catch (_) {}

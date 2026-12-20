@@ -95,13 +95,15 @@ export const selectorEngine =
     const __classifySelector = (selector) => {
         const s = String(selector || '').trim();
         if (!s) return 'fallback';
-        if (/^#[a-zA-Z][\\w-]*$/.test(s)) return 'id';
+        if (/^#[^\\s>+~\\[\\]]+$/.test(s)) return 'id';
         if (/\\[(?:data-testid|data-test-id)\\s*=/.test(s)) return 'dataTestId';
+        if (/\\[(?:data-composer-submit|data-cy|data-qa)\\b/.test(s)) return 'dataTestId';
         if (/\\[aria-label\\s*=/.test(s)) return 'ariaLabel';
         if (/\\[role\\s*=/.test(s)) return 'role';
         if (/\\[name\\s*=/.test(s)) return 'name';
         if (/\\[placeholder\\s*=/.test(s)) return 'placeholder';
         if (/\\[type\\s*=/.test(s)) return 'type';
+        if (/\\[title\\s*=/.test(s)) return 'name';
         if (/\\[contenteditable/.test(s)) return 'contentEditable';
         if (/^\\w+\\.[\\w.-]+/.test(s) || /^\\w+\\[class\\*=/.test(s)) return 'tagClass';
         if (/:nth-child\\(/.test(s)) return 'tagNth';
@@ -161,7 +163,7 @@ ${resolveWithFallbackRuntime}
         if (!actualTag || actualTag !== expectedTag) return 'strong_conflict';
 
         const attr = (name) => (element.getAttribute && element.getAttribute(name)) || '';
-        const normalize = (value) => String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const normalize = (value) => String(value || '').replace(/\\s+/g, ' ').trim().toLowerCase();
 
         let strongMatches = 0;
         const strongFields = [
@@ -281,7 +283,7 @@ ${resolveWithFallbackRuntime}
         verdict === 'strong_match' ? 2 : verdict === 'semantic_match' ? 1 : 0;
 
     const queryElementWithPipeline = (lookup, kind, diagnostics, config, fallbackDepth = 0) => {
-        const cached = getCachedElement(kind, lookup, diagnostics);
+        const cached = getCachedElement(kind, lookup, diagnostics, config);
         if (cached) {
             return cached;
         }

@@ -57,13 +57,13 @@ const actionGuard: {
   generateFocusScript: (args): args is [config: Record<string, unknown>, composerToken?: string] =>
     isBoundedObject(args[0]) &&
     (args[1] === undefined ||
-      (typeof args[1] === 'string' && args[1].length <= 64 && /^[a-zA-Z0-9-]+$/.test(args[1]))),
+      (typeof args[1] === 'string' && /^[a-zA-Z0-9-]{8,64}$/.test(args[1]))),
   generateClickSendScript: (
     args
   ): args is [config: Record<string, unknown>, composerNodeId?: string] =>
     isBoundedObject(args[0]) &&
     (args[1] === undefined ||
-      (typeof args[1] === 'string' && args[1].length <= 64 && /^[a-zA-Z0-9-]+$/.test(args[1]))),
+      (typeof args[1] === 'string' && /^[a-zA-Z0-9-]{8,64}$/.test(args[1]))),
   generateAutoSendScript: (
     args
   ): args is [config: AutomationConfig, text: string, submit: boolean, append?: boolean] =>

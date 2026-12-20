@@ -246,7 +246,7 @@ describe('direct selector transfer', () => {
     const deps = createIngest({ configs: { 'chatgpt.com': existing } })
     const result = await deps.ingest(payload())
 
-    expect(result).toMatchObject({ status: 'saved', staged: [] })
+    expect(result).toMatchObject({ status: 'saved', staged: ['input'] })
     const patch = deps.savePatch.mock.calls[0]![1]
     expect(patch.repair?.input).toMatchObject({
       selector: '#composer',

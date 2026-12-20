@@ -5,6 +5,7 @@ import { app, session as electronSession } from 'electron'
 import fs from 'fs'
 import path from 'path'
 
+import { isAllowedAiOriginUrl } from '../../../shared/aiOriginPolicy.js'
 import { failure, success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import {
@@ -59,7 +60,7 @@ export function normalizeCustomAiUrl(url: unknown): string | null {
   try {
     const parsed = new URL(normalized)
     if (!parsed.hostname || parsed.username || parsed.password) return null
-    if (parsed.protocol !== 'https:') return null
+    if (!isAllowedAiOriginUrl(parsed)) return null
     return parsed.toString()
   } catch {
     return null

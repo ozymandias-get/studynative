@@ -54,6 +54,36 @@ export const ESCAPE_ATTR_FN = String.raw`
       return text.replace(/["\\\n\r\f]/g, (ch) => '\\' + ch.charCodeAt(0).toString(16) + ' ');
     };`
 
+const DEEP_LOOKUP_FN = `
+    const __snDeepFindByAttr = (attribute, value) => {
+      const selector = '[' + attribute + '="' + studynativeEscapeAttr(value) + '"]';
+      const visit = (root) => {
+        try { const direct = root.querySelector(selector); if (direct) return direct; } catch (_) {}
+        let nodes = [];
+        try { nodes = root.querySelectorAll('*'); } catch (_) { return null; }
+        for (let i = 0; i < nodes.length; i++) {
+          const shadowRoot = nodes[i].shadowRoot;
+          if (shadowRoot) { const found = visit(shadowRoot); if (found) return found; }
+        }
+        let frames = [];
+        try { frames = root.querySelectorAll('iframe, frame'); } catch (_) {}
+        for (let j = 0; j < frames.length; j++) {
+          let innerDoc = null;
+          try { innerDoc = frames[j].contentDocument; } catch (_) {}
+          if (innerDoc) { const found = visit(innerDoc); if (found) return found; }
+        }
+        return null;
+      };
+      return visit(document);
+    };
+    const __snDeepActive = () => {
+      let active = document.activeElement;
+      while (active && active.shadowRoot && active.shadowRoot.activeElement) {
+        active = active.shadowRoot.activeElement;
+      }
+      return active;
+    };`
+
 /**
  * Contenteditable seçim durumunu betik içinde sınıflar. 0 = START_TO_START,
  * 2 = END_TO_END (`Range.compareBoundaryPoints` how sabitleri).
@@ -94,14 +124,15 @@ export function resolveFieldExpression(
     const token = ${tokenLiteral};
     const expectedNodeId = ${nodeLiteral};
     ${ESCAPE_ATTR_FN}
+    ${DEEP_LOOKUP_FN}
     let el = null;
     if (expectedNodeId) {
-      el = document.querySelector('[data-studynative-cdp-node="' + studynativeEscapeAttr(expectedNodeId) + '"]');
+      el = __snDeepFindByAttr('data-studynative-cdp-node', expectedNodeId);
       if (el && token && el.getAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}') !== token) el = null;
     } else if (token) {
-      el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(token) + '"]');
+      el = __snDeepFindByAttr('${CDP_COMPOSER_TAG_ATTRIBUTE}', token);
     } else {
-      el = document.activeElement;
+      el = __snDeepActive();
     }
     if (!el || !el.isConnected || el === document.body) return { kind: 'other', variants: [], nodeId: null };
     const tag = el.tagName || '';
@@ -127,9 +158,10 @@ export function prepareFieldExpression(
   return `(() => {
     const token = ${tokenLiteral};
     ${ESCAPE_ATTR_FN}
+    ${DEEP_LOOKUP_FN}
     const el = token
-      ? document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(token) + '"]')
-      : document.activeElement;
+      ? __snDeepFindByAttr('${CDP_COMPOSER_TAG_ATTRIBUTE}', token)
+      : __snDeepActive();
     if (!el || !el.isConnected || el === document.body) return { kind: 'other', missing: true, variants: [], nodeId: null, selectionStart: null, selectionEnd: null, editableSelection: null };
     const tag = el.tagName || '';
     const isField = tag === 'TEXTAREA'
@@ -197,16 +229,17 @@ export function focusCheckExpression(
     const expectedNodeId = ${nodeLiteral};
     const expectation = ${expectationLiteral};
     ${ESCAPE_ATTR_FN}
+    ${DEEP_LOOKUP_FN}
     let el = null;
     if (expectedNodeId) {
-      el = document.querySelector('[data-studynative-cdp-node="' + studynativeEscapeAttr(expectedNodeId) + '"]');
+      el = __snDeepFindByAttr('data-studynative-cdp-node', expectedNodeId);
       if (el && token && el.getAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}') !== token) el = null;
     } else if (token) {
-      el = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(token) + '"]');
+      el = __snDeepFindByAttr('${CDP_COMPOSER_TAG_ATTRIBUTE}', token);
     } else {
-      el = document.activeElement;
+      el = __snDeepActive();
     }
-    const focused = Boolean(el && el.isConnected && el === document.activeElement);
+    const focused = Boolean(el && el.isConnected && el === __snDeepActive());
     if (!focused) return { focused, selectionOk: true };
     let selectionOk = true;
     if (expectation) {
@@ -254,14 +287,15 @@ export function payloadScanExpression(
     const token = ${tokenLiteral};
     const expectedNodeId = ${nodeLiteral};
     ${ESCAPE_ATTR_FN}
+    ${DEEP_LOOKUP_FN}
     let tokenEl = null;
     if (expectedNodeId) {
-      tokenEl = document.querySelector('[data-studynative-cdp-node="' + studynativeEscapeAttr(expectedNodeId) + '"]');
+      tokenEl = __snDeepFindByAttr('data-studynative-cdp-node', expectedNodeId);
       if (tokenEl && token && tokenEl.getAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}') !== token) tokenEl = null;
     } else if (token) {
-      tokenEl = document.querySelector('[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + studynativeEscapeAttr(token) + '"]');
+      tokenEl = __snDeepFindByAttr('${CDP_COMPOSER_TAG_ATTRIBUTE}', token);
     }
-    const activeNow = document.activeElement;
+    const activeNow = __snDeepActive();
     // Kararlı alan imzası: DOM sırası ve geçici sınıf adları dışarıda.
     const fieldKey = (el) => {
       const tag = el.tagName || '';
@@ -287,6 +321,13 @@ export function payloadScanExpression(
         if (candidates.length >= MAX_SCAN_FIELDS) break;
         if (el.shadowRoot) collect(el.shadowRoot, depth + 1);
       }
+      try {
+        for (const frame of root.querySelectorAll('iframe, frame')) {
+          let innerDoc = null;
+          try { innerDoc = frame.contentDocument; } catch (_) {}
+          if (innerDoc) collect(innerDoc, depth + 1);
+        }
+      } catch (_) {}
     };
     collect(document, 0);
     const totals = new Map();

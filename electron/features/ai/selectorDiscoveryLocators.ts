@@ -75,10 +75,17 @@ export function bundleOf(value: FieldBundle | null): VerifiedField | null {
   const candidates = value.candidates
     .filter((candidate): candidate is string => typeof candidate === 'string')
     .map((candidate) => candidate.trim())
-    .filter((candidate) => candidate.length > 0)
-  if (candidates.length === 0) return null
+    .filter(
+      (candidate) =>
+        candidate.length > 0 && candidate.length <= 2000 && isPersistableSelector(candidate)
+    )
+    .slice(0, 12)
+  if (!isPersistableSelector(selector) || selector.length > 2000 || candidates.length === 0)
+    return null
+  const fingerprint = sanitizeFingerprint(value.fingerprint)
+  if (!fingerprint) return null
   if (!candidates.includes(selector)) candidates.unshift(selector)
-  return { selector, candidates, fingerprint: value.fingerprint }
+  return { selector, candidates, fingerprint }
 }
 
 /** Validates one bounded locator the renderer sent for the pair check. */

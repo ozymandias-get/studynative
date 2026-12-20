@@ -95,6 +95,11 @@ const generateWaitForSubmitReadyScript = (
                     const targetResult = findElement(targetLookup, targetKind,
                         isButtonConfigured ? diagnostics.button : diagnostics.input, config);
                     const targetElement = targetResult.element;
+                    if (targetElement && targetKind === 'button'
+                        && typeof __isDictationControl === 'function'
+                        && __isDictationControl(targetElement)) {
+                        return null;
+                    }
                     return (targetElement && isReadyForInteraction(targetElement))
                         ? { targetElement, targetResult }
                         : null;

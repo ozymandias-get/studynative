@@ -6,6 +6,7 @@
  * value. Returning `undefined` for "present but unusable" is what lets
  * `sanitizeConfig` distinguish *drop* from *reject*.
  */
+import { isAllowedAiOriginUrl } from '../../../shared/aiOriginPolicy.js'
 import {
   HOSTNAME_REGEX,
   MAX_CANDIDATE_COUNT,
@@ -80,7 +81,7 @@ export function sanitizeSourceUrl(value: unknown): string | null | undefined {
 
   try {
     const parsed = new URL(normalized)
-    if (parsed.protocol !== 'https:') {
+    if (!isAllowedAiOriginUrl(parsed)) {
       return undefined
     }
     return parsed.toString()

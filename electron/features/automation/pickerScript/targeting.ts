@@ -105,8 +105,12 @@ export function buildPickerTargetingBlock(): string {
             try { control = node.closest('button, [role="button"], a'); } catch (e) { control = null; }
             if (control && roleBox.contains(control)) return null;
             var inner = null;
-            try { inner = roleBox.querySelector(textEntryQuery); } catch (e) { inner = null; }
-            if (inner && !isTextEntryControl(inner)) inner = null;
+            try {
+                var innerCandidates = roleBox.querySelectorAll(textEntryQuery);
+                for (var i = 0; i < innerCandidates.length; i++) {
+                    if (isTextEntryControl(innerCandidates[i])) { inner = innerCandidates[i]; break; }
+                }
+            } catch (e) { inner = null; }
             return inner || roleBox;
         };
 

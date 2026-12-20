@@ -43,6 +43,11 @@ export const RESTORE_SETTLE_MS = 700
  * tamamlanmadan başka bir gönderim panoyu değiştiremez.
  */
 let clipboardLeaseTail: Promise<void> = Promise.resolve()
+let clipboardLeaseGeneration = 0
+
+export function getClipboardLeaseGeneration(): number {
+  return clipboardLeaseGeneration
+}
 
 export async function acquireClipboardLease(): Promise<() => void> {
   let release!: () => void
@@ -52,6 +57,7 @@ export async function acquireClipboardLease(): Promise<() => void> {
   const previous = clipboardLeaseTail
   clipboardLeaseTail = previous.then(() => current)
   await previous
+  clipboardLeaseGeneration += 1
   let isReleased = false
   return () => {
     if (isReleased) return
@@ -88,6 +94,7 @@ export function createClipboardRestore(diagnostics?: AiSendDiagnostics): Clipboa
   let hasPasteCompleted = false
   let isRestored = false
   let restorePromise: Promise<void> | null = null
+  let pasteLeaseGeneration = -1
 
   const recordRestoreFailure = (cause: unknown) => {
     if (diagnostics) {
@@ -100,6 +107,11 @@ export function createClipboardRestore(diagnostics?: AiSendDiagnostics): Clipboa
     const startedAt = nowMs()
     try {
       if (hasPasteCompleted) await sleep(RESTORE_SETTLE_MS)
+      if (pasteLeaseGeneration >= 0 && getClipboardLeaseGeneration() !== pasteLeaseGeneration) {
+        // Another send borrowed the clipboard while we waited; restoring our
+        // old snapshot now would overwrite its image. The latest send restores.
+        return
+      }
       const api = getElectronApi()
       if (api?.restoreClipboard) {
         // `false` = bu kapsam için snapshot yok (bozuk/çalınmış sahiplik) —
@@ -125,6 +137,7 @@ export function createClipboardRestore(diagnostics?: AiSendDiagnostics): Clipboa
     scopeId,
     markPasteCompleted() {
       hasPasteCompleted = true
+      pasteLeaseGeneration = getClipboardLeaseGeneration()
     },
     restore() {
       if (!restorePromise) {

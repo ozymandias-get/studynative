@@ -454,9 +454,12 @@ export async function executeImageSendPipeline(
             generateWaitForSubmitReadyScript({
               config: toAutomationConfig(resolved.aiConfig),
               options: {
-                timeoutMs: Math.max(2000, perImageWait),
-                settleMs: 300,
-                minimumWaitMs: 300
+                // Intermediate readiness is optional and must stay short:
+                // platforms that keep the send button disabled until prompt
+                // text is written otherwise burn ~2s per image on timeouts.
+                timeoutMs: Math.min(500, Math.max(250, perImageWait)),
+                settleMs: 150,
+                minimumWaitMs: 150
               }
             }),
           onTiming: (ms) => {
@@ -474,7 +477,8 @@ export async function executeImageSendPipeline(
         })
         if (!betweenPasteStep.success) {
           // Yapıştırma sonrası alan hazır değil: kör bekleme yerine durulur.
-          return finish(betweenPasteStep.error)
+          if (betweenPasteStep.executed !== true) return finish(betweenPasteStep.error)
+          diagnostics.timings.submitReadyMs = diagnostics.timings.submitReadyMs ?? 0
         }
       }
     }
@@ -506,6 +510,7 @@ export async function executeImageSendPipeline(
         }
       })
       if (!refocusStep.success) return finish(refocusStep.error)
+      if (taggedRefocusToken === refocusComposerToken) cdpComposerToken = refocusComposerToken
 
       await sleep(POST_PASTE_PROMPT_DELAY)
       diagnostics.timings.postPastePromptDelayMs = POST_PASTE_PROMPT_DELAY
@@ -617,7 +622,7 @@ export async function executeImageSendPipeline(
       }
       hasPromptApplied = true
       // Prompt da yazıldı: içerik hedefte tam olarak duruyor.
-      stage = 'applied'
+      if (!shouldAutoSend) stage = 'applied'
       if (!shouldAutoSend && !hasUsedCdpImages) {
         reportRepair()
         return finish(

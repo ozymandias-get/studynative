@@ -330,6 +330,20 @@ function applyField(
     // manually; the manual trust marker survives a later automatic transfer.
     const nextOrigin =
       existingCandidate.origin === 'manual' && origin === 'discovery' ? 'manual' : origin
+    const nextCandidates = candidateSelectors(bundle)
+    const nextConfidenceScore = shouldKeepExistingConfidence
+      ? existingCandidate.confidenceScore
+      : confidence.confidenceScore
+    const nextConfidenceLevel = shouldKeepExistingConfidence
+      ? existingCandidate.confidenceLevel
+      : confidence.confidenceLevel
+    const hasCandidateChanged =
+      existingCandidate.confidenceScore !== nextConfidenceScore ||
+      existingCandidate.confidenceLevel !== nextConfidenceLevel ||
+      existingCandidate.origin !== nextOrigin ||
+      JSON.stringify(existingCandidate.candidates ?? null) !== JSON.stringify(nextCandidates) ||
+      JSON.stringify(existingCandidate.sourceFingerprint ?? null) !==
+        JSON.stringify(bundle.fingerprint ?? null)
     repair[field] = {
       ...existingCandidate,
       confidenceScore: shouldKeepExistingConfidence
@@ -339,13 +353,14 @@ function applyField(
         ? existingCandidate.confidenceLevel
         : confidence.confidenceLevel,
       origin: nextOrigin,
-      candidates: candidateSelectors(bundle),
+      candidates: nextCandidates,
       sourceFingerprint: bundle.fingerprint
     }
     // The refreshed candidate must still be marked as an intentional update:
     // in a pair transfer the other field sets its intent, and without this one
     // the config merger would discard this field as untouched.
     repairIntent[field] = 'update'
+    if (hasCandidateChanged) staged.push(field)
     return
   }
 

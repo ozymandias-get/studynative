@@ -64,6 +64,16 @@ export const confidenceScoring = `    const CONFIDENCE_THRESHOLD_HIGH = 70;
             }
         }
 
+        let isInert = false;
+        try { isInert = Boolean(el.closest && el.closest('[inert]')); } catch (_) { isInert = false; }
+        const isPassiveControl = isInert
+            || el.disabled === true
+            || el.readOnly === true
+            || (typeof el.getAttribute === 'function' && (
+                el.getAttribute('disabled') !== null
+                || el.getAttribute('aria-disabled') === 'true'
+            ));
+
         if (kind === 'button') {
             const sendPatterns = ['send', 'gönder', 'gonder', 'submit', 'reply'];
             const ariaLower = ariaLabel.toLowerCase();
@@ -76,7 +86,7 @@ export const confidenceScoring = `    const CONFIDENCE_THRESHOLD_HIGH = 70;
             const testId = (el.getAttribute('data-testid') || el.getAttribute('data-test-id') || '').toLowerCase();
             if (sendPatterns.some(p => testId.includes(p))) score += 25;
 
-            if (role === 'button' || tag === 'button' || tag === 'input' && type === 'submit') score += 20;
+            if (!isPassiveControl && (role === 'button' || tag === 'button' || tag === 'input' && type === 'submit')) score += 20;
 
             if (candidate.matchedSelector && primarySelector && candidate.matchedSelector === primarySelector) score += 15;
         } else {
@@ -86,21 +96,26 @@ export const confidenceScoring = `    const CONFIDENCE_THRESHOLD_HIGH = 70;
             const hasInputPattern = inputPatterns.some(p => ariaLower.includes(p) || placeholderLower.includes(p));
             if (hasInputPattern) score += 30;
 
-            if (role === 'textbox') score += 20;
+            if (!isPassiveControl && role === 'textbox') score += 20;
 
-            if (isContentEditable) score += 10;
+            if (!isPassiveControl && isContentEditable) score += 10;
 
-            if (tag === 'textarea' || (tag === 'input' && (type === 'text' || type === 'search' || !type))) score += 15;
+            if (!isPassiveControl && (tag === 'textarea' || (tag === 'input' && (type === 'text' || type === 'search' || !type)))) score += 15;
 
             if (candidate.matchedSelector && primarySelector && candidate.matchedSelector === primarySelector) score += 15;
         }
 
-        const style = window.getComputedStyle(el);
-        const rect = el.getBoundingClientRect();
-        const isVisible = rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+        let isVisible = false;
+        try {
+            const style = window.getComputedStyle(el);
+            const rect = el.getBoundingClientRect();
+            isVisible = rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+        } catch (_) {
+            isVisible = false;
+        }
         if (isVisible) score += 10;
 
-        const isInteractive = !el.disabled && el.getAttribute('disabled') === null && el.getAttribute('aria-disabled') !== 'true';
+        const isInteractive = !isPassiveControl;
         if (isInteractive) score += 5;
 
         const cache = getAutomationCache();

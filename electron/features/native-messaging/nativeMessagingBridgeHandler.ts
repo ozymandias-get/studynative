@@ -86,6 +86,19 @@ export function createBridgeRequestHandler(manager: unknown) {
         rounds.delete(profileId)
       }
     }
+    for (const [profileId, entry] of repairChallenges) {
+      const age = now - entry.issuedAt
+      if (age < 0 || age > REPAIR_CHALLENGE_THROTTLE_MS) repairChallenges.delete(profileId)
+    }
+    const maxChallenges = 200
+    if (repairChallenges.size > maxChallenges) {
+      const oldest = [...repairChallenges.entries()].sort(
+        (left, right) => left[1].issuedAt - right[1].issuedAt
+      )
+      for (const [profileId] of oldest.slice(0, repairChallenges.size - maxChallenges)) {
+        repairChallenges.delete(profileId)
+      }
+    }
   }
 
   function openRoundFor(profileId: string): Promise<SiteSessionRound> {
@@ -164,12 +177,18 @@ export function createBridgeRequestHandler(manager: unknown) {
     // own. They run before the selector and cookie routes so those cannot read
     // their body first.
     if (pathname === PROFILE_NAME_PATH) {
-      void handleProfileName(req, res, manager, profile)
+      void handleProfileName(req, res, manager, profile).catch((error: unknown) => {
+        Logger.error('[NativeMessaging] Profile name request failed:', error)
+        if (!res.headersSent) sendJson(res, 500, { error: 'internal_error' })
+      })
       return
     }
     if (pathname === PROFILE_REPAIR_PATH) {
       void handleProfileRepair(req, res, manager, profile, () => {
         if (profile.id) repairChallenges.delete(profile.id)
+      }).catch((error: unknown) => {
+        Logger.error('[NativeMessaging] Profile repair request failed:', error)
+        if (!res.headersSent) sendJson(res, 500, { error: 'internal_error' })
       })
       return
     }

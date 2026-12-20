@@ -170,6 +170,7 @@ export const selectorRepairRuntime =
         try {
             const bundle = buildCssCandidates(element, kind === 'button' ? 'button' : 'input');
             if (!bundle || bundle.length === 0) return null;
+            let best = null;
             for (let i = 0; i < bundle.length; i++) {
                 const candidate = bundle[i];
                 if (
@@ -177,12 +178,14 @@ export const selectorRepairRuntime =
                     candidate.length > 0 &&
                     candidate.length <= 2000 &&
                     !__isInternalMarkerSelector(candidate) &&
-                    !/[{};<>\\\\\\x60\\n\\r]/.test(candidate)
+                    !/[{};<>\\x60\\n\\r]/.test(candidate)
                 ) {
-                    return candidate;
+                    if (!best || __selectorPriority(candidate) > __selectorPriority(best)) {
+                        best = candidate;
+                    }
                 }
             }
-            return null;
+            return best;
         } catch (e) {
             return null;
         }
@@ -250,6 +253,13 @@ export const selectorRepairRuntime =
             config
         );
 
+        // A fallback strategy may already carry a verified context bonus (for
+        // example SEMANTIC_COMPOSER_SUBMIT_BONUS for a composer submit control).
+        // Recomputing from scratch here used to silently drop that score.
+        const effectiveBaseScore = Math.max(
+            base.score,
+            typeof result.score === 'number' && Number.isFinite(result.score) ? result.score : 0
+        );
         const stableSelector = __buildStableSelector(result.element, kind);
         const isInteractive = isReadyForInteraction(result.element);
 
@@ -261,8 +271,8 @@ export const selectorRepairRuntime =
         if (bonus > REPAIR_SCORE_BONUS_MAX) bonus = REPAIR_SCORE_BONUS_MAX;
 
         const confidence = {
-            score: base.score + bonus,
-            level: __toConfidenceLevel(base.score + bonus)
+            score: effectiveBaseScore + bonus,
+            level: __toConfidenceLevel(effectiveBaseScore + bonus)
         };
         diagnostics.confidenceScore = confidence.score;
         diagnostics.confidenceLevel = confidence.level;

@@ -2,13 +2,13 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3291** (public: **2289**, internal: **1002**)
+Toplam sembol: **3297** (public: **2291**, internal: **1006**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1793 |
+| Function      | 1799 |
 | Component     | 273  |
 | Interface     | 242  |
 | Constant      | 234  |
@@ -29,7 +29,7 @@ Toplam sembol: **3291** (public: **2289**, internal: **1002**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3291   |
+| `undefined` | 3297   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -233,10 +233,10 @@ Toplam sembol: **3291** (public: **2289**, internal: **1002**)
 - `REPAIR_SCORE_BONUS_MAX` — ReExport (line 38) -> `shared/selectorRepair/policyThresholds.ts:63`
 - `REPAIR_SCORE_BONUS_STABLE_SELECTOR` — ReExport (line 39) -> `shared/selectorRepair/policyThresholds.ts:61`
 - `SELF_HEAL_PROMOTION_SUCCESS_THRESHOLD` — ReExport (line 40) -> `shared/selectorRepair/policyThresholds.ts:17`
-- `advanceRepairCandidate` — ReExport (line 43) -> `shared/selectorRepair/repairCandidate.ts:99`
+- `advanceRepairCandidate` — ReExport (line 43) -> `shared/selectorRepair/repairCandidate.ts:103`
 - `buildRepairCandidateId` — ReExport (line 44) -> `shared/selectorRepair/repairCandidate.ts:24`
-- `getRepairCandidate` — ReExport (line 45) -> `shared/selectorRepair/repairCandidate.ts:140`
-- `isSameRepairCandidate` — ReExport (line 46) -> `shared/selectorRepair/repairCandidate.ts:51`
+- `getRepairCandidate` — ReExport (line 45) -> `shared/selectorRepair/repairCandidate.ts:144`
+- `isSameRepairCandidate` — ReExport (line 46) -> `shared/selectorRepair/repairCandidate.ts:55`
 - `classifyRepairEligibility` — ReExport (line 49) -> `shared/selectorRepair/repairEvidence.ts:22`
 - `compareRepairEvidence` — ReExport (line 50) -> `shared/selectorRepair/repairEvidence.ts:85`
 - `isUsableRepairEvidence` — ReExport (line 51) -> `shared/selectorRepair/repairEvidence.ts:64`

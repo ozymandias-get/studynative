@@ -32,10 +32,16 @@ function sanitizeClassTokens(value: unknown): string[] | null | undefined {
 }
 
 function sanitizePathSegments(value: unknown): string[] | null | undefined {
-  return sanitizeStringList(value, {
-    maxLength: MAX_SEGMENT_LENGTH,
-    maxCount: MAX_PATH_SEGMENTS
-  })
+  if (value === undefined) return undefined
+  if (value === null) return null
+  if (!Array.isArray(value) || value.length > MAX_PATH_SEGMENTS) return undefined
+  const normalized: string[] = []
+  for (const entry of value) {
+    const item = sanitizeString(entry, MAX_SEGMENT_LENGTH)
+    if (typeof item !== 'string') return undefined
+    normalized.push(item)
+  }
+  return normalized
 }
 
 function sanitizeHostDescriptor(value: unknown): AutomationHostDescriptor | null {
@@ -70,15 +76,13 @@ function sanitizeHostChain(value: unknown): AutomationHostDescriptor[] | null | 
   if (value === null) return null
   if (!Array.isArray(value)) return undefined
 
+  if (value.length > MAX_PATH_SEGMENTS) return undefined
   const normalized: AutomationHostDescriptor[] = []
   for (const entry of value) {
     const descriptor = sanitizeHostDescriptor(entry)
-    if (!descriptor) continue
+    if (!descriptor) return undefined
     normalized.push(descriptor)
-    if (normalized.length >= MAX_PATH_SEGMENTS) break
   }
-
-  if (value.length > 0 && normalized.length === 0) return undefined
   return normalized
 }
 

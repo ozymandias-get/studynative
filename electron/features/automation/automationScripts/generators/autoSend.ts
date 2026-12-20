@@ -51,7 +51,8 @@ const buildSubmitBlock = (shouldSubmit: boolean) => `
             // İçerik hedefte kalmış olabilir ama submit edilmemelidir: iptal
             // edilmiş bir isteğin gönderimi yeni taslağa karışırdı.
             if (typeof isAborted === 'function' && isAborted()) {
-                __finalizeSelectorRepair(diagnostics.input, 'input', false);
+                // Metin doğrulandıktan sonra gelen iptal, input seçicisinin
+                // başarısızlığı değildir: çalışan onarım serisini sıfırlamayın.
                 return {
                     success: false,
                     error: 'cancelled',
@@ -67,7 +68,14 @@ const buildSubmitBlock = (shouldSubmit: boolean) => `
                 diagnostics.preSubmitWaitMs = 0;
             }
             const submitResult = await performSubmit(inputElement);
-            __finalizeSelectorRepair(diagnostics.button, 'button', submitResult.success);
+            // Buton onarım kredisi yalnızca butona gerçekten tıklandığında
+            // verilir; enter_key fallback'i pair_mismatch ile reddedilen
+            // yanlış butonu "çalışıyor" diye terfi ettirmemelidir.
+            __finalizeSelectorRepair(
+                diagnostics.button,
+                'button',
+                submitResult.success && diagnostics.submitMethod === 'button_click'
+            );
             return {
                 success: submitResult.success,
                 mode: config.submitMode,

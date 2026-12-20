@@ -120,7 +120,8 @@ describe('a text send cancelled while its script runs', () => {
     )
 
     expect(result).toMatchObject({
-      success: true,
+      success: false,
+      error: 'submit_unverified',
       stage: 'uncertain',
       submitOutcome: 'delivery_unconfirmed'
     })

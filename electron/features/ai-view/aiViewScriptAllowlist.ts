@@ -1,4 +1,5 @@
 import {
+  buildComposerContinuityScript,
   isAllowedAttachmentCheckScript,
   isAllowedClearComposerTagScript
 } from '../../../shared/constants/cdpScripts.js'
@@ -44,8 +45,21 @@ export function registerTrustedAiViewScript<T extends string>(script: T): T {
 const ABORT_PENDING_AUTOMATION_SCRIPT =
   'try{if(!window.__studynativeSubmitAttempted){window.__studynativeAbortController&&window.__studynativeAbortController.abort()}}catch(e){}'
 
-const CONTINUITY_CHECK_SCRIPT =
-  /^\(\(\) => \{ const __studynativeContinuityCheck = true; void __studynativeContinuityCheck; const el = document\.querySelector\('\[data-studynative-cdp-node="' \+ "[A-Za-z0-9-]{8,64}" \+ '"\]'\); return Boolean\(el && el\.isConnected\); \}\)\(\)$/
+function isContinuityCheckScript(script: string): boolean {
+  const match =
+    /^\(\(\) => \{ const __studynativeContinuityCheck = true; void __studynativeContinuityCheck; const attribute = 'data-studynative-cdp-node'; const value = ("(?:\\.|[^"\\])*"); /.exec(
+      script
+    )
+  if (!match) return false
+  let nodeId: unknown
+  try {
+    nodeId = JSON.parse(match[1])
+  } catch {
+    return false
+  }
+  if (typeof nodeId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(nodeId)) return false
+  return script === buildComposerContinuityScript(nodeId)
+}
 
 function isKnownLifecycleOrCdpScript(script: string): boolean {
   const trimmed = script.trim()
@@ -53,7 +67,7 @@ function isKnownLifecycleOrCdpScript(script: string): boolean {
   if (trimmed === ABORT_PENDING_AUTOMATION_SCRIPT) return true
   if (trimmed === STALE_CONTENT_DETECTION_SCRIPT.trim()) return true
   if (isAllowedClearComposerTagScript(script)) return true
-  if (CONTINUITY_CHECK_SCRIPT.test(trimmed)) return true
+  if (isContinuityCheckScript(trimmed)) return true
   if (isAllowedAttachmentCheckScript(script)) return true
   return false
 }

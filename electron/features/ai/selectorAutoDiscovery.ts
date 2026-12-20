@@ -116,6 +116,7 @@ function normalizeHost(hostname: unknown): string | null {
   if (typeof hostname !== 'string') return null
   const trimmed = hostname.trim().toLowerCase()
   if (!trimmed || trimmed.length > 253) return null
+  if (trimmed === 'localhost') return trimmed
   return HOST_PATTERN.test(trimmed) ? trimmed : null
 }
 
@@ -247,20 +248,27 @@ export async function discoverSelectorsForHost(
   }
   if (!viewId) return { status: 'site_not_open', hostname }
 
-  const runKey = `${hostname}::${viewId}`
+  const doDiscover = async (): Promise<AutoDiscoveryOutcome> => {
+    const run = runDiscovery(hostname, viewId, options)
+    inFlightByView.set(runKey, run)
+    try {
+      return await run
+    } catch (error) {
+      Logger.warn('[SelectorDiscovery] discovery failed', error)
+      return { status: 'rejected', hostname, reason: 'discovery_failed' }
+    } finally {
+      if (inFlightByView.get(runKey) === run) inFlightByView.delete(runKey)
+    }
+  }
+
+  const requestedFields = Array.isArray(options.missingFields)
+    ? [...options.missingFields].sort().join(',')
+    : ''
+  const runKey = `${hostname}::${viewId}::${options.force === true ? 'force' : 'auto'}::${requestedFields}`
   const running = inFlightByView.get(runKey)
   if (running) return running
 
-  const run = runDiscovery(hostname, viewId, options)
-  inFlightByView.set(runKey, run)
-  try {
-    return await run
-  } catch (error) {
-    Logger.warn('[SelectorDiscovery] discovery failed', error)
-    return { status: 'rejected', hostname, reason: 'discovery_failed' }
-  } finally {
-    if (inFlightByView.get(runKey) === run) inFlightByView.delete(runKey)
-  }
+  return doDiscover()
 }
 
 type PreservedLocator = NonNullable<SelectorDiscoveryRequestOptions['preservedInput']>
@@ -533,13 +541,14 @@ async function runDiscovery(
 
   const inputScore = result.inputEvidence?.score ?? 0
   const buttonScore = result.buttonEvidence?.score ?? 0
+  const currentConfig = latest ?? existing
   if (stagedInput) {
     repair.input = buildStagedCandidate(
       stagedInput.bundle,
       stagedInput.verified,
       inputScore,
       now,
-      locatorPrimary(existing, 'input')
+      locatorPrimary(currentConfig, 'input')
     )
     repairIntent.input = 'update'
   }
@@ -549,7 +558,7 @@ async function runDiscovery(
       stagedButton.verified,
       buttonScore,
       now,
-      locatorPrimary(existing, 'button')
+      locatorPrimary(currentConfig, 'button')
     )
     repairIntent.button = 'update'
   }
@@ -560,7 +569,7 @@ async function runDiscovery(
     // stored mode, so the effective platform mode is recorded; otherwise the
     // finalized config would default to mixed and start requiring a button on an
     // enter-only platform.
-    ...(normalizeSubmitMode(existing?.submitMode) ? {} : { submitMode }),
+    ...(normalizeSubmitMode(currentConfig?.submitMode) ? {} : { submitMode }),
     repair,
     ...(repairIntent.input || repairIntent.button ? { repairIntent } : {}),
     sourceUrl: viewUrl,
