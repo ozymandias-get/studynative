@@ -55,9 +55,9 @@ dogrudan ve dolayli iliskileri ayri gosterir; dongusel grafiklerde guvenlidir.
 | Kayit                                     | Adet        |
 | ----------------------------------------- | ----------- |
 | Indekslenen dosya                         | 1333        |
-| Sembol (public / internal)                | 2285 / 1000 |
+| Sembol (public / internal)                | 2286 / 1002 |
 | Modul                                     | 28          |
-| Bagimlilik kenari (iliski)                | 2360 (2408) |
+| Bagimlilik kenari (iliski)                | 2364 (2412) |
 | Test dosyasi                              | 412         |
 | IPC kanali                                | 67          |
 | Cozulemeyen internal import               | 0           |

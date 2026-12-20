@@ -162,25 +162,27 @@ export function usePanelResize({
   const [containerWidth, setContainerWidth] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1200
   )
+  const containerRafRef = useRef<number | null>(null)
+  const resizeObserverRef = useRef<ResizeObserver | null>(null)
+  const observedParentRef = useRef<HTMLElement | null>(null)
+
+  const applyContainerWidth = useCallback(() => {
+    const nextWidth = getPanelContainerWidth(leftPanelRef.current)
+    setContainerWidth((previous) => (Math.abs(previous - nextWidth) < 0.5 ? previous : nextWidth))
+  }, [])
+
+  const handleContainerWidthUpdate = useCallback(() => {
+    if (containerRafRef.current !== null) cancelAnimationFrame(containerRafRef.current)
+    containerRafRef.current = requestAnimationFrame(() => {
+      containerRafRef.current = null
+      const parent = leftPanelRef.current?.parentElement
+      if (parent) panelPaddingCache.delete(parent)
+      applyContainerWidth()
+    })
+  }, [applyContainerWidth])
 
   useLayoutEffect(() => {
     if (typeof window === 'undefined') return
-
-    const applyContainerWidth = () => {
-      const nextWidth = getPanelContainerWidth(leftPanelRef.current)
-      setContainerWidth((previous) => (Math.abs(previous - nextWidth) < 0.5 ? previous : nextWidth))
-    }
-
-    let rafId: number | null = null
-    const handleContainerWidthUpdate = () => {
-      if (rafId !== null) cancelAnimationFrame(rafId)
-      rafId = requestAnimationFrame(() => {
-        rafId = null
-        const parent = leftPanelRef.current?.parentElement
-        if (parent) panelPaddingCache.delete(parent)
-        applyContainerWidth()
-      })
-    }
 
     // Measure before the first paint: the initial state uses window.innerWidth,
     // which includes the workspace gutter. A deferred measurement would let the
@@ -188,17 +190,36 @@ export function usePanelResize({
     applyContainerWidth()
     window.addEventListener('resize', handleContainerWidthUpdate)
 
-    const parent = leftPanelRef.current?.parentElement
-    const observer =
-      parent && typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(handleContainerWidthUpdate)
-        : null
-    if (parent && observer) observer.observe(parent)
-
     return () => {
       window.removeEventListener('resize', handleContainerWidthUpdate)
-      observer?.disconnect()
-      if (rafId !== null) cancelAnimationFrame(rafId)
+      if (containerRafRef.current !== null) {
+        cancelAnimationFrame(containerRafRef.current)
+        containerRafRef.current = null
+      }
+    }
+  }, [applyContainerWidth, handleContainerWidthUpdate])
+
+  // The left panel can be conditionally rendered, so its ref may be null on the
+  // first commit. Re-check after every render and attach the observer as soon
+  // as the parent element exists.
+  useLayoutEffect(() => {
+    const parent =
+      typeof ResizeObserver !== 'undefined' ? (leftPanelRef.current?.parentElement ?? null) : null
+    if (parent === observedParentRef.current) return
+    resizeObserverRef.current?.disconnect()
+    resizeObserverRef.current = null
+    observedParentRef.current = parent
+    if (!parent) return
+    const observer = new ResizeObserver(handleContainerWidthUpdate)
+    observer.observe(parent)
+    resizeObserverRef.current = observer
+  })
+
+  useEffect(() => {
+    return () => {
+      resizeObserverRef.current?.disconnect()
+      resizeObserverRef.current = null
+      observedParentRef.current = null
     }
   }, [])
 
@@ -217,6 +238,7 @@ export function usePanelResize({
   )
 
   const resizerRef = useRef<HTMLElement | null>(null)
+  const pointerCaptureRef = useRef<{ element: HTMLElement; pointerId: number } | null>(null)
   const pendingWidthRef = useRef<number>(clampedPercentage)
   const startWidthRef = useRef<number>(clampedPercentage)
   const isResizingRef = useRef<boolean>(false)
@@ -255,6 +277,16 @@ export function usePanelResize({
     setBodyResizingState(false)
     resizerRef.current?.classList.remove('dragging')
 
+    const capture = pointerCaptureRef.current
+    pointerCaptureRef.current = null
+    if (capture) {
+      try {
+        capture.element.releasePointerCapture(capture.pointerId)
+      } catch {
+        // The element may already be detached.
+      }
+    }
+
     const finalWidth = pendingWidthRef.current
     const widthDiff = Math.abs(finalWidth - startWidthRef.current)
     setIsResizing(false)
@@ -272,14 +304,19 @@ export function usePanelResize({
   }, [setLeftPanelWidth])
 
   const handlePointerDown = useCallback((e: ReactPointerEvent) => {
+    // Only the primary button starts a drag; right/middle click must keep
+    // their native menu/autoscroll behavior instead of entering resize mode.
+    if (typeof e.button === 'number' && e.button !== 0) return
     e.preventDefault()
     isResizingRef.current = true
     setBodyResizingState(true)
     setIsResizing(true)
     resizerRef.current?.classList.add('dragging')
 
+    const captureTarget = e.currentTarget as HTMLElement
     try {
-      e.currentTarget.setPointerCapture(e.pointerId)
+      captureTarget.setPointerCapture(e.pointerId)
+      pointerCaptureRef.current = { element: captureTarget, pointerId: e.pointerId }
     } catch {
       // Degrades gracefully if element detached
     }
@@ -331,10 +368,14 @@ export function usePanelResize({
 
   const handlePointerUp = useCallback(
     (e: ReactPointerEvent) => {
-      try {
-        resizerRef.current?.releasePointerCapture(e.pointerId)
-      } catch {
-        // Safe to ignore
+      const capture = pointerCaptureRef.current
+      pointerCaptureRef.current = null
+      if (capture) {
+        try {
+          capture.element.releasePointerCapture(e.pointerId)
+        } catch {
+          // Safe to ignore
+        }
       }
       endResize()
     },

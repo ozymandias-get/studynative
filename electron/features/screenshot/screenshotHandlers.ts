@@ -34,8 +34,11 @@ const MAX_CONCURRENT_CAPTURES = 1
 
 let lastCaptureTime = 0
 let activeCaptures = 0
+let hasRegisteredScreenshotHandlers = false
 
 export function registerScreenshotHandlers() {
+  if (hasRegisteredScreenshotHandlers) return
+  hasRegisteredScreenshotHandlers = true
   const { IPC_CHANNELS } = APP_CONFIG
 
   registerIpcHandler(
@@ -68,6 +71,12 @@ export function registerScreenshotHandlers() {
             !Number.isFinite(rect.y) ||
             !Number.isFinite(rect.width) ||
             !Number.isFinite(rect.height) ||
+            !Number.isInteger(rect.x) ||
+            !Number.isInteger(rect.y) ||
+            !Number.isInteger(rect.width) ||
+            !Number.isInteger(rect.height) ||
+            rect.x < 0 ||
+            rect.y < 0 ||
             rect.width <= 0 ||
             rect.height <= 0 ||
             rect.width > MAX_CAPTURE_DIMENSION ||
@@ -263,7 +272,7 @@ export function registerScreenshotHandlers() {
         // da yazma hiç olmadıysa pano değişmemiştir; restore çağrılmasa bile
         // snapshot'ın bekletilmesi gerekmez.
         if (pushedEntry && !hasWriteSucceeded) {
-          discardClipboardSnapshot(pushedEntry)
+          await discardClipboardSnapshot(pushedEntry)
         }
       }
     },

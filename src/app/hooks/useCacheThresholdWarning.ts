@@ -20,23 +20,27 @@ export function useCacheThresholdWarning(): void {
   const hasWarnedRef = useRef(false)
 
   useEffect(() => {
-    if (hasWarnedRef.current) return
-    if (!cacheInfo?.breakdown?.total) return
+    const total = cacheInfo?.breakdown?.total
+    if (typeof total !== 'number') return
 
-    const total = cacheInfo.breakdown.total
-    if (total > WARNING_THRESHOLD) {
-      hasWarnedRef.current = true
-
-      const usedMb = (total / (1024 * 1024)).toFixed(1)
-      const limitMb = (MAX_TOTAL_CACHE_BYTES / (1024 * 1024)).toFixed(0)
-
-      showWarning(
-        t('toast_cache_warning_message', {
-          used: usedMb,
-          limit: limitMb
-        }),
-        t('toast_cache_warning_title')
-      )
+    // Cache dropped below the threshold (e.g. the user cleared it): re-arm the
+    // warning for the next time it crosses 80% in this session.
+    if (total <= WARNING_THRESHOLD) {
+      hasWarnedRef.current = false
+      return
     }
+    if (hasWarnedRef.current) return
+
+    hasWarnedRef.current = true
+    const usedMb = (total / (1024 * 1024)).toFixed(1)
+    const limitMb = (MAX_TOTAL_CACHE_BYTES / (1024 * 1024)).toFixed(0)
+
+    showWarning(
+      t('toast_cache_warning_message', {
+        used: usedMb,
+        limit: limitMb
+      }),
+      t('toast_cache_warning_title')
+    )
   }, [cacheInfo, showWarning, t])
 }

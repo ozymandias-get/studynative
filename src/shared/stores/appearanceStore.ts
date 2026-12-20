@@ -32,7 +32,10 @@ export const useAppearance = create<AppearanceState>()(
   persist<AppearanceState, [], [], Partial<AppearanceState>>(
     (set) => ({
       selectionColor: '#EAB308',
-      setSelectionColor: (color) => set({ selectionColor: color }),
+      setSelectionColor: (color) => {
+        if (!isValidHexColor(color)) return
+        set({ selectionColor: color })
+      },
       accentColor: DEFAULT_ACCENT_COLOR,
       setAccentColor: (color) => set({ accentColor: color }),
       isLayoutSwapped: false,

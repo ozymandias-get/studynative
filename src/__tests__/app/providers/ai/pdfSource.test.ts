@@ -9,7 +9,7 @@ import {
 } from '../../../../app/providers/ai/pdfSource'
 
 describe('pdfSource metadata', () => {
-  it('formats Sayfa 13/59', () => {
+  it('formats Page 13/59', () => {
     const source = buildPdfSourceMeta({
       file: { path: '/a.pdf', name: 'a.pdf' },
       page: 13,
@@ -26,8 +26,8 @@ describe('pdfSource metadata', () => {
       totalPages: 59,
       captureKind: 'text-selection'
     })
-    expect(buildTextSourceHeader(source)).toBe('📄 Sayfa 13')
-    expect(buildImageSourceHeader(source)).toBe('🖼️ Sayfa 13')
+    expect(buildTextSourceHeader(source)).toBe('📄 Page 13')
+    expect(buildImageSourceHeader(source)).toBe('🖼️ Page 13')
   })
 
   it('decorates text with header, keeping user text separate', () => {
@@ -37,7 +37,7 @@ describe('pdfSource metadata', () => {
       totalPages: 59,
       captureKind: 'text-selection'
     })
-    expect(decorateTextWithSource('seçili metin', source, 'text')).toBe('📄 Sayfa 11\nseçili metin')
+    expect(decorateTextWithSource('seçili metin', source, 'text')).toBe('📄 Page 11\nseçili metin')
   })
 
   it('does not invent a total when unknown', () => {
@@ -47,7 +47,7 @@ describe('pdfSource metadata', () => {
       captureKind: 'text-selection'
     })
     expect(source.totalPages).toBeUndefined()
-    expect(buildTextSourceHeader(source)).toBe('📄 Sayfa 13')
+    expect(buildTextSourceHeader(source)).toBe('📄 Page 13')
   })
 
   it('represents multi-page selections as a real range, not a single page', () => {
@@ -58,7 +58,7 @@ describe('pdfSource metadata', () => {
       totalPages: 59,
       captureKind: 'text-selection'
     })
-    expect(buildTextSourceHeader(source)).toBe('📄 Sayfa 11–12')
+    expect(buildTextSourceHeader(source)).toBe('📄 Page 11–12')
   })
 
   it('keeps different documents separate via docId', () => {

@@ -91,6 +91,10 @@ export const useLanguage = create<LanguageState>((set, get) => ({
     } catch (error) {
       Logger.warn('Language change failed:', error)
       if (get()._requestSeq === seq) {
+        // A failed switch must not leave this language pinned as the only
+        // accepted `languageChanged` value; external changes would be ignored
+        // for the rest of the session.
+        if (lastRequestedLanguage === newLang) lastRequestedLanguage = null
         set({ lastError: ensureErrorMessage(error, 'Language change failed') })
       }
     } finally {
@@ -110,7 +114,9 @@ export function useLanguageInit() {
   useEffect(() => {
     const savedLang = getInitialLanguage()
     if (savedLang !== i18next.language) {
-      i18next.changeLanguage(savedLang)
+      void i18next.changeLanguage(savedLang).catch((error: unknown) => {
+        Logger.warn('Initial language change failed:', error)
+      })
     }
     const handleChange = (lng: string) => {
       const state = useLanguage.getState()

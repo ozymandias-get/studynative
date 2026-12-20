@@ -135,19 +135,25 @@ export function createAiContentController(
     isLoading = snapshot.isLoading
   }
 
-  const unsubscribeEvents = subscribeAiViewEvents((event) => {
-    if (event.viewId !== viewId) return
-    if (generation === null) {
-      if (isRetired) return
-      if (buffered.length < MAX_BUFFERED_EVENTS) buffered.push(event)
-      return
-    }
-    if (event.generation !== generation) return
-    dispatch(event)
-  })
+  let unsubscribeEvents: (() => void) | null = null
+  function ensureSubscribed(): void {
+    if (unsubscribeEvents) return
+    unsubscribeEvents = subscribeAiViewEvents((event) => {
+      if (event.viewId !== viewId) return
+      if (generation === null) {
+        if (isRetired) return
+        if (buffered.length < MAX_BUFFERED_EVENTS) buffered.push(event)
+        return
+      }
+      if (event.generation !== generation) return
+      dispatch(event)
+    })
+  }
+  ensureSubscribed()
 
   async function attach(restoredUrl?: string): Promise<boolean> {
     if (!client) return false
+    ensureSubscribed()
     const epoch = ++lifecycleEpoch
     // Cleared up front: main may report the guest's first navigation before this
     // invoke resolves, and those events are buffered rather than dropped.
@@ -290,6 +296,7 @@ export function createAiContentController(
       kind: K,
       handler: (event: AiViewEventOf<K>) => void
     ) => {
+      ensureSubscribed()
       const existing = eventListeners.get(kind)
       if (existing) existing.add(handler as (event: never) => void)
       else eventListeners.set(kind, new Set([handler as (event: never) => void]))
@@ -299,6 +306,7 @@ export function createAiContentController(
     },
 
     subscribeReady: (listener) => {
+      ensureSubscribed()
       readyListeners.add(listener)
       try {
         listener(isReady)
@@ -313,7 +321,8 @@ export function createAiContentController(
     dispose: () => {
       lifecycleEpoch += 1
       buffered.length = 0
-      unsubscribeEvents()
+      unsubscribeEvents?.()
+      unsubscribeEvents = null
       eventListeners.clear()
       readyListeners.clear()
     }

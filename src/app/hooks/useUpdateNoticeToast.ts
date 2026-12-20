@@ -35,6 +35,19 @@ export function useUpdateNoticeToast({
   const { addToast, removeToast } = useToastActions()
   const currentRef = useRef<{ id: string; version: string } | null>(null)
 
+  // The toast has `duration: 0`, so nothing removes it unless we do. Unmounting
+  // (e.g. leaving the shell or switching workspaces) must take it down instead
+  // of leaving a permanent notice calling into a dead component.
+  useEffect(() => {
+    return () => {
+      const current = currentRef.current
+      if (current) {
+        removeToast(current.id)
+        currentRef.current = null
+      }
+    }
+  }, [removeToast])
+
   useEffect(() => {
     const current = currentRef.current
 

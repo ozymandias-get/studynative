@@ -55,12 +55,18 @@ function failFast<T extends SendTextResult | SendImageResult>(
   )
 }
 
+interface SenderTarget {
+  currentAI: string
+  activeTabId?: string
+}
+
 export function useAiSender(
   contentRef: RefObject<AiContentController | null>,
   currentAI: string,
   isAutoSend: boolean,
   aiRegistry: SenderRegistry | null,
-  activeTabId?: string
+  activeTabId?: string,
+  getTarget?: () => SenderTarget
 ): UseAiSenderReturn {
   const { activePromptText } = usePrompts()
   const queryClient = useQueryClient()
@@ -154,10 +160,11 @@ export function useAiSender(
       const scheduledContent = contentRef.current
       const requestStartedAt = nowMs()
       const shouldAutoSend = resolveAutoSend(isAutoSend, options)
+      const target = getTarget?.() ?? { currentAI, activeTabId }
       const diagnostics = createSendDiagnostics({
         pipeline: 'text',
-        currentAI,
-        activeTabId,
+        currentAI: target.currentAI,
+        activeTabId: target.activeTabId,
         autoSend: shouldAutoSend,
         sourceDocument: options.sourceDocument
       })
@@ -182,7 +189,7 @@ export function useAiSender(
             content,
             scheduledContent,
             aiRegistry,
-            currentAI,
+            currentAI: target.currentAI,
             queryClient,
             configCache: configCache.current,
             activePromptText,
@@ -211,6 +218,7 @@ export function useAiSender(
       generateAutoSendScript,
       generateClickSendScript,
       generateFocusScript,
+      getTarget,
       queryClient,
       contentRef
     ]
@@ -230,10 +238,11 @@ export function useAiSender(
       const scheduledContent = contentRef.current
       const requestStartedAt = nowMs()
       const shouldAutoSend = resolveAutoSend(isAutoSend, options)
+      const target = getTarget?.() ?? { currentAI, activeTabId }
       const diagnostics = createSendDiagnostics({
         pipeline: 'image',
-        currentAI,
-        activeTabId,
+        currentAI: target.currentAI,
+        activeTabId: target.activeTabId,
         autoSend: shouldAutoSend,
         sourceDocument: options.sourceDocument
       })
@@ -254,7 +263,7 @@ export function useAiSender(
             content,
             scheduledContent,
             aiRegistry,
-            currentAI,
+            currentAI: target.currentAI,
             queryClient,
             configCache: configCache.current,
             activePromptText,
@@ -288,6 +297,7 @@ export function useAiSender(
       generateClickSendScript,
       generateFocusScript,
       generateWaitForSubmitReadyScript,
+      getTarget,
       queryClient,
       contentRef
     ]

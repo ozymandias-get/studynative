@@ -75,7 +75,7 @@ function getFocusableElements(root: HTMLElement): HTMLElement[] {
     if (element.tabIndex < 0) return false
     if (element.closest('[inert]')) return false
     if (element.hidden) return false
-    if (element.getAttribute('aria-hidden') === 'true') return false
+    if (element.closest('[aria-hidden="true"]')) return false
     // Zero client rects means clipped/`display:contents`-like.
     return hasVisibleLayoutBox(element)
   })
@@ -93,7 +93,12 @@ export function trapTabFocusInContainer(event: KeyboardEvent, container: HTMLEle
   // popup's keyboard navigation unusable.
   if (getFocusedEscapeLayer()) return
   const focusable = getFocusableElements(container)
-  if (focusable.length === 0) return
+  if (focusable.length === 0) {
+    // Nothing inside the dialog can take focus; still keep Tab from escaping to
+    // the page behind the modal.
+    event.preventDefault()
+    return
+  }
   const first = focusable[0]
   const last = focusable[focusable.length - 1]
   if (!container.contains(document.activeElement)) {

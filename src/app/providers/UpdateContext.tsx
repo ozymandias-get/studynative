@@ -33,7 +33,7 @@ function UpdateProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer)
   }, [])
 
-  const { data, isLoading, isFetched, refetch } = useCheckForUpdates(isEnabled)
+  const { data, isLoading, isFetching, isFetched, refetch } = useCheckForUpdates(isEnabled)
 
   const updateInfo: UpdateInfo | null = data ?? null
   const hasUpdateAvailable = !!data?.available
@@ -47,11 +47,13 @@ function UpdateProvider({ children }: { children: ReactNode }) {
     () => ({
       hasUpdateAvailable,
       updateInfo,
-      isCheckingUpdate: isLoading && isEnabled,
+      // `isLoading` is only true for the initial cache-empty fetch in TanStack
+      // Query v5; manual refetch() calls are tracked by `isFetching`.
+      isCheckingUpdate: (isLoading || isFetching) && isEnabled,
       hasCheckedUpdate: isFetched,
       checkForUpdates
     }),
-    [hasUpdateAvailable, updateInfo, isLoading, isEnabled, isFetched, checkForUpdates]
+    [hasUpdateAvailable, updateInfo, isLoading, isFetching, isEnabled, isFetched, checkForUpdates]
   )
 
   return <UpdateContext.Provider value={contextValue}>{children}</UpdateContext.Provider>

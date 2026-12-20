@@ -1,15 +1,32 @@
 import { app } from 'electron'
 import path from 'path'
 
+import { Logger } from '../core/logger.js'
+
 const DEFAULT_STABLE_NAME = 'StudyNative'
 const DEFAULT_DEV_NAME = 'StudyNative Dev'
+const SAFE_PROFILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$/
+const RESERVED_WINDOWS_NAME = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i
+
+/** Accepts one plain directory-name segment; rejects traversal and invalid characters. */
+function sanitizeProfileName(raw: string | undefined): string | undefined {
+  if (!raw) return undefined
+  if (!SAFE_PROFILE_PATTERN.test(raw)) return undefined
+  if (RESERVED_WINDOWS_NAME.test(raw)) return undefined
+  if (raw.endsWith(' ') || raw.endsWith('.')) return undefined
+  return raw
+}
 
 let profileName: string | null = null
 
 export function resolveUserDataProfile(): void {
   if (profileName !== null) return
 
-  const envProfile = process.env.STUDYNATIVE_PROFILE?.trim()
+  const rawEnvProfile = process.env.STUDYNATIVE_PROFILE?.trim()
+  const envProfile = sanitizeProfileName(rawEnvProfile)
+  if (rawEnvProfile && !envProfile) {
+    Logger.warn('[UserDataProfile] Ignoring invalid STUDYNATIVE_PROFILE value.')
+  }
   const envUserDataDir = process.env.STUDYNATIVE_USER_DATA_DIR?.trim()
 
   if (envUserDataDir) {

@@ -58,7 +58,10 @@ export function useSaveAiConfig(options?: { suppressErrorToast?: boolean }) {
     {
       errorMessage: t('toast_ai_config_save_failed'),
       showErrorToast: !options?.suppressErrorToast,
-      onSuccess: (_, { hostname }) => {
+      onSuccess: (isSaved, { hostname }) => {
+        // The main process answers false when it refuses the write (validation,
+        // disk error). Only report success when it actually persisted.
+        if (isSaved !== true) return
         invalidateAiConfigQueries(queryClient, hostname)
         showSuccess(t('toast_ai_config_saved'), t('toast_config_saved'))
       }

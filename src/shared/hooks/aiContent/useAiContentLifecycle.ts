@@ -103,6 +103,8 @@ export function useAiContentLifecycle({
   const onUrlChangeRef = useRef(onUrlChange)
   const onPageSettledRef = useRef(onPageSettled)
   const onCrashRecoveryRequestedRef = useRef(onCrashRecoveryRequested)
+  const tRef = useRef(t)
+  tRef.current = t
   const currentAIRef = useRef(currentAI)
   const controllerRef = useRef<AiContentController | null>(controller)
   controllerRef.current = controller
@@ -186,7 +188,7 @@ export function useAiContentLifecycle({
         // to stop waiting: an aborted redirect hop reports one mid-navigation.
         const failure = event.error ?? null
         if (failure && !isTransientErrorCode(failure.code)) {
-          setError(describeError(failure.description, t))
+          setError(describeError(failure.description, tRef.current))
         } else if (!failure) {
           setError(null)
         }
@@ -206,6 +208,9 @@ export function useAiContentLifecycle({
       }),
 
       controller.subscribeEvent?.('did-stop-loading', () => {
+        // A successful load proves the view is healthy again; retries are for
+        // consecutive crashes, not a lifetime budget.
+        crashRetryCountRef.current = 0
         settleFirstLoad(controller, true)
       }),
 
@@ -225,7 +230,7 @@ export function useAiContentLifecycle({
          */
         if (isTransientErrorCode(event.errorCode)) return
         setIsLoading(false)
-        setError(describeError(event.errorDescription, t))
+        setError(describeError(event.errorDescription, tRef.current))
       }),
 
       controller.subscribeEvent?.('did-navigate', (event) => {
@@ -260,22 +265,14 @@ export function useAiContentLifecycle({
           return
         }
 
-        setError(t('ai_view_crashed_max'))
+        setError(tRef.current('ai_view_crashed_max'))
       })
     ]
 
     return () => {
       for (const unsubscribe of unsubscribes) unsubscribe?.()
     }
-  }, [
-    abortPendingAutomation,
-    clearCrashTimer,
-    controller,
-    reportUrl,
-    settleFirstLoad,
-    showWarning,
-    t
-  ])
+  }, [abortPendingAutomation, clearCrashTimer, controller, reportUrl, settleFirstLoad, showWarning])
 
   useEffect(() => {
     crashRetryCountRef.current = 0

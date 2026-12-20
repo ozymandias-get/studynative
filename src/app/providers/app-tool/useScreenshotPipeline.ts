@@ -2,7 +2,7 @@ import type { PdfActionPoint } from '@shared-core/types'
 
 import { useScreenshot } from '@features/screenshot'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { QueuedImageMeta, QueuedTextMeta } from './useAiDraftQueue'
 
@@ -157,6 +157,28 @@ export function useScreenshotPipeline({
   const retainedSourceIdsRef = useRef<Map<CaptureId, number>>(new Map())
   /** Gönderim bittiği için iptali ertelenen kaynaklar: `id → url`. */
   const deferredRevocationsRef = useRef<Map<CaptureId, string>>(new Map())
+
+  useEffect(() => {
+    const pendingAreaRef = pendingAreaCaptureRef
+    const pendingFullRef = pendingFullPageCaptureRef
+    const pendingTextRef = pendingFullPageTextRef
+    const deferredRef = deferredRevocationsRef
+    const retainedRef = retainedSourceIdsRef
+    return () => {
+      const urls = new Set<string>()
+      const area = pendingAreaRef.current
+      if (area?.dataUrl) urls.add(area.dataUrl)
+      const full = pendingFullRef.current
+      if (full?.dataUrl) urls.add(full.dataUrl)
+      for (const url of deferredRef.current.values()) urls.add(url)
+      for (const url of urls) revokeIfBlobUrl(url)
+      pendingAreaRef.current = null
+      pendingFullRef.current = null
+      pendingTextRef.current = null
+      deferredRef.current.clear()
+      retainedRef.current.clear()
+    }
+  }, [])
 
   /** Bu URL hâlâ canlı bir yakalamanın sorumluluğunda mı? */
   const isUrlStillOwned = useCallback((url: string) => {
@@ -330,6 +352,10 @@ export function useScreenshotPipeline({
       if (!pending) return false
       const isAccepted = queueImageForAi(pending.dataUrl, pending.meta ?? undefined)
       if (!isAccepted) return false
+      // The draft queue now owns the source and revokes it when the item is
+      // removed. Cancel any deferred revocation for this capture so a later
+      // releaseCaptureSource cannot revoke the queue's live preview URL.
+      deferredRevocationsRef.current.delete(pending.id)
       clearPending()
       return true
     },

@@ -57,11 +57,9 @@ export function useSharedDragDrop(onFileReceived: (file: File) => void): DragDro
     e.preventDefault()
     e.stopPropagation()
 
-    const related = e.relatedTarget
-    if (related instanceof Node && containerRef.current?.contains(related)) {
-      return
-    }
-
+    // Every dragenter on the container or one of its children incremented the
+    // counter, so every dragleave has to decrement it. Skipping the decrement
+    // for moves between children leaks increments and leaves isDragOver stuck.
     if (dragCounterRef.current <= 0) return
     dragCounterRef.current--
 

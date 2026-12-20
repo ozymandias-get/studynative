@@ -139,6 +139,12 @@ export function useAiViewHost({
   useEffect(() => {
     lastSentRef.current = null
   }, [viewId, hostToken])
+
+  useEffect(() => {
+    // Losing ownership means main drops this host's token; when ownership
+    // comes back the same bounds must be sent again instead of being deduped.
+    if (!isHostOwner) lastSentRef.current = null
+  }, [isHostOwner])
   const frameRef = useRef<number | null>(null)
   const reassertFramesRef = useRef(0)
   const isHostOwnerRef = useRef(isHostOwner)

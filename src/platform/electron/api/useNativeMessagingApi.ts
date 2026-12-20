@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useElectronMutation, useElectronQuery } from '../useElectron'
 
-const NATIVE_MESSAGING_STATUS_KEY = ['native-messaging', 'status'] as const
+export const NATIVE_MESSAGING_STATUS_KEY = ['native-messaging', 'status'] as const
 const NATIVE_MESSAGING_PAIRING_CODE_KEY = ['native-messaging', 'pairing-code'] as const
 
 /** How often the extension status is re-fetched while the query is mounted. */

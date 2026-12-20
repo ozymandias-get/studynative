@@ -100,18 +100,28 @@ function AiProvider({ children }: { children: ReactNode }) {
         : undefined
       const existing =
         requested ??
-        (options?.tabId || options?.forceNew
-          ? undefined
-          : tabsRef.current.find((tab) => tab.modelId === modelId))
-      const tabId = existing ? existing.id : addTab(modelId)
-
+        (options?.forceNew ? undefined : tabsRef.current.find((tab) => tab.modelId === modelId))
+      let tabId: string
       if (existing) {
+        tabId = existing.id
         setActiveTab(existing.id)
+      } else {
+        tabId = addTab(modelId)
+        // Keep this provider's refs in step with the tab that was just created
+        // so getActiveTab() called right after openAiWorkspace sees it instead
+        // of the previous render's list.
+        const resolvedModel = allAiIds.includes(modelId)
+          ? modelId
+          : allAiIds.includes(defaultAiModel)
+            ? defaultAiModel
+            : lastSelectedAI
+        tabsRef.current = [...tabsRef.current, { id: tabId, modelId: resolvedModel }]
       }
+      activeTabIdRef.current = tabId
       setAiViewRequestNonce((current) => current + 1)
       return tabId
     },
-    [addTab, setActiveTab]
+    [addTab, setActiveTab, allAiIds, defaultAiModel, lastSelectedAI]
   )
 
   const getActiveTab = useCallback(

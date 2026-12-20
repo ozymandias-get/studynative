@@ -22,6 +22,10 @@ export function moveItemWithinList<T extends { id: string }>(
   const [moved] = next.splice(fromIndex, 1)
   if (!moved) return items
   const targetIndex = next.findIndex((item) => item.id === targetId)
-  next.splice(shouldPlaceAfter ? targetIndex + 1 : targetIndex, 0, moved)
+  const insertIndex = shouldPlaceAfter ? targetIndex + 1 : targetIndex
+  // Removing the item shifts positions left by one, so landing back at the
+  // same index means the order did not change at all.
+  if (insertIndex === fromIndex) return items
+  next.splice(insertIndex, 0, moved)
   return next
 }

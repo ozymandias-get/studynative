@@ -105,7 +105,8 @@ export const parseJsonValue = <T>(rawValue: string): T | typeof INVALID_STORED_V
 
 export const safeStringify = <T>(val: T): string | null => {
   try {
-    return JSON.stringify(val)
+    const serialized = JSON.stringify(val)
+    return serialized === undefined ? null : serialized
   } catch {
     return null
   }

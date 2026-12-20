@@ -1,4 +1,4 @@
-import { type DragEvent, useCallback, useMemo, useRef, useState } from 'react'
+import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 interface TabStripDropTarget {
   tabId: string
@@ -45,6 +45,17 @@ export function useTabStripReorder({ onReorder }: UseTabStripReorderOptions) {
     setDropTarget(null)
   }, [])
 
+  useEffect(() => {
+    // A drag can end outside the strip (or its pill can be removed mid-drag)
+    // without the row's `dragend` ever firing. Reset both the refs and state.
+    window.addEventListener('dragend', handleDragEnd)
+    return () => {
+      window.removeEventListener('dragend', handleDragEnd)
+      draggedIdRef.current = null
+      dropTargetRef.current = null
+    }
+  }, [handleDragEnd])
+
   const handleDragStart = useCallback((event: DragEvent<HTMLElement>) => {
     const tabId = findTabElement(event.target)?.getAttribute(TAB_DRAG_ID_ATTR)
     if (!tabId) return
@@ -83,7 +94,12 @@ export function useTabStripReorder({ onReorder }: UseTabStripReorderOptions) {
       return
     }
     const rect = tabEl.getBoundingClientRect()
-    const isPlaceAfter = event.clientX > rect.left + rect.width / 2
+    const isRtl =
+      typeof document !== 'undefined' &&
+      (document.documentElement.dir === 'rtl' || window.getComputedStyle(tabEl).direction === 'rtl')
+    const middle = rect.left + rect.width / 2
+    // In RTL the next tab sits to the left, so the "after" half is the left one.
+    const isPlaceAfter = isRtl ? event.clientX < middle : event.clientX > middle
     const current = dropTargetRef.current
     if (current?.tabId === tabId && current.placeAfter === isPlaceAfter) return
     const next = { tabId, placeAfter: isPlaceAfter }

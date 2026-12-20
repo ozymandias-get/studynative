@@ -62,7 +62,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** Main entry, startup/cleanup, window creation and reveal, session partitions, CSP/renderer loading, permissions, remote content security, IPC aggregator and display media picker
 - **Giris noktalari:** `electron/app/index.ts`, `electron/app/windowManager.ts`, `electron/app/ipcHandlers.ts`, `electron/app/window/security.ts`, `electron/app/window/sessions.ts`, `electron/app/window/remoteContentSecurity.ts`, `electron/app/window/permissionPolicy.ts`
 - **Public API:** `electron/app/index.ts`, `electron/app/windowManager.ts`, `electron/app/ipcHandlers.ts`
-- **Bagimli oldugu moduller:** `electron-core` (23 runtime), `electron-feature-ai` (3 runtime), `electron-feature-ai-view` (4 runtime), `electron-feature-automation` (1 runtime), `electron-feature-native-messaging` (3 runtime), `electron-feature-pdf` (1 runtime), `electron-feature-screenshot` (2 runtime), `electron-feature-settings` (1 runtime), `electron-feature-shell-open` (2 runtime), `electron-feature-toast-overlay` (2 runtime), `electron-feature-web-session` (2 runtime), `shared-contracts` (4 runtime)
+- **Bagimli oldugu moduller:** `electron-core` (24 runtime), `electron-feature-ai` (3 runtime), `electron-feature-ai-view` (4 runtime), `electron-feature-automation` (1 runtime), `electron-feature-native-messaging` (3 runtime), `electron-feature-pdf` (1 runtime), `electron-feature-screenshot` (2 runtime), `electron-feature-settings` (1 runtime), `electron-feature-shell-open` (2 runtime), `electron-feature-toast-overlay` (2 runtime), `electron-feature-web-session` (2 runtime), `shared-contracts` (4 runtime)
 - **Kullanan moduller:** `electron-core` (14 runtime), `electron-feature-ai` (7 runtime), `electron-feature-ai-view` (7 runtime), `electron-feature-automation` (1 runtime), `electron-feature-native-messaging` (4 runtime), `electron-feature-pdf` (2 runtime), `electron-feature-screenshot` (1 runtime), `electron-feature-settings` (1 runtime), `electron-feature-shell-open` (1 runtime), `electron-feature-toast-overlay` (5 runtime), `electron-feature-web-session` (5 runtime)
 
 ## Electron core infrastructure (`electron-core`)
@@ -71,7 +71,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Giris noktalari:** `electron/core/typedIpcMain.ts`, `electron/core/ipcSecurity.ts`, `electron/core/configManager.ts`, `electron/core/logger.ts`, `electron/core/cacheRegistry.ts`, `electron/core/cacheCleanup/index.ts`, `electron/core/systemHandlers/systemHandlers.ts`
 - **Public API:** `electron/core/typedIpcMain.ts`, `electron/core/ipcSecurity.ts`, `electron/core/configManager.ts`, `electron/core/logger.ts`
 - **Bagimli oldugu moduller:** `electron-app` (14 runtime), `electron-feature-ai` (2 runtime), `renderer-shared` (3 runtime), `shared-contracts` (8 runtime, 3 type-only)
-- **Kullanan moduller:** `electron-app` (23 runtime), `electron-feature-ai` (11 runtime, 1 type-only), `electron-feature-ai-view` (17 runtime), `electron-feature-automation` (4 runtime), `electron-feature-native-messaging` (15 runtime), `electron-feature-pdf` (6 runtime), `electron-feature-screenshot` (6 runtime), `electron-feature-settings` (4 runtime), `electron-feature-shell-open` (3 runtime), `electron-feature-toast-overlay` (4 runtime), `electron-feature-web-session` (17 runtime)
+- **Kullanan moduller:** `electron-app` (24 runtime), `electron-feature-ai` (11 runtime, 1 type-only), `electron-feature-ai-view` (17 runtime), `electron-feature-automation` (4 runtime), `electron-feature-native-messaging` (15 runtime), `electron-feature-pdf` (6 runtime), `electron-feature-screenshot` (6 runtime), `electron-feature-settings` (4 runtime), `electron-feature-shell-open` (3 runtime), `electron-feature-toast-overlay` (4 runtime), `electron-feature-web-session` (17 runtime)
 
 ## Electron AI config and registry (`electron-feature-ai`)
 
@@ -214,7 +214,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** The only renderer code that calls window.electronAPI: TanStack Query wrappers, domain API hooks and browser stub for dev:web
 - **Giris noktalari:** `src/platform/electron/useElectron.ts`, `src/platform/electron/createBrowserElectronApi.ts`, `src/platform/electron/webAiRegistry.ts`
 - **Public API:** `src/platform/electron/useElectron.ts`, `src/platform/electron/createBrowserElectronApi.ts`, `src/platform/electron/webAiRegistry.ts`
-- **Bagimli oldugu moduller:** `renderer-shared` (10 runtime), `shared-contracts` (2 runtime, 14 type-only)
+- **Bagimli oldugu moduller:** `renderer-shared` (11 runtime), `shared-contracts` (2 runtime, 14 type-only)
 - **Kullanan moduller:** `app-shell` (5 runtime), `feature-ai` (5 runtime), `feature-pdf` (2 runtime), `feature-screenshot` (1 runtime), `feature-settings` (15 runtime)
 
 ## Project configuration (`project-config`)
@@ -231,7 +231,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Giris noktalari:** `src/shared/hooks/aiContent/createAiContentController.ts`, `src/shared/styles/index.css`, `src/shared/styles/modules/_theme.css`, `src/shared/i18n/i18next.ts`, `src/shared/stores/hydratePreferenceStores.ts`
 - **Public API:** `src/shared/ui/components/primitives/index.ts`, `src/shared/hooks/index.ts`, `src/shared/i18n/i18next.ts`, `src/shared/stores/hydratePreferenceStores.ts`
 - **Bagimli oldugu moduller:** `feature-pdf` (1 runtime, 1 type-only, 2 dynamic), `shared-contracts` (2 runtime, 12 type-only)
-- **Kullanan moduller:** `app-shell` (112 runtime, 3 type-only), `electron-core` (3 runtime), `feature-ai` (87 runtime, 3 type-only), `feature-onboarding` (7 runtime), `feature-pdf` (87 runtime), `feature-screenshot` (3 runtime), `feature-settings` (117 runtime, 2 type-only), `platform-bridge` (10 runtime)
+- **Kullanan moduller:** `app-shell` (112 runtime, 3 type-only), `electron-core` (3 runtime), `feature-ai` (87 runtime, 3 type-only), `feature-onboarding` (7 runtime), `feature-pdf` (87 runtime), `feature-screenshot` (3 runtime), `feature-settings` (117 runtime, 2 type-only), `platform-bridge` (11 runtime)
 
 ## Renderer and architecture tests (`renderer-tests`)
 

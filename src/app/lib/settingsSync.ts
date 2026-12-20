@@ -187,12 +187,16 @@ export function installSettingsSync(): () => void {
   const storageProto = Object.getPrototypeOf(window.localStorage) as Storage
   const originalSetItem = storageProto.setItem
   const originalRemoveItem = storageProto.removeItem
+  const originalClear = storageProto.clear
 
   const patchedSetItem = function (this: Storage, key: string, value: string) {
     const isLocalStorage = this === window.localStorage
-    originalSetItem.call(this, key, value)
+    // Web Storage coerces the value to a DOMString. Mirror that before the
+    // main-process IPC validation, which only accepts strings.
+    const stringValue = String(value)
+    originalSetItem.call(this, key, stringValue)
     if (isLocalStorage && !isSuppressingForwarding && isSyncableSettingKey(key)) {
-      void syncSettingToMain(key, value)
+      void syncSettingToMain(key, stringValue)
     }
   }
 
@@ -206,6 +210,21 @@ export function installSettingsSync(): () => void {
     }
   }
 
+  const patchedClear = function (this: Storage) {
+    const isLocalStorage = this === window.localStorage
+    const storedKeys = isLocalStorage
+      ? SETTINGS_SYNC_KEYS.filter((key) => this.getItem(key) !== null)
+      : []
+    originalClear.call(this)
+    // Clearing localStorage deletes every mirrored setting. Without an
+    // explicit tombstone per key, the next start restores them all from main.
+    if (isLocalStorage && !isSuppressingForwarding) {
+      for (const key of storedKeys) {
+        void syncSettingToMain(key, SETTINGS_REMOVED_VALUE)
+      }
+    }
+  }
+
   Object.defineProperty(storageProto, 'setItem', {
     value: patchedSetItem,
     writable: true,
@@ -213,6 +232,11 @@ export function installSettingsSync(): () => void {
   })
   Object.defineProperty(storageProto, 'removeItem', {
     value: patchedRemoveItem,
+    writable: true,
+    configurable: true
+  })
+  Object.defineProperty(storageProto, 'clear', {
+    value: patchedClear,
     writable: true,
     configurable: true
   })
@@ -251,6 +275,11 @@ export function installSettingsSync(): () => void {
       writable: true,
       configurable: true
     })
+    Object.defineProperty(storageProto, 'clear', {
+      value: originalClear,
+      writable: true,
+      configurable: true
+    })
     window.removeEventListener('storage', handleExternalStorage)
     window.removeEventListener('local-storage', handleLocalSyncEvent as EventListener)
     isInstalled = false
@@ -273,7 +302,8 @@ export async function hydrateSettingsFromMain(): Promise<void> {
     settings = await api.getAppSettings()
   } catch (error) {
     Logger.warn('settingsSync: Failed to read settings from main process:', error)
-    return
+    // Keep going: pending values from the previous session still need to be
+    // retried even when the main-process snapshot could not be read.
   }
 
   const pending = readPendingSettings()

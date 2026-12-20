@@ -141,13 +141,18 @@ export function useManagedContentView({
     onCrashRecoveryRequested: handleCrashRecovery
   })
 
+  const restoredUrlRef = useRef(restoredUrl)
+  restoredUrlRef.current = restoredUrl
+
   useEffect(() => {
     if (!isEnabled) {
       void controller.destroy()
       return
     }
-    void controller.attach(restoredUrl)
-  }, [controller, isEnabled, restoredUrl])
+    // Read restoredUrl through a ref: URL updates reported by onUrlChange must
+    // not re-attach an already attached view.
+    void controller.attach(restoredUrlRef.current)
+  }, [controller, isEnabled])
 
   useEffect(() => {
     if (!isEnabled) return

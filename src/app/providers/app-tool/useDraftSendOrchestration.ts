@@ -130,9 +130,18 @@ export function useDraftSendOrchestration({
       // Sonuç **olduğu gibi** taşınır: `submitOutcome` ve diagnostics üst
       // katmanın güvenli devam kararı için gereklidir. Yeniden kurmak,
       // "teslimat doğrulanamadı" bilgisini `success: true`ın arkasında saklardı.
+      const areItemsStillPending = (): boolean => {
+        const currentIds = new Set(pendingAiItemsRef.current.map((item) => item.id))
+        return plan.itemIds.every((id) => currentIds.has(id))
+      }
+      const cancelledRun = (): SendRun => ({
+        result: { success: false, error: 'cancelled' },
+        sentItemIds: []
+      })
+
       const finishSingleSend = (sendResult: AiSendResult, failureLog: string): SendRun => {
         if (!sendResult.success) {
-          if (sendResult.error !== 'webview_not_ready') {
+          if (sendResult.error !== 'webview_not_ready' && sendResult.error !== 'cancelled') {
             Logger.warn(`${failureLog} (${describeSendFailure(sendResult)})`, sendResult)
           }
           return { result: sendResult, sentItemIds: [] }
@@ -142,6 +151,8 @@ export function useDraftSendOrchestration({
           sentItemIds: canConsumeDraftForSendResult(sendResult) ? plan.itemIds : []
         }
       }
+
+      if (!areItemsStillPending()) return cancelledRun()
 
       // Görsel yoksa tek metin gönderimi (tek submit, tek prompt).
       if (plan.images.length === 0) {
@@ -178,11 +189,17 @@ export function useDraftSendOrchestration({
             return { result: { success: false, error: 'invalid_image_format' }, sentItemIds: [] }
           }
         }
+        // The user may have removed an item (or cleared the queue) while a
+        // previous image was being converted. Never send an item that is no
+        // longer in the pending queue.
+        if (!areItemsStillPending()) return cancelledRun()
         if (!dataUrl) {
           return { result: { success: false, error: 'invalid_input' }, sentItemIds: [] }
         }
         imageDataUrls.push(dataUrl)
       }
+
+      if (!areItemsStillPending()) return cancelledRun()
 
       const sendResult =
         (await sendBulkToAI(imageDataUrls, {
@@ -193,7 +210,7 @@ export function useDraftSendOrchestration({
 
       return finishSingleSend(sendResult, '[DraftOrchestration] Single-message bulk send failed')
     },
-    [providerId, sendBulkToAI, sendTextToAI]
+    [pendingAiItemsRef, providerId, sendBulkToAI, sendTextToAI]
   )
 
   const sendPendingAiItems = useCallback(
@@ -220,13 +237,8 @@ export function useDraftSendOrchestration({
           setPendingAiItems((current) => current.filter((draft) => !sentIdSet.has(draft.id)))
         }
 
-        if (!result.success && result.error !== 'webview_not_ready') {
-          Logger.error(
-            `[DraftOrchestration] Failed to send pending items (${describeSendFailure(result)}):`,
-            result
-          )
-        }
-
+        // Failure logging happens once in `finishSingleSend`, with the
+        // operation-specific label; logging again here duplicated every error.
         return result
       } finally {
         sendingRef.current = false

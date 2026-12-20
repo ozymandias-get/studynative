@@ -39,7 +39,7 @@ export function useTabOverflowMenu(isOpen: boolean) {
       const shouldOpenUp = spaceBelow < desired && spaceAbove > spaceBelow
 
       setMenuPlacement(shouldOpenUp ? 'top' : 'bottom')
-      setMenuMaxHeight(Math.max(96, Math.min(224, shouldOpenUp ? spaceAbove : spaceBelow)))
+      setMenuMaxHeight(Math.max(0, Math.min(224, shouldOpenUp ? spaceAbove : spaceBelow)))
     }
 
     updatePlacement()

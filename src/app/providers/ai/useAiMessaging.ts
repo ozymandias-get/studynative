@@ -16,7 +16,7 @@ import { NO_SEND_RESULT } from '@app/providers/ai/types'
 import { getElectronApi } from '@shared/lib/electronApi'
 import { reportSuppressedError } from '@shared/lib/logger'
 
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { waitForContentReadyForSend } from './aiContentSendReadiness'
 import { toErrorToastKey } from './errorToastKey'
@@ -47,6 +47,25 @@ function attachWebSendTimings(
 const RECENT_URL_POLL_ATTEMPTS = 20
 const RECENT_URL_POLL_INTERVAL_MS = 300
 
+function waitForPoll(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise<void>((resolve) => {
+    if (signal?.aborted) {
+      resolve()
+      return
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onAbort = () => {
+      if (timer !== undefined) clearTimeout(timer)
+      resolve()
+    }
+    timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
 /**
  * Records the conversation a send landed in.
  *
@@ -61,7 +80,9 @@ async function captureRecentAiWork(
   tabId: string | undefined,
   baselineUrl: string | undefined,
   readLiveUrl: () => string | undefined,
-  documentName?: string
+  documentName?: string,
+  signal?: AbortSignal,
+  isTabAlive?: () => boolean
 ): Promise<void> {
   const initialUrl = readLiveUrl() ?? baselineUrl
   const initialEntry = initialUrl
@@ -73,17 +94,24 @@ async function captureRecentAiWork(
   let finalUrl = initialEntry.url
   const api = getElectronApi()
   for (let attempt = 0; attempt < RECENT_URL_POLL_ATTEMPTS; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, RECENT_URL_POLL_INTERVAL_MS))
+    await waitForPoll(RECENT_URL_POLL_INTERVAL_MS, signal)
+    if (signal?.aborted) return
+    if (isTabAlive && !isTabAlive()) return
     const currentUrl =
       tabId && api?.aiView?.getUrl
         ? ((await api.aiView.getUrl({ viewId: tabId }).catch(() => null)) ?? readLiveUrl())
         : readLiveUrl()
+    if (signal?.aborted) return
     if (currentUrl && currentUrl !== initialEntry.url) {
       finalUrl = currentUrl
       break
     }
   }
 
+  // The conversation stayed on the initial URL: the provisional entry already
+  // has the right URL, so rewriting it would only churn persisted history.
+  if (finalUrl === initialEntry.url) return
+  if (signal?.aborted) return
   const finalEntry = createRecentAiWorkEntry(modelId, finalUrl, Date.now(), documentName)
   if (finalEntry) replaceRecentAiWork(initialEntry, finalEntry)
 }
@@ -136,6 +164,21 @@ export function useAiMessaging({
   // the in-flight send (or its diagnostics/recording) to the new active tab.
   const pinnedTargetsRef = useRef<Map<symbol, PinnedSendTarget>>(new Map())
   const selectedPinTokenRef = useRef<symbol | null>(null)
+  const sendTargetRef = useRef({ currentAI, activeTabId })
+  sendTargetRef.current = { currentAI, activeTabId }
+  const getSendTarget = useCallback(() => sendTargetRef.current, [])
+  const mountedRef = useRef(true)
+  const captureAbortControllersRef = useRef<Set<AbortController>>(new Set())
+
+  useEffect(() => {
+    mountedRef.current = true
+    const controllers = captureAbortControllersRef.current
+    return () => {
+      mountedRef.current = false
+      for (const controller of controllers) controller.abort()
+      controllers.clear()
+    }
+  }, [])
   const contentRefProxy = useMemo(() => {
     const resolvePinned = (pinned: PinnedSendTarget): AiContentController | null =>
       pinned.tabId ? getContentController(pinned.tabId) : getContentController()
@@ -160,7 +203,7 @@ export function useAiMessaging({
     sendImageToAI: rawSendImage,
     sendBulkToAI: rawSendBulk,
     cancelOngoing
-  } = useAiSender(contentRefProxy, currentAI, isAutoSend, aiRegistry, activeTabId)
+  } = useAiSender(contentRefProxy, currentAI, isAutoSend, aiRegistry, activeTabId, getSendTarget)
 
   const pinTarget = useCallback((tabId: string | undefined): symbol => {
     const token = Symbol('ai-send-target')
@@ -180,11 +223,18 @@ export function useAiMessaging({
   const runWithPinnedTarget = useCallback(<T>(token: symbol, run: () => Promise<T>): Promise<T> => {
     const previous = selectedPinTokenRef.current
     selectedPinTokenRef.current = token
+    let result: Promise<T>
     try {
-      return run()
-    } finally {
-      selectedPinTokenRef.current = previous
+      result = run()
+    } catch (error) {
+      if (selectedPinTokenRef.current === token) selectedPinTokenRef.current = previous
+      return Promise.reject(error)
     }
+    // Keep this pin selected until the whole async send settles, not just
+    // until it starts: the content proxy is read again after the first await.
+    return result.finally(() => {
+      if (selectedPinTokenRef.current === token) selectedPinTokenRef.current = previous
+    })
   }, [])
 
   /** `waitForContentReady` + ölçüm: ek IPC/log yok, yalnızca süre kaydı. */
@@ -232,6 +282,15 @@ export function useAiMessaging({
         }
       }
 
+      // `useAiSender` still closes over the previous render's target when
+      // `openAiWorkspace` just opened a tab in the same call. Publish the
+      // pinned target synchronously so diagnostics and the pipeline address
+      // the tab this send will actually use.
+      sendTargetRef.current = {
+        currentAI: targetTab?.modelId ?? currentAI,
+        activeTabId: targetTabId ?? ''
+      }
+
       const pinToken = pinTarget(targetTabId)
       const getPinnedController = () =>
         targetTabId ? getContentController(targetTabId) : getContentController()
@@ -272,14 +331,22 @@ export function useAiMessaging({
         context.contentReadyMs,
         diagRoundMs(diagNowMs() - context.endToEndStartedAt)
       )
-      if (result.success) {
+      if (result.success && mountedRef.current) {
+        const controller = new AbortController()
+        const controllers = captureAbortControllersRef.current
+        controllers.add(controller)
+        const targetTabId = context.targetTab?.id
         void captureRecentAiWork(
           context.targetTab?.modelId ?? currentAI,
-          context.targetTab?.id,
+          targetTabId,
           result.diagnostics?.currentUrl,
-          () => getContentController(context.targetTab?.id)?.getURL?.(),
-          options?.sourceDocument?.name
-        )
+          () => getContentController(targetTabId)?.getURL?.(),
+          options?.sourceDocument?.name,
+          controller.signal,
+          targetTabId ? () => getContentController(targetTabId) !== null : undefined
+        ).finally(() => {
+          controllers.delete(controller)
+        })
       }
       if (!result.success && result.error !== 'cancelled') {
         showWarning(toErrorToastKey(result.error))

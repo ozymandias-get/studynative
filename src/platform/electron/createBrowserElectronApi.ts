@@ -48,12 +48,12 @@ const writeToClipboard = async (text: string): Promise<boolean> => {
 
 /**
  * Tarayıcı modunda resim data URL'sini panoya gerçek bir resim olarak
- * yazmayı dener. ClipboardItem API'si desteklenmiyorsa (Firefox gibi),
- * writeText ile data URL'yi ham metin olarak yazmaya çalışır.
+ * yazmayı dener. ClipboardItem API'si desteklenmiyorsa ya da yazma
+ * başarısız olursa panoyu bozmamak için false döner; base64 metin yazılmaz.
  */
 const writeImageToClipboard = async (dataUrl: string): Promise<boolean> => {
   try {
-    if (!navigator.clipboard?.write) return writeToClipboard(dataUrl)
+    if (!navigator.clipboard?.write) return false
 
     const response = await fetch(dataUrl)
     if (!response.ok) throw new Error(`Could not read image data URL: ${response.status}`)
@@ -88,7 +88,7 @@ const writeImageToClipboard = async (dataUrl: string): Promise<boolean> => {
     await navigator.clipboard.write([clipboardItem])
     return true
   } catch {
-    return writeToClipboard(dataUrl)
+    return false
   }
 }
 

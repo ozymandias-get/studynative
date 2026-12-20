@@ -35,29 +35,6 @@ function useBaseStorage<T>({
   deserialize: (raw: string) => T | typeof INVALID_STORED_VALUE
   validate?: (val: T) => boolean
 }): [T, SetValue<T>] {
-  const [storedValue, setStoredValue] = useState<T>(() => {
-    if (!isClient) return initialValue
-    try {
-      const storedRawValue = getStorageItem(key)
-      if (storedRawValue === null) return initialValue
-
-      const parsed = deserialize(storedRawValue)
-      if (parsed === INVALID_STORED_VALUE) return initialValue
-
-      if (validate && !validate(parsed)) {
-        Logger.warn(`useLocalStorage: Validation failed for key "${key}". Resetting to initial.`)
-        return initialValue
-      }
-      return parsed
-    } catch (error) {
-      Logger.warn(`useLocalStorage: Error reading key "${key}":`, error)
-      return initialValue
-    }
-  })
-
-  const storedValueRef = useRef(storedValue)
-  const serializedValueRef = useRef<string | null>(serialize(storedValue))
-
   // `serialize`/`deserialize`/`validate` are frequently inline arrows at the
   // call site, so their identity changes on every render. Depending on them
   // would tear down and re-register the two window listeners below on every
@@ -73,6 +50,46 @@ function useBaseStorage<T>({
   deserializeRef.current = deserialize
   validateRef.current = validate
   serializeRef.current = serialize
+
+  const readFromStorage = useCallback((storageKey: string): T => {
+    if (!isClient) return initialValueRef.current
+    try {
+      const storedRawValue = getStorageItem(storageKey)
+      if (storedRawValue === null) return initialValueRef.current
+
+      const parsed = deserializeRef.current(storedRawValue)
+      if (parsed === INVALID_STORED_VALUE) return initialValueRef.current
+
+      const validate = validateRef.current
+      if (validate && !validate(parsed)) {
+        Logger.warn(
+          `useLocalStorage: Validation failed for key "${storageKey}". Resetting to initial.`
+        )
+        return initialValueRef.current
+      }
+      return parsed
+    } catch (error) {
+      Logger.warn(`useLocalStorage: Error reading key "${storageKey}":`, error)
+      return initialValueRef.current
+    }
+  }, [])
+
+  const [storedValue, setStoredValue] = useState<T>(() => readFromStorage(key))
+
+  const storedValueRef = useRef(storedValue)
+  const serializedValueRef = useRef<string | null>(serialize(storedValue))
+  const activeKeyRef = useRef(key)
+
+  // When the key prop changes, re-read the new slot instead of carrying the old
+  // key's value (and writing it over the new key on the next setValue call).
+  useEffect(() => {
+    if (activeKeyRef.current === key) return
+    activeKeyRef.current = key
+    const nextValue = readFromStorage(key)
+    storedValueRef.current = nextValue
+    serializedValueRef.current = serializeRef.current(nextValue)
+    setStoredValue(nextValue)
+  }, [key, readFromStorage])
 
   // QueryClient for single-source-of-truth invalidation, taken from React Query's
   // own context. `QueryProvider` mounts the app's singleton there, so every
@@ -120,6 +137,8 @@ function useBaseStorage<T>({
 
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === key) syncState(e.newValue)
+      // `localStorage.clear()` in another tab fires a storage event with key null.
+      else if (e.key === null) syncState(null)
     }
 
     const handleLocalChange = (e: Event) => {
@@ -139,6 +158,12 @@ function useBaseStorage<T>({
   const setValue: SetValue<T> = useCallback(
     (val) => {
       try {
+        if (activeKeyRef.current !== key) {
+          activeKeyRef.current = key
+          const nextValue = readFromStorage(key)
+          storedValueRef.current = nextValue
+          serializedValueRef.current = serializeRef.current(nextValue)
+        }
         const serialize = serializeRef.current
         const validate = validateRef.current
         const valueToStore =
@@ -169,7 +194,7 @@ function useBaseStorage<T>({
         Logger.warn(`useLocalStorage: Error saving key "${key}":`, error)
       }
     },
-    [key]
+    [key, readFromStorage]
   )
 
   return [storedValue, setValue]

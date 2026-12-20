@@ -228,10 +228,14 @@ export async function reserveClipboardSnapshot(scope?: string): Promise<Snapshot
  * exact entry this call pushed — not `pop()` — so a concurrent handler that
  * pushed its own entry mid-retry cannot lose its snapshot.
  */
-export function discardClipboardSnapshot(entry: ClipboardSnapshot): void {
-  const index = clipboardSnapshots.indexOf(entry)
-  if (index !== -1) clipboardSnapshots.splice(index, 1)
-  if (clipboardSnapshots.length === 0) resetBorrowCycle()
+export function discardClipboardSnapshot(entry: ClipboardSnapshot): Promise<void> {
+  // Snapshot stack and borrow-cycle state are shared with reserve/restore, so
+  // the removal must run in the same FIFO queue slice as those operations.
+  return enqueueClipboardWrite(async () => {
+    const index = clipboardSnapshots.indexOf(entry)
+    if (index !== -1) clipboardSnapshots.splice(index, 1)
+    if (clipboardSnapshots.length === 0) resetBorrowCycle()
+  })
 }
 
 /** True while the exact reservation object is still held by the ledger. */
@@ -370,30 +374,13 @@ async function shouldRestoreSnapshot(entry: ClipboardSnapshot): Promise<boolean>
 }
 
 /**
- * Restores one snapshot through the clipboard write queue.
- *
- * Ownership is verified and the write happens in the same FIFO slice, so
- * another app copy cannot consume the snapshot in between. A snapshot whose
- * content no longer matches the clipboard is dropped: the user's current
- * content is preserved and the caller is told the restore failed.
- */
-function restoreSnapshot(snapshot: ClipboardSnapshot): Promise<boolean> {
-  return enqueueClipboardWrite(async () => {
-    if (!(await shouldRestoreSnapshot(snapshot))) {
-      Logger.info(
-        '[Clipboard] Restore skipped: clipboard content cannot be verified as ours; user content preserved'
-      )
-      resetBorrowCycle()
-      return false
-    }
-    const isRestored = await writeClipboardSnapshotUnlocked(snapshot)
-    resetBorrowCycle()
-    return isRestored
-  })
-}
-
-/**
  * Releases a snapshot reservation.
+ *
+ * The stack removal, ownership check, write and borrow-cycle reset all happen
+ * inside one FIFO slice. Popping the snapshot before entering the queue let a
+ * queued COPY_IMAGE see an empty stack and snapshot the app's temporary image
+ * as the user's clipboard, and let the stale restore wipe the new send's
+ * ownership state.
  *
  * - Scoped: removes the scope's own entry. The user's content is written back
  *   only when no other reservation remains — that is the true end of the
@@ -407,24 +394,33 @@ function restoreSnapshot(snapshot: ClipboardSnapshot): Promise<boolean> {
  */
 export async function restoreClipboard(scope?: string): Promise<boolean> {
   try {
-    if (scope) {
-      const index = clipboardSnapshots.findIndex((snapshot) => snapshot.scope === scope)
-      if (index === -1) return false
-      const [snapshot] = clipboardSnapshots.splice(index, 1)
-      if (clipboardSnapshots.length > 0) return true
-      // The ownership check and the real write share one FIFO slice, so another
-      // app copy cannot slip in and consume the snapshot.
-      return restoreSnapshot(snapshot)
-    }
+    return await enqueueClipboardWrite(async () => {
+      let snapshot: ClipboardSnapshot | undefined
+      if (scope) {
+        const index = clipboardSnapshots.findIndex((entry) => entry.scope === scope)
+        if (index === -1) return false
+        ;[snapshot] = clipboardSnapshots.splice(index, 1)
+        if (clipboardSnapshots.length > 0) return true
+      } else {
+        snapshot = clipboardSnapshots.pop()
+        if (!snapshot) return false
+        // Inner cycle of a nested send: leave the current content in place; the
+        // outermost restore writes the user's original content back.
+        if (clipboardSnapshots.length > 0) return true
+      }
+      if (!snapshot) return false
 
-    const snapshot = clipboardSnapshots.pop()
-    if (!snapshot) return false
-
-    // Inner cycle of a nested send: leave the current content in place; the
-    // outermost restore writes the user's original content back.
-    if (clipboardSnapshots.length > 0) return true
-
-    return restoreSnapshot(snapshot)
+      if (!(await shouldRestoreSnapshot(snapshot))) {
+        Logger.info(
+          '[Clipboard] Restore skipped: clipboard content cannot be verified as ours; user content preserved'
+        )
+        resetBorrowCycle()
+        return false
+      }
+      const isRestored = await writeClipboardSnapshotUnlocked(snapshot)
+      resetBorrowCycle()
+      return isRestored
+    })
   } catch (error) {
     // A clipboard refusal is logged and reported as `false` by the adapter
     // itself, so this only catches an unexpected throw — but dropping it would

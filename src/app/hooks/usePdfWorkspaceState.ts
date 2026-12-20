@@ -59,7 +59,7 @@ export function usePdfWorkspaceState({
       try {
         const api = getElectronApi()
         if (!api) return false
-        const result = await api.selectPdf({ filterName: 'PDF Documents' })
+        const result = await api.selectPdf({ filterName: t('pdf_documents') })
         if (!result) return false
 
         const stats = await api.getPdfStreamUrl(result.path).catch(() => null)
@@ -68,15 +68,24 @@ export function usePdfWorkspaceState({
           if (!registerResult) return false
         }
 
+        const normalizePdfName = (name: string) =>
+          name
+            .trim()
+            .toLowerCase()
+            .replace(/\.pdf$/i, '')
+        const targetName = normalizePdfName(target.name)
+        const resultName = normalizePdfName(result.name)
+        const shorterLength = Math.min(targetName.length, resultName.length)
         const hasNameMatch =
-          result.name.toLowerCase().includes(target.name.toLowerCase().replace('.pdf', '')) ||
-          target.name.toLowerCase().includes(result.name.toLowerCase().replace('.pdf', ''))
+          targetName.length > 0 &&
+          resultName.length > 0 &&
+          (targetName === resultName ||
+            (shorterLength >= 4 &&
+              (resultName.includes(targetName) || targetName.includes(resultName))))
 
         if (!hasNameMatch) {
           const isConfirmed = await confirmFileMismatch(
-            t('relink_file_mismatch')
-              .replace('{original}', target.name)
-              .replace('{new}', result.name)
+            t('relink_file_mismatch', { original: target.name, new: result.name })
           )
           if (!isConfirmed) return false
         }

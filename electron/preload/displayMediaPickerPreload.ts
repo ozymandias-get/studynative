@@ -6,15 +6,14 @@ import { contextBridge, ipcRenderer } from 'electron'
  * pickers cannot collide if opened concurrently.
  */
 const argPrefix = '--picker-ch-'
-const selectCh = process.argv
-  .find((a) => a.startsWith(`${argPrefix}select=`))
-  ?.slice(`${argPrefix}select=`.length)
-const cancelCh = process.argv
-  .find((a) => a.startsWith(`${argPrefix}cancel=`))
-  ?.slice(`${argPrefix}cancel=`.length)
-const sourcesCh = process.argv
-  .find((a) => a.startsWith(`${argPrefix}sources=`))
-  ?.slice(`${argPrefix}sources=`.length)
+const readChannelArg = (name: string): string | undefined => {
+  const prefix = `${argPrefix}${name}=`
+  const value = process.argv.find((arg) => arg.startsWith(prefix))?.slice(prefix.length)
+  return value && value.length > 0 ? value : undefined
+}
+const selectCh = readChannelArg('select')
+const cancelCh = readChannelArg('cancel')
+const sourcesCh = readChannelArg('sources')
 
 // Fallback to static names (shouldn't happen in normal operation).
 const SELECT = selectCh ?? 'display-media-picker:select'
@@ -25,10 +24,17 @@ type SourceRow = { id: string; name: string; thumbnailDataUrl: string }
 
 contextBridge.exposeInMainWorld('displayMediaPicker', {
   onSources: (sourcesCallback: (sources: SourceRow[]) => void) => {
-    ipcRenderer.once(SOURCES, (_e, sources: SourceRow[]) => {
+    const listener = (_event: Electron.IpcRendererEvent, sources: SourceRow[]) => {
       sourcesCallback(sources)
-    })
+    }
+    ipcRenderer.once(SOURCES, listener)
+    return () => {
+      ipcRenderer.removeListener(SOURCES, listener)
+    }
   },
-  select: (index: number) => ipcRenderer.send(SELECT, index),
+  select: (index: number) => {
+    if (!Number.isInteger(index) || index < 0) return
+    ipcRenderer.send(SELECT, index)
+  },
   cancel: () => ipcRenderer.send(CANCEL)
 })

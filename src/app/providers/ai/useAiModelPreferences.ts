@@ -80,18 +80,24 @@ export function useAiModelPreferences({
   )
   const [storedTabs, setStoredTabs] = useLocalStorage<StoredAiTab[]>(STORAGE_KEYS.AI_TABS, [])
 
-  // Read the latest enabled list without re-running the seeding effect when the
-  // user changes it: only a registry load or a structure change may re-seed.
+  // Read the latest values without re-running the seeding effect when the user
+  // changes them: only a registry load or a structure change may re-seed.
   const enabledModelsRef = useRef(enabledModels)
   enabledModelsRef.current = enabledModels
+  const defaultAiModelRef = useRef(defaultAiModel)
+  defaultAiModelRef.current = defaultAiModel
+  const lastSelectedAIRef = useRef(lastSelectedAI)
+  lastSelectedAIRef.current = lastSelectedAI
 
   // Seed an empty profile once; never re-enable a model the user switched off.
   useEffect(() => {
     if (!isRegistryLoaded || allAiIds.length === 0) return
 
+    const currentDefaultAiModel = defaultAiModelRef.current
+    const currentLastSelectedAI = lastSelectedAIRef.current
     const validIds = new Set(allAiIds)
-    const fallbackModelId = validIds.has(defaultAiModel)
-      ? defaultAiModel
+    const fallbackModelId = validIds.has(currentDefaultAiModel)
+      ? currentDefaultAiModel
       : allAiIds[0] || defaultAiId
     const currentEnabled = enabledModelsRef.current
     const filteredEnabled = currentEnabled.filter((id) => validIds.has(id))
@@ -115,11 +121,11 @@ export function useAiModelPreferences({
       setEnabledModels(nextEnabled)
     }
 
-    if (!validIds.has(defaultAiModel)) {
+    if (!validIds.has(currentDefaultAiModel)) {
       setDefaultAiModel(nextEnabled[0] || fallbackModelId)
     }
 
-    if (!validIds.has(lastSelectedAI)) {
+    if (!validIds.has(currentLastSelectedAI)) {
       setLastSelectedAI(nextEnabled[0] || fallbackModelId)
     }
     // Only re-run when registry loads or aiRegistry structure changes
@@ -127,9 +133,7 @@ export function useAiModelPreferences({
     isRegistryLoaded,
     allAiIds,
     defaultAiId,
-    defaultAiModel,
     aiRegistry,
-    lastSelectedAI,
     setEnabledModels,
     setDefaultAiModel,
     setLastSelectedAI

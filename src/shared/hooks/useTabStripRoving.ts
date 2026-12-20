@@ -54,14 +54,28 @@ export function useTabStripRoving<T extends { id: string }>({
 
       event.preventDefault()
 
-      const currentIndex = visibleTabs.findIndex((tab) => tab.id === activeTabId)
+      // Navigate from the tab that currently has focus, not from the active
+      // tab: when the active tab is hidden in the overflow menu its index is
+      // -1 and an arrow key would jump to the wrong edge of the strip.
+      const focusedTabId = targetTab.getAttribute('data-tab-id')
+      let currentIndex = focusedTabId ? visibleTabs.findIndex((tab) => tab.id === focusedTabId) : -1
+      if (currentIndex === -1) {
+        currentIndex = visibleTabs.findIndex((tab) => tab.id === activeTabId)
+      }
+      if (currentIndex === -1) currentIndex = 0
+
       let nextIndex: number
       if (event.key === 'Home') {
         nextIndex = 0
       } else if (event.key === 'End') {
         nextIndex = visibleTabs.length - 1
       } else {
-        const step = event.key === 'ArrowRight' ? 1 : -1
+        const isRtl =
+          typeof document !== 'undefined' &&
+          (document.documentElement.dir === 'rtl' ||
+            window.getComputedStyle(targetTab).direction === 'rtl')
+        const forwardKey = isRtl ? 'ArrowLeft' : 'ArrowRight'
+        const step = event.key === forwardKey ? 1 : -1
         nextIndex = Math.max(0, Math.min(visibleTabs.length - 1, currentIndex + step))
       }
 

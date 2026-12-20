@@ -246,6 +246,15 @@ export function useAiDraftQueue(onReject?: () => void) {
       itemsRef.current = next
       setQueue(next)
 
+      // Drop unsafe-send markers for items that left the queue so the set
+      // cannot grow for the whole application lifetime.
+      if (unsafeSendIdsRef.current.size > 0) {
+        const nextIds = new Set(next.map((item) => item.id))
+        for (const id of unsafeSendIdsRef.current) {
+          if (!nextIds.has(id)) unsafeSendIdsRef.current.delete(id)
+        }
+      }
+
       const survivors = survivingBlobUrls(next)
       // Kuyrukta duran bir URL için bekleyen iptal varsa (geri alındı ya da aynı
       // kaynak yeniden eklendi) iptal edilmemeli.
@@ -387,6 +396,7 @@ export function useAiDraftQueue(onReject?: () => void) {
       const draftId = buildPendingId('image')
       const dataUrl = isDataSource ? imageUri : undefined
       let blobUrl = ''
+      let shouldResolveLargePreview = false
 
       if (isBlobSource) {
         // Sahiplik devri: kabul edildiği için kuyruk bu URL'i üstlenir. Çağıran
@@ -411,6 +421,8 @@ export function useAiDraftQueue(onReject?: () => void) {
             blobUrl = ''
           }
         }
+      } else if (dataUrl) {
+        shouldResolveLargePreview = true
       }
       // Büyük yakalamalar: önizleme görev sınırından sonra üretilir
       // (`resolveLargePreview`). fetch(data:) Electron CSP'sinde `connect-src`
@@ -428,7 +440,9 @@ export function useAiDraftQueue(onReject?: () => void) {
         }
       ])
 
-      if (dataUrl && !blobUrl) {
+      // Only large previews use the async path. Retrying a corrupt/small data
+      // URL there would decode it a second time for no benefit.
+      if (shouldResolveLargePreview && dataUrl) {
         resolveLargePreview(draftId, dataUrl)
       }
 

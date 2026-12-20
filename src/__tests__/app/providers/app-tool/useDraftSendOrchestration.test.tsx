@@ -123,9 +123,9 @@ describe('useDraftSendOrchestration', () => {
     expect(opts.promptText).toContain('Özetle')
     expect(opts.promptText.match(/Özetle/g)).toHaveLength(1)
     // Sayfa bilgileri gövdede.
-    expect(opts.promptText).toContain('🖼️ Sayfa 11')
-    expect(opts.promptText).toContain('🖼️ Sayfa 12')
-    expect(opts.promptText).toContain('🖼️ Sayfa 13')
+    expect(opts.promptText).toContain('🖼️ Page 11')
+    expect(opts.promptText).toContain('🖼️ Page 12')
+    expect(opts.promptText).toContain('🖼️ Page 13')
   })
 
   it('sends mixed text+image as one message (no per-image submit)', async () => {

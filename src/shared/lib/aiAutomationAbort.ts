@@ -47,14 +47,30 @@ function clearPendingAbort(content: AiContentController, run: Promise<void>): vo
   }
 }
 
+const ABORT_EXECUTION_TIMEOUT_MS = 1500
+
 /** Çalışan automation'ı iptal eder. Yok edilmiş content'e dokunmaz. */
 export function requestAutomationAbort(content: AiContentController): Promise<void> {
   const executeAbort = async () => {
     if (content.isDestroyed?.() === true) return
+    let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      await content.executeJavaScript(ABORT_PENDING_AUTOMATION_SCRIPT)
+      const execution = Promise.resolve(
+        content.executeJavaScript(ABORT_PENDING_AUTOMATION_SCRIPT)
+      ).catch(() => undefined)
+      // A frozen/unresponsive webview can leave executeJavaScript pending
+      // forever. Bound the wait so the in-flight marker is always cleared and
+      // subsequent sends are not blocked permanently.
+      await Promise.race([
+        execution,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, ABORT_EXECUTION_TIMEOUT_MS)
+        })
+      ])
     } catch {
       // Navigasyon dokümanı değiştirmiş olabilir; iptal zaten anlamsız.
+    } finally {
+      if (timer !== undefined) clearTimeout(timer)
     }
   }
   const previous = getPendingAbort(content)

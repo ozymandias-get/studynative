@@ -75,6 +75,16 @@ export const createDebouncedStorageAdapter = <T>(delayMs = 250) => {
       }
     },
     setItem: (key: string, value: string): void => {
+      // After dispose the flush listeners and timers are gone, so a debounced
+      // write would never reach localStorage. Write it through synchronously.
+      if (isDisposed) {
+        try {
+          localStorage.setItem(key, value)
+        } catch (error) {
+          reportSuppressedError('storage.debouncedWriteAfterDispose', { cause: error })
+        }
+        return
+      }
       pending.set(key, value)
       const existing = timers.get(key)
       if (existing) clearTimeout(existing)

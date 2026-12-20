@@ -12,6 +12,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { useElectronMutation, useElectronQuery } from '../useElectron'
+import { NATIVE_MESSAGING_STATUS_KEY } from './useNativeMessagingApi'
 
 export const SITE_SESSION_LIST_KEY = ['site-sessions'] as const
 
@@ -109,6 +110,9 @@ export function useSelectExtensionProfileMutation() {
     {
       onSuccess: () => {
         void queryClient.invalidateQueries({ queryKey: SITE_SESSION_LIST_KEY })
+        // The selected profile is part of the native-messaging status; leaving
+        // it cached shows the previous profile's connection state.
+        void queryClient.invalidateQueries({ queryKey: NATIVE_MESSAGING_STATUS_KEY })
       }
     }
   )

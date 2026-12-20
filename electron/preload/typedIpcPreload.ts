@@ -22,6 +22,54 @@ const LARGE_PAYLOAD_CHANNELS: ReadonlySet<string> = new Set([
   IPC_CHANNELS.AI_VIEW_CDP_SET_IMAGE
 ])
 
+function estimatePayloadSize(value: unknown, seen: WeakSet<object>): number | null {
+  if (value === null || value === undefined) return 4
+  if (typeof value === 'string') return value.length * 2
+  if (typeof value === 'number' || typeof value === 'boolean') return 8
+  if (typeof value === 'bigint') return 16
+  if (typeof value !== 'object') return null
+  if (value instanceof ArrayBuffer) return value.byteLength
+  if (ArrayBuffer.isView(value)) return value.byteLength
+  if (seen.has(value)) return null
+  seen.add(value)
+  try {
+    let total = 2
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const itemSize = estimatePayloadSize(item, seen)
+        if (itemSize === null) return null
+        total += itemSize + 2
+      }
+      return total
+    }
+    if (value instanceof Map) {
+      for (const [key, entryValue] of value) {
+        const keySize = estimatePayloadSize(key, seen)
+        const valueSize = estimatePayloadSize(entryValue, seen)
+        if (keySize === null || valueSize === null) return null
+        total += keySize + valueSize + 4
+      }
+      return total
+    }
+    if (value instanceof Set) {
+      for (const entryValue of value) {
+        const valueSize = estimatePayloadSize(entryValue, seen)
+        if (valueSize === null) return null
+        total += valueSize + 2
+      }
+      return total
+    }
+    for (const [key, entryValue] of Object.entries(value)) {
+      const valueSize = estimatePayloadSize(entryValue, seen)
+      if (valueSize === null) return null
+      total += key.length * 2 + valueSize + 4
+    }
+    return total
+  } finally {
+    seen.delete(value)
+  }
+}
+
 function measurePayloadSize(
   channel: string,
   args: unknown[]
@@ -29,26 +77,13 @@ function measurePayloadSize(
   const maxLimit = LARGE_PAYLOAD_CHANNELS.has(channel) ? MAX_IMAGE_IPC_ARG_SIZE : MAX_IPC_ARG_SIZE
 
   let totalSize = 0
+  const seen = new WeakSet<object>()
   for (const arg of args) {
-    if (arg === null || arg === undefined) {
-      totalSize += 4
-    } else if (typeof arg === 'string') {
-      totalSize += arg.length * 2
-    } else if (typeof arg === 'number' || typeof arg === 'boolean') {
-      totalSize += 8
-    } else if (arg instanceof ArrayBuffer || ArrayBuffer.isView(arg)) {
-      totalSize += arg.byteLength
-    } else {
-      try {
-        const serialized = JSON.stringify(arg)
-        if (typeof serialized !== 'string') {
-          return { ok: false, reason: 'Unserializable IPC payload' }
-        }
-        totalSize += serialized.length * 2
-      } catch {
-        return { ok: false, reason: 'Unserializable IPC payload' }
-      }
+    const argSize = estimatePayloadSize(arg, seen)
+    if (argSize === null) {
+      return { ok: false, reason: 'Unserializable IPC payload' }
     }
+    totalSize += argSize
     if (totalSize > maxLimit) {
       console.warn(
         `[Preload] IPC argument size exceeded (${totalSize} bytes > ${maxLimit} bytes) for channel "${channel}". Request rejected.`
@@ -85,9 +120,15 @@ export function typedSend<C extends IpcEventChannel>(
 
 export async function unwrapIpcResult<T>(promise: Promise<IpcResult<T>>): Promise<T> {
   const result = await promise
+  if (!result || typeof result !== 'object' || typeof result.ok !== 'boolean') {
+    throw new Error('Invalid IPC response')
+  }
   if (!result.ok) {
-    const error = new Error(result.error.message)
-    ;(error as unknown as Record<string, unknown>).code = result.error.code
+    const errorInfo = (result as { error?: { message?: unknown; code?: unknown } }).error
+    const error = new Error(
+      typeof errorInfo?.message === 'string' ? errorInfo.message : 'IPC request failed'
+    )
+    ;(error as unknown as Record<string, unknown>).code = errorInfo?.code ?? 'internal_error'
     throw error
   }
   return result.data

@@ -1,6 +1,7 @@
 import type { ElectronApi } from '@shared-core/types/ipcContract'
 
 import { getElectronApi } from '@shared/lib/electronApi'
+import { ensureErrorMessage } from '@shared/lib/errorUtils'
 import { useToastActions } from '@shared/stores/toastStore'
 
 import {
@@ -103,7 +104,7 @@ export function useElectronMutation<TData = unknown, TVariables = void>(
         // directory name and system structure to any UI component rendering
         // the toast, including split-screen panels where another context
         // could observe the error.
-        const rawMessage = error.message
+        const rawMessage = ensureErrorMessage(error, '')
         const sanitized = sanitizeErrorMessage(rawMessage)
         const friendlyMessage =
           options?.errorMessage ||

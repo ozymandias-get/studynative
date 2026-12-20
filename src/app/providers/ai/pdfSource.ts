@@ -6,6 +6,8 @@
  */
 import { pdfDocumentId } from '@shared/lib/pdfDocumentIdentity'
 
+import i18next from 'i18next'
+
 type PdfCaptureKind = 'text-selection' | 'full-page-text' | 'full-page-image' | 'area-image'
 
 export interface PdfSourceMeta {
@@ -70,6 +72,7 @@ export function buildPdfSourceMeta(input: {
 export function formatSourcePages(source: PdfSourceMeta | null | undefined): string | null {
   if (!source || !Number.isFinite(source.page)) return null
   const start = Math.floor(source.page)
+  if (start < 1) return null
   const end = source.pageEnd && source.pageEnd > start ? Math.floor(source.pageEnd) : null
   const range = end ? `${start}–${end}` : `${start}`
   if (source.totalPages && source.totalPages >= 1) {
@@ -84,8 +87,10 @@ function buildSourceHeader(
 ): string | null {
   if (!source || !Number.isFinite(source.page)) return null
   const start = Math.floor(source.page)
+  if (start < 1) return null
   const end = source.pageEnd && source.pageEnd > start ? Math.floor(source.pageEnd) : null
-  const pageLabel = end ? `Sayfa ${start}–${end}` : `Sayfa ${start}`
+  const pageWord = i18next.t('page')
+  const pageLabel = end ? `${pageWord} ${start}–${end}` : `${pageWord} ${start}`
   return kind === 'text' ? `📄 ${pageLabel}` : `🖼️ ${pageLabel}`
 }
 

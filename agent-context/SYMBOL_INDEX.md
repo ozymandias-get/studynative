@@ -2,16 +2,16 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3285** (public: **2285**, internal: **1000**)
+Toplam sembol: **3288** (public: **2286**, internal: **1002**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1791 |
+| Function      | 1793 |
 | Component     | 273  |
 | Interface     | 242  |
-| Constant      | 232  |
+| Constant      | 233  |
 | ReExport      | 197  |
 | Hook          | 163  |
 | Type          | 128  |
@@ -29,7 +29,7 @@ Toplam sembol: **3285** (public: **2285**, internal: **1000**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3285   |
+| `undefined` | 3288   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -39,7 +39,7 @@ Toplam sembol: **3285** (public: **2285**, internal: **1000**)
 - `MAX_ALIVE_TABS_MIN` — ReExport (line 11) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:28`
 - `SLEEP_TIMEOUT_OPTIONS` — ReExport (line 12) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:18`
 - `useAiLifecycleSettings` — ReExport (line 13) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:84`
-- `useAiSender` — ReExport (line 15) -> `src/features/ai/hooks/useAiSender.ts:58`
+- `useAiSender` — ReExport (line 15) -> `src/features/ai/hooks/useAiSender.ts:63`
 - `usePrompts` — ReExport (line 16) -> `src/features/ai/hooks/usePrompts.ts:44`
 - `QuickPresetItem` — TypeReExport (line 18, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:109`
 - `QuickPresetKey` — TypeReExport (line 19, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:18`
@@ -128,7 +128,7 @@ Toplam sembol: **3285** (public: **2285**, internal: **1000**)
 ### `src/app/providers/ai-context/index.ts`
 
 - `Tab` — TypeReExport (line 1, type-only) -> `src/app/providers/ai/types.ts:46`
-- `AiProvider` — ReExport (line 2) -> `src/app/providers/ai-context/AiProvider.tsx:254`
+- `AiProvider` — ReExport (line 2) -> `src/app/providers/ai-context/AiProvider.tsx:264`
 - `* from './contexts'` — StarReExport (line 3) -> `src/app/providers/ai-context/contexts.ts:?`
 - `* from './hooks'` — StarReExport (line 4) -> `src/app/providers/ai-context/hooks.ts:?`
 
@@ -139,14 +139,14 @@ Toplam sembol: **3285** (public: **2285**, internal: **1000**)
 - `useContextMenuPosition` — ReExport (line 13) -> `src/shared/hooks/useContextMenuPosition.ts:11`
 - `useDebouncedValue` — ReExport (line 14) -> `src/shared/hooks/useDebouncedValue.ts:16`
 - `trapTabFocusInContainer` — ReExport (line 16) -> `src/shared/hooks/useDialogBehavior.ts:88`
-- `useDialogBehavior` — ReExport (line 17) -> `src/shared/hooks/useDialogBehavior.ts:224`
-- `useIsAnyAiViewOccluded` — ReExport (line 18) -> `src/shared/hooks/useDialogBehavior.ts:180`
-- `useIsAnyDialogOpen` — ReExport (line 19) -> `src/shared/hooks/useDialogBehavior.ts:175`
-- `useIsAnyPdfViewOccluded` — ReExport (line 20) -> `src/shared/hooks/useDialogBehavior.ts:185`
-- `useNativeViewOcclusion` — ReExport (line 21) -> `src/shared/hooks/useDialogBehavior.ts:201`
-- `useLocalStorage` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:190`
-- `useLocalStorageBoolean` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:237`
-- `useLocalStorageString` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:200`
+- `useDialogBehavior` — ReExport (line 17) -> `src/shared/hooks/useDialogBehavior.ts:229`
+- `useIsAnyAiViewOccluded` — ReExport (line 18) -> `src/shared/hooks/useDialogBehavior.ts:185`
+- `useIsAnyDialogOpen` — ReExport (line 19) -> `src/shared/hooks/useDialogBehavior.ts:180`
+- `useIsAnyPdfViewOccluded` — ReExport (line 20) -> `src/shared/hooks/useDialogBehavior.ts:190`
+- `useNativeViewOcclusion` — ReExport (line 21) -> `src/shared/hooks/useDialogBehavior.ts:206`
+- `useLocalStorage` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:215`
+- `useLocalStorageBoolean` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:262`
+- `useLocalStorageString` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:225`
 - `usePanelResize` — ReExport (line 24) -> `src/shared/hooks/usePanelResize.ts:151`
 - `useTabOverflowMenu` — ReExport (line 25) -> `src/shared/hooks/useTabOverflowMenu.ts:12`
 - `TAB_DRAG_ID_ATTR` — ReExport (line 26) -> `src/shared/hooks/useTabStripReorder.ts:15`
