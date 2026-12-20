@@ -6,8 +6,8 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
-| direct-import           | 652  | Statik import/export-from; relationKind type-only/mixed olabilir |
-| dynamic-import          | 95   | Kod icindeki import()/require/vi.importActual                    |
+| direct-import           | 660  | Statik import/export-from; relationKind type-only/mixed olabilir |
+| dynamic-import          | 96   | Kod icindeki import()/require/vi.importActual                    |
 | mock-reference          | 423  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
 | filename-candidate      | 19   | Yalnizca dosya adi benzerligi; dogrulanmamis aday                |
@@ -15,16 +15,16 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 ## Durum
 
-- Test dosyasi: **410**
+- Test dosyasi: **412**
 - Statik hedefi olmayan test: **0**
 - Aday eslesmesi olan test: **19**
-- Iliskili testi olan kaynak dosya (direct/dynamic): **401**
+- Iliskili testi olan kaynak dosya (direct/dynamic): **404**
 
 ## Vitest proje ve ortamlari
 
 | Proje (ortam)    | Test |
 | ---------------- | ---- |
-| main (node)      | 83   |
+| main (node)      | 85   |
 | renderer (jsdom) | 327  |
 
 ## Test turleri
@@ -33,7 +33,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | ------------ | ---- |
 | architecture | 8    |
 | component    | 178  |
-| extension    | 20   |
+| extension    | 22   |
 | integration  | 74   |
 | ipc          | 3    |
 | security     | 5    |
@@ -78,7 +78,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 - `electron/__tests__/core/typedIpcMain.test.ts`
 - `electron/__tests__/preload/preload.test.ts`
 
-### extension (20)
+### extension (22)
 
 - `electron/__tests__/features/automation/extensionBehavioralLearning.test.ts`
 - `electron/__tests__/features/automation/extensionMagicSelector.test.ts`
@@ -89,10 +89,12 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 - `electron/__tests__/features/native-messaging/nativeMessagingEnvironment.test.ts`
 - `electron/__tests__/features/native-messaging/nativeMessagingHandlers.test.ts`
 - `electron/__tests__/features/native-messaging/nativeMessagingManager.test.ts`
+- `electron/__tests__/features/native-messaging/nativeMessagingPresence.test.ts`
 - `electron/__tests__/features/native-messaging/nativeMessagingProfiles.test.ts`
 - `electron/__tests__/features/native-messaging/nativeMessagingRepairChallenges.test.ts`
 - `electron/__tests__/features/native-messaging/nativeMessagingTypes.test.ts`
 - `electron/__tests__/features/native-messaging/selectorBridgeHandler.test.ts`
+- `electron/__tests__/features/native-messaging/selectorBridgeReplay.test.ts`
 - `electron/__tests__/features/web-session/extensionBridgeContract.test.ts`
 - `electron/__tests__/features/web-session/extensionPopupContract.test.ts`
 - `electron/__tests__/features/web-session/extensionWorker.test.ts`
@@ -113,7 +115,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `electron-feature-ai`               | 26    | 16                  |
 | `electron-feature-ai-view`          | 18    | 12                  |
 | `electron-feature-automation`       | 42    | 19                  |
-| `electron-feature-native-messaging` | 25    | 11                  |
+| `electron-feature-native-messaging` | 25    | 13                  |
 | `electron-feature-pdf`              | 2     | 3                   |
 | `electron-feature-screenshot`       | 2     | 1                   |
 | `electron-feature-settings`         | 1     | 1                   |
@@ -121,15 +123,15 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `electron-feature-toast-overlay`    | 3     | 2                   |
 | `electron-feature-web-session`      | 22    | 12                  |
 | `electron-preload`                  | 3     | 1                   |
-| `feature-ai`                        | 62    | 49                  |
+| `feature-ai`                        | 63    | 50                  |
 | `feature-onboarding`                | 2     | 1                   |
 | `feature-pdf`                       | 112   | 75                  |
 | `feature-screenshot`                | 4     | 3                   |
-| `feature-settings`                  | 73    | 37                  |
+| `feature-settings`                  | 74    | 37                  |
 | `platform-bridge`                   | 13    | 20                  |
 | `project-config`                    | 34    | 5                   |
-| `renderer-shared`                   | 200   | 100                 |
-| `shared-contracts`                  | 45    | 73                  |
+| `renderer-shared`                   | 200   | 102                 |
+| `shared-contracts`                  | 45    | 74                  |
 | `tooling-scripts`                   | 15    | 3                   |
 
 ## Bir dosya icin test bulma

@@ -29,7 +29,7 @@
 - `config/tsconfig.node.test.json` — `project-config` — TypeScript configuration covering Electron tests (verified) — exports: — — tests: — — 27 lines
 - `config/vite.aliases.mts` — `project-config` — Shared Vite path alias map (verified) — exports: `viteAliases` — tests: — — 15 lines
 - `docs/ARCHITECTURE.md` — `documentation` — Authoritative architecture, process boundaries and import rules (verified) — exports: — — tests: — — 1031 lines
-- `docs/CODING_STANDARD.md` — `documentation` — Authoritative coding standard and quality gates (verified) — exports: — — tests: — — 417 lines
+- `docs/CODING_STANDARD.md` — `documentation` — Authoritative coding standard and quality gates (verified) — exports: — — tests: — — 418 lines
 - `docs/ROADMAP.md` — `documentation` — Maintainer roadmap of active work areas (verified) — exports: — — tests: — — 37 lines
 - `docs/TERMINOLOGY.md` — `documentation` — Terminology standard for UI, code and translations (verified) — exports: — — tests: — — 150 lines
 - `docs/screenshots/ai-draft.png` — `documentation` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines

@@ -15,7 +15,7 @@ function TabPillActiveIndicator() {
     <span
       aria-hidden
       className="pointer-events-none absolute inset-y-1.5 left-0 w-0.5 rounded-full"
-      style={{ backgroundColor: 'var(--selection-color-source, var(--accent))' }}
+      style={{ backgroundColor: 'var(--accent)' }}
     />
   )
 }

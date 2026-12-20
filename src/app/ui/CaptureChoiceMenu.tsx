@@ -365,7 +365,10 @@ function CaptureChoiceMenu() {
     (!!pendingAreaCapture || !!pendingFullPageCapture || !!pendingFullPageTextCapture) &&
     hiddenCaptureId !== pendingKey
 
-  useNativeViewOcclusion(hasPending && Boolean(anchor), 'all')
+  // Menü PDF panelinin içinde konumlanır; AI panelini değil yalnızca PDF
+  // pane'indeki native görünümü (Google Drive) gizler. `all` kapsamı gönderim
+  // sırasında AI sitesini de boşaltıp paneli karanlık bırakıyordu.
+  useNativeViewOcclusion(hasPending && Boolean(anchor), 'pdf')
 
   useEffect(() => {
     if (!hasPending) return

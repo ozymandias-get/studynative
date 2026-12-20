@@ -26,7 +26,11 @@ describe('settingsSync', () => {
 
   beforeEach(() => {
     vi.useFakeTimers()
-    useAppearance.setState({ selectionColor: '#EAB308', isLayoutSwapped: false })
+    useAppearance.setState({
+      selectionColor: '#EAB308',
+      accentColor: '#7b84ff',
+      isLayoutSwapped: false
+    })
     useLanguage.setState({ language: 'en', isOnboardingDone: false })
     // Drain the adapter's reset write before clearing storage and installing sync.
     vi.runOnlyPendingTimers()
@@ -163,6 +167,7 @@ describe('settingsSync', () => {
     await hydrateSettingsFromMain()
     await hydratePreferenceStores()
     expect(useAppearance.getState().selectionColor).toBe('#EAB308')
+    expect(useAppearance.getState().accentColor).toBe('#7b84ff')
     expect(useAppearance.getState().isLayoutSwapped).toBe(false)
     expect(useLanguage.getState().language).toBe('en')
     expect(useLanguage.getState().isOnboardingDone).toBe(false)
@@ -174,13 +179,14 @@ describe('settingsSync', () => {
     uninstallSync = installSettingsSync()
     getAppSettings.mockResolvedValue({
       'appearance-storage': JSON.stringify({
-        state: { selectionColor: '#123456', isLayoutSwapped: true },
+        state: { selectionColor: '#123456', accentColor: '#654321', isLayoutSwapped: true },
         version: 0
       })
     })
     await hydrateSettingsFromMain()
     await hydratePreferenceStores()
     expect(useAppearance.getState().selectionColor).toBe('#123456')
+    expect(useAppearance.getState().accentColor).toBe('#654321')
     expect(useAppearance.getState().isLayoutSwapped).toBe(true)
     vi.advanceTimersByTime(350)
     expect(saveAppSetting).not.toHaveBeenCalled()

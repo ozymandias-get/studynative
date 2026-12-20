@@ -52,9 +52,8 @@ function DraftPanelHeader({
         style={
           feedback !== 'error' && feedback !== 'incomplete'
             ? {
-                color: 'var(--selection-color-source, var(--accent))',
-                backgroundColor:
-                  'color-mix(in oklch, var(--selection-color-source, var(--accent)) 15%, transparent)'
+                color: 'var(--accent)',
+                backgroundColor: 'color-mix(in oklch, var(--accent) 15%, transparent)'
               }
             : undefined
         }
@@ -81,9 +80,8 @@ function DraftPanelHeader({
         style={
           totalItems > 0
             ? {
-                color: 'var(--selection-color-source, var(--accent))',
-                backgroundColor:
-                  'color-mix(in oklch, var(--selection-color-source, var(--accent)) 14%, transparent)'
+                color: 'var(--accent)',
+                backgroundColor: 'color-mix(in oklch, var(--accent) 14%, transparent)'
               }
             : undefined
         }

@@ -1,7 +1,11 @@
 {
-  "selection_color_desc": "Metin seçme ve AI gönder butonu rengini kişiselleştirin.",
+  "selection_color_desc": "Metin seçme rengini kişiselleştirin.",
   "selection_color_preview_hint": "Önizleme (Metin seçerek kontrol edebilirsiniz)",
   "selection_color_settings": "Seçici Rengi",
+  "theme_color_desc": "Uygulama arayüzünün vurgu rengini kişiselleştirin.",
+  "theme_color_preview_hint": "Önizleme (Tema rengi anında uygulanır)",
+  "theme_color_select": "Tema Rengi Seç",
+  "theme_color_settings": "Tema Rengi",
   "ai_error_title": "{name} Hatası",
   "custom_prompts": "Özel Promptlar"
 }

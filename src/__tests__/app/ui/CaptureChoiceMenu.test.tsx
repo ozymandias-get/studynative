@@ -11,6 +11,7 @@
  *    bitmeden serbest bırakılırsa gönderim boş kaynakla karşılaşır.
  */
 import CaptureChoiceMenu from '@app/ui/CaptureChoiceMenu'
+import { useIsAnyAiViewOccluded, useIsAnyPdfViewOccluded } from '@shared/hooks'
 
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -130,6 +131,14 @@ function setFullPageText(text: string, point: TestPoint = null) {
   state.pendingFullPageTextCapture = fullPageTextCapture(text, point)
 }
 
+function OcclusionProbe() {
+  return (
+    <span data-testid="occlusion-probe">
+      {String(useIsAnyAiViewOccluded())}|{String(useIsAnyPdfViewOccluded())}
+    </span>
+  )
+}
+
 describe('CaptureChoiceMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -240,6 +249,22 @@ describe('CaptureChoiceMenu', () => {
   })
 
   // ── Tam sayfa metni: görsellerle aynı ikili menü ───────────────────────
+  describe('native view occlusion', () => {
+    it('keeps the AI site visible while the PDF capture menu is open', () => {
+      setFullPageText('sayfa metni', { x: 420, y: 260 })
+
+      render(
+        <>
+          <CaptureChoiceMenu />
+          <OcclusionProbe />
+        </>
+      )
+
+      expect(screen.getByTestId('pdf-inline-draft-composer')).toBeInTheDocument()
+      expect(screen.getByTestId('occlusion-probe')).toHaveTextContent('false|true')
+    })
+  })
+
   describe('page text', () => {
     it('sends the text through the TEXT pipeline, never the image one', async () => {
       setFullPageText('sayfa metni')

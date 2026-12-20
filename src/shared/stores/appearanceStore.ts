@@ -7,13 +7,17 @@ type FocusMode = 'pdf' | 'ai' | null
 
 const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 
-function isValidSelectionColor(value: unknown): value is string {
+function isValidHexColor(value: unknown): value is string {
   return typeof value === 'string' && HEX_COLOR_PATTERN.test(value)
 }
+
+const DEFAULT_ACCENT_COLOR = '#7b84ff'
 
 interface AppearanceState {
   selectionColor: string
   setSelectionColor: (color: string) => void
+  accentColor: string
+  setAccentColor: (color: string) => void
   isLayoutSwapped: boolean
   setIsLayoutSwapped: (isLayoutSwapped: boolean) => void
   toggleLayoutSwap: () => void
@@ -29,6 +33,8 @@ export const useAppearance = create<AppearanceState>()(
     (set) => ({
       selectionColor: '#EAB308',
       setSelectionColor: (color) => set({ selectionColor: color }),
+      accentColor: DEFAULT_ACCENT_COLOR,
+      setAccentColor: (color) => set({ accentColor: color }),
       isLayoutSwapped: false,
       setIsLayoutSwapped: (isLayoutSwapped) => set({ isLayoutSwapped }),
       toggleLayoutSwap: () => set((state) => ({ isLayoutSwapped: !state.isLayoutSwapped })),
@@ -43,6 +49,7 @@ export const useAppearance = create<AppearanceState>()(
       storage: createDebouncedStorageAdapter<Partial<AppearanceState>>(300),
       partialize: (state) => ({
         selectionColor: state.selectionColor,
+        accentColor: state.accentColor,
         isLayoutSwapped: state.isLayoutSwapped
       }),
       /**
@@ -63,17 +70,26 @@ export const useAppearance = create<AppearanceState>()(
        * state from the main process, which is a restore that must not re-persist.
        *
        * Values come from disk, so they are validated: a wrong-typed
-       * `selectionColor` / `isLayoutSwapped` keeps the current value. A stored
-       * theme preference is simply ignored, never applied.
+       * `selectionColor` / `accentColor` / `isLayoutSwapped` keeps the current
+       * value. A stored theme preference is simply ignored, never applied.
        */
       merge: (persistedState, currentState) => {
         const persisted = persistedState as
-          { selectionColor?: unknown; isLayoutSwapped?: unknown } | undefined | null
+          | {
+              selectionColor?: unknown
+              accentColor?: unknown
+              isLayoutSwapped?: unknown
+            }
+          | undefined
+          | null
         return {
           ...currentState,
-          selectionColor: isValidSelectionColor(persisted?.selectionColor)
+          selectionColor: isValidHexColor(persisted?.selectionColor)
             ? persisted.selectionColor
             : currentState.selectionColor,
+          accentColor: isValidHexColor(persisted?.accentColor)
+            ? persisted.accentColor
+            : currentState.accentColor,
           isLayoutSwapped:
             typeof persisted?.isLayoutSwapped === 'boolean'
               ? persisted.isLayoutSwapped

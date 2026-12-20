@@ -39,9 +39,8 @@ const TRIGGER_CLASS =
 
 /** Accent tint both triggers wear while a value is selected. */
 const SELECTED_TRIGGER_STYLE: CSSProperties = {
-  borderColor: 'color-mix(in oklch, var(--selection-color-source, var(--accent)) 40%, transparent)',
-  backgroundColor:
-    'color-mix(in oklch, var(--selection-color-source, var(--accent)) 10%, transparent)'
+  borderColor: 'color-mix(in oklch, var(--accent) 40%, transparent)',
+  backgroundColor: 'color-mix(in oklch, var(--accent) 10%, transparent)'
 }
 
 /**
@@ -175,7 +174,7 @@ function DraftPromptSection({
                 <AppIcon
                   icon={selectedPreset.icon}
                   size={14}
-                  style={{ color: 'var(--selection-color-source, var(--accent))' }}
+                  style={{ color: 'var(--accent)' }}
                   className="text-accent shrink-0"
                 />
               ) : (
@@ -231,11 +230,7 @@ function DraftPromptSection({
               <AppIcon
                 icon={File02Icon}
                 size={14}
-                style={
-                  selectedPromptId
-                    ? { color: 'var(--selection-color-source, var(--accent))' }
-                    : undefined
-                }
+                style={selectedPromptId ? { color: 'var(--accent)' } : undefined}
                 className="text-muted shrink-0"
               />
               {/* Tetikleyici yalnızca kısa etiketi taşır; tam prompt tooltip ve menüde okunur. */}

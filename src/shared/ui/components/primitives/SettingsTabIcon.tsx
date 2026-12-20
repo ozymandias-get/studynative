@@ -16,11 +16,9 @@ function SettingsTabIcon({ children, className = '' }: SettingsTabIconProps) {
       aria-hidden
       className={`flex size-10 shrink-0 items-center justify-center rounded-xl border ${className}`}
       style={{
-        color: 'var(--selection-color-source, var(--accent))',
-        backgroundColor:
-          'color-mix(in srgb, var(--selection-color-source, var(--accent)) 12%, transparent)',
-        borderColor:
-          'color-mix(in srgb, var(--selection-color-source, var(--accent)) 24%, transparent)'
+        color: 'var(--accent)',
+        backgroundColor: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+        borderColor: 'color-mix(in srgb, var(--accent) 24%, transparent)'
       }}
     >
       {children}

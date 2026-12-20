@@ -2,22 +2,22 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3251** (public: **2269**, internal: **982**)
+Toplam sembol: **3285** (public: **2285**, internal: **1000**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1772 |
-| Component     | 269  |
+| Function      | 1791 |
+| Component     | 273  |
 | Interface     | 242  |
-| Constant      | 224  |
+| Constant      | 232  |
 | ReExport      | 197  |
-| Hook          | 162  |
-| Type          | 127  |
+| Hook          | 163  |
+| Type          | 128  |
 | Method        | 72   |
 | TypeReExport  | 67   |
-| DefaultExport | 63   |
+| DefaultExport | 64   |
 | Class         | 15   |
 | Context       | 14   |
 | Provider      | 9    |
@@ -29,7 +29,7 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3251   |
+| `undefined` | 3285   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -63,7 +63,7 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 
 ### `src/features/ai/aiViewSurface.ts`
 
-- `AiViewSurface` — ReExport (line 8) -> `src/features/ai/ui/AiViewSurface.tsx:251`
+- `AiViewSurface` — ReExport (line 8) -> `src/features/ai/ui/AiViewSurface.tsx:299`
 
 ### `src/features/ai/viewState.ts`
 
@@ -76,8 +76,8 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 - `useDriveViewRetirement` — ReExport (line 51) -> `src/features/pdf/hooks/useDriveViewRetirement.ts:19`
 - `usePdfOpenActions` — ReExport (line 52) -> `src/features/pdf/hooks/usePdfOpenActions.ts:29`
 - `usePdfSelection` — ReExport (line 53) -> `src/features/pdf/hooks/usePdfSelection.ts:10`
-- `resetReadingProgressStore` — ReExport (line 55) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:288`
-- `useReadingProgressPersistence` — ReExport (line 56) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:322`
+- `resetReadingProgressStore` — ReExport (line 55) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:290`
+- `useReadingProgressPersistence` — ReExport (line 56) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:324`
 - `useShellOpenPdf` — ReExport (line 58) -> `src/features/pdf/hooks/useShellOpenPdf.ts:19`
 - `jumpToActivePdfPage` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:24`
 - `registerPdfPageJump` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:15`
@@ -94,12 +94,12 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 - `AI_DRAFT_DRIVE_SLOT_ID` — ReExport (line 72) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:16`
 - `AI_DRAFT_SLOT_ID` — ReExport (line 73) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:6`
 - `PdfDraftSlot` — ReExport (line 74) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:56`
-- `SelectionMenuFeedback` — TypeReExport (line 76, type-only) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:34`
-- `PdfInlineDraftComposer` — ReExport (line 77) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:546`
+- `SelectionMenuFeedback` — TypeReExport (line 76, type-only) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:35`
+- `PdfInlineDraftComposer` — ReExport (line 77) -> `src/features/pdf/ui/components/PdfInlineDraftComposer.tsx:595`
 
 ### `src/features/pdf/viewer.ts`
 
-- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:297`
+- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:309`
 - `PdfViewer` — ReExport (line 9) -> `src/features/pdf/ui/components/PdfViewer.tsx:132`
 
 ### `src/features/pdf/types.ts`
@@ -111,7 +111,7 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 
 ### `src/features/settings/index.ts`
 
-- `SettingsModal` — ReExport (line 1) -> `src/features/settings/ui/SettingsModal.tsx:142`
+- `SettingsModal` — ReExport (line 1) -> `src/features/settings/ui/SettingsModal.tsx:147`
 
 ### `src/features/screenshot/index.ts`
 
@@ -119,11 +119,11 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 
 ### `src/features/screenshot/tool.ts`
 
-- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:364`
+- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:409`
 
 ### `src/features/onboarding/index.ts`
 
-- `LanguageSelectionDialog` — ReExport (line 1) -> `src/features/onboarding/ui/LanguageSelectionDialog.tsx:120`
+- `LanguageSelectionDialog` — ReExport (line 1) -> `src/features/onboarding/ui/LanguageSelectionDialog.tsx:191`
 
 ### `src/app/providers/ai-context/index.ts`
 
@@ -147,7 +147,7 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 - `useLocalStorage` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:190`
 - `useLocalStorageBoolean` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:237`
 - `useLocalStorageString` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:200`
-- `usePanelResize` — ReExport (line 24) -> `src/shared/hooks/usePanelResize.ts:148`
+- `usePanelResize` — ReExport (line 24) -> `src/shared/hooks/usePanelResize.ts:151`
 - `useTabOverflowMenu` — ReExport (line 25) -> `src/shared/hooks/useTabOverflowMenu.ts:12`
 - `TAB_DRAG_ID_ATTR` — ReExport (line 26) -> `src/shared/hooks/useTabStripReorder.ts:15`
 - `useTabStripReorder` — ReExport (line 26) -> `src/shared/hooks/useTabStripReorder.ts:35`
@@ -159,11 +159,11 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 - `EmptyState` — ReExport (line 2) -> `src/shared/ui/components/primitives/EmptyState.tsx:15`
 - `IconButton` — ReExport (line 3) -> `src/shared/ui/components/primitives/icon-button.tsx:13`
 - `IconBadge` — ReExport (line 4) -> `src/shared/ui/components/primitives/IconBadge.tsx:12`
-- `InlineSpinner` — ReExport (line 5) -> `src/shared/ui/components/primitives/InlineSpinner.tsx:20`
+- `InlineSpinner` — ReExport (line 5) -> `src/shared/ui/components/primitives/InlineSpinner.tsx:21`
 - `ListItemCard` — ReExport (line 6) -> `src/shared/ui/components/primitives/ListItemCard.tsx:74`
 - `SettingsRowIcon` — ReExport (line 7) -> `src/shared/ui/components/primitives/SettingsRow.tsx:9`
 - `SettingsSection` — ReExport (line 8) -> `src/shared/ui/components/primitives/SettingsSection.tsx:61`
-- `SettingsTabIcon` — ReExport (line 9) -> `src/shared/ui/components/primitives/SettingsTabIcon.tsx:31`
+- `SettingsTabIcon` — ReExport (line 9) -> `src/shared/ui/components/primitives/SettingsTabIcon.tsx:29`
 - `SettingsTabIntro` — ReExport (line 10) -> `src/shared/ui/components/primitives/SettingsTabIntro.tsx:40`
 - `TabContextMenuShell` — ReExport (line 11) -> `src/shared/ui/components/primitives/TabContextMenuShell.tsx:32`
 - `TabOverflowMenuShell` — ReExport (line 12) -> `src/shared/ui/components/primitives/TabOverflowMenuShell.tsx:35`
@@ -172,13 +172,13 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 - `TabPillIcon` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:53`
 - `TabPillLabel` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:72`
 - `TabStripHomeButton` — ReExport (line 14) -> `src/shared/ui/components/primitives/TabStripHomeButton.tsx:17`
-- `ToolbarButton` — ReExport (line 15) -> `src/shared/ui/components/primitives/ToolbarButton.tsx:31`
+- `ToolbarButton` — ReExport (line 15) -> `src/shared/ui/components/primitives/ToolbarButton.tsx:41`
 - `ToolbarGroup` — ReExport (line 16) -> `src/shared/ui/components/primitives/ToolbarGroup.tsx:9`
-- `Tooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:333`
-- `TooltipContent` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:268`
+- `Tooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:350`
+- `TooltipContent` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:285`
 - `TooltipProvider` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:127`
 - `TooltipTrigger` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:155`
-- `WithTooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:417`
+- `WithTooltip` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:434`
 
 ### `shared/types/index.ts`
 
@@ -192,18 +192,18 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 - `AiSelectorConfig` — TypeReExport (line 27, type-only) -> `shared/types/automation.ts:44`
 - `AutomationConfig` — TypeReExport (line 28, type-only) -> `shared/types/automation.ts:75`
 - `AutomationElementFingerprint` — TypeReExport (line 29, type-only) -> `shared/types/automation.ts:28`
-- `AutomationExecutionDiagnostics` — TypeReExport (line 30, type-only) -> `shared/types/automation.ts:204`
-- `AutomationExecutionResult` — TypeReExport (line 31, type-only) -> `shared/types/automation.ts:250`
+- `AutomationExecutionDiagnostics` — TypeReExport (line 30, type-only) -> `shared/types/automation.ts:206`
+- `AutomationExecutionResult` — TypeReExport (line 31, type-only) -> `shared/types/automation.ts:252`
 - `AutomationHostDescriptor` — TypeReExport (line 32, type-only) -> `shared/types/automation.ts:19`
 - `AutomationLookupStrategy` — TypeReExport (line 33, type-only) -> `shared/types/automation.ts:77`
-- `AutomationSelectorDiagnostics` — TypeReExport (line 34, type-only) -> `shared/types/automation.ts:154`
+- `AutomationSelectorDiagnostics` — TypeReExport (line 34, type-only) -> `shared/types/automation.ts:156`
 - `ConfidenceLevel` — TypeReExport (line 35, type-only) -> `shared/types/automation.ts:89`
 - `SelectorHealth` — TypeReExport (line 36, type-only) -> `shared/types/automation.ts:17`
 - `SelectorLastRepair` — TypeReExport (line 37, type-only) -> `shared/types/automation.ts:144`
 - `SelectorRepairCandidate` — TypeReExport (line 38, type-only) -> `shared/types/automation.ts:99`
 - `SelectorRepairIntent` — TypeReExport (line 39, type-only) -> `shared/types/automation.ts:137`
 - `SelectorRepairKind` — TypeReExport (line 40, type-only) -> `shared/types/automation.ts:92`
-- `SelectorRepairReason` — TypeReExport (line 41, type-only) -> `shared/types/automation.ts:191`
+- `SelectorRepairReason` — TypeReExport (line 41, type-only) -> `shared/types/automation.ts:193`
 - `SelectorRepairState` — TypeReExport (line 42, type-only) -> `shared/types/automation.ts:131`
 - `SubmitMode` — TypeReExport (line 43, type-only) -> `shared/types/automation.ts:5`
 - `CacheCleanupResult` — TypeReExport (line 45, type-only) -> `shared/types/electronApi.ts:66`
@@ -239,7 +239,7 @@ Toplam sembol: **3251** (public: **2269**, internal: **982**)
 - `classifyRepairEligibility` — ReExport (line 49) -> `shared/selectorRepair/repairEvidence.ts:22`
 - `compareRepairEvidence` — ReExport (line 50) -> `shared/selectorRepair/repairEvidence.ts:85`
 - `isUsableRepairEvidence` — ReExport (line 51) -> `shared/selectorRepair/repairEvidence.ts:64`
-- `buildPromotedSelectors` — ReExport (line 54) -> `shared/selectorRepair/selectorPromotion.ts:74`
+- `buildPromotedSelectors` — ReExport (line 54) -> `shared/selectorRepair/selectorPromotion.ts:78`
 - `isPromotionEligible` — ReExport (line 55) -> `shared/selectorRepair/selectorPromotion.ts:22`
 - `isRepairFlapping` — ReExport (line 56) -> `shared/selectorRepair/selectorPromotion.ts:39`
 - `getLocatorSelectorKeys` — ReExport (line 59) -> `shared/selectorRepair/selectorValidation.ts:51`

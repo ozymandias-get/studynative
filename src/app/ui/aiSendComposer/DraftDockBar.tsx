@@ -138,9 +138,8 @@ function DraftDockBar({
             style={
               statusTone === 'neutral'
                 ? {
-                    color: 'var(--selection-color-source, var(--accent))',
-                    backgroundColor:
-                      'color-mix(in oklch, var(--selection-color-source, var(--accent)) 15%, transparent)'
+                    color: 'var(--accent)',
+                    backgroundColor: 'color-mix(in oklch, var(--accent) 15%, transparent)'
                   }
                 : undefined
             }
@@ -168,9 +167,8 @@ function DraftDockBar({
             style={
               itemCount > 0
                 ? {
-                    color: 'var(--selection-color-source, var(--accent))',
-                    backgroundColor:
-                      'color-mix(in oklch, var(--selection-color-source, var(--accent)) 14%, transparent)'
+                    color: 'var(--accent)',
+                    backgroundColor: 'color-mix(in oklch, var(--accent) 14%, transparent)'
                   }
                 : undefined
             }

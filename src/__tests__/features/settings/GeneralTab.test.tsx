@@ -5,16 +5,20 @@ import GeneralTab from '@features/settings/ui/GeneralTab'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockSetSelectionColor, mockSetIsLayoutSwapped, mockSetLanguage } = vi.hoisted(() => ({
-  mockSetSelectionColor: vi.fn(),
-  mockSetIsLayoutSwapped: vi.fn(),
-  mockSetLanguage: vi.fn()
-}))
+const { mockSetSelectionColor, mockSetAccentColor, mockSetIsLayoutSwapped, mockSetLanguage } =
+  vi.hoisted(() => ({
+    mockSetSelectionColor: vi.fn(),
+    mockSetAccentColor: vi.fn(),
+    mockSetIsLayoutSwapped: vi.fn(),
+    mockSetLanguage: vi.fn()
+  }))
 
 vi.mock('@app/providers', () => ({
   useAppearance: () => ({
     selectionColor: '#00ff00',
     setSelectionColor: mockSetSelectionColor,
+    accentColor: '#7b84ff',
+    setAccentColor: mockSetAccentColor,
     isLayoutSwapped: false,
     setIsLayoutSwapped: mockSetIsLayoutSwapped
   }),
@@ -56,11 +60,12 @@ describe('GeneralTab', () => {
     vi.clearAllMocks()
   })
 
-  it('offers panel layout, selection colour and language', () => {
+  it('offers panel layout, theme colour, selection colour and language', () => {
     render(<GeneralTab />)
 
     expect(screen.queryByText('theme_mode')).not.toBeInTheDocument()
     expect(screen.getByText('panel_layout')).toBeInTheDocument()
+    expect(screen.getByText('theme_color_settings')).toBeInTheDocument()
     expect(screen.getByText('selection_color_settings')).toBeInTheDocument()
     expect(screen.getByText('language')).toBeInTheDocument()
   })
@@ -73,13 +78,24 @@ describe('GeneralTab', () => {
     expect(mockSetIsLayoutSwapped).toHaveBeenCalledWith(true)
   })
 
-  it('updates the selection colour', async () => {
+  it('updates the selection colour independently from the theme colour', async () => {
     render(<GeneralTab />)
 
     const colorInput = await screen.findByDisplayValue('#00ff00')
     fireEvent.change(colorInput, { target: { value: '#ff0000' } })
 
     expect(mockSetSelectionColor).toHaveBeenCalledWith('#ff0000')
+    expect(mockSetAccentColor).not.toHaveBeenCalled()
+  })
+
+  it('updates the theme colour independently from the selection colour', async () => {
+    render(<GeneralTab />)
+
+    const colorInput = await screen.findByDisplayValue('#7b84ff')
+    fireEvent.change(colorInput, { target: { value: '#00aaff' } })
+
+    expect(mockSetAccentColor).toHaveBeenCalledWith('#00aaff')
+    expect(mockSetSelectionColor).not.toHaveBeenCalled()
   })
 
   it('shows the current language and switches on click', () => {

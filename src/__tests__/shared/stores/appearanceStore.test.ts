@@ -8,11 +8,15 @@ import { useAppearance } from '@shared/stores/appearanceStore'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
+const DEFAULT_ACCENT_COLOR = '#7b84ff'
+const initialAccentColor = useAppearance.getState().accentColor
+
 beforeEach(() => {
   window.localStorage.clear()
   useAppearance.persist.clearStorage()
   useAppearance.setState({
     selectionColor: '#EAB308',
+    accentColor: DEFAULT_ACCENT_COLOR,
     isLayoutSwapped: false,
     focusMode: null
   })
@@ -76,8 +80,10 @@ describe('appearanceStore', () => {
       persistEntry({ theme: 'light', themeMode: 'light' })
       await useAppearance.persist.rehydrate()
 
-      expect(useAppearance.getState()).not.toHaveProperty('theme')
-      expect(useAppearance.getState()).not.toHaveProperty('themeMode')
+      const state = useAppearance.getState()
+      expect(state).not.toHaveProperty('theme')
+      expect(state).not.toHaveProperty('themeMode')
+      expect(state.accentColor).toBe(DEFAULT_ACCENT_COLOR)
     })
 
     it('still re-hydrates the settings that remain', async () => {
@@ -118,6 +124,45 @@ describe('appearanceStore', () => {
       expect(state).not.toHaveProperty('visibleModels')
       expect(state.selectionColor).toBe('#ff0000')
       expect(state.isLayoutSwapped).toBe(true)
+    })
+  })
+
+  describe('accent color', () => {
+    it('defaults to the existing theme accent hex', () => {
+      expect(initialAccentColor).toBe(DEFAULT_ACCENT_COLOR)
+    })
+
+    it('updates the accent color without touching the selection color', () => {
+      useAppearance.getState().setAccentColor('#00aaff')
+
+      const state = useAppearance.getState()
+      expect(state.accentColor).toBe('#00aaff')
+      expect(state.selectionColor).toBe('#EAB308')
+    })
+
+    it('re-hydrates a persisted accentColor and keeps selectionColor separate', async () => {
+      await rehydrateWith({
+        selectionColor: '#00ff00',
+        accentColor: '#123456',
+        isLayoutSwapped: true
+      })
+
+      const state = useAppearance.getState()
+      expect(state.accentColor).toBe('#123456')
+      expect(state.selectionColor).toBe('#00ff00')
+      expect(state.isLayoutSwapped).toBe(true)
+    })
+
+    it('rejects an invalid persisted accentColor and keeps the current value', async () => {
+      await rehydrateWith({ accentColor: 'not-a-hex-color' })
+
+      expect(useAppearance.getState().accentColor).toBe(DEFAULT_ACCENT_COLOR)
+    })
+
+    it('rejects an invalid persisted selectionColor and keeps the current value', async () => {
+      await rehydrateWith({ selectionColor: 'blue' })
+
+      expect(useAppearance.getState().selectionColor).toBe('#EAB308')
     })
   })
 

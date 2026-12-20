@@ -284,7 +284,7 @@ function DraftItemChip({
             {order}
           </span>
           <span
-            style={{ color: 'var(--selection-color-source, var(--accent))' }}
+            style={{ color: 'var(--accent)' }}
             className="text-accent flex size-3.5 shrink-0 items-center justify-center"
             aria-hidden
           >

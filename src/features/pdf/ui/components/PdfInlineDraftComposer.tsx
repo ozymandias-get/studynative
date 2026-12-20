@@ -55,9 +55,8 @@ interface PdfInlineDraftComposerProps {
 const EDGE_MARGIN = 8
 
 const ACTIVE_CHIP_STYLE: CSSProperties = {
-  borderColor: 'color-mix(in oklch, var(--selection-color-source, var(--accent)) 40%, transparent)',
-  backgroundColor:
-    'color-mix(in oklch, var(--selection-color-source, var(--accent)) 12%, transparent)'
+  borderColor: 'color-mix(in oklch, var(--accent) 40%, transparent)',
+  backgroundColor: 'color-mix(in oklch, var(--accent) 12%, transparent)'
 }
 
 function combineInlineInstruction(
@@ -445,8 +444,8 @@ function PdfInlineDraftComposer({
                   aria-label={`${t('send_to_ai')} (Enter)`}
                   data-testid="pdf-selection-send"
                   style={{
-                    backgroundColor: 'var(--selection-color-source, var(--accent))',
-                    color: 'var(--selection-color-ink, var(--accent-foreground))'
+                    backgroundColor: 'var(--accent)',
+                    color: 'var(--accent-foreground)'
                   }}
                   className="size-7 rounded-lg shadow-[var(--surface-shadow)] hover:brightness-105"
                 >

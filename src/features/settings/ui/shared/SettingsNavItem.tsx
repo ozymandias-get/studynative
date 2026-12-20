@@ -64,7 +64,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
       {isActive && (
         <span
           aria-hidden
-          style={{ backgroundColor: 'var(--selection-color-source, var(--focus))' }}
+          style={{ backgroundColor: 'var(--focus)' }}
           className="pointer-events-none absolute inset-y-1.5 start-0 w-0.5 rounded-full"
         />
       )}
@@ -74,7 +74,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
           label weight stay quiet. */}
       <div
         className="flex size-[18px] shrink-0 items-center justify-center rounded-md transition-colors"
-        style={isActive ? { color: 'var(--selection-color-source, var(--accent))' } : undefined}
+        style={isActive ? { color: 'var(--accent)' } : undefined}
       >
         <AppIcon
           icon={icon}

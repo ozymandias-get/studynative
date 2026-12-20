@@ -45,6 +45,54 @@ export function isValidHexColor(color: string) {
   return HEX_COLOR_REGEX.test(color)
 }
 
+function parseHexChannels(hex: string): [number, number, number] | null {
+  const normalized = hex.startsWith('#') ? hex.slice(1) : hex
+  if (!/^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(normalized)) return null
+  const expanded =
+    normalized.length <= 4 ? [...normalized].map((char) => char + char).join('') : normalized
+  return [
+    parseInt(expanded.slice(0, 2), 16),
+    parseInt(expanded.slice(2, 4), 16),
+    parseInt(expanded.slice(4, 6), 16)
+  ]
+}
+
+/**
+ * WCAG relative luminance (0 = black, 1 = white) for a hex colour. Invalid
+ * values fall back to black so contrast helpers still return a deterministic
+ * result instead of NaN.
+ */
+export function getRelativeLuminance(hex: string): number {
+  const channels = parseHexChannels(hex)
+  if (!channels) return 0
+  const [r, g, b] = channels.map((channel) => {
+    const srgb = channel / 255
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrastRatio(first: number, second: number): number {
+  const lighter = Math.max(first, second)
+  const darker = Math.min(first, second)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+const DARK_ACCENT_FOREGROUND = '#0c0c0e'
+const LIGHT_ACCENT_FOREGROUND = '#f4f4f5'
+
+/**
+ * Picks the dark or light ink that keeps the best WCAG contrast on a user's
+ * accent colour, so both very light picks (yellow/sky) and dark picks
+ * (purple/red) stay legible on filled accent buttons.
+ */
+export function getAccentForegroundColor(hex: string): string {
+  const luminance = getRelativeLuminance(hex)
+  const darkContrast = contrastRatio(luminance, getRelativeLuminance(DARK_ACCENT_FOREGROUND))
+  const lightContrast = contrastRatio(luminance, getRelativeLuminance(LIGHT_ACCENT_FOREGROUND))
+  return darkContrast >= lightContrast ? DARK_ACCENT_FOREGROUND : LIGHT_ACCENT_FOREGROUND
+}
+
 /**
  * Expose a native `title` attribute only when an element is actually truncated
  * so non-truncated labels do not trigger jarring OS tooltips on hover.

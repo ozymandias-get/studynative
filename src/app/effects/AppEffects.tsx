@@ -1,5 +1,5 @@
 import { removeStorageItem } from '@shared/hooks/localStorageUtils'
-import { hexToRgba } from '@shared/lib/uiUtils'
+import { getAccentForegroundColor, hexToRgba } from '@shared/lib/uiUtils'
 import { useAppearance } from '@shared/stores/appearanceStore'
 import { DEFAULT_LANGUAGE, LANGUAGES, useLanguage } from '@shared/stores/languageStore'
 
@@ -20,9 +20,17 @@ function applySelectionColorTheme(color: string) {
   root.style.setProperty('--selection-color-source', color)
 }
 
+function applyAccentColorTheme(color: string) {
+  const root = document.documentElement
+  root.style.setProperty('--accent', color)
+  root.style.setProperty('--accent-foreground', getAccentForegroundColor(color))
+  root.style.setProperty('--link', 'color-mix(in oklch, var(--accent) 82%, white)')
+}
+
 function AppEffects() {
   const language = useLanguage((state) => state.language)
   const selectionColor = useAppearance((state) => state.selectionColor)
+  const accentColor = useAppearance((state) => state.accentColor)
 
   useEffect(() => {
     function applyLang(lng: string) {
@@ -40,6 +48,10 @@ function AppEffects() {
   useEffect(() => {
     applySelectionColorTheme(selectionColor)
   }, [selectionColor])
+
+  useEffect(() => {
+    applyAccentColorTheme(accentColor)
+  }, [accentColor])
 
   // Remove legacy keys from removed experiments/features. `ocr-storage` is
   // left behind on disks that ran a version with the local OCR integration.
