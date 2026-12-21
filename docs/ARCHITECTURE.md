@@ -304,8 +304,10 @@ main ──► webContents.send(channel, …) ──► onEvent(channel, cb) ─
 | `dist/electron/electron/preload/displayMediaPickerPreload.js` | tsc output only (esbuild bundles `index.ts` exclusively)                                                             |
 
 `npm run build` = `tsc -b` (all three projects) + `build:artifacts`
-(`build:renderer` = `vite build`, then `build:preload` = esbuild bundle).
-`build:backend` remains the standalone main+preload build for dev startup.
+(`build:renderer` = `vite build`, then `build:backend` = forced main `tsc`
+re-emit + `build:preload` esbuild bundle). Vite empties `dist/`, so main must be
+re-emitted after the renderer build. `build:backend` remains the standalone
+main+preload build for dev startup.
 The packaged app loads
 `dist/index.html` over `file://` (`rendererLoader.ts:82`); in dev it waits for
 the Vite server and loads that instead (`rendererLoader.ts:96`). The URL comes
@@ -904,8 +906,8 @@ Four jobs:
      merely being reported. `knip-dead-code-gate.test.ts` asserts the command
      carries no tolerance and that no _other_ script reintroduces one.
    - **`build:artifacts`** is in this job, not only in the tag-driven `build`
-     job: `typecheck` has already emitted the Electron main output, and this
-     gate then builds the renderer and preload bundles before packaging can run.
+     job: after the renderer build empties `dist/`, it re-emits the Electron
+     main output and preload bundle so packaging consumes a complete tree.
 
    Shell portability is not implicit here. npm runs scripts through `cmd.exe`
    on Windows and `bash` on Linux, so a single-quoted npm argument arrives at

@@ -46,7 +46,7 @@
     "build:preload": "esbuild electron/preload/index.ts --bundle --platform=node --format=cjs --outfile=dist/electron/electron/preload/index.js --external:electron",
     "build:backend": "tsc -b config/tsconfig.node.json --force && npm run build:preload",
     "build:renderer": "vite build",
-    "build:artifacts": "npm run build:renderer && npm run build:preload",
+    "build:artifacts": "npm run build:renderer && npm run build:backend",
     "build:web": "tsc -b && npm run build:renderer",
     "build": "tsc -b && npm run build:artifacts",
     "build:win": "npm run build && electron-builder --win",

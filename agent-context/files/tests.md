@@ -1,6 +1,6 @@
 # FILE INDEX — Tests
 
-444 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+446 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
 - `electron/__tests__/app/displayMediaPicker.test.ts` — `electron-tests` — Test suite: display media picker listener lifecycle (3 evidence target(s)) (structural) — exports: — — tests: — — 98 lines
 - `electron/__tests__/app/reloadShortcut.test.ts` — `electron-tests` — Test suite: the keyboard reload shortcuts (1 evidence target(s)) (structural) — exports: — — tests: — — 27 lines
@@ -398,6 +398,7 @@
 - `src/__tests__/hooks/usePanelResize.test.ts` — `renderer-tests` — Test suite: usePanelResize (1 evidence target(s)) (structural) — exports: — — tests: — — 210 lines
 - `src/__tests__/i18n.test.ts` — `renderer-tests` — Test suite: i18n bundles (1 evidence target(s)) (structural) — exports: — — tests: — — 185 lines
 - `src/__tests__/installer/installer.nsh.test.ts` — `renderer-tests` — Test suite: application identity (3 evidence target(s)) (structural) — exports: — — tests: — — 188 lines
+- `src/__tests__/matchMediaTestUtils.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 24 lines
 - `src/__tests__/platform/electron/api/automationApi.test.tsx` — `renderer-tests` — Test suite: automationApi (3 evidence target(s)) (structural) — exports: — — tests: — — 78 lines
 - `src/__tests__/platform/electron/api/useAiApi.test.tsx` — `renderer-tests` — Test suite: useAiApi (4 evidence target(s)) (structural) — exports: — — tests: — — 93 lines
 - `src/__tests__/platform/electron/api/useNativeMessagingApi.test.tsx` — `renderer-tests` — Test suite: useNativeMessagingApi (3 evidence target(s)) (structural) — exports: — — tests: — — 129 lines
@@ -412,6 +413,7 @@
 - `src/__tests__/platform/electron/useElectron.test.tsx` — `renderer-tests` — Test suite: useElectron (4 evidence target(s)) (structural) — exports: — — tests: — — 99 lines
 - `src/__tests__/platform/electron/webAiRegistry.test.ts` — `renderer-tests` — Test suite: webAiRegistry (1 evidence target(s)) (structural) — exports: — — tests: — — 62 lines
 - `src/__tests__/reactI18nextMock.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 44 lines
+- `src/__tests__/resizeObserverTestUtils.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 63 lines
 - `src/__tests__/setup.ts` — `renderer-tests` — Vitest shared setup file (jsdom matchers and global test mocks) (structural) — exports: — — tests: — — 206 lines
 - `src/__tests__/shared/aiContentUtils.test.ts` — `renderer-tests` — Test suite: safeContentPaste (4 evidence target(s)) (structural) — exports: — — tests: — — 116 lines
 - `src/__tests__/shared/constants/aiChatCatalog.test.ts` — `renderer-tests` — Test suite: AI chat catalogue integration (1 evidence target(s)) (structural) — exports: — — tests: — — 72 lines

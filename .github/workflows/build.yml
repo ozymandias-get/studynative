@@ -94,11 +94,11 @@ jobs:
       - name: Duplicate Code Detection
         run: npm run analyze:duplicates
 
-      # `typecheck` above already ran `tsc -b` and emitted the Electron main
-      # output; this step builds the renderer bundle and preload bundle that
-      # the packaging job consumes. A failure here stops the release at the
-      # quality gate instead of after the artifact build.
-      - name: Build artifacts (renderer + preload)
+      # Vite empties `dist/`, so after building the renderer this step
+      # re-emits the Electron main output and bundles preload for packaging.
+      # A failure here stops the release at the quality gate instead of after
+      # the artifact build.
+      - name: Build artifacts (renderer + backend)
         run: npm run build:artifacts
 
       - name: Setup Python (Semgrep)

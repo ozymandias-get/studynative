@@ -1,6 +1,6 @@
 # FILE INDEX — Scripts, configuration, documentation and assets
 
-72 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+73 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
 - `.editorconfig` — `project-config` — Editor formatting defaults shared by contributors (verified) — exports: — — tests: — — 22 lines
 - `.env.example` — `project-config` — Example environment variable placeholders (content intentionally not indexed) (structural) — exports: — — tests: — — 0 lines
@@ -27,8 +27,9 @@
 - `config/tsconfig.app.json` — `project-config` — TypeScript configuration for the renderer project (verified) — exports: — — tests: — — 27 lines
 - `config/tsconfig.node.json` — `project-config` — TypeScript configuration for Electron main/preload output (verified) — exports: — — tests: — — 30 lines
 - `config/tsconfig.node.test.json` — `project-config` — TypeScript configuration covering Electron tests (verified) — exports: — — tests: — — 20 lines
+- `config/tsconfig.paths.json` — `project-config` — unverified (unverified) — exports: — — tests: — — 16 lines
 - `config/vite.aliases.mts` — `project-config` — Shared Vite path alias map (verified) — exports: `viteAliases` — tests: — — 15 lines
-- `docs/ARCHITECTURE.md` — `documentation` — Authoritative architecture, process boundaries and import rules (verified) — exports: — — tests: — — 1031 lines
+- `docs/ARCHITECTURE.md` — `documentation` — Authoritative architecture, process boundaries and import rules (verified) — exports: — — tests: — — 1033 lines
 - `docs/CODING_STANDARD.md` — `documentation` — Authoritative coding standard and quality gates (verified) — exports: — — tests: — — 417 lines
 - `docs/LEGACY_COMPATIBILITY.md` — `documentation` — Documentation: Legacy Compatibility Inventory (source-documentation) — exports: — — tests: — — 15 lines
 - `docs/ROADMAP.md` — `documentation` — Maintainer roadmap of active work areas (verified) — exports: — — tests: — — 37 lines
