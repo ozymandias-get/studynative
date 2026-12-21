@@ -84,11 +84,8 @@ async function writeClipboardImageAttempt(
 
 let lastCaptureTime = 0
 let activeCaptures = 0
-let hasRegisteredScreenshotHandlers = false
 
 export function registerScreenshotHandlers() {
-  if (hasRegisteredScreenshotHandlers) return
-  hasRegisteredScreenshotHandlers = true
   const { IPC_CHANNELS } = APP_CONFIG
 
   registerIpcHandler(

@@ -5,10 +5,6 @@ import path from 'path'
 import { APP_CONFIG } from '../constants.js'
 import type { WindowState } from './state.js'
 
-const getAppPath = (...parts: string[]) => {
-  return path.join(app.getAppPath(), ...parts)
-}
-
 /**
  * Native window chrome for the single, always-dark product surface.
  *
@@ -28,14 +24,14 @@ export function resolveIconPath() {
   const iconName = `icon.${extension}`
   const candidates = [
     path.join(process.resourcesPath, 'resources', iconName),
-    getAppPath('resources', iconName),
+    path.join(app.getAppPath(), 'resources', iconName),
     path.join(app.getAppPath(), '..', 'resources', iconName)
   ]
 
   return candidates.find((iconPath) => fs.existsSync(iconPath)) ?? candidates[0]
 }
 
-export function createMainBrowserWindow(windowState: WindowState): BrowserWindow {
+export function createMainBrowserWindow(windowState: WindowState, iconPath: string): BrowserWindow {
   const isWindows = process.platform === 'win32'
   const isMac = process.platform === 'darwin'
 
@@ -46,7 +42,7 @@ export function createMainBrowserWindow(windowState: WindowState): BrowserWindow
     y: windowState.y,
     minWidth: APP_CONFIG.WINDOW.MIN_WIDTH,
     minHeight: APP_CONFIG.WINDOW.MIN_HEIGHT,
-    icon: resolveIconPath(),
+    icon: iconPath,
     autoHideMenuBar: true,
     backgroundColor: WINDOW_CHROME.background,
     paintWhenInitiallyHidden: true,

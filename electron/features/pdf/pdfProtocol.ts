@@ -12,6 +12,7 @@ import { getErrorMessage } from '../../core/coreHelpers.js'
 import { getDefaultDialogDirectory, rememberDialogDirectory } from '../../core/dialogDirectory.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { Logger } from '../../core/logger.js'
+import { isPathWithinRoot } from '../../core/pathContainment.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
 import { isShellObservedPdfPath } from '../shell-open/parseShellPdfPaths.js'
 import {
@@ -234,12 +235,7 @@ function isPathInside(directory: string, target: string): boolean {
   const realDirectory = resolveDirectoryRealPath(directory)
   const realTarget = resolveTargetRealPath(target)
   if (!realDirectory || !realTarget) return false
-  const relative = path.relative(realDirectory, realTarget)
-  const relativeForCompare = process.platform === 'win32' ? relative.toLowerCase() : relative
-  return (
-    relativeForCompare === '' ||
-    (!relativeForCompare.startsWith('..') && !path.isAbsolute(relative))
-  )
+  return isPathWithinRoot(realTarget, realDirectory, { rejectAnyDotDotPrefix: true })
 }
 
 /**

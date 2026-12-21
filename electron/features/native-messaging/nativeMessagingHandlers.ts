@@ -6,12 +6,7 @@ import { registerIpcHandler } from '../../core/typedIpcMain.js'
 import { ExtensionInstallError, getBundledExtensionInstaller } from './extensionInstaller.js'
 import { nativeMessagingManager } from './nativeMessagingManager.js'
 
-let isHandlersRegistered = false
-
 export function registerNativeMessagingHandlers(): void {
-  if (isHandlersRegistered) return
-  isHandlersRegistered = true
-
   const { IPC_CHANNELS } = APP_CONFIG
 
   registerIpcHandler(

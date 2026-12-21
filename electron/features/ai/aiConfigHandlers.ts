@@ -1,10 +1,12 @@
 import type { AiSelectorConfig, SelectorRepairIntent } from '@shared-core/types'
 
+import { app } from 'electron'
+import path from 'path'
+
 import { success } from '../../../shared/lib/typedIpc.js'
 import { canonicalizeHostname } from '../../../shared/selectorConfig.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { ConfigManager } from '../../core/configManager.js'
-import { getAiConfigPath } from '../../core/coreHelpers.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
 import { CONFIG_VERSION } from './aiConfigConstants.js'
@@ -21,7 +23,6 @@ import {
 } from './aiConfigDomain.js'
 import { normalizeHostname, sanitizeConfig } from './aiConfigSanitize.js'
 
-let isHandlersRegistered = false
 let configManager: ConfigManager<AiConfigMap> | null = null
 
 /**
@@ -32,7 +33,10 @@ let configManager: ConfigManager<AiConfigMap> | null = null
  * stale snapshot over a newer pick.
  */
 function getAiConfigManager(): ConfigManager<AiConfigMap> {
-  if (!configManager) configManager = new ConfigManager<AiConfigMap>(getAiConfigPath())
+  if (!configManager) {
+    const filePath = path.join(app.getPath('userData'), 'ai_custom_selectors.json')
+    configManager = new ConfigManager<AiConfigMap>(filePath)
+  }
   return configManager
 }
 
@@ -507,9 +511,6 @@ export async function saveAiConfigPatch(
 }
 
 export function registerAiConfigHandlers() {
-  if (isHandlersRegistered) return
-  isHandlersRegistered = true
-
   const { IPC_CHANNELS } = APP_CONFIG
 
   registerIpcHandler(

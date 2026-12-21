@@ -12,14 +12,16 @@
 
 import path from 'node:path'
 
+import { normalizePartitionKey } from './livePartitionRegistry.js'
+
 /**
- * The name of the folder a partition keeps its data in.
+ * Windows rejects these device names even with an extension (`con.txt`).
+ * Shared by partition folder naming and profile-name validation.
  */
-const WINDOWS_RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i
+export const WINDOWS_RESERVED_NAME = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i
 
 export function getPartitionDirectoryName(partition: string): string {
-  let name = String(partition ?? '')
-    .replace(/^persist:/, '')
+  let name = normalizePartitionKey(String(partition ?? ''))
     // Drop control characters and replace characters Windows forbids.
     .replaceAll(/[\u0000-\u001f\u007f]/g, '_')
     .replaceAll(/["*/:<>?\\|]/g, '_')

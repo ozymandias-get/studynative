@@ -1,10 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockHandle = vi.fn()
+const mockOn = vi.fn()
+let channelSeq = 0
+
+function nextChannel(): any {
+  channelSeq += 1
+  return `test-channel-${channelSeq}`
+}
 
 vi.mock('electron', () => ({
   ipcMain: {
-    handle: mockHandle
+    handle: mockHandle,
+    on: mockOn
   }
 }))
 
@@ -21,9 +29,10 @@ describe('registerIpcHandler', () => {
     const { registerIpcHandler } = await import('../../core/typedIpcMain.js')
     const handler = vi.fn().mockResolvedValue('hello')
 
-    registerIpcHandler('test-channel' as any, handler)
+    const channel = nextChannel()
+    registerIpcHandler(channel, handler)
 
-    expect(mockHandle).toHaveBeenCalledWith('test-channel', expect.any(Function))
+    expect(mockHandle).toHaveBeenCalledWith(channel, expect.any(Function))
 
     const wrappedHandler = mockHandle.mock.calls[0][1]
     const result = await wrappedHandler({} as any, 'arg1', 'arg2')
@@ -36,7 +45,7 @@ describe('registerIpcHandler', () => {
     const handler = vi.fn().mockResolvedValue('result')
     const trustedCheck = vi.fn().mockReturnValue(false)
 
-    registerIpcHandler('test-channel' as any, handler, trustedCheck, 'fallback')
+    registerIpcHandler(nextChannel(), handler, trustedCheck, 'fallback')
 
     const wrappedHandler = mockHandle.mock.calls[0][1]
     const result = await wrappedHandler({} as any, 'arg')
@@ -49,7 +58,7 @@ describe('registerIpcHandler', () => {
     const handler = vi.fn().mockResolvedValue('result')
     const trustedCheck = vi.fn().mockReturnValue(true)
 
-    registerIpcHandler('test-channel' as any, handler, trustedCheck, 'fallback')
+    registerIpcHandler(nextChannel(), handler, trustedCheck, 'fallback')
 
     const wrappedHandler = mockHandle.mock.calls[0][1]
     const result = await wrappedHandler({} as any, 'arg')
@@ -86,7 +95,7 @@ describe('registerIpcHandler', () => {
       const { registerIpcHandler } = await import('../../core/typedIpcMain.js')
       const handler = vi.fn().mockImplementation(impl as () => never)
 
-      registerIpcHandler('test-channel' as any, handler)
+      registerIpcHandler(nextChannel(), handler)
 
       const wrappedHandler = mockHandle.mock.calls[mockHandle.mock.calls.length - 1][1]
       const result = await wrappedHandler({} as any)
@@ -104,7 +113,7 @@ describe('registerIpcHandler', () => {
       throw new Error('check failed')
     })
 
-    registerIpcHandler('test-channel' as any, handler, trustedCheck, 'fallback')
+    registerIpcHandler(nextChannel(), handler, trustedCheck, 'fallback')
 
     const wrappedHandler = mockHandle.mock.calls[0][1]
     const result = await wrappedHandler({} as any)
@@ -113,6 +122,28 @@ describe('registerIpcHandler', () => {
       error: { code: 'internal_error', message: 'check failed' }
     })
     expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('ignores a duplicate registration for the same channel', async () => {
+    const { registerIpcHandler } = await import('../../core/typedIpcMain.js')
+    const channel = nextChannel()
+    const handler = vi.fn().mockResolvedValue('result')
+
+    registerIpcHandler(channel, handler)
+    registerIpcHandler(channel, handler)
+
+    expect(mockHandle).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores a duplicate listener registration for the same channel', async () => {
+    const { registerIpcListener } = await import('../../core/typedIpcMain.js')
+    const channel = nextChannel()
+    const listener = vi.fn()
+
+    registerIpcListener(channel, listener)
+    registerIpcListener(channel, listener)
+
+    expect(mockOn).toHaveBeenCalledTimes(1)
   })
 
   it('defaults omitted untrustedFallback to an unauthorized failure and survives circular thrown objects', async () => {

@@ -26,7 +26,7 @@
 - `electron/__tests__/core/csp.test.ts` — `electron-tests` — Test suite: generateCspNonce (1 evidence target(s)) (structural) — exports: — — tests: — — 73 lines
 - `electron/__tests__/core/dialogDirectory.test.ts` — `electron-tests` — Test suite: dialogDirectory (1 evidence target(s)) (structural) — exports: — — tests: — — 40 lines
 - `electron/__tests__/core/diskLogger.flush.test.ts` — `electron-tests` — Test suite: diskLogger (2 evidence target(s)) (structural) — exports: — — tests: — — 243 lines
-- `electron/__tests__/core/helpers.test.ts` — `electron-tests` — Test suite: electron/core/coreHelpers (1 evidence target(s)) (structural) — exports: — — tests: — — 39 lines
+- `electron/__tests__/core/helpers.test.ts` — `electron-tests` — Test suite: electron/core/coreHelpers (1 evidence target(s)) (structural) — exports: — — tests: — — 24 lines
 - `electron/__tests__/core/ipcContract.test.ts` — `electron-tests` — Test suite: IPC contract (3 evidence target(s)) (structural) — exports: — — tests: — — 310 lines
 - `electron/__tests__/core/ipcSecurity.test.ts` — `electron-tests` — Test suite: ipcSecurity (3 evidence target(s)) (structural) — exports: — — tests: — — 90 lines
 - `electron/__tests__/core/livePartitionRegistry.test.ts` — `electron-tests` — Test suite: livePartitionRegistry (1 evidence target(s)) (structural) — exports: — — tests: — — 107 lines
@@ -38,7 +38,7 @@
 - `electron/__tests__/core/systemHandlers/clipboard.test.ts` — `electron-tests` — Test suite: sanitizeClipboardText (1 evidence target(s)) (structural) — exports: — — tests: — — 21 lines
 - `electron/__tests__/core/systemHandlers/clipboardApi.test.ts` — `electron-tests` — Test suite: systemHandlers/clipboardApi (1 evidence target(s)) (structural) — exports: — — tests: — — 406 lines
 - `electron/__tests__/core/systemHandlers/externalLinkPolicy.test.ts` — `electron-tests` — Test suite: resolveExternalLink (1 evidence target(s)) (structural) — exports: — — tests: — — 90 lines
-- `electron/__tests__/core/typedIpcMain.test.ts` — `electron-tests` — Test suite: registerIpcHandler (1 evidence target(s)) (structural) — exports: — — tests: — — 142 lines
+- `electron/__tests__/core/typedIpcMain.test.ts` — `electron-tests` — Test suite: registerIpcHandler (1 evidence target(s)) (structural) — exports: — — tests: — — 173 lines
 - `electron/__tests__/core/updater.test.ts` — `electron-tests` — Test suite: updater handlers (3 evidence target(s)) (structural) — exports: — — tests: — — 227 lines
 - `electron/__tests__/extensionVmHarness.ts` — `electron-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 112 lines
 - `electron/__tests__/features/ai-view/aiViewCdpImageScope.test.ts` — `electron-tests`/ai-view — Test suite: CDP file input scope resolution (7 evidence target(s)) (structural) — exports: — — tests: — — 853 lines
@@ -54,7 +54,7 @@
 - `electron/__tests__/features/ai-view/aiWebContentsViewManager.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - creation (6 evidence target(s)) (structural) — exports: — — tests: — — 1316 lines
 - `electron/__tests__/features/ai-view/fakeWebContentsView.ts` — `electron-tests`/ai-view — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 221 lines
 - `electron/__tests__/features/ai/aiConfigDomain.test.ts` — `electron-tests`/ai — Test suite: finalizeStoredConfig (2 evidence target(s)) (structural) — exports: — — tests: — — 201 lines
-- `electron/__tests__/features/ai/aiConfigHandlers.test.ts` — `electron-tests`/ai — Test suite: aiConfigHandlers (7 evidence target(s)) (structural) — exports: — — tests: — — 1410 lines
+- `electron/__tests__/features/ai/aiConfigHandlers.test.ts` — `electron-tests`/ai — Test suite: aiConfigHandlers (6 evidence target(s)) (structural) — exports: — — tests: — — 1406 lines
 - `electron/__tests__/features/ai/aiConfigSanitize.repair.test.ts` — `electron-tests`/ai — Test suite: CONFIG_KEYS whitelist (5 evidence target(s)) (structural) — exports: — — tests: — — 503 lines
 - `electron/__tests__/features/ai/aiConfigSanitize.test.ts` — `electron-tests`/ai — Test suite: normalizeHostname (2 evidence target(s)) (structural) — exports: — — tests: — — 193 lines
 - `electron/__tests__/features/ai/aiRegistryHandlers.test.ts` — `electron-tests`/ai — Test suite: normalizeCustomAiUrl (1 evidence target(s)) (structural) — exports: — — tests: — — 38 lines
@@ -105,7 +105,7 @@
 - `electron/__tests__/features/pdf/pdfProtocolHandler.test.ts` — `electron-tests`/pdf — Test suite: local-pdf:// protocol handler (4 evidence target(s)) (structural) — exports: — — tests: — — 617 lines
 - `electron/__tests__/features/pdf/pdfStreamUtils.test.ts` — `electron-tests`/pdf — Test suite: createPdfResponseHeaders (1 evidence target(s)) (structural) — exports: — — tests: — — 49 lines
 - `electron/__tests__/features/screenshot/screenshotHandlers.test.ts` — `electron-tests`/screenshot — Test suite: screenshotHandlers (4 evidence target(s)) (structural) — exports: — — tests: — — 1185 lines
-- `electron/__tests__/features/settings/appSettingsHandlers.test.ts` — `electron-tests`/settings — Test suite: appSettingsHandlers (5 evidence target(s)) (structural) — exports: — — tests: — — 161 lines
+- `electron/__tests__/features/settings/appSettingsHandlers.test.ts` — `electron-tests`/settings — Test suite: appSettingsHandlers (4 evidence target(s)) (structural) — exports: — — tests: — — 157 lines
 - `electron/__tests__/features/shell-open/parseShellPdfPaths.test.ts` — `electron-tests`/shell-open — Test suite: isPdfPath (1 evidence target(s)) (structural) — exports: — — tests: — — 54 lines
 - `electron/__tests__/features/shell-open/shellIntegrationManager.test.ts` — `electron-tests`/shell-open — Test suite: parseShellCommand (1 evidence target(s)) (structural) — exports: — — tests: — — 620 lines
 - `electron/__tests__/features/shell-open/shellIntegrationRegistry.test.ts` — `electron-tests`/shell-open — Test suite: production registry query classification (1 evidence target(s)) (structural) — exports: — — tests: — — 257 lines

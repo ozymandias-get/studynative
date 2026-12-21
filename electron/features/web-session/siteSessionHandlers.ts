@@ -27,12 +27,12 @@ import { siteSessionService } from './siteSessionService.js'
 
 const { IPC_CHANNELS } = APP_CONFIG
 
-let isHandlersRegistered = false
+function normalizeNonEmptyId(value: unknown): string | null {
+  const normalized = typeof value === 'string' ? value.trim() : ''
+  return normalized || null
+}
 
 export function registerSiteSessionHandlers(): void {
-  if (isHandlersRegistered) return
-  isHandlersRegistered = true
-
   // The broadcast module sends the fresh list to the renderer, and it does not
   // know how the list is built: the service owns the state of the sites, so
   // the service is the one that reads it.
@@ -48,7 +48,7 @@ export function registerSiteSessionHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.SITE_SESSION_SET_ENABLED,
     async (_event, siteId: unknown, enabled: unknown) => {
-      const normalizedSiteId = typeof siteId === 'string' ? siteId.trim() : ''
+      const normalizedSiteId = normalizeNonEmptyId(siteId)
       if (!normalizedSiteId) {
         return success({ success: false, error: 'invalid_site_id' })
       }
@@ -73,7 +73,7 @@ export function registerSiteSessionHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.SITE_SESSION_CLEAR,
     async (_event, siteId: unknown) => {
-      const normalizedSiteId = typeof siteId === 'string' ? siteId.trim() : ''
+      const normalizedSiteId = normalizeNonEmptyId(siteId)
       if (!normalizedSiteId) {
         return success({ success: false, error: 'invalid_site_id' })
       }
@@ -89,7 +89,7 @@ export function registerSiteSessionHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.SITE_SESSION_SELECT_EXTENSION_PROFILE,
     async (_event, profileId: unknown) => {
-      const normalizedProfileId = typeof profileId === 'string' ? profileId.trim() : ''
+      const normalizedProfileId = normalizeNonEmptyId(profileId)
       if (!normalizedProfileId) {
         return success({ success: false, error: 'unknown_profile' })
       }
@@ -105,11 +105,12 @@ export function registerSiteSessionHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.NATIVE_MESSAGING_REMOVE_PROFILE,
     async (_event, profileId: unknown) => {
-      if (typeof profileId !== 'string' || profileId.trim().length === 0) {
+      const normalizedProfileId = normalizeNonEmptyId(profileId)
+      if (!normalizedProfileId) {
         return success({ success: false, error: 'unknown_profile' })
       }
 
-      const result = await siteSessionService.removeExtensionProfile(profileId.trim())
+      const result = await siteSessionService.removeExtensionProfile(normalizedProfileId)
       // Removing the selected source clears its sessions, so the rows change.
       if (result.success) await broadcastSiteSessionsChanged()
       return success(result)
@@ -120,7 +121,8 @@ export function registerSiteSessionHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.NATIVE_MESSAGING_RENAME_PROFILE,
     async (_event, profileId: unknown, name: unknown) => {
-      if (typeof profileId !== 'string' || profileId.trim().length === 0) {
+      const normalizedProfileId = normalizeNonEmptyId(profileId)
+      if (!normalizedProfileId) {
         return success({ success: false, error: 'unknown_profile' })
       }
       if (typeof name !== 'string') {
@@ -129,7 +131,7 @@ export function registerSiteSessionHandlers(): void {
 
       // The name may be empty: that clears the custom name and lets the
       // profile fall back to its automatic number.
-      const result = await siteSessionService.renameExtensionProfile(profileId.trim(), name)
+      const result = await siteSessionService.renameExtensionProfile(normalizedProfileId, name)
       if (result.success) await broadcastSiteSessionsChanged()
       return success(result)
     },

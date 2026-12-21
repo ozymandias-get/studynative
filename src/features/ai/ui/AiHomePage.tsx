@@ -1,6 +1,7 @@
 import { useToastActions } from '@app/providers'
 import { TOAST_DURATION } from '@shared/constants/appConstants'
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
+import { getStorageItem, setStorageItem } from '@shared/hooks/localStorageUtils'
 import { Button, EmptyState } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
 
@@ -55,9 +56,9 @@ const PINNED_SECTION_ICON = <AppIcon icon={PinIcon} size={16} />
 const VALID_ACCORDION_SECTIONS = new Set(['pinned', 'recent'])
 
 function readExpandedSections(): string[] {
+  const raw = getStorageItem(STORAGE_KEYS.AI_HOME_EXPANDED_SECTIONS)
+  if (!raw) return []
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.AI_HOME_EXPANDED_SECTIONS)
-    if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
     return parsed.filter(
@@ -69,11 +70,7 @@ function readExpandedSections(): string[] {
 }
 
 function writeExpandedSections(keys: string[]) {
-  try {
-    window.localStorage.setItem(STORAGE_KEYS.AI_HOME_EXPANDED_SECTIONS, JSON.stringify(keys))
-  } catch {
-    // Ignore storage quota or private-mode failures.
-  }
+  setStorageItem(STORAGE_KEYS.AI_HOME_EXPANDED_SECTIONS, JSON.stringify(keys))
 }
 
 function resolveSearchLocale(language: string | undefined): string {

@@ -3,9 +3,10 @@ import path from 'path'
 
 import { APP_CONFIG } from '../../app/constants.js'
 import type { CacheFileEntry } from '../cacheMonitor.js'
-import { isProtectedPath, isSymlinkSafe, normalizePathForComparison } from '../cacheRegistry.js'
+import { isProtectedPath, isSymlinkSafe } from '../cacheRegistry.js'
 import { getErrnoCode } from '../coreHelpers.js'
 import { Logger } from '../logger.js'
+import { isPathWithinRoot } from '../pathContainment.js'
 
 const { BATCH_DELETE_SIZE, TEMP_FILE_TTL_MS } = APP_CONFIG.CLEANUP
 
@@ -15,12 +16,8 @@ async function isWithinUserData(targetPath: string, userDataPath: string): Promi
       fs.realpath(targetPath),
       fs.realpath(userDataPath)
     ])
-    const target = normalizePathForComparison(realTarget)
-    const userRoot = normalizePathForComparison(realUserData)
     // The userData root itself is never a cache file to delete.
-    if (target === userRoot) return false
-    const prefix = userRoot.endsWith(path.sep) ? userRoot : userRoot + path.sep
-    return target.startsWith(prefix)
+    return isPathWithinRoot(realTarget, realUserData, { allowRoot: false })
   } catch {
     return false
   }

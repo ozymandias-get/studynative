@@ -1,4 +1,4 @@
-import { app, type BrowserWindow, ipcMain } from 'electron'
+import { app, type BrowserWindow } from 'electron'
 
 import { failure, success } from '../../../shared/lib/typedIpc.js'
 import { normalizeSubmitMode } from '../../../shared/selectorConfig.js'
@@ -9,7 +9,7 @@ import { getMainWindow } from '../../app/windowManager.js'
 import { getErrorMessage } from '../../core/coreHelpers.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { Logger } from '../../core/logger.js'
-import { registerIpcHandler } from '../../core/typedIpcMain.js'
+import { registerIpcHandler, registerIpcListener } from '../../core/typedIpcMain.js'
 import { sanitizeFingerprint } from '../ai/aiConfigFingerprint.js'
 import { discoverSelectorsForHost } from '../ai/selectorAutoDiscovery.js'
 import { resetToastOverlayForRendererReload } from '../toast-overlay/toastOverlayView.js'
@@ -51,7 +51,6 @@ const { IPC_CHANNELS } = APP_CONFIG
 
 const DENIED = success(false)
 
-let isHandlersRegistered = false
 let detachAiViewEventSink: (() => void) | null = null
 
 function sendEvent(event: AiViewEvent): void {
@@ -61,8 +60,6 @@ function sendEvent(event: AiViewEvent): void {
 }
 
 export function registerAiViewHandlers(): void {
-  if (isHandlersRegistered) return
-  isHandlersRegistered = true
   detachAiViewEventSink = setAiViewEventSink(sendEvent) ?? null
 
   registerIpcHandler(
@@ -255,7 +252,7 @@ export function registerAiViewHandlers(): void {
     DENIED
   )
 
-  ipcMain.on(IPC_CHANNELS.AI_VIEW_SYNC_HOST, (event, request: unknown) => {
+  registerIpcListener(IPC_CHANNELS.AI_VIEW_SYNC_HOST, (event, request: unknown) => {
     if (!hasTrustedIpcSender(event)) return
     const parsed = parseHostSyncRequest(request)
     if (!parsed) return

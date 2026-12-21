@@ -1,9 +1,15 @@
 import type { AiPlatform } from '@shared-core/types'
 
+import { app } from 'electron'
+import path from 'path'
+
 import { ConfigManager } from '../../core/configManager.js'
-import { getCustomPlatformsPath } from '../../core/coreHelpers.js'
 
 export type CustomPlatformsMap = Record<string, AiPlatform>
+
+function getCustomPlatformsPath(): string {
+  return path.join(app.getPath('userData'), 'ai_custom_platforms.json')
+}
 
 /**
  * An entry written by a build that still let the user add plain websites.

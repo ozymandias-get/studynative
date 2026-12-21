@@ -10,7 +10,7 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | Browser extensions    | 25    |
 | Configuration         | 31    |
 | Documentation         | 10    |
-| Electron main process | 180   |
+| Electron main process | 183   |
 | Electron preload      | 3     |
 | Production source     | 256   |
 | Renderer              | 288   |
@@ -23,8 +23,8 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | Kanit                | Dosya |
 | -------------------- | ----- |
 | verified             | 115   |
-| source-documentation | 214   |
-| structural           | 991   |
+| source-documentation | 215   |
+| structural           | 993   |
 | unverified           | 0     |
 
 ## Bolunmus dosya listeleri
@@ -33,7 +33,7 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | --------------------------------------------------------------------------------------- | ----- |
 | [Renderer features](files/renderer-features.md)                                         | 256   |
 | [Renderer app shell, shared layer and platform bridge](files/renderer-shell-shared.md)  | 288   |
-| [Electron main process](files/electron-main.md)                                         | 180   |
+| [Electron main process](files/electron-main.md)                                         | 183   |
 | [Electron preload](files/electron-preload.md)                                           | 3     |
 | [Shared contracts](files/shared-contracts.md)                                           | 51    |
 | [Browser extensions](files/extensions.md)                                               | 25    |

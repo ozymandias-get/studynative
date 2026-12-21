@@ -41,6 +41,12 @@ function hasEmbeddedCredentialsSyntax(rawUrl: string): boolean {
   return authorityMatch[1].lastIndexOf('@') > 0
 }
 
+/** Exact loopback hosts accepted as the local app's dev-server exception. */
+export function isLoopbackHostname(hostname: string): boolean {
+  const host = hostname.replaceAll(/^\[|\]$/g, '').toLowerCase()
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1'
+}
+
 export function resolveExternalLink(rawUrl: unknown): ExternalLinkDecision {
   if (!rawUrl || typeof rawUrl !== 'string') return REJECTED
 
@@ -84,7 +90,7 @@ export function resolveExternalLink(rawUrl: unknown): ExternalLinkDecision {
     // URL.hostname keeps brackets for IPv6 literals ("[::1]", "[::ffff:127.0.0.1]").
     if (host.startsWith('[')) return REJECTED
     if (IPV4_LITERAL.test(host)) return REJECTED
-    if (host === 'localhost' || host.endsWith('.localhost')) {
+    if (isLoopbackHostname(host) || host.endsWith('.localhost')) {
       return REJECTED
     }
     if (!host.includes('.')) return REJECTED

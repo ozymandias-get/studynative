@@ -7,7 +7,8 @@ import { IPC_CHANNELS } from '../../shared/constants/ipcChannels.js'
 
 export const APP_CONFIG = {
   PARTITIONS: {
-    AI: 'persist:ai_session'
+    AI: 'persist:ai_session',
+    CUSTOM_PREFIX: 'persist:ai_custom_'
   },
   GITHUB: {
     OWNER: 'ozymandias-get',

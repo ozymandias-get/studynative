@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from 'electron'
-import { existsSync, mkdirSync, promises as fs, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import path from 'path'
 
 import { runStartupCleanup } from '../core/cacheCleanup/index.js'
@@ -305,14 +305,6 @@ async function initializeApp() {
   setTimeout(async () => {
     await runStartupCleanup().catch((error) => {
       Logger.error('[App] Startup cache cleanup failed:', error)
-    })
-
-    // Migration: Eski Playwright profil dizinini temizle (artık kullanılmıyor)
-    const oldPlaywrightProfile = path.join(app.getPath('userData'), 'gemini-web-login-browser')
-    await fs.rm(oldPlaywrightProfile, { recursive: true, force: true }).catch((error: unknown) => {
-      if (getErrnoCode(error) !== 'ENOENT') {
-        Logger.warn('[App] Failed to remove legacy Playwright profile:', error)
-      }
     })
   }, 5000)
 

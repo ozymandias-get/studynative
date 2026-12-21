@@ -37,10 +37,6 @@ vi.mock('electron', () => ({
   }
 }))
 
-vi.mock('../../../core/coreHelpers', () => ({
-  getAiConfigPath: vi.fn(() => '/tmp/studynative-test/ai_custom_selectors.json')
-}))
-
 vi.mock('../../../app/windowManager', () => ({
   getMainWindow: vi.fn(() => ({
     webContents: trustedSender

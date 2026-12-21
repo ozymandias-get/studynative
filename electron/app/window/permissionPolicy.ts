@@ -36,7 +36,9 @@ import {
   GOOGLE_AI_WEB_SESSION_PARTITION,
   GOOGLE_WEB_SESSION_APPS
 } from '../../../shared/constants/googleAiWebApps.js'
+import { isPathWithinRoot } from '../../core/pathContainment.js'
 import { AI_REGISTRY } from '../../features/ai/aiManager.js'
+import { APP_CONFIG } from '../constants.js'
 
 /** Partition key used for `session.defaultSession` (the app's own UI). */
 export const APP_SESSION_PARTITION = 'app'
@@ -56,23 +58,6 @@ export function configureAppDocumentRoot(
   appDocumentRoot = root && root.length > 0 ? path.resolve(root) : null
   appDevServerOrigin = devServerOrigin && devServerOrigin.length > 0 ? devServerOrigin : null
 }
-
-function isPathWithinRoot(targetPath: string, rootPath: string): boolean {
-  const relative = path.relative(rootPath, targetPath)
-  const relativeForCompare = process.platform === 'win32' ? relative.toLowerCase() : relative
-  return (
-    relativeForCompare === '' ||
-    (relativeForCompare !== '..' &&
-      !relativeForCompare.startsWith(`..${path.sep}`) &&
-      !path.isAbsolute(relative))
-  )
-}
-
-/** Partitions minted for user-added platforms, see aiRegistryHandlers. */
-const CUSTOM_PARTITION_PREFIX = 'persist:ai_custom_'
-
-/** Fallback partition for non-site custom/API models. Hosts no fixed origin. */
-const GENERIC_AI_PARTITION = 'persist:ai_session'
 
 type PermissionDenialReason =
   | 'not_a_known_partition'
@@ -103,7 +88,7 @@ export type WebPermissionRequest = {
 }
 
 export function isCustomPartition(partition: string): boolean {
-  return partition.startsWith(CUSTOM_PARTITION_PREFIX)
+  return partition.startsWith(APP_CONFIG.PARTITIONS.CUSTOM_PREFIX)
 }
 
 /**
@@ -234,7 +219,7 @@ export function unregisterCustomPlatformOrigin(partition: string): void {
  */
 export function isAllowedManagedViewPartition(partition: unknown): boolean {
   if (typeof partition !== 'string' || partition.length === 0) return false
-  if (partition === GENERIC_AI_PARTITION) return true
+  if (partition === APP_CONFIG.PARTITIONS.AI) return true
   if (builtinTrustedHosts.has(partition)) return true
   return isCustomPartition(partition)
 }
@@ -255,7 +240,7 @@ export function isHostTrustedForPartition(partition: string, hostname: string): 
 }
 
 function trustedHostsFor(partition: string): ReadonlySet<string> | null {
-  if (partition === GENERIC_AI_PARTITION) {
+  if (partition === APP_CONFIG.PARTITIONS.AI) {
     // Hosts arbitrary provider UIs chosen at runtime, so it has no fixed
     // origin to bind to. Treated as untrusted for every permission.
     return null

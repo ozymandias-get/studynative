@@ -2,17 +2,17 @@ import { app } from 'electron'
 import path from 'path'
 
 import { Logger } from '../core/logger.js'
+import { WINDOWS_RESERVED_NAME } from '../core/partitionPaths.js'
 
 const DEFAULT_STABLE_NAME = 'StudyNative'
 const DEFAULT_DEV_NAME = 'StudyNative Dev'
 const SAFE_PROFILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$/
-const RESERVED_WINDOWS_NAME = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i
 
 /** Accepts one plain directory-name segment; rejects traversal and invalid characters. */
 function sanitizeProfileName(raw: string | undefined): string | undefined {
   if (!raw) return undefined
   if (!SAFE_PROFILE_PATTERN.test(raw)) return undefined
-  if (RESERVED_WINDOWS_NAME.test(raw)) return undefined
+  if (WINDOWS_RESERVED_NAME.test(raw)) return undefined
   if (raw.endsWith(' ') || raw.endsWith('.')) return undefined
   return raw
 }

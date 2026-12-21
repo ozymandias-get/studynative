@@ -4,7 +4,11 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { Logger } from '../../core/logger.js'
-import { resolveExternalLink } from '../../core/systemHandlers/externalLinkPolicy.js'
+import { isPathWithinRoot } from '../../core/pathContainment.js'
+import {
+  isLoopbackHostname,
+  resolveExternalLink
+} from '../../core/systemHandlers/externalLinkPolicy.js'
 import { DEV_SERVER_ORIGIN, isDev } from './environment.js'
 
 /**
@@ -16,35 +20,27 @@ import { DEV_SERVER_ORIGIN, isDev } from './environment.js'
  * left here is the boundary for the window that hosts the React app itself.
  */
 
-const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['https:'])
-
-function isLoopbackHostname(hostname: string): boolean {
-  const host = hostname.replaceAll(/^\[|\]$/g, '').toLowerCase()
-  return host === 'localhost' || host === '127.0.0.1' || host === '::1'
-}
-
 export function isSafeExternalUrl(rawUrl: string) {
-  try {
-    const parsed = new URL(rawUrl)
-    // The dev server is the only loopback exception, and only for the exact
-    // origin configured at startup; every other URL still goes through the
-    // external-link policy even in development mode.
-    if (
-      isDev &&
-      DEV_SERVER_ORIGIN &&
-      parsed.origin === DEV_SERVER_ORIGIN &&
-      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-      isLoopbackHostname(parsed.hostname)
-    ) {
-      return true
+  // The dev server is the only loopback exception, and only for the exact
+  // origin configured at startup; every other URL goes through the external
+  // link policy. Production pays for only that one parse.
+  if (isDev && DEV_SERVER_ORIGIN) {
+    try {
+      const parsed = new URL(rawUrl)
+      if (
+        parsed.origin === DEV_SERVER_ORIGIN &&
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        isLoopbackHostname(parsed.hostname)
+      ) {
+        return true
+      }
+    } catch {
+      return false
     }
-    if (ALLOWED_EXTERNAL_PROTOCOLS.has(parsed.protocol)) {
-      return resolveExternalLink(rawUrl).allowed
-    }
-  } catch {
-    return false
   }
-  return false
+
+  const decision = resolveExternalLink(rawUrl)
+  return decision.allowed && decision.url.startsWith('https:')
 }
 
 const mainFrameUrlCache = new Map<string, boolean>()
@@ -74,14 +70,7 @@ export function isAllowedMainFrameUrl(rawUrl: string) {
       // resolution failure fails closed.
       const targetPath = fs.realpathSync(path.resolve(path.normalize(fileURLToPath(parsed))))
       const distRoot = fs.realpathSync(path.resolve(path.join(app.getAppPath(), 'dist')))
-      const rawRelativePath = path.relative(distRoot, targetPath)
-      const relativePath =
-        process.platform === 'win32' ? rawRelativePath.toLowerCase() : rawRelativePath
-      isAllowed =
-        relativePath === '' ||
-        (relativePath !== '..' &&
-          !relativePath.startsWith(`..${path.sep}`) &&
-          !path.isAbsolute(relativePath))
+      isAllowed = isPathWithinRoot(targetPath, distRoot)
     }
     hasDecided = true
   } catch {

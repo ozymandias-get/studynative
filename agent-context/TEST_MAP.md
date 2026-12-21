@@ -6,9 +6,9 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
-| direct-import           | 661  | Statik import/export-from; relationKind type-only/mixed olabilir |
-| dynamic-import          | 94   | Kod icindeki import()/require/vi.importActual                    |
-| mock-reference          | 429  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
+| direct-import           | 662  | Statik import/export-from; relationKind type-only/mixed olabilir |
+| dynamic-import          | 93   | Kod icindeki import()/require/vi.importActual                    |
+| mock-reference          | 427  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
 | filename-candidate      | 18   | Yalnizca dosya adi benzerligi; dogrulanmamis aday                |
 | measured-coverage       | 0    | Gercek coverage ciktisi olmadan uretilmez                        |
@@ -34,10 +34,10 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | architecture | 8    |
 | component    | 178  |
 | extension    | 22   |
-| integration  | 72   |
+| integration  | 71   |
 | ipc          | 3    |
 | security     | 5    |
-| unit         | 123  |
+| unit         | 124  |
 
 ## Dogrulama komutlari
 
@@ -111,7 +111,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `chrome-extension`                  | 25    | 0                   |
 | `documentation`                     | 24    | 0                   |
 | `electron-app`                      | 18    | 24                  |
-| `electron-core`                     | 28    | 32                  |
+| `electron-core`                     | 31    | 32                  |
 | `electron-feature-ai`               | 18    | 14                  |
 | `electron-feature-ai-view`          | 18    | 12                  |
 | `electron-feature-automation`       | 40    | 18                  |

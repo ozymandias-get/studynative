@@ -15,14 +15,9 @@ import { registerToastOverlayHandlers } from '../features/toast-overlay/toastOve
 import { registerSiteSessionHandlers } from '../features/web-session/siteSessionHandlers.js'
 import { setSiteSessionViewRefresher } from '../features/web-session/siteSessionViews.js'
 
-let isHandlersRegistered = false
-
 export function registerGeneralHandlers() {
-  // SECURITY: Prevent duplicate registration if this function is called
-  // more than once (e.g. during hot reload or test setup).
-  if (isHandlersRegistered) return
-  isHandlersRegistered = true
-
+  // Every registration below is idempotent through `registerIpcHandler` /
+  // `registerIpcListener`; the setters are plain idempotent wiring.
   registerScreenshotHandlers()
   registerSystemHandlers()
   registerShellOpenHandlers()

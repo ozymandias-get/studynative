@@ -17,6 +17,10 @@ import { getErrorMessage } from '../../core/coreHelpers.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { beginPartitionCleanup } from '../../core/livePartitionRegistry.js'
 import { Logger } from '../../core/logger.js'
+import {
+  clearPartitionStorageAndCache,
+  type PartitionCleanupStep
+} from '../../core/partitionSessionCleanup.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
 import {
   beginPlatformDeletion,
@@ -68,8 +72,6 @@ export function normalizeCustomAiUrl(url: unknown): string | null {
   }
 }
 
-let isHandlersRegistered = false
-
 /**
  * Forgets the Chrome session state of a platform the user deleted.
  *
@@ -105,57 +107,30 @@ async function forgetDeletedPlatformSession(platformId: string): Promise<void> {
  * credentials survive.
  */
 async function wipeCustomPlatformSession(partition: string): Promise<boolean> {
-  const targetSession = electronSession.fromPartition(partition)
-  let hasFailed = false
-
-  try {
-    await targetSession.clearCache()
-  } catch (error) {
-    hasFailed = true
-    Logger.warn('[AI] The cache of the deleted platform could not be cleared:', error)
+  const cleanupMessages: Record<PartitionCleanupStep, string> = {
+    cache: '[AI] The cache of the deleted platform could not be cleared:',
+    storage: '[AI] The storage of the deleted platform could not be cleared:',
+    authCache: '[AI] The auth cache of the deleted platform could not be cleared:',
+    flushStorageData: '[AI] The storage of the deleted platform could not be flushed:'
   }
+  const isSessionCleared = await clearPartitionStorageAndCache(partition, {
+    clearAuthCache: true,
+    flushStorageData: true,
+    onError: (step, error) => Logger.warn(cleanupMessages[step], error)
+  })
 
   try {
-    await targetSession.clearStorageData({
-      storages: [...APP_CONFIG.CLEANUP.PARTITION_STORAGE_TYPES]
-    })
+    await electronSession.fromPartition(partition).cookies.flushStore()
+    return isSessionCleared
   } catch (error) {
-    hasFailed = true
-    Logger.warn('[AI] The storage of the deleted platform could not be cleared:', error)
-  }
-
-  try {
-    await targetSession.clearAuthCache()
-  } catch (error) {
-    hasFailed = true
-    Logger.warn('[AI] The auth cache of the deleted platform could not be cleared:', error)
-  }
-
-  try {
-    await targetSession.flushStorageData()
-  } catch (error) {
-    hasFailed = true
-    Logger.warn('[AI] The storage of the deleted platform could not be flushed:', error)
-  }
-
-  try {
-    await targetSession.cookies.flushStore()
-  } catch (error) {
-    hasFailed = true
     Logger.warn('[AI] The cookie store of the deleted platform could not be flushed:', error)
+    return false
   }
-
-  return !hasFailed
 }
 
 export function registerAiRegistryHandlers() {
   const { IPC_CHANNELS } = APP_CONFIG
   const manager = getCustomPlatformStore()
-
-  // Guard: ipcMain will throw ERR_IPC_CHANNEL_ALREADY_REGISTERED if
-  // registerGeneralHandlers() is ever called twice.
-  if (isHandlersRegistered) return
-  isHandlersRegistered = true
 
   registerIpcHandler(
     IPC_CHANNELS.ADD_CUSTOM_AI,
@@ -180,7 +155,7 @@ export function registerAiRegistryHandlers() {
           icon: 'globe',
           selectors: { input: null, button: null, waitFor: null },
           isCustom: true,
-          partition: `persist:ai_custom_${id}`,
+          partition: `${APP_CONFIG.PARTITIONS.CUSTOM_PREFIX}${id}`,
           color: undefined as string | undefined
         }
 
@@ -266,7 +241,7 @@ export function registerAiRegistryHandlers() {
         return failure('internal_error', 'The AI platform is already being deleted.')
       }
       try {
-        const partition = `persist:ai_custom_${id}`
+        const partition = `${APP_CONFIG.PARTITIONS.CUSTOM_PREFIX}${id}`
 
         // Close the live guest first: a page that is still running can write
         // cookies back into the partition while it is being wiped.
@@ -352,7 +327,7 @@ export function registerAiRegistryHandlers() {
         const mergedRegistry: Record<string, AiPlatform> = { ...AI_REGISTRY, ...customPlatforms }
 
         for (const platform of Object.values(customPlatforms)) {
-          if (!platform.partition?.startsWith('persist:ai_custom_')) continue
+          if (!platform.partition?.startsWith(APP_CONFIG.PARTITIONS.CUSTOM_PREFIX)) continue
           try {
             // Re-bind the saved origin on every registry read. This runs after
             // a restart, so without it a custom platform would have no trusted

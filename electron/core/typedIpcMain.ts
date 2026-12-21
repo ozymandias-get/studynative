@@ -1,4 +1,4 @@
-import { ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 
 import { failure } from '../../shared/lib/typedIpc.js'
 import type { IpcInvokeChannel, IpcInvokeRequestMap } from '../../shared/types/ipcContract.js'
@@ -9,11 +9,27 @@ type HandlerFn<C extends IpcInvokeChannel> = (
   ...args: IpcInvokeRequestMap[C]['args']
 ) => IpcInvokeRequestMap[C]['result'] | Promise<IpcInvokeRequestMap[C]['result']>
 
+const registeredChannels = new Set<IpcInvokeChannel>()
+const registeredListeners = new Set<string>()
+
 function toErrorMessage(err: unknown): string {
   if (err instanceof Error) return err.message || err.name
   // Do not serialize arbitrary thrown values over IPC: plain objects may carry
   // internal fields or sensitive data that the renderer must not see.
   return 'Unknown error'
+}
+
+/** Registers a fire-and-forget `ipcMain.on` listener once per process. */
+export function registerIpcListener(
+  channel: string,
+  listener: (event: IpcMainEvent, payload?: unknown) => void
+): void {
+  if (registeredListeners.has(channel)) {
+    Logger.warn(`[typedIpcMain] IPC listener already registered for "${channel}"`)
+    return
+  }
+  registeredListeners.add(channel)
+  ipcMain.on(channel, listener)
 }
 
 export function registerIpcHandler<C extends IpcInvokeChannel>(
@@ -22,6 +38,14 @@ export function registerIpcHandler<C extends IpcInvokeChannel>(
   trustedCheck?: (event: IpcMainInvokeEvent) => boolean,
   untrustedFallback?: IpcInvokeRequestMap[C]['result']
 ): void {
+  // One idempotent registration contract for every IPC module: a hot reload or
+  // repeated registration must never hit Electron's duplicate-handler error.
+  if (registeredChannels.has(channel)) {
+    Logger.warn(`[typedIpcMain] IPC handler already registered for "${channel}"`)
+    return
+  }
+  registeredChannels.add(channel)
+
   ipcMain.handle(channel, async (event, ...rawArgs: unknown[]) => {
     try {
       if (trustedCheck && !trustedCheck(event)) {

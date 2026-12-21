@@ -17,15 +17,13 @@
  */
 
 import type { SiteSessionListResult } from '../../../shared/types/siteSession.js'
+import { createTtlCache } from '../../core/ttlCache.js'
 
 /** How long an answer may be reused. */
-const LIST_CACHE_TTL_MS = 2000
-
-let cached: { list: SiteSessionListResult; at: number } | null = null
-let generation = 0
+const listCache = createTtlCache<SiteSessionListResult>(2000)
 
 export function siteSessionListGeneration(): number {
-  return generation
+  return listCache.generation()
 }
 
 /**
@@ -35,22 +33,15 @@ export function siteSessionListGeneration(): number {
  * of a site may have changed while it was kept.
  */
 export function readCachedSiteSessionList(): SiteSessionListResult | null {
-  if (!cached) return null
-  const elapsed = Date.now() - cached.at
-  if (elapsed < 0 || elapsed >= LIST_CACHE_TTL_MS) {
-    cached = null
-    return null
-  }
-  return cached.list
+  return listCache.read()
 }
 
 /** Remembers the list that was built. */
 export function writeCachedSiteSessionList(list: SiteSessionListResult): void {
-  cached = { list, at: Date.now() }
+  listCache.write(list)
 }
 
 /** Drops the list: something changed that the list would not show. */
 export function invalidateSiteSessionListCache(): void {
-  generation += 1
-  cached = null
+  listCache.invalidate()
 }

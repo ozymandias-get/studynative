@@ -14,11 +14,10 @@ import {
 } from '../livePartitionRegistry.js'
 import { Logger } from '../logger.js'
 import { getPartitionDirectory, getPartitionDirectoryName } from '../partitionPaths.js'
+import { isPathWithinRoot } from '../pathContainment.js'
+import { createTtlCache } from '../ttlCache.js'
 
 const SAFE_CACHE_DIRS = APP_CONFIG.CLEANUP.SAFE_CACHE_DIRS
-const MODEL_STORAGE_TYPES = [...APP_CONFIG.CLEANUP.PARTITION_STORAGE_TYPES] as const
-
-export { MODEL_STORAGE_TYPES }
 
 /**
  * A partition must be left untouched when a live guest owns it, or when its
@@ -29,38 +28,25 @@ export function isProtectedPartition(partition: string): boolean {
   return isLivePartition(partition) || getActivityCategory(partition) === 'active'
 }
 
-let cachedCacheInfo: Awaited<ReturnType<typeof getCacheInfo>> | null = null
-let cachedCacheInfoTime = 0
-let cacheInfoGeneration = 0
-const CACHE_INFO_TTL_MS = 2000
+const cacheInfoCache = createTtlCache<Awaited<ReturnType<typeof getCacheInfo>>>(2000)
 
 export function invalidateCacheInfo(): void {
-  cachedCacheInfo = null
-  cacheInfoGeneration += 1
+  cacheInfoCache.invalidate()
 }
 
 export function getCacheInfoGeneration(): number {
-  return cacheInfoGeneration
+  return cacheInfoCache.generation()
 }
 
 export function getCachedCacheInfo(): Awaited<ReturnType<typeof getCacheInfo>> | null {
-  const now = Date.now()
-  if (
-    cachedCacheInfo &&
-    now >= cachedCacheInfoTime &&
-    now - cachedCacheInfoTime < CACHE_INFO_TTL_MS
-  ) {
-    return cachedCacheInfo
-  }
-  return null
+  return cacheInfoCache.read()
 }
 
 export function setCachedCacheInfo(
   info: Awaited<ReturnType<typeof getCacheInfo>>,
   time: number
 ): void {
-  cachedCacheInfo = info
-  cachedCacheInfoTime = time
+  cacheInfoCache.write(info, time)
 }
 
 function getPartitionCacheRoot(userDataPath: string, partition: string): string | null {
@@ -128,14 +114,6 @@ function isRetryableFsError(error: unknown): boolean {
  * was nothing to remove" from a real removal; retryable Windows locks stay
  * `blocked`, and everything else is a real error.
  */
-function isPathWithinRoot(targetPath: string, rootPath: string): boolean {
-  const relative = path.relative(rootPath, targetPath)
-  return (
-    relative === '' ||
-    (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
-  )
-}
-
 async function removeCacheDirectory(
   relativeSegments: readonly string[],
   trustedRootReal: string
@@ -324,7 +302,11 @@ export function resolveAiModelPartition(input: {
   // belong to that id stops a mismatched renderer request (for example a
   // custom model sending the ChatGPT partition) from wiping another platform.
   const id = typeof input.id === 'string' ? input.id.trim() : ''
-  if (id && (partition === `persist:ai_${id}` || partition === `persist:ai_custom_${id}`)) {
+  if (
+    id &&
+    (partition === `persist:ai_${id}` ||
+      partition === `${APP_CONFIG.PARTITIONS.CUSTOM_PREFIX}${id}`)
+  ) {
     return partition
   }
 

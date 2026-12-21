@@ -18,6 +18,7 @@ import { getCacheInfo, runManualCleanup } from '../cacheCleanup/index.js'
 import { hasTrustedIpcSender } from '../ipcSecurity.js'
 import { beginPartitionCleanup, normalizePartitionKey } from '../livePartitionRegistry.js'
 import { Logger } from '../logger.js'
+import { clearPartitionStorageAndCache } from '../partitionSessionCleanup.js'
 import {
   clearSafeCacheDirectories,
   getCachedCacheInfo,
@@ -25,24 +26,14 @@ import {
   getStoredPartitions,
   invalidateCacheInfo,
   isProtectedPartition,
-  MODEL_STORAGE_TYPES,
   resolveAiModelPartition,
   setCachedCacheInfo
 } from './cache.js'
 
 const { IPC_CHANNELS } = APP_CONFIG
-type PartitionStorageKind = (typeof APP_CONFIG.CLEANUP.PARTITION_STORAGE_TYPES)[number]
 
-async function clearPartitionCaches(
-  partitions: Iterable<string>,
-  storages: readonly PartitionStorageKind[]
-): Promise<void> {
-  const clear = async (partition: string) => {
-    const partitionSession = session.fromPartition(partition)
-    await partitionSession.clearCache()
-    await partitionSession.clearStorageData({ storages: [...storages] })
-  }
-  await Promise.all([...partitions].map(clear))
+async function clearPartitionCaches(partitions: Iterable<string>): Promise<void> {
+  await Promise.all([...partitions].map((partition) => clearPartitionStorageAndCache(partition)))
 }
 
 function isSharedGooglePartition(partition: string): boolean {
@@ -194,7 +185,7 @@ export function registerCacheHandlers(): void {
           const userDataPath = app.getPath('userData')
           const targetPartitions = new Set<string>([partition])
 
-          await clearPartitionCaches(targetPartitions, MODEL_STORAGE_TYPES)
+          await clearPartitionCaches(targetPartitions)
           const directories = await clearSafeCacheDirectories(
             userDataPath,
             targetPartitions,

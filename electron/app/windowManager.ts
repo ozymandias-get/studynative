@@ -1,7 +1,6 @@
 import { type BrowserWindow } from 'electron'
 
 import { Logger } from '../core/logger.js'
-import { APP_CONFIG } from './constants.js'
 import { isReloadShortcut } from './reloadShortcut.js'
 import {
   DEV_SERVER_URL,
@@ -25,11 +24,10 @@ export function getMainWindow() {
 
 export async function createWindow() {
   const windowState = await loadWindowState()
-  windowState.width = Math.max(APP_CONFIG.WINDOW.MIN_WIDTH, windowState.width)
-  windowState.height = Math.max(APP_CONFIG.WINDOW.MIN_HEIGHT, windowState.height)
   clampWindowStateToDisplay(windowState)
+  const iconPath = resolveIconPath()
 
-  const window = createMainBrowserWindow(windowState)
+  const window = createMainBrowserWindow(windowState, iconPath)
   mainWindow = window
 
   hardenWindowWebContents(window)
@@ -40,7 +38,7 @@ export async function createWindow() {
   // window waiting for the 10-second fallback timer.
   const clearRevealTimer = configureWindowReveal({
     window,
-    iconPath: resolveIconPath(),
+    iconPath,
     isDev,
     devServerUrl: DEV_SERVER_URL,
     revealTimeoutMs: MAIN_WINDOW_REVEAL_TIMEOUT_MS,

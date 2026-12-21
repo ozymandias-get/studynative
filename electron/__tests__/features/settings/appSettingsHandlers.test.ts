@@ -34,10 +34,6 @@ vi.mock('electron', () => ({
   }
 }))
 
-vi.mock('../../../core/coreHelpers', () => ({
-  getAppSettingsPath: vi.fn(() => '/tmp/studynative-test/app_settings.json')
-}))
-
 vi.mock('../../../app/windowManager', () => ({
   getMainWindow: vi.fn(() => ({
     webContents: trustedSender

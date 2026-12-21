@@ -3,6 +3,7 @@ import { BrowserWindow, desktopCapturer, session } from 'electron'
 
 import { markPartitionActive } from '../../core/cacheRegistry.js'
 import { getErrorMessage } from '../../core/coreHelpers.js'
+import { normalizePartitionKey } from '../../core/livePartitionRegistry.js'
 import { Logger } from '../../core/logger.js'
 import { APP_CONFIG } from '../constants.js'
 import { showDisplayMediaPicker } from '../displayMediaPicker.js'
@@ -183,7 +184,7 @@ export function setupAiSession(
   if (configuredAiPartitions.has(partition)) return
 
   const aiSession = session.fromPartition(partition)
-  const partitionKey = partition.replace('persist:', '')
+  const partitionKey = normalizePartitionKey(partition)
   let lastMarkedActiveAt = 0
   aiSession.webRequest.onBeforeSendHeaders((details, callback) => {
     const now = Date.now()

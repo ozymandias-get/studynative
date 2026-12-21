@@ -29,10 +29,6 @@ let startupCleanupCooldownUntil = 0
  */
 const cleanupQueue = createSerialQueue()
 
-function runWithCleanupLock<T>(task: () => Promise<T>): Promise<T> {
-  return cleanupQueue.run(task)
-}
-
 function buildResult(
   filesDeleted: number,
   bytesFreed: number,
@@ -85,7 +81,7 @@ async function runQuickCheckUnlocked(knownTotalBytes?: number): Promise<CleanupR
 }
 
 export function runQuickCheck(knownTotalBytes?: number): Promise<CleanupResult> {
-  return runWithCleanupLock(() => runQuickCheckUnlocked(knownTotalBytes))
+  return cleanupQueue.run(() => runQuickCheckUnlocked(knownTotalBytes))
 }
 
 interface CleanupStepsOptions {
@@ -176,7 +172,7 @@ export interface ManualCleanupResult extends CleanupResult {
 }
 
 export function runStartupCleanup(): Promise<CleanupResult> {
-  return runWithCleanupLock(async () => {
+  return cleanupQueue.run(async () => {
     const now = Date.now()
     const remainingCooldown = startupCleanupCooldownUntil - now
     if (remainingCooldown > 0 && remainingCooldown <= STARTUP_CLEANUP_COOLDOWN_MS) {
@@ -206,7 +202,7 @@ export function runStartupCleanup(): Promise<CleanupResult> {
 }
 
 export function runIdleCleanup(): Promise<CleanupResult> {
-  return runWithCleanupLock(async () => {
+  return cleanupQueue.run(async () => {
     const result = await runCleanupSteps({ label: 'Idle', removeExpiredCacheFiles: true })
     rememberCleanup()
 
@@ -229,7 +225,7 @@ export function runIdleCleanup(): Promise<CleanupResult> {
 export function runManualCleanup(
   beforeSweep?: () => Promise<DirectorySweepResult>
 ): Promise<ManualCleanupResult> {
-  return runWithCleanupLock(async () => {
+  return cleanupQueue.run(async () => {
     const directorySweep: DirectorySweepResult = beforeSweep
       ? await beforeSweep()
       : {

@@ -1,8 +1,10 @@
+import { app } from 'electron'
+import path from 'path'
+
 import { APP_SETTINGS_SYNC_KEYS } from '../../../shared/constants/appSettingsKeys.js'
 import { success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { ConfigManager } from '../../core/configManager.js'
-import { getAppSettingsPath } from '../../core/coreHelpers.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
 
@@ -21,20 +23,17 @@ type AppSettingsMap = Record<string, string>
 const MAX_VALUE_LENGTH = 1024 * 512 // 512 KB — matches preload IPC limit
 const ALLOWED_APP_SETTING_KEYS: ReadonlySet<string> = new Set(APP_SETTINGS_SYNC_KEYS)
 
-let isHandlersRegistered = false
 let settingsManager: ConfigManager<AppSettingsMap> | null = null
 
 function getManager(): ConfigManager<AppSettingsMap> {
   if (!settingsManager) {
-    settingsManager = new ConfigManager<AppSettingsMap>(getAppSettingsPath())
+    const filePath = path.join(app.getPath('userData'), 'app_settings.json')
+    settingsManager = new ConfigManager<AppSettingsMap>(filePath)
   }
   return settingsManager
 }
 
 export function registerAppSettingsHandlers(): void {
-  if (isHandlersRegistered) return
-  isHandlersRegistered = true
-
   const { IPC_CHANNELS } = APP_CONFIG
 
   registerIpcHandler(

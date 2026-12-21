@@ -6,11 +6,11 @@
  * ordering and the once-per-process guard that keeps a hot reload from
  * double-registering a channel.
  */
-import { ipcMain, shell } from 'electron'
+import { shell } from 'electron'
 
 import { success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
-import { registerIpcHandler } from '../../core/typedIpcMain.js'
+import { registerIpcHandler, registerIpcListener } from '../../core/typedIpcMain.js'
 import { getErrorMessage } from '../coreHelpers.js'
 import { hasTrustedIpcSender } from '../ipcSecurity.js'
 import { Logger, pushToLoggerBuffer } from '../logger.js'
@@ -23,12 +23,7 @@ const LOG_LEVELS = new Set(['debug', 'info', 'warn', 'error'])
 const MAX_LOGGER_MESSAGE_CHARS = 8_192
 const MAX_LOGGER_TIMESTAMP_CHARS = 64
 
-let isHandlersRegistered = false
-
 export function registerSystemHandlers() {
-  if (isHandlersRegistered) return
-  isHandlersRegistered = true
-
   registerIpcHandler(
     IPC_CHANNELS.OPEN_EXTERNAL,
     async (_event, url: string) => {
@@ -56,7 +51,7 @@ export function registerSystemHandlers() {
   registerCacheHandlers()
 
   // Logger forwarding from renderer (trusted-sender only)
-  ipcMain.on(IPC_CHANNELS.LOGGER_LOG, (event, payload: unknown) => {
+  registerIpcListener(IPC_CHANNELS.LOGGER_LOG, (event, payload: unknown) => {
     if (!hasTrustedIpcSender(event)) return
     try {
       if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return

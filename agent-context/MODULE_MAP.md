@@ -62,23 +62,23 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** Main entry, startup/cleanup, window creation and reveal, session partitions, CSP/renderer loading, permissions, remote content security, IPC aggregator and display media picker
 - **Giris noktalari:** `electron/app/index.ts`, `electron/app/windowManager.ts`, `electron/app/ipcHandlers.ts`, `electron/app/window/security.ts`, `electron/app/window/sessions.ts`, `electron/app/window/remoteContentSecurity.ts`, `electron/app/window/permissionPolicy.ts`
 - **Public API:** `electron/app/index.ts`, `electron/app/windowManager.ts`, `electron/app/ipcHandlers.ts`
-- **Bagimli oldugu moduller:** `electron-core` (26 runtime), `electron-feature-ai` (3 runtime), `electron-feature-ai-view` (4 runtime), `electron-feature-automation` (1 runtime), `electron-feature-native-messaging` (3 runtime), `electron-feature-pdf` (1 runtime), `electron-feature-screenshot` (2 runtime), `electron-feature-settings` (1 runtime), `electron-feature-shell-open` (2 runtime), `electron-feature-toast-overlay` (2 runtime), `electron-feature-web-session` (2 runtime), `shared-contracts` (4 runtime)
-- **Kullanan moduller:** `electron-core` (14 runtime), `electron-feature-ai` (7 runtime), `electron-feature-ai-view` (7 runtime), `electron-feature-automation` (1 runtime), `electron-feature-native-messaging` (4 runtime), `electron-feature-pdf` (2 runtime), `electron-feature-screenshot` (1 runtime), `electron-feature-settings` (1 runtime), `electron-feature-shell-open` (1 runtime), `electron-feature-toast-overlay` (4 runtime), `electron-feature-web-session` (5 runtime)
+- **Bagimli oldugu moduller:** `electron-core` (30 runtime), `electron-feature-ai` (3 runtime), `electron-feature-ai-view` (4 runtime), `electron-feature-automation` (1 runtime), `electron-feature-native-messaging` (3 runtime), `electron-feature-pdf` (1 runtime), `electron-feature-screenshot` (2 runtime), `electron-feature-settings` (1 runtime), `electron-feature-shell-open` (2 runtime), `electron-feature-toast-overlay` (2 runtime), `electron-feature-web-session` (2 runtime), `shared-contracts` (4 runtime)
+- **Kullanan moduller:** `electron-core` (15 runtime), `electron-feature-ai` (7 runtime), `electron-feature-ai-view` (7 runtime), `electron-feature-automation` (1 runtime), `electron-feature-native-messaging` (4 runtime), `electron-feature-pdf` (2 runtime), `electron-feature-screenshot` (1 runtime), `electron-feature-settings` (1 runtime), `electron-feature-shell-open` (1 runtime), `electron-feature-toast-overlay` (4 runtime), `electron-feature-web-session` (5 runtime)
 
 ## Electron core infrastructure (`electron-core`)
 
 - **Sorumluluk:** Config store, logging, CSP builder, IPC plumbing/security, cache accounting and cleanup, partition helpers, updater and system handlers (clipboard, cache, external links)
 - **Giris noktalari:** `electron/core/typedIpcMain.ts`, `electron/core/ipcSecurity.ts`, `electron/core/configManager.ts`, `electron/core/logger.ts`, `electron/core/cacheRegistry.ts`, `electron/core/cacheCleanup/index.ts`, `electron/core/systemHandlers/systemHandlers.ts`
 - **Public API:** `electron/core/typedIpcMain.ts`, `electron/core/ipcSecurity.ts`, `electron/core/configManager.ts`, `electron/core/logger.ts`
-- **Bagimli oldugu moduller:** `electron-app` (14 runtime), `electron-feature-ai` (2 runtime), `renderer-shared` (3 runtime), `shared-contracts` (12 runtime, 3 type-only)
-- **Kullanan moduller:** `electron-app` (26 runtime), `electron-feature-ai` (12 runtime, 1 type-only), `electron-feature-ai-view` (20 runtime), `electron-feature-automation` (4 runtime), `electron-feature-native-messaging` (20 runtime), `electron-feature-pdf` (7 runtime), `electron-feature-screenshot` (6 runtime), `electron-feature-settings` (4 runtime), `electron-feature-shell-open` (4 runtime), `electron-feature-toast-overlay` (4 runtime), `electron-feature-web-session` (22 runtime)
+- **Bagimli oldugu moduller:** `electron-app` (15 runtime), `electron-feature-ai` (2 runtime), `renderer-shared` (3 runtime), `shared-contracts` (12 runtime, 3 type-only)
+- **Kullanan moduller:** `electron-app` (30 runtime), `electron-feature-ai` (11 runtime, 1 type-only), `electron-feature-ai-view` (20 runtime), `electron-feature-automation` (4 runtime), `electron-feature-native-messaging` (20 runtime), `electron-feature-pdf` (8 runtime), `electron-feature-screenshot` (6 runtime), `electron-feature-settings` (3 runtime), `electron-feature-shell-open` (4 runtime), `electron-feature-toast-overlay` (5 runtime), `electron-feature-web-session` (23 runtime)
 
 ## Electron AI config and registry (`electron-feature-ai`)
 
 - **Sorumluluk:** AI platform registry, built-in platform definitions, custom platforms, per-hostname selector/automation config persistence, sanitization and selector discovery/pick ingest
 - **Giris noktalari:** `electron/features/ai/aiConfigHandlers.ts`, `electron/features/ai/aiRegistryHandlers.ts`, `electron/features/ai/aiManager.ts`
 - **Public API:** `electron/features/ai/aiConfigHandlers.ts`, `electron/features/ai/aiRegistryHandlers.ts`, `electron/features/ai/aiManager.ts`
-- **Bagimli oldugu moduller:** `electron-app` (7 runtime), `electron-core` (12 runtime, 1 type-only), `electron-feature-ai-view` (4 runtime), `electron-feature-automation` (3 runtime), `electron-feature-web-session` (1 runtime), `shared-contracts` (25 runtime, 21 type-only)
+- **Bagimli oldugu moduller:** `electron-app` (7 runtime), `electron-core` (11 runtime, 1 type-only), `electron-feature-ai-view` (4 runtime), `electron-feature-automation` (3 runtime), `electron-feature-web-session` (1 runtime), `shared-contracts` (25 runtime, 21 type-only)
 - **Kullanan moduller:** `electron-app` (3 runtime), `electron-core` (2 runtime), `electron-feature-ai-view` (6 runtime), `electron-feature-native-messaging` (1 type-only, 5 dynamic), `electron-feature-web-session` (3 runtime)
 
 ## Managed WebContentsView surface (`electron-feature-ai-view`)
@@ -110,7 +110,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** Custom local-pdf:// protocol serving allowlisted registered PDF files with byte-range support and cleanup
 - **Giris noktalari:** `electron/features/pdf/pdfProtocol.ts`, `electron/features/pdf/pdfStreamUtils.ts`
 - **Public API:** `electron/features/pdf/pdfProtocol.ts`
-- **Bagimli oldugu moduller:** `electron-app` (2 runtime), `electron-core` (7 runtime), `electron-feature-shell-open` (1 runtime), `shared-contracts` (1 runtime)
+- **Bagimli oldugu moduller:** `electron-app` (2 runtime), `electron-core` (8 runtime), `electron-feature-shell-open` (1 runtime), `shared-contracts` (1 runtime)
 - **Kullanan moduller:** `electron-app` (1 runtime)
 
 ## Screenshot handlers (`electron-feature-screenshot`)
@@ -126,7 +126,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** Main-process ConfigManager mirror for allowlisted renderer preference keys
 - **Giris noktalari:** `electron/features/settings/appSettingsHandlers.ts`
 - **Public API:** `electron/features/settings/appSettingsHandlers.ts`
-- **Bagimli oldugu moduller:** `electron-app` (1 runtime), `electron-core` (4 runtime), `shared-contracts` (2 runtime)
+- **Bagimli oldugu moduller:** `electron-app` (1 runtime), `electron-core` (3 runtime), `shared-contracts` (2 runtime)
 - **Kullanan moduller:** `electron-app` (1 runtime)
 
 ## Shell integration and open-with (`electron-feature-shell-open`)
@@ -142,7 +142,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** Main-owned transparent toast overlay WebContentsView above managed remote views
 - **Giris noktalari:** `electron/features/toast-overlay/toastOverlayHandlers.ts`, `electron/features/toast-overlay/toastOverlayView.ts`, `electron/features/toast-overlay/toastOverlayContract.ts`
 - **Public API:** `electron/features/toast-overlay/toastOverlayHandlers.ts`
-- **Bagimli oldugu moduller:** `electron-app` (4 runtime), `electron-core` (4 runtime), `electron-feature-ai-view` (1 runtime), `shared-contracts` (3 runtime, 2 type-only)
+- **Bagimli oldugu moduller:** `electron-app` (4 runtime), `electron-core` (5 runtime), `electron-feature-ai-view` (1 runtime), `shared-contracts` (3 runtime, 2 type-only)
 - **Kullanan moduller:** `electron-app` (2 runtime), `electron-feature-ai-view` (2 runtime)
 
 ## Site session import service (`electron-feature-web-session`)
@@ -150,7 +150,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** Per-site Chrome session import: target derivation, switch config, cookie routing/import/wipe, locks, partitions, quarantine, list cache and IPC handlers
 - **Giris noktalari:** `electron/features/web-session/siteSessionHandlers.ts`, `electron/features/web-session/siteSessionService.ts`, `electron/features/web-session/siteSessionBridge.ts`, `electron/features/web-session/siteSessionImporter.ts`
 - **Public API:** `electron/features/web-session/siteSessionHandlers.ts`, `electron/features/web-session/siteSessionService.ts`
-- **Bagimli oldugu moduller:** `electron-app` (5 runtime), `electron-core` (22 runtime), `electron-feature-ai` (3 runtime), `electron-feature-native-messaging` (1 runtime), `shared-contracts` (11 runtime, 10 type-only)
+- **Bagimli oldugu moduller:** `electron-app` (5 runtime), `electron-core` (23 runtime), `electron-feature-ai` (3 runtime), `electron-feature-native-messaging` (1 runtime), `shared-contracts` (11 runtime, 10 type-only)
 - **Kullanan moduller:** `electron-app` (2 runtime), `electron-feature-ai` (1 runtime), `electron-feature-native-messaging` (3 runtime)
 
 ## Electron preload bridge (`electron-preload`)
@@ -174,7 +174,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** AI panel chrome, home page, tab strip, AI sender/pipelines and selector-repair staging on the renderer side
 - **Giris noktalari:** `src/features/ai/index.ts`, `src/features/ai/aiViewSurface.ts`, `src/features/ai/viewState.ts`, `src/features/ai/ui/AiViewSurface.tsx`, `src/features/ai/hooks/useAiSender.ts`
 - **Public API:** `src/features/ai/index.ts`, `src/features/ai/aiViewSurface.ts`, `src/features/ai/viewState.ts`
-- **Bagimli oldugu moduller:** `app-shell` (16 runtime, 6 type-only), `platform-bridge` (5 runtime), `renderer-shared` (87 runtime, 3 type-only), `shared-contracts` (12 runtime, 30 type-only, 1 dynamic)
+- **Bagimli oldugu moduller:** `app-shell` (16 runtime, 6 type-only), `platform-bridge` (5 runtime), `renderer-shared` (88 runtime, 3 type-only), `shared-contracts` (12 runtime, 30 type-only, 1 dynamic)
 - **Kullanan moduller:** `app-shell` (6 runtime, 11 type-only, 2 dynamic), `feature-pdf` (1 runtime, 1 type-only), `feature-settings` (4 runtime, 1 type-only)
 
 ## Onboarding feature (`feature-onboarding`)
@@ -231,7 +231,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Giris noktalari:** `src/shared/hooks/aiContent/createAiContentController.ts`, `src/shared/styles/index.css`, `src/shared/styles/modules/_theme.css`, `src/shared/i18n/i18next.ts`, `src/shared/stores/hydratePreferenceStores.ts`
 - **Public API:** `src/shared/ui/components/primitives/index.ts`, `src/shared/hooks/index.ts`, `src/shared/i18n/i18next.ts`, `src/shared/stores/hydratePreferenceStores.ts`
 - **Bagimli oldugu moduller:** `feature-pdf` (1 runtime, 1 type-only, 2 dynamic), `shared-contracts` (4 runtime, 12 type-only)
-- **Kullanan moduller:** `app-shell` (114 runtime, 3 type-only), `electron-core` (3 runtime), `feature-ai` (87 runtime, 3 type-only), `feature-onboarding` (7 runtime), `feature-pdf` (87 runtime), `feature-screenshot` (3 runtime), `feature-settings` (117 runtime, 2 type-only), `platform-bridge` (12 runtime)
+- **Kullanan moduller:** `app-shell` (114 runtime, 3 type-only), `electron-core` (3 runtime), `feature-ai` (88 runtime, 3 type-only), `feature-onboarding` (7 runtime), `feature-pdf` (87 runtime), `feature-screenshot` (3 runtime), `feature-settings` (117 runtime, 2 type-only), `platform-bridge` (12 runtime)
 
 ## Renderer and architecture tests (`renderer-tests`)
 

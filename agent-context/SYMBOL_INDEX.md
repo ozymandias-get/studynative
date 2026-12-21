@@ -2,7 +2,7 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3251** (public: **2256**, internal: **995**)
+Toplam sembol: **3255** (public: **2262**, internal: **993**)
 
 ## Tur dagilimi
 
@@ -10,11 +10,11 @@ Toplam sembol: **3251** (public: **2256**, internal: **995**)
 | ------------- | ---- |
 | Function      | 1796 |
 | Component     | 258  |
-| Interface     | 248  |
+| Interface     | 251  |
 | Constant      | 247  |
 | ReExport      | 185  |
 | Hook          | 152  |
-| Type          | 126  |
+| Type          | 127  |
 | Method        | 71   |
 | TypeReExport  | 67   |
 | DefaultExport | 56   |
@@ -29,7 +29,7 @@ Toplam sembol: **3251** (public: **2256**, internal: **995**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3251   |
+| `undefined` | 3255   |
 
 ## Public barrel ve giris noktasi sembolleri
 
