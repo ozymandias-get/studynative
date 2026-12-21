@@ -1,21 +1,6 @@
-import type { AiPlatform } from '@shared-core/types'
+import { type Context, useContext, useMemo } from 'react'
 
-import { useContext, useMemo } from 'react'
-
-import type {
-  AiContentHostActions,
-  AiContentPresenceState,
-  AiContentState,
-  AiMessagingActions,
-  AiModelActions,
-  AiModelsCatalogSliceState,
-  AiSessionActions,
-  AiSessionUiPrefsSliceState,
-  AiTabActions,
-  AiTabFocusSliceState,
-  AiTabsListSliceState,
-  AiTabsSliceState
-} from '../ai/types'
+import type { AiTabsSliceState } from '../ai/types'
 import {
   AiContentContext,
   AiContentHostActionsContext,
@@ -32,40 +17,29 @@ import {
   AiViewRequestNonceContext
 } from './contexts'
 
-export const useAiTabsList = (): AiTabsListSliceState => {
-  const context = useContext(AiTabsListContext)
-  if (!context) {
-    throw new Error('useAiTabsList must be used within AiProvider')
+function createRequiredContextHook<T>(context: Context<T | null>, hookName: string) {
+  return function useRequiredContext(): T {
+    const value = useContext(context)
+    if (value === null) {
+      throw new Error(`${hookName} must be used within AiProvider`)
+    }
+    return value
   }
-  return context
 }
 
-export const useAiSites = (): Record<string, AiPlatform> => {
-  const context = useContext(AiSitesContext)
-  if (!context) {
-    throw new Error('useAiSites must be used within AiProvider')
-  }
-  return context
-}
+export const useAiTabsList = createRequiredContextHook(AiTabsListContext, 'useAiTabsList')
 
-export const useAiTabFocus = (): AiTabFocusSliceState => {
-  const context = useContext(AiTabFocusContext)
-  if (!context) {
-    throw new Error('useAiTabFocus must be used within AiProvider')
-  }
-  return context
-}
+export const useAiSites = createRequiredContextHook(AiSitesContext, 'useAiSites')
+
+export const useAiTabFocus = createRequiredContextHook(AiTabFocusContext, 'useAiTabFocus')
 
 /** Yalnızca `aiViewRequestNonce` değerine abone olur — `AiViewSurface` dışında
  *  kullanıldığında bu değerin değişmesi diğer bileşenleri gereksiz yere
  *  render etmez çünkü artık `AiTabFocusContext`'ten ayrılmıştır. */
-export const useAiViewRequestNonce = (): number => {
-  const context = useContext(AiViewRequestNonceContext)
-  if (!context) {
-    throw new Error('useAiViewRequestNonce must be used within AiProvider')
-  }
-  return context.aiViewRequestNonce
-}
+export const useAiViewRequestNonce = createRequiredContextHook(
+  AiViewRequestNonceContext,
+  'useAiViewRequestNonce'
+)
 
 export const useAiTabsSliceState = (): AiTabsSliceState => {
   const tabsList = useContext(AiTabsListContext)
@@ -76,74 +50,41 @@ export const useAiTabsSliceState = (): AiTabsSliceState => {
   return useMemo(() => ({ ...tabsList, ...tabFocus }), [tabsList, tabFocus])
 }
 
-export const useAiModelsCatalog = (): AiModelsCatalogSliceState => {
-  const context = useContext(AiModelsCatalogSliceContext)
-  if (!context) {
-    throw new Error('useAiModelsCatalog must be used within AiProvider')
-  }
-  return context
-}
+export const useAiModelsCatalog = createRequiredContextHook(
+  AiModelsCatalogSliceContext,
+  'useAiModelsCatalog'
+)
 
-export const useAiSessionUiPrefsState = (): AiSessionUiPrefsSliceState => {
-  const context = useContext(AiSessionUiPrefsSliceContext)
-  if (!context) {
-    throw new Error('useAiSessionUiPrefsState must be used within AiProvider')
-  }
-  return context
-}
+export const useAiSessionUiPrefsState = createRequiredContextHook(
+  AiSessionUiPrefsSliceContext,
+  'useAiSessionUiPrefsState'
+)
 
-export const useAiTabActions = (): AiTabActions => {
-  const context = useContext(AiTabActionsContext)
-  if (!context) {
-    throw new Error('useAiTabActions must be used within AiProvider')
-  }
-  return context
-}
+export const useAiTabActions = createRequiredContextHook(AiTabActionsContext, 'useAiTabActions')
 
-export const useAiModelActions = (): AiModelActions => {
-  const context = useContext(AiModelActionsContext)
-  if (!context) {
-    throw new Error('useAiModelActions must be used within AiProvider')
-  }
-  return context
-}
+export const useAiModelActions = createRequiredContextHook(
+  AiModelActionsContext,
+  'useAiModelActions'
+)
 
-export const useAiSessionActions = (): AiSessionActions => {
-  const context = useContext(AiSessionActionsContext)
-  if (!context) {
-    throw new Error('useAiSessionActions must be used within AiProvider')
-  }
-  return context
-}
+export const useAiSessionActions = createRequiredContextHook(
+  AiSessionActionsContext,
+  'useAiSessionActions'
+)
 
-export const useAiContentHostActions = (): AiContentHostActions => {
-  const context = useContext(AiContentHostActionsContext)
-  if (!context) {
-    throw new Error('useAiContentHostActions must be used within AiProvider')
-  }
-  return context
-}
+export const useAiContentHostActions = createRequiredContextHook(
+  AiContentHostActionsContext,
+  'useAiContentHostActions'
+)
 
-export const useAiMessagingActions = (): AiMessagingActions => {
-  const context = useContext(AiMessagingActionsContext)
-  if (!context) {
-    throw new Error('useAiMessagingActions must be used within AiProvider')
-  }
-  return context
-}
+export const useAiMessagingActions = createRequiredContextHook(
+  AiMessagingActionsContext,
+  'useAiMessagingActions'
+)
 
-export const useAiContent = (): AiContentState => {
-  const context = useContext(AiContentContext)
-  if (!context) {
-    throw new Error('useAiContent must be used within AiProvider')
-  }
-  return context
-}
+export const useAiContent = createRequiredContextHook(AiContentContext, 'useAiContent')
 
-export const useAiContentPresence = (): AiContentPresenceState => {
-  const context = useContext(AiContentPresenceContext)
-  if (!context) {
-    throw new Error('useAiContentPresence must be used within AiProvider')
-  }
-  return context
-}
+export const useAiContentPresence = createRequiredContextHook(
+  AiContentPresenceContext,
+  'useAiContentPresence'
+)

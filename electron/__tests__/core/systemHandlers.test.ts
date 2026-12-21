@@ -13,7 +13,6 @@ const fromPartition = vi.fn(() => ({
 }))
 const fromId = vi.fn()
 const getMainWindow = vi.fn()
-const runCleanup = vi.hoisted(() => vi.fn(async () => undefined))
 const runManualCleanup = vi.hoisted(() =>
   vi.fn(async () => ({
     filesDeleted: 0,
@@ -77,9 +76,7 @@ vi.mock('electron', () => ({
 
 vi.mock('../../features/ai/aiManager', () => ({
   AI_REGISTRY: {
-    chatgpt: { partition: 'persist:ai_chatgpt' }
-  },
-  INACTIVE_PLATFORMS: {
+    chatgpt: { partition: 'persist:ai_chatgpt' },
     legacy: { partition: 'persist:legacy' }
   }
 }))
@@ -87,8 +84,6 @@ vi.mock('../../features/ai/aiManager', () => ({
 vi.mock('../../app/windowManager', () => ({
   getMainWindow
 }))
-
-vi.mock('../../core/appCleanup', () => ({ runCleanup }))
 
 vi.mock('../../core/cacheCleanup/index.js', () => ({
   getCacheInfo: vi.fn(async () => ({ breakdown: { total: 0 }, lastCleanup: null, isIdle: false })),
@@ -121,7 +116,6 @@ describe('systemHandlers', () => {
     fromPartition.mockClear()
     fromId.mockReset()
     getMainWindow.mockReset()
-    runCleanup.mockClear()
     runManualCleanup.mockClear()
     const mainFrame = { url: 'http://localhost:5173' }
     trustedSender = {

@@ -229,8 +229,7 @@ export const MODULE_DEFINITIONS = [
     entryPoints: [
       'electron/features/ai/aiConfigHandlers.ts',
       'electron/features/ai/aiRegistryHandlers.ts',
-      'electron/features/ai/aiManager.ts',
-      'electron/features/ai/platforms/gemini.ts'
+      'electron/features/ai/aiManager.ts'
     ],
     publicApi: [
       'electron/features/ai/aiConfigHandlers.ts',
@@ -269,14 +268,10 @@ export const MODULE_DEFINITIONS = [
       'Generates and injects DOM automation scripts for focusing, inserting text, clicking send, validating selectors, picking elements and runtime selector repair',
     entryPoints: [
       'electron/features/automation/automationHandlers.ts',
-      'electron/features/automation/automationScripts.ts',
       'electron/features/automation/selectorEngine/buildSelectorEngine.ts',
       'electron/features/automation/lib/dom/pickerDomRuntime.ts'
     ],
-    publicApi: [
-      'electron/features/automation/automationHandlers.ts',
-      'electron/features/automation/automationScripts.ts'
-    ]
+    publicApi: ['electron/features/automation/automationHandlers.ts']
   },
   {
     id: 'electron-feature-native-messaging',
@@ -420,11 +415,7 @@ export const MODULE_DEFINITIONS = [
     prefixes: ['scripts/'],
     description:
       'Development, build and quality/security gate scripts invoked by npm scripts and CI',
-    entryPoints: [
-      'scripts/dev.mjs',
-      'scripts/build-electron.mjs',
-      'scripts/check-repo-hygiene.mjs'
-    ],
+    entryPoints: ['scripts/dev.mjs', 'scripts/check-repo-hygiene.mjs'],
     publicApi: []
   },
   {

@@ -9,13 +9,11 @@ import type {
   AiMessagingActions,
   AiModelActions,
   AiModelsCatalogSliceState,
-  AiRegistryMetaSliceState,
   AiSessionActions,
   AiSessionUiPrefsSliceState,
   AiTabActions,
   AiTabFocusSliceState,
-  AiTabsListSliceState,
-  AiViewRequestNonceState
+  AiTabsListSliceState
 } from '../ai/types'
 
 export const AiSitesContext = createContext<Record<string, AiPlatform> | null>(null)
@@ -23,8 +21,7 @@ export const AiSitesContext = createContext<Record<string, AiPlatform> | null>(n
 export const AiTabsListContext = createContext<AiTabsListSliceState | null>(null)
 export const AiTabFocusContext = createContext<AiTabFocusSliceState | null>(null)
 /** Yalnızca `AiViewSurface` tarafından tüketilir — diğer bileşenlerin gereksiz render'ını önler. */
-export const AiViewRequestNonceContext = createContext<AiViewRequestNonceState | null>(null)
-export const AiRegistryMetaSliceContext = createContext<AiRegistryMetaSliceState | null>(null)
+export const AiViewRequestNonceContext = createContext<number | null>(null)
 export const AiModelsCatalogSliceContext = createContext<AiModelsCatalogSliceState | null>(null)
 export const AiSessionUiPrefsSliceContext = createContext<AiSessionUiPrefsSliceState | null>(null)
 export const AiContentHostActionsContext = createContext<AiContentHostActions | null>(null)

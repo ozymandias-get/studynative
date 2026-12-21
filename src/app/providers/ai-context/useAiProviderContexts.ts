@@ -7,13 +7,11 @@ import type {
   AiMessagingActions,
   AiModelActions,
   AiModelsCatalogSliceState,
-  AiRegistryMetaSliceState,
   AiSessionActions,
   AiSessionUiPrefsSliceState,
   AiTabActions,
   AiTabFocusSliceState,
-  AiTabsListSliceState,
-  AiViewRequestNonceState
+  AiTabsListSliceState
 } from '../ai/types'
 
 /**
@@ -28,8 +26,6 @@ import type {
  */
 type UseAiProviderContextsParams = AiTabsListSliceState &
   AiTabFocusSliceState &
-  AiViewRequestNonceState &
-  AiRegistryMetaSliceState &
   AiModelsCatalogSliceState &
   AiSessionUiPrefsSliceState &
   AiContentState &
@@ -50,9 +46,6 @@ export function useAiProviderContexts(params: UseAiProviderContextsParams) {
     tabs,
     activeTabId,
     currentAI,
-    aiViewRequestNonce,
-    isRegistryLoaded,
-    chromeUserAgent,
     aiSites,
     enabledModels,
     favoriteModels,
@@ -84,16 +77,6 @@ export function useAiProviderContexts(params: UseAiProviderContextsParams) {
   const tabFocusValue = useMemo<AiTabFocusSliceState>(
     () => ({ activeTabId, currentAI }),
     [activeTabId, currentAI]
-  )
-
-  const viewRequestNonceValue = useMemo<AiViewRequestNonceState>(
-    () => ({ aiViewRequestNonce }),
-    [aiViewRequestNonce]
-  )
-
-  const registryMetaValue = useMemo<AiRegistryMetaSliceState>(
-    () => ({ isRegistryLoaded, chromeUserAgent }),
-    [isRegistryLoaded, chromeUserAgent]
   )
 
   const modelsCatalogValue = useMemo<AiModelsCatalogSliceState>(
@@ -155,8 +138,6 @@ export function useAiProviderContexts(params: UseAiProviderContextsParams) {
   return {
     tabsListValue,
     tabFocusValue,
-    viewRequestNonceValue,
-    registryMetaValue,
     modelsCatalogValue,
     sessionUiPrefsSliceValue,
     contentValue,

@@ -7,7 +7,7 @@
  * composer'ın butonuna gider; buton beklenirken composer değişirse submit
  * hiç denenmez.
  */
-import { generateClickSendScript } from '@electron/features/automation/automationScripts'
+import { generateClickSendScript } from '@electron/features/automation/automationScripts/generators/clickSend'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

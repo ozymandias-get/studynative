@@ -504,13 +504,13 @@ class NativeMessagingManager implements SharedSecretProvider {
   }
 
   /** Records that an origin-allowed request reached the bridge. */
-  markExtensionReachable(profileId?: string): void {
-    markExtensionReachableOn(this.presence, profileId)
+  markExtensionReachable(): void {
+    markExtensionReachableOn(this.presence)
   }
 
   /** Remembers that the paired extension is talking to the app. */
-  markExtensionSeen(profileId?: string, profileName?: string): void {
-    markExtensionSeenOn(this.presence, profileId, profileName)
+  markExtensionSeen(profileId?: string): void {
+    markExtensionSeenOn(this.presence, profileId)
   }
 
   /** Remembers that the extension proved it holds the pairing code. */

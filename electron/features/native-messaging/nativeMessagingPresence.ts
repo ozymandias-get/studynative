@@ -3,6 +3,7 @@ import type { NativeMessagingConnectionStatus } from '@shared-core/types'
 import { Logger } from '../../core/logger.js'
 import type { ExtensionProfileState } from './nativeMessagingExtensionInfo.js'
 import { isProfileId } from './nativeMessagingProfiles.js'
+import { EXTENSION_LIVENESS_TIMEOUT_MS } from './nativeMessagingTypes.js'
 
 /**
  * The manager state the presence tracking writes.
@@ -53,7 +54,7 @@ export function forgetExtensionProtocolVersion(host: ExtensionPresenceHost): voi
  * changes the connected status or any profile's presence: only a signed
  * request may do that through `markExtensionSeen`.
  */
-export function markExtensionReachable(host: ExtensionPresenceHost, _profileId?: string): void {
+export function markExtensionReachable(host: ExtensionPresenceHost): void {
   host._extensionLastSeenAt = Date.now()
 }
 
@@ -70,11 +71,7 @@ export function markExtensionReachable(host: ExtensionPresenceHost, _profileId?:
  * authority for names: the extension's old default `Chrome` and a stale
  * heartbeat would otherwise overwrite a custom name set in either UI.
  */
-export function markExtensionSeen(
-  host: ExtensionPresenceHost,
-  profileId?: string,
-  _profileName?: string
-): void {
+export function markExtensionSeen(host: ExtensionPresenceHost, profileId?: string): void {
   const now = Date.now()
   host._extensionLastSeenAt = now
 
@@ -226,10 +223,34 @@ export function recordExtensionProtocolVersion(
   host._extensionProtocolVersion = version
 }
 
-/** How long an extension may stay silent before the bridge considers it gone. */
-const LIVENESS_TIMEOUT_MS = 120_000
-/** How long the bridge waits for a reconnect before reporting disconnected. */
-const RECONNECT_GRACE_MS = 120_000
+/**
+ * Advances the connected -> connecting -> disconnected state machine.
+ *
+ * Returns true when the visible connection status changed and the renderer
+ * needs to be notified.
+ */
+function advanceConnectionTimeoutState(
+  host: ExtensionPresenceHost,
+  now: number,
+  hasLostConnection: boolean
+): boolean {
+  if (host._connectionStatus === 'connected' && hasLostConnection) {
+    host._connectionStatus = 'connecting'
+    host._waitingSince = now
+    forgetExtensionProtocolVersion(host)
+    return true
+  }
+  if (host._connectionStatus === 'connecting') {
+    if (host._waitingSince === null) host._waitingSince = now
+    const waitingElapsed = Math.max(0, now - host._waitingSince)
+    if (waitingElapsed > EXTENSION_LIVENESS_TIMEOUT_MS) {
+      host._connectionStatus = 'disconnected'
+      host._waitingSince = null
+      return true
+    }
+  }
+  return false
+}
 
 /** One period of the liveness check, every 30 s. */
 export function runLivenessTick(host: ExtensionPresenceHost, now: number): void {
@@ -239,7 +260,7 @@ export function runLivenessTick(host: ExtensionPresenceHost, now: number): void 
     for (const profile of host._profiles.values()) {
       if (!profile.connected) continue
       const elapsed = Math.max(0, now - profile.lastSeenAt)
-      if (elapsed <= LIVENESS_TIMEOUT_MS) {
+      if (elapsed <= EXTENSION_LIVENESS_TIMEOUT_MS) {
         hasConnectedProfile = true
         continue
       }
@@ -253,45 +274,14 @@ export function runLivenessTick(host: ExtensionPresenceHost, now: number): void 
       return
     }
 
-    let hasDisconnected = false
-    if (host._connectionStatus === 'connected') {
-      host._connectionStatus = 'connecting'
-      host._waitingSince = now
-      forgetExtensionProtocolVersion(host)
-      host.broadcastExtensionDisconnected()
-      return
-    }
-    if (host._connectionStatus === 'connecting') {
-      if (host._waitingSince === null) host._waitingSince = now
-      const waitingElapsed = Math.max(0, now - host._waitingSince)
-      if (waitingElapsed > RECONNECT_GRACE_MS) {
-        host._connectionStatus = 'disconnected'
-        host._waitingSince = null
-        hasDisconnected = true
-      }
-    }
-    if (hasLostOne || hasDisconnected) host.broadcastExtensionDisconnected()
+    const hasTransitioned = advanceConnectionTimeoutState(host, now, true)
+    if (hasLostOne || hasTransitioned) host.broadcastExtensionDisconnected()
     return
   }
 
   const elapsed = Math.max(0, now - host._extensionLastSeenAt)
-  let hasLostLegacyConnection = false
-  let hasLegacyDisconnected = false
-
-  if (host._connectionStatus === 'connected' && elapsed > LIVENESS_TIMEOUT_MS) {
-    host._connectionStatus = 'connecting'
-    host._waitingSince = now
-    forgetExtensionProtocolVersion(host)
-    hasLostLegacyConnection = true
-  } else if (host._connectionStatus === 'connecting') {
-    if (host._waitingSince === null) host._waitingSince = now
-    const waitingElapsed = Math.max(0, now - host._waitingSince)
-    if (waitingElapsed > RECONNECT_GRACE_MS) {
-      host._connectionStatus = 'disconnected'
-      host._waitingSince = null
-      hasLegacyDisconnected = true
-    }
+  const hasLostLegacyConnection = elapsed > EXTENSION_LIVENESS_TIMEOUT_MS
+  if (advanceConnectionTimeoutState(host, now, hasLostLegacyConnection)) {
+    host.broadcastExtensionDisconnected()
   }
-
-  if (hasLostLegacyConnection || hasLegacyDisconnected) host.broadcastExtensionDisconnected()
 }

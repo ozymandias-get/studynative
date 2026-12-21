@@ -15,12 +15,10 @@
  *    all refuse to produce promotable evidence;
  *  - Shadow DOM, same-origin iframes and SPA navigation keep working.
  */
-import {
-  generateAutoSendScript,
-  generateClickSendScript,
-  generateFocusScript,
-  generateValidateSelectorsScript
-} from '@electron/features/automation/automationScripts'
+import { generateAutoSendScript } from '@electron/features/automation/automationScripts/generators/autoSend'
+import { generateClickSendScript } from '@electron/features/automation/automationScripts/generators/clickSend'
+import { generateFocusScript } from '@electron/features/automation/automationScripts/generators/focus'
+import { generateValidateSelectorsScript } from '@electron/features/automation/automationScripts/generators/validate'
 import { GENERATED_CLASS_TOKEN } from '@electron/features/automation/automationScripts/lib/selectorRepairRuntime'
 
 import { beforeEach, describe, expect, it } from 'vitest'

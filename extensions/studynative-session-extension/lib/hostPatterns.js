@@ -46,22 +46,6 @@ function parseMatchPattern(pattern) {
   }
 }
 
-/** The bare host of a match pattern, or an empty string. */
-function patternHostOf(pattern) {
-  const parsed = parseMatchPattern(pattern)
-  if (!parsed || !parsed.host) return ''
-  if (parsed.host === '*') return '*'
-  return parsed.host.startsWith('*.') ? parsed.host.slice(2) : parsed.host
-}
-
-/** Every URL scheme a match pattern covers. */
-function patternSchemesOf(pattern) {
-  const parsed = parseMatchPattern(pattern)
-  if (!parsed) return []
-  if (parsed.scheme === '*') return ['http', 'https']
-  return [parsed.scheme]
-}
-
 /** Whether a host is the pattern host itself or one of its subdomains. */
 function hostIsCovered(host, patternHost) {
   if (patternHost === '*') return Boolean(host)
@@ -84,9 +68,12 @@ function hostIsCovered(host, patternHost) {
 function declaredSchemes(host) {
   const schemes = new Set()
   for (const pattern of manifestHostPatterns()) {
-    const coveredHost = patternHostOf(pattern)
+    const parsed = parseMatchPattern(pattern)
+    if (!parsed || !parsed.host) continue
+    const coveredHost =
+      parsed.host === '*' ? '*' : parsed.host.startsWith('*.') ? parsed.host.slice(2) : parsed.host
     if (!coveredHost || !hostIsCovered(host, coveredHost)) continue
-    for (const scheme of patternSchemesOf(pattern)) {
+    for (const scheme of parsed.scheme === '*' ? ['http', 'https'] : [parsed.scheme]) {
       if (scheme) schemes.add(scheme)
     }
   }

@@ -9,7 +9,7 @@ import {
   isAllowedManagedViewPartition,
   isHostTrustedForPartition
 } from '../../app/window/permissionPolicy.js'
-import { AI_REGISTRY, INACTIVE_PLATFORMS } from '../ai/aiManager.js'
+import { AI_REGISTRY } from '../ai/aiManager.js'
 import { readCustomPlatforms } from '../ai/customPlatformStore.js'
 
 /**
@@ -26,12 +26,8 @@ export interface AiViewTarget {
 }
 
 function entryOf(modelId: string): AiPlatform | undefined {
-  const builtin = Object.prototype.hasOwnProperty.call(AI_REGISTRY, modelId)
+  return Object.prototype.hasOwnProperty.call(AI_REGISTRY, modelId)
     ? AI_REGISTRY[modelId]
-    : undefined
-  if (builtin) return builtin
-  return Object.prototype.hasOwnProperty.call(INACTIVE_PLATFORMS, modelId)
-    ? INACTIVE_PLATFORMS[modelId]
     : undefined
 }
 
@@ -69,7 +65,7 @@ async function resolvePlatformTarget(modelId: string): Promise<AiViewTarget | nu
   return toTarget(customPlatform, customPlatform.partition)
 }
 
-async function resolveGoogleAppTarget(appId: string): Promise<AiViewTarget | null> {
+function resolveGoogleAppTarget(appId: string): AiViewTarget | null {
   const app = GOOGLE_WEB_SESSION_APPS.find((candidate) => candidate.id === appId)
   if (!app) return null
   let parsed: URL
@@ -98,9 +94,8 @@ export async function resolveAiViewTarget(source: AiViewSource): Promise<AiViewT
  * view onto a foreign origin.
  */
 export function resolveEntryUrl(target: AiViewTarget, restoredUrl: string | null): string {
-  if (!isUrlTrustedForTarget(target, restoredUrl)) return target.url
-  // Safe by construction: the trust check above already parsed this exact string.
-  return new URL(restoredUrl as string).toString()
+  const parsed = parseTrustedUrlForTarget(target, restoredUrl)
+  return parsed ? parsed.toString() : target.url
 }
 
 /**
@@ -119,15 +114,19 @@ export function resolveEntryUrl(target: AiViewTarget, restoredUrl: string | null
  * apps and explicitly registered custom platforms) contributes to it.
  */
 export function isUrlTrustedForTarget(target: AiViewTarget, rawUrl: string | null): boolean {
-  if (!rawUrl) return false
+  return parseTrustedUrlForTarget(target, rawUrl) !== null
+}
+
+function parseTrustedUrlForTarget(target: AiViewTarget, rawUrl: string | null): URL | null {
+  if (!rawUrl) return null
   let parsed: URL
   try {
     parsed = new URL(rawUrl)
   } catch {
-    return false
+    return null
   }
-  if (parsed.protocol !== 'https:') return false
-  if (parsed.username || parsed.password) return false
-  if (parsed.port !== '') return false
-  return isHostTrustedForPartition(target.partition, parsed.hostname)
+  if (parsed.protocol !== 'https:') return null
+  if (parsed.username || parsed.password) return null
+  if (parsed.port !== '') return null
+  return isHostTrustedForPartition(target.partition, parsed.hostname) ? parsed : null
 }

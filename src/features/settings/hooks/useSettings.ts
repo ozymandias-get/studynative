@@ -6,14 +6,14 @@ import { useOpenExternal } from '@platform/electron/api/useSystemApi'
 import { useUpdate } from '@app/providers'
 import { APP_CONSTANTS } from '@shared/constants/appConstants'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 
 interface UseSettingsReturn {
   appVersion: string | null
   updateStatus: 'checking' | 'error' | 'available' | 'latest' | 'idle'
   updateInfo: UpdateCheckResult | null
-  checkForUpdates: () => Promise<void>
-  openReleasesPage: () => Promise<void>
+  checkForUpdates: () => Promise<unknown>
+  openReleasesPage: () => void
 }
 
 export function useSettings(): UseSettingsReturn {
@@ -22,36 +22,27 @@ export function useSettings(): UseSettingsReturn {
     updateInfo: appUpdateInfo,
     isCheckingUpdate,
     hasCheckedUpdate,
-    checkForUpdates: appCheckForUpdates
+    checkForUpdates
   } = useUpdate()
 
   const { data: appVersion } = useAppVersion()
   const { mutate: openExternal } = useOpenExternal()
 
-  const updateStatus = useMemo(() => {
-    if (isCheckingUpdate) return 'checking'
-    if (appUpdateInfo?.error) return 'error'
-    if (hasUpdateAvailable) return 'available'
-    if (hasCheckedUpdate && !hasUpdateAvailable) return 'latest'
-    return 'idle'
-  }, [isCheckingUpdate, appUpdateInfo, hasUpdateAvailable, hasCheckedUpdate])
+  let updateStatus: UseSettingsReturn['updateStatus'] = 'idle'
+  if (isCheckingUpdate) updateStatus = 'checking'
+  else if (appUpdateInfo?.error) updateStatus = 'error'
+  else if (hasUpdateAvailable) updateStatus = 'available'
+  else if (hasCheckedUpdate && !hasUpdateAvailable) updateStatus = 'latest'
 
-  const checkForUpdates = useCallback(async () => {
-    await appCheckForUpdates()
-  }, [appCheckForUpdates])
-
-  const openReleasesPage = useCallback(async () => {
+  const openReleasesPage = useCallback(() => {
     openExternal(APP_CONSTANTS.GITHUB_RELEASES_URL)
   }, [openExternal])
 
-  return useMemo(
-    () => ({
-      appVersion: appVersion ?? null,
-      updateStatus,
-      updateInfo: appUpdateInfo,
-      checkForUpdates,
-      openReleasesPage
-    }),
-    [appVersion, updateStatus, appUpdateInfo, checkForUpdates, openReleasesPage]
-  )
+  return {
+    appVersion: appVersion ?? null,
+    updateStatus,
+    updateInfo: appUpdateInfo,
+    checkForUpdates,
+    openReleasesPage
+  }
 }

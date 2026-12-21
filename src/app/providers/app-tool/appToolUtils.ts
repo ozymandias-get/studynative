@@ -1,3 +1,5 @@
+import { readBlobAsDataUrl } from '@shared/lib/readBlobAsDataUrl'
+
 function buildPendingSuffix(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
@@ -41,10 +43,9 @@ export async function blobUrlToDataUrl(blobUrl: string): Promise<string> {
     throw new Error(`Failed to fetch blob URL: HTTP ${response.status}`)
   }
   const blob = await response.blob()
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onloadend = () => resolve(reader.result as string)
-    reader.onerror = reject
-    reader.readAsDataURL(blob)
-  })
+  const dataUrl = await readBlobAsDataUrl(blob)
+  if (dataUrl === null) {
+    throw new Error('Failed to read blob URL as a data URL')
+  }
+  return dataUrl
 }

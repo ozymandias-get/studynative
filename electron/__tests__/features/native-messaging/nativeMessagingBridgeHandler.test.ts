@@ -597,7 +597,7 @@ describe('the bridge of the site session', () => {
     const response = await post(body)
 
     expect(response.status).toBe(200)
-    expect(manager.markExtensionSeen).toHaveBeenCalledWith(PROFILE_ID, 'Test Chrome')
+    expect(manager.markExtensionSeen).toHaveBeenCalledWith(PROFILE_ID)
     expect(manager.markExtensionPaired).toHaveBeenCalled()
   })
 
@@ -1061,7 +1061,7 @@ describe('the bridge of the site session', () => {
 
     expect(response.status).toBe(200)
     expect(manager.repairProfile).toHaveBeenCalledWith(PROFILE_ID, 'challenge-abc')
-    expect(manager.markExtensionSeen).toHaveBeenCalledWith(PROFILE_ID, 'Test Chrome')
+    expect(manager.markExtensionSeen).toHaveBeenCalledWith(PROFILE_ID)
     expect(manager.recordExtensionProtocolVersion).toHaveBeenCalledWith(PROFILE_ID, 4)
     expect(manager.markExtensionPaired).toHaveBeenCalledWith(PROFILE_ID)
     await expect(response.json()).resolves.toMatchObject({

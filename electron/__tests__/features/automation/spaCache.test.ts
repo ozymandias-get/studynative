@@ -1,4 +1,4 @@
-import { generateAutoSendScript } from '@electron/features/automation/automationScripts'
+import { generateAutoSendScript } from '@electron/features/automation/automationScripts/generators/autoSend'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 

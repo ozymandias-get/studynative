@@ -1,10 +1,14 @@
 /**
- * Runtime helpers shared by the picker and behavioral-learning content scripts.
+ * Runtime and DOM helpers shared by the picker and behavioral-learning content
+ * scripts.
  *
  * Loaded as a classic script before either consumer in the same isolated world,
- * so `globalThis.StudyNativeContentRuntime` always exists when a consumer's
- * IIFE runs. The helpers only touch Chrome APIs when called, so evaluating this
- * file has no side effects.
+ * so `globalThis.StudyNativeContentRuntime` and `globalThis.StudyNativePickerDom`
+ * always exist when a consumer's IIFE runs. The helpers only touch Chrome APIs
+ * when called, so evaluating this file has no side effects.
+ *
+ * `isUserEvent` also accepts the test-only trusted-event set next to real
+ * browser-trusted events; a production page never carries that set.
  */
 ;(() => {
   'use strict'
@@ -61,4 +65,23 @@
     createMessageListenerSlot,
     sendToWorker
   }
+})()
+
+;(() => {
+  'use strict'
+
+  function isUserEvent(event) {
+    if (!event) return false
+    if (event.isTrusted === true) return true
+    const testTrusted = globalThis.__studynativePickerTestTrustedEvents
+    return Boolean(testTrusted) && typeof testTrusted.has === 'function' && testTrusted.has(event)
+  }
+
+  function elementOf(node) {
+    if (!node) return null
+    if (node.nodeType === 1) return node
+    return node.parentElement || null
+  }
+
+  globalThis.StudyNativePickerDom = { elementOf, isUserEvent }
 })()

@@ -29,8 +29,6 @@ describe('AppEffects legacy storage cleanup', () => {
       'tutorial-storage',
       JSON.stringify({ state: { completedTutorials: { general: true }, onboardingDone: true } })
     )
-    window.localStorage.setItem('tutorial-completion', '{}')
-    window.localStorage.setItem('tutorial-onboarding-done', 'true')
     window.localStorage.setItem('appLanguage', '"tr"')
     window.localStorage.setItem('appearance-storage', '{}')
 
@@ -38,8 +36,6 @@ describe('AppEffects legacy storage cleanup', () => {
 
     expect(window.localStorage.getItem('has_seen_tour_v1')).toBeNull()
     expect(window.localStorage.getItem('tutorial-storage')).toBeNull()
-    expect(window.localStorage.getItem('tutorial-completion')).toBeNull()
-    expect(window.localStorage.getItem('tutorial-onboarding-done')).toBeNull()
     expect(window.localStorage.getItem('appLanguage')).toBe('"tr"')
     expect(window.localStorage.getItem('appearance-storage')).toBe('{}')
   })

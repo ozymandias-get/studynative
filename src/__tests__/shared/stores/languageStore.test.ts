@@ -8,6 +8,7 @@ import {
   DEFAULT_LANGUAGE,
   getInitialLanguage,
   getInitialOnboardingDone,
+  syncLanguageFromStorage,
   useLanguage
 } from '@shared/stores/languageStore'
 
@@ -28,9 +29,9 @@ beforeEach(() => {
   useLanguage.setState({
     language: DEFAULT_LANGUAGE,
     _requestSeq: 0,
-    lastError: null,
     isOnboardingDone: false
   })
+  i18next.language = 'en'
   vi.clearAllMocks()
 })
 
@@ -63,9 +64,28 @@ describe('languageStore', () => {
         throw new Error('Storage full')
       })
       await useLanguage.getState().setLanguage('tr')
-      expect(useLanguage.getState().lastError).toBe(
-        'Language preference could not be saved persistently'
-      )
+      expect(useLanguage.getState().language).toBe('tr')
+      expect(window.localStorage.getItem('appLanguage')).toBeNull()
+    })
+  })
+
+  describe('startup language sync', () => {
+    it('switches i18next to the persisted language', async () => {
+      window.localStorage.setItem('appLanguage', 'tr')
+      i18next.language = 'en'
+
+      await syncLanguageFromStorage()
+
+      expect(i18next.changeLanguage).toHaveBeenCalledWith('tr')
+    })
+
+    it('does nothing when i18next already uses the persisted language', async () => {
+      window.localStorage.setItem('appLanguage', 'tr')
+      i18next.language = 'tr'
+
+      await syncLanguageFromStorage()
+
+      expect(i18next.changeLanguage).not.toHaveBeenCalled()
     })
   })
 

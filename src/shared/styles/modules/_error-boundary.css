@@ -211,10 +211,6 @@
   rotate: 90deg;
 }
 
-[dir='rtl'] .aesthetic-error-boundary .err-details:not([open]) .err-chevron {
-  rotate: 180deg;
-}
-
 .aesthetic-error-boundary .err-details summary:hover {
   color: var(--foreground);
 }
@@ -237,8 +233,6 @@
 
 @media (forced-colors: active) {
   .aesthetic-error-boundary .err-title {
-    background: none;
-    -webkit-text-fill-color: currentColor;
     color: CanvasText;
   }
 
@@ -272,15 +266,5 @@
   50% {
     opacity: 0.85;
     transform: scale(1.05);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aesthetic-error-boundary .err-shell,
-  .aesthetic-error-boundary .err-markGlow,
-  .aesthetic-error-boundary .err-details summary,
-  .aesthetic-error-boundary .err-details .err-chevron {
-    animation: none;
-    transition: none;
   }
 }

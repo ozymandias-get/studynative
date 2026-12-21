@@ -26,8 +26,8 @@
  */
 import { clipboard, ClipboardItem } from 'electron'
 
+import { createSerialQueue } from '../../../shared/lib/keyedSerialQueue.js'
 import { Logger } from '../logger.js'
-import { SerialTaskQueue } from '../serialTaskQueue.js'
 
 const TEXT_PLAIN = 'text/plain'
 const TEXT_HTML = 'text/html'
@@ -76,7 +76,7 @@ interface ClipboardItemLike {
   getType: (type: string) => Promise<Blob>
 }
 
-const clipboardWriteQueue = new SerialTaskQueue()
+const clipboardWriteQueue = createSerialQueue()
 
 /** Pano yazma sırasına katılır (restore kararı + yazma atomik görünsün). */
 export function enqueueClipboardWrite<T>(task: () => Promise<T>): Promise<T> {

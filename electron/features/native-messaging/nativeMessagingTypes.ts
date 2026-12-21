@@ -54,6 +54,9 @@ export function resolveBridgePort(
 /** The port the release bridge starts on. */
 export const BRIDGE_PORT = resolveBridgePort('prod')
 
+/** How long an extension may stay silent before the bridge considers it gone. */
+export const EXTENSION_LIVENESS_TIMEOUT_MS = 120_000
+
 /** The largest cookie packet the bridge imports. */
 export const MAX_COOKIE_BODY_SIZE = 1024 * 512 // 512 KB
 

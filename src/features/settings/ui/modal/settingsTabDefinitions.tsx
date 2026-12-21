@@ -8,12 +8,7 @@ import {
   Settings02Icon
 } from '@hugeicons/core-free-icons'
 
-export const SETTINGS_SIDEBAR_GROUP_ORDER = [
-  'workspace',
-  'integration',
-  'preferences',
-  'app'
-] as const
+export const SETTINGS_SIDEBAR_GROUP_ORDER = ['workspace', 'preferences', 'app'] as const
 
 type SettingsTabGroup = (typeof SETTINGS_SIDEBAR_GROUP_ORDER)[number]
 
@@ -23,8 +18,6 @@ interface SettingsTabMeta {
   labelKey: string
   descriptionKey: string
   icon: IconSvgElement
-  accent: string
-  glow: string
 }
 
 export const SETTINGS_TABS = [
@@ -33,45 +26,35 @@ export const SETTINGS_TABS = [
     group: 'workspace',
     labelKey: 'prompts',
     descriptionKey: 'prompts_description',
-    icon: MagicWand01Icon,
-    accent: 'from-warning/28 via-warning/12 to-transparent',
-    glow: 'var(--warning)'
+    icon: MagicWand01Icon
   },
   {
     id: 'models',
     group: 'workspace',
     labelKey: 'ai_platforms',
     descriptionKey: 'ai_platforms_description',
-    icon: Robot01Icon,
-    accent: 'from-success/28 via-success/12 to-transparent',
-    glow: 'var(--success)'
+    icon: Robot01Icon
   },
   {
     id: 'ai-lifecycle',
     group: 'workspace',
     labelKey: 'ai_lifecycle',
     descriptionKey: 'ai_lifecycle_description',
-    icon: Activity01Icon,
-    accent: 'from-accent/28 via-accent/12 to-transparent',
-    glow: 'var(--accent)'
+    icon: Activity01Icon
   },
   {
     id: 'general',
     group: 'preferences',
     labelKey: 'general',
     descriptionKey: 'general_description',
-    icon: Settings02Icon,
-    accent: 'from-danger/28 via-danger/10 to-transparent',
-    glow: 'var(--danger)'
+    icon: Settings02Icon
   },
   {
     id: 'about',
     group: 'app',
     labelKey: 'about',
     descriptionKey: 'about_description',
-    icon: InformationCircleIcon,
-    accent: 'from-foreground/20 via-border to-transparent',
-    glow: 'var(--muted)'
+    icon: InformationCircleIcon
   }
 ] as const satisfies readonly SettingsTabMeta[]
 
@@ -88,8 +71,6 @@ export interface TabDef {
   label: string
   description: string
   icon: (typeof SETTINGS_TABS)[number]['icon']
-  accent: string
-  glow: string
 }
 
 export interface SettingsSidebarSection {

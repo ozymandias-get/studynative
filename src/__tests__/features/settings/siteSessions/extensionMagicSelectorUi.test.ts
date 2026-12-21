@@ -9,12 +9,8 @@ const sidepanelHtml = readFileSync(
   'extensions/studynative-session-extension/sidepanel.html',
   'utf8'
 )
-const pickerDomSource = readFileSync(
-  'extensions/studynative-session-extension/content/pickerDom.js',
-  'utf8'
-)
-const contentRuntimeSource = readFileSync(
-  'extensions/studynative-session-extension/lib/contentRuntime.js',
+const contentHelpersSource = readFileSync(
+  'extensions/studynative-session-extension/content/contentHelpers.js',
   'utf8'
 )
 const engineSource = readFileSync(
@@ -379,14 +375,11 @@ describe('In-page Magic Selector (content/picker.js)', () => {
     }
     const context = vm.createContext(ctx)
 
-    // background.js injects the shared DOM helpers first, then the engine,
+    // magicSelector.js injects the shared helpers first, then the engine,
     // then the picker; the VM has no script list, so the same files are
     // evaluated in the same order in one context here.
-    vm.runInContext(pickerDomSource, context, {
-      filename: 'extensions/studynative-session-extension/content/pickerDom.js'
-    })
-    vm.runInContext(contentRuntimeSource, context, {
-      filename: 'extensions/studynative-session-extension/lib/contentRuntime.js'
+    vm.runInContext(contentHelpersSource, context, {
+      filename: 'extensions/studynative-session-extension/content/contentHelpers.js'
     })
     vm.runInContext(engineSource, context, {
       filename: 'extensions/studynative-session-extension/content/selector-engine.js'

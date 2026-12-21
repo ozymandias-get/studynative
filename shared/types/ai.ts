@@ -39,13 +39,11 @@ export type AiPlatform = AiPlatformMeta & {
 }
 
 export type AiRegistry = Record<string, AiPlatform>
-export type InactivePlatforms = Record<string, AiPlatform>
 
 export type AiRegistryResponse = {
   aiRegistry: Record<string, AiPlatform>
   defaultAiId: string
   allAiIds: string[]
-  chromeUserAgent: string
 }
 
 export type CustomAiInput = { name: string; url: string }

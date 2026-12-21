@@ -56,18 +56,16 @@ function AppEffects() {
   // Remove legacy keys from removed experiments/features. `ocr-storage` is
   // left behind on disks that ran a version with the local OCR integration.
   // The tutorial keys below belong to the removed usage-guide system
-  // (`tutorial-storage` zustand persist, `has_seen_tour_v1` auto-tour flag and
-  // two reserved keys that were never written). `textInputMode` and
-  // `typingSpeed` belonged to the removed Human Typing setting; no code reads
-  // them anymore, so they are dropped here instead of adding a migration layer.
-  // Removing them is idempotent and touches nothing else the user has stored.
+  // (`tutorial-storage` zustand persist, `has_seen_tour_v1` auto-tour flag).
+  // `textInputMode` and `typingSpeed` belonged to the removed Human Typing
+  // setting; no code reads them anymore, so they are dropped here instead of
+  // adding a migration layer. Removing them is idempotent and touches nothing
+  // else the user has stored.
   useEffect(() => {
     removeStorageItem('useCustomPdfEngine')
     removeStorageItem('ocr-storage')
     removeStorageItem('has_seen_tour_v1')
     removeStorageItem('tutorial-storage')
-    removeStorageItem('tutorial-completion')
-    removeStorageItem('tutorial-onboarding-done')
     removeStorageItem('textInputMode')
     removeStorageItem('typingSpeed')
   }, [])

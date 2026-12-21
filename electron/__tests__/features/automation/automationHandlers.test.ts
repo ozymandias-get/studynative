@@ -27,11 +27,19 @@ vi.mock('electron', () => ({
   }
 }))
 
-vi.mock('../../../features/automation/automationScripts', () => ({
-  generateFocusScript,
-  generateClickSendScript,
-  generateAutoSendScript,
-  generateValidateSelectorsScript,
+vi.mock('../../../features/automation/automationScripts/generators/focus.js', () => ({
+  generateFocusScript
+}))
+vi.mock('../../../features/automation/automationScripts/generators/clickSend.js', () => ({
+  generateClickSendScript
+}))
+vi.mock('../../../features/automation/automationScripts/generators/autoSend.js', () => ({
+  generateAutoSendScript
+}))
+vi.mock('../../../features/automation/automationScripts/generators/validate.js', () => ({
+  generateValidateSelectorsScript
+}))
+vi.mock('../../../features/automation/automationScripts/generators/submitReady.js', () => ({
   generateWaitForSubmitReadyScript
 }))
 

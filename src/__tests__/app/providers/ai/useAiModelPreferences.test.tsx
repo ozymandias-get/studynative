@@ -8,8 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 const registryData: AiRegistryResponse = {
   aiRegistry: WEB_AI_REGISTRY,
   allAiIds: Object.keys(WEB_AI_REGISTRY),
-  defaultAiId: 'chatgpt',
-  chromeUserAgent: ''
+  defaultAiId: 'chatgpt'
 }
 
 describe('AI catalogue preferences', () => {

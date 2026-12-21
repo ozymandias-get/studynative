@@ -57,6 +57,6 @@ export async function initializeNativeMessaging(): Promise<void> {
   }
 }
 
-export async function shutdownNativeMessaging(): Promise<void> {
+export function shutdownNativeMessaging(): void {
   nativeMessagingManager.dispose()
 }

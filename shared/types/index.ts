@@ -20,8 +20,7 @@ export type {
   AiRegistryResponse,
   ClearAiModelDataInput,
   CustomAiInput,
-  CustomAiResult,
-  InactivePlatforms
+  CustomAiResult
 } from './ai.js'
 export type {
   AiSelectorConfig,

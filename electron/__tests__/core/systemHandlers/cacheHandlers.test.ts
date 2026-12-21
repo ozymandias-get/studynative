@@ -57,8 +57,10 @@ vi.mock('../../../core/ipcSecurity.js', () => ({
 }))
 
 vi.mock('../../../features/ai/aiManager.js', () => ({
-  AI_REGISTRY: { chatgpt: { partition: 'persist:ai_chatgpt' } },
-  INACTIVE_PLATFORMS: { legacy: { partition: 'persist:legacy' } }
+  AI_REGISTRY: {
+    chatgpt: { partition: 'persist:ai_chatgpt' },
+    legacy: { partition: 'persist:legacy' }
+  }
 }))
 
 vi.mock('../../../core/cacheCleanup/cacheCleanupHelpers.js', async (importOriginal) => {

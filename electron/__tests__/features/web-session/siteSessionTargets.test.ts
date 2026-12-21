@@ -129,8 +129,7 @@ describe('session target catalogue', () => {
           url: 'not-a-url',
           partition: 'persist:ai_broken'
         }
-      },
-      INACTIVE_PLATFORMS: {}
+      }
     }))
     const warn = vi.fn()
     vi.doMock('../../../core/logger.js', () => ({ Logger: { warn } }))

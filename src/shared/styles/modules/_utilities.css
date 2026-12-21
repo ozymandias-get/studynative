@@ -90,7 +90,6 @@ html[data-platform='darwin'] [data-window-edge='left'] {
 }
 
 .scrollbar-hidden {
-  -ms-overflow-style: none;
   scrollbar-width: none;
 }
 

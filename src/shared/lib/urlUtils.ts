@@ -35,8 +35,16 @@ function normalizeUrlInput(rawUrl: string): string | null {
   return trimmed
 }
 
-/** Parses once and classifies the result against the allow-list. */
-function parseUrlWithStatus(rawUrl: string, allowedProtocols: readonly string[]): UrlParseOutcome {
+/**
+ * Classifies and returns the parsed URL in a single parse for form validation.
+ * - `'ok'` — well-formed and HTTP(S)
+ * - `'protocol_not_allowed'` — well-formed but not HTTP(S)
+ * - `'invalid_format'` — not parseable as a URL at all
+ */
+export function validateAndParseUrl(
+  rawUrl: string,
+  allowedProtocols: readonly string[] = HTTP_PROTOCOLS
+): UrlParseOutcome {
   const trimmed = normalizeUrlInput(rawUrl)
   if (trimmed === null) return { status: 'invalid_format', url: null }
   try {
@@ -55,31 +63,10 @@ export function parseUrlWithAllowedProtocols(
   rawUrl: string,
   allowedProtocols: readonly string[]
 ): URL | null {
-  return parseUrlWithStatus(rawUrl, allowedProtocols).url
+  return validateAndParseUrl(rawUrl, allowedProtocols).url
 }
 
 /** Parses an HTTP(S) URL; returns null for malformed or non-HTTP(S) input. */
 export function parseHttpUrl(rawUrl: string): URL | null {
   return parseUrlWithAllowedProtocols(rawUrl, HTTP_PROTOCOLS)
-}
-
-/**
- * Classifies a URL for form validation without throwing.
- * - `'ok'` — well-formed and HTTP(S)
- * - `'protocol_not_allowed'` — well-formed but not HTTP(S)
- * - `'invalid_format'` — not parseable as a URL at all
- */
-export function validateHttpUrl(
-  rawUrl: string,
-  allowedProtocols: readonly string[] = HTTP_PROTOCOLS
-): UrlValidationResult {
-  return parseUrlWithStatus(rawUrl, allowedProtocols).status
-}
-
-/** Classifies and returns the parsed URL in a single parse for form validation. */
-export function validateAndParseUrl(
-  rawUrl: string,
-  allowedProtocols: readonly string[] = HTTP_PROTOCOLS
-): { status: UrlValidationResult; url: URL | null } {
-  return parseUrlWithStatus(rawUrl, allowedProtocols)
 }

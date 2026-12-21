@@ -1,8 +1,7 @@
 import { ipcMain } from 'electron'
 
 import { IPC_CHANNELS } from '../../../shared/constants/ipcChannels.js'
-import { isAllowedMainFrameUrl } from '../../app/window/security.js'
-import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
+import { hasTrustedIpcSender, hasTrustedWebContentsSender } from '../../core/ipcSecurity.js'
 import { Logger } from '../../core/logger.js'
 import {
   forwardToastOverlayIntent,
@@ -27,21 +26,7 @@ function hasTrustedToastOverlaySender(event: {
   sender: Electron.WebContents
   senderFrame: Electron.WebFrameMain | null
 }): boolean {
-  const overlay = getToastOverlayWebContents()
-  if (!overlay || event.sender !== overlay) return false
-  // Match the main-renderer contract: a subframe in the overlay document has
-  // no business sending resize/intent/readiness messages for the overlay.
-  // A missing senderFrame is not trusted either (fail closed).
-  if (!event.senderFrame || !overlay.mainFrame || event.senderFrame !== overlay.mainFrame) {
-    Logger.warn('[ToastOverlay] Blocked sender from a subframe')
-    return false
-  }
-  const currentUrl = typeof event.sender.getURL === 'function' ? event.sender.getURL() : ''
-  if (!isAllowedMainFrameUrl(currentUrl)) {
-    Logger.warn('[ToastOverlay] Blocked sender from an untrusted overlay origin')
-    return false
-  }
-  return true
+  return hasTrustedWebContentsSender(event, getToastOverlayWebContents(), '[ToastOverlay]')
 }
 
 let isHandlersRegistered = false

@@ -6,7 +6,6 @@ export {
   DownloadIcon,
   ExternalLinkIcon,
   GithubIcon,
-  LoaderIcon,
   RefreshIcon,
   TrashIcon
 } from './icons/IconsAction'

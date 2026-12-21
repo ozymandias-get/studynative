@@ -14,6 +14,7 @@ import { promises as fs } from 'node:fs'
 
 import { app } from 'electron'
 
+import { getErrnoCode } from '../../core/coreHelpers.js'
 import { getPartitionDirectory } from '../../core/partitionPaths.js'
 
 /**
@@ -35,7 +36,7 @@ export async function partitionExistsOnDisk(partition: string): Promise<boolean>
     // Only a folder that is not there says anything about the partition: every
     // other failure — the app is not ready yet, the path may not be read —
     // leaves the question open.
-    const code = (error as NodeJS.ErrnoException)?.code
+    const code = getErrnoCode(error)
     return code !== 'ENOENT' && code !== 'ENOTDIR'
   }
 }

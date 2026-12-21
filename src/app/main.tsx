@@ -15,6 +15,7 @@ import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { getStorageItem } from '@shared/hooks/localStorageUtils'
 import { hasElectronApi } from '@shared/lib/electronApi'
 import { hydratePreferenceStores } from '@shared/stores/hydratePreferenceStores'
+import { syncLanguageFromStorage } from '@shared/stores/languageStore'
 import ErrorBoundary from '@ui/components/ErrorBoundary'
 
 import i18next from 'i18next'
@@ -78,13 +79,9 @@ async function bootstrap() {
   // required order, so they are installed together; see `installErrorReporting`.
   installErrorReporting()
 
-  const savedLang = getStorageItem(STORAGE_KEYS.APP_LANGUAGE)
-
-  if (savedLang && savedLang !== 'en') {
-    // Wait for the resource swap so the first paint is already in the saved
-    // language instead of flashing English and then switching.
-    await i18next.changeLanguage(savedLang)
-  }
+  // Wait for the resource swap so the first paint is already in the saved
+  // language instead of flashing English and then switching.
+  await syncLanguageFromStorage()
 
   if (!isElectron && !isWebDevMode) {
     root.render(<BrowserFallback />)

@@ -73,7 +73,7 @@ const ingestAuthorization = new AsyncLocalStorage<() => boolean>()
 /** What the routes need from the bridge manager. */
 interface SelectorBridgeManager extends SharedSecretProvider {
   instanceId?: string
-  markExtensionSeen?: (profileId?: string, profileName?: string) => void
+  markExtensionSeen?: (profileId?: string) => void
   markExtensionPaired?: (profileId?: string) => void | Promise<void>
   isProfileRevoked?: (profileId?: string) => boolean
 }
@@ -313,7 +313,7 @@ async function handleSelectorSites(
   if (rejectRevokedProfile(manager, profile, res)) return
 
   try {
-    manager.markExtensionSeen?.(profile.id, profile.name)
+    manager.markExtensionSeen?.(profile.id)
     recordProtocolVersion(manager, req, profile.id)
     await manager.markExtensionPaired?.(profile.id)
 
@@ -409,7 +409,7 @@ async function handleSelectorTransfer(
 
   try {
     // Proven to come from a paired extension; only now may the profile change.
-    manager.markExtensionSeen?.(profile.id, profile.name)
+    manager.markExtensionSeen?.(profile.id)
     recordProtocolVersion(manager, req, profile.id)
     await manager.markExtensionPaired?.(profile.id)
 

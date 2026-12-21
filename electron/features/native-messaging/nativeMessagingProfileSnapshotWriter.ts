@@ -1,4 +1,4 @@
-import { SerialTaskQueue } from '../../core/serialTaskQueue.js'
+import { createSerialQueue } from '../../../shared/lib/keyedSerialQueue.js'
 import type { PersistedExtensionProfiles } from './nativeMessagingProfiles.js'
 
 const PROFILE_LIST_UNREADABLE =
@@ -10,7 +10,7 @@ interface ProfileSnapshotStore {
 
 /** Serializes durable profile snapshots and exposes persistence health. */
 export class NativeMessagingProfileSnapshotWriter {
-  private readonly queue = new SerialTaskQueue()
+  private readonly queue = createSerialQueue()
   loadFailed = false
   persistenceError: string | null = null
 

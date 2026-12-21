@@ -188,9 +188,9 @@ export function recordProtocolVersion(
  */
 function markExtensionSeen(manager: unknown, profile: RequestProfile): void {
   const mgr = manager as unknown as {
-    markExtensionSeen(profileId?: string, profileName?: string): void
+    markExtensionSeen(profileId?: string): void
   }
-  mgr.markExtensionSeen(profile.id, profile.name)
+  mgr.markExtensionSeen(profile.id)
 }
 
 /** Remembers that the extension knows the pairing code. */

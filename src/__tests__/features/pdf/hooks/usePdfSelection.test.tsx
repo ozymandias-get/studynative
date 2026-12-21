@@ -441,4 +441,50 @@ describe('usePdfSelection', () => {
     const pathsAfterFlush = result.current.getRecentReadingInfo().map((r) => r.path)
     expect(pathsAfterFlush).toContain('/c.pdf')
   })
+
+  describe('derived tab values', () => {
+    const pdfFile = {
+      name: 'a.pdf',
+      path: '/docs/a.pdf',
+      streamUrl: 'blob:a',
+      size: 100
+    }
+
+    it('activePdfTab reflects the active id', () => {
+      const { result } = renderHook(() => usePdfSelection(), { wrapper: createWrapper() })
+      act(() => {
+        result.current.openPdfInTab(pdfFile)
+      })
+
+      const tab = result.current.activePdfTab
+      expect(tab).not.toBeNull()
+      expect(tab?.file?.name).toBe('a.pdf')
+    })
+
+    it('pdfFile is null for drive tabs', () => {
+      const { result } = renderHook(() => usePdfSelection(), { wrapper: createWrapper() })
+      act(() => {
+        result.current.openGoogleDriveTab()
+      })
+
+      expect(result.current.activePdfTab?.kind).toBe('drive')
+      expect(result.current.pdfFile).toBeNull()
+    })
+
+    it('pdfFile is the file for pdf tabs', () => {
+      const { result } = renderHook(() => usePdfSelection(), { wrapper: createWrapper() })
+      act(() => {
+        result.current.openPdfInTab(pdfFile)
+      })
+
+      expect(result.current.pdfFile?.name).toBe('a.pdf')
+    })
+
+    it('activePdfTab is null when no tab is active', () => {
+      const { result } = renderHook(() => usePdfSelection(), { wrapper: createWrapper() })
+
+      expect(result.current.activePdfTab).toBeNull()
+      expect(result.current.pdfFile).toBeNull()
+    })
+  })
 })

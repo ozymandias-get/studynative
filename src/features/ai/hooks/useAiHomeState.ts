@@ -5,7 +5,7 @@ import {
 } from '@app/providers/ai-context'
 import { useGridDragReorder } from '@shared/hooks/useGridDragReorder'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { mergeOrderedIds } from '../model/home'
 import { useAiHomeLayout } from './useAiHomeLayout'
@@ -33,30 +33,20 @@ export function useAiHomeState() {
     [aiSites, enabledModelsSet]
   )
 
-  const [modelOrder, setModelOrder] = useState<string[]>(modelIds)
-
-  const modelIdsKey = useMemo(() => modelIds.join('|'), [modelIds])
-  const modelIdsRef = useRef(modelIds)
-  modelIdsRef.current = modelIds
-
-  useEffect(() => {
-    setModelOrder((previous) => mergeOrderedIds(previous, modelIdsRef.current))
-  }, [modelIdsKey])
+  const [customModelOrder, setCustomModelOrder] = useState<string[]>([])
 
   const resolvedModelOrder = useMemo(
-    () => mergeOrderedIds(modelOrder, modelIds),
-    [modelOrder, modelIds]
+    () => mergeOrderedIds(customModelOrder, modelIds),
+    [customModelOrder, modelIds]
   )
 
-  // Stable Set — only recreated when `tabs` actually changes content.
-  // The `useMemo` ensures the Set reference stays the same when `tabs`
-  // array length changes but the modelId set is identical (e.g. a tab
-  // is reordered), preventing unnecessary re-renders in AiHomeCardGrid.
+  // Model ids of open tabs. Memoized so the Set keeps its reference while
+  // `tabs` is unchanged; a new `tabs` array rebuilds it.
   const activeModelIds = useMemo(() => new Set(tabs.map((tab) => tab.modelId)), [tabs])
 
   const handleModelReorder = useCallback(
     (newOrder: string[]) => {
-      setModelOrder(newOrder)
+      setCustomModelOrder(newOrder)
       const current = enabledModelsRef.current
       const currentSet = new Set(current)
       const newOrderSet = new Set(newOrder)
@@ -135,12 +125,10 @@ export function useAiHomeState() {
       favoriteModelIds,
       favoriteOrder,
       favoriteDrag,
-      contentRef,
       layout.cardColumns,
       layout.isCompact,
       modelDrag,
       resolvedModelOrder,
-      pageRef,
       tabs,
       toggleFavoriteModel
     ]

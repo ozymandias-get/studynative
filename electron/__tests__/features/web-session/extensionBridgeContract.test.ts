@@ -1885,12 +1885,7 @@ describe('extension magic selector', () => {
     expect(harness.injectionCalls).toEqual([
       {
         tabId: 7,
-        files: [
-          'content/pickerDom.js',
-          'lib/contentRuntime.js',
-          'content/selector-engine.js',
-          'content/picker.js'
-        ]
+        files: ['content/contentHelpers.js', 'content/selector-engine.js', 'content/picker.js']
       }
     ])
     expect(harness.tabMessages[0]).toMatchObject({
@@ -1911,12 +1906,7 @@ describe('extension magic selector', () => {
     expect(response.success).toBe(true)
     expect(harness.injectionCalls.at(-1)).toEqual({
       tabId: 7,
-      files: [
-        'content/pickerDom.js',
-        'lib/contentRuntime.js',
-        'content/selector-engine.js',
-        'content/learning.js'
-      ]
+      files: ['content/contentHelpers.js', 'content/selector-engine.js', 'content/learning.js']
     })
     expect(harness.tabMessages.at(-1)).toMatchObject({
       tabId: 7,

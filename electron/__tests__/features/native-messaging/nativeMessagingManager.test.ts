@@ -272,7 +272,7 @@ describe('NativeMessagingManager', () => {
       expect(mockCreateServer).not.toHaveBeenCalled()
       expect(manager.connectionStatus).toBe('error')
       expect(manager.environmentReady).toBe(false)
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
 
       await vi.waitFor(() =>
         expect(manager.getExtensionInfo().profilePersistenceError).toContain('could not be read')
@@ -369,7 +369,7 @@ describe('NativeMessagingManager', () => {
     it('keeps an origin-only request connected but not paired', () => {
       // Passing the origin check is not proof that the extension holds the
       // pairing code; only a signed request may set `paired`.
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
 
       const info = manager.getExtensionInfo()
       // No source is selected yet, so the aggregate status is not "connected";
@@ -382,7 +382,7 @@ describe('NativeMessagingManager', () => {
     it('does not create a profile from an unsigned health/liveness signal', () => {
       // A local process can forge the extension Origin. Liveness may be
       // recorded, but the profile list must stay empty until a signed request.
-      manager.markExtensionReachable('forged-profile-1234')
+      manager.markExtensionReachable()
 
       expect(manager.getExtensionInfo().profiles).toEqual([])
     })
@@ -390,8 +390,8 @@ describe('NativeMessagingManager', () => {
 
   describe('Chrome profiles', () => {
     it('tracks two extension instances and selects one', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
 
       let info = manager.getExtensionInfo()
       expect(
@@ -428,8 +428,8 @@ describe('NativeMessagingManager', () => {
     })
 
     it('pins the first paired profile instead of re-deriving the source', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
       expect(manager.getSelectedProfileId()).toBeNull()
 
       await manager.markExtensionPaired('profile-b-1234')
@@ -441,7 +441,7 @@ describe('NativeMessagingManager', () => {
     })
 
     it('does not report a first selection that could not be written', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
       // Let the write that the new profile triggered finish before the
       // selection write is failed on purpose.
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalled())
@@ -460,8 +460,8 @@ describe('NativeMessagingManager', () => {
     })
 
     it('commits only one selection when two profiles pair at the same time', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
 
       await Promise.all([
         manager.markExtensionPaired('profile-a-1234'),
@@ -475,9 +475,9 @@ describe('NativeMessagingManager', () => {
     })
 
     it('does not report a selection before its write reached the disk', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
       await manager.markExtensionPaired('profile-a-1234')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-b-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(3))
 
       let release!: () => void
@@ -500,9 +500,9 @@ describe('NativeMessagingManager', () => {
     })
 
     it('keeps the last committed selection when two switches overlap', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
-      manager.markExtensionSeen('profile-c-1234', 'Üç Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
+      manager.markExtensionSeen('profile-c-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalled())
       await manager.markExtensionPaired('profile-a-1234')
 
@@ -523,8 +523,8 @@ describe('NativeMessagingManager', () => {
     })
 
     it('does not write an old selection back after a new one was committed', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(2))
       await manager.markExtensionPaired('profile-a-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(3))
@@ -541,7 +541,7 @@ describe('NativeMessagingManager', () => {
 
       // A name change saves the whole profile file while the selection write
       // is still on its way. It must not carry the previous source.
-      manager.markExtensionSeen('profile-c-1234', 'Yeni Chrome')
+      manager.markExtensionSeen('profile-c-1234')
 
       release()
       await switching
@@ -558,22 +558,22 @@ describe('NativeMessagingManager', () => {
     })
 
     it('retries a failed profile write before giving up', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(1))
 
       mockFsWriteFile.mockRejectedValueOnce(new Error('transient lock'))
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-b-1234')
 
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(3))
       expect(manager.getExtensionInfo().profilePersistenceError).toBeUndefined()
     })
 
     it('reports a profile write that failed both attempts', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(1))
 
       mockFsWriteFile.mockRejectedValue(new Error('the disk is read-only'))
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-b-1234')
 
       await vi.waitFor(() =>
         expect(manager.getExtensionInfo().profilePersistenceError).toContain('read-only')
@@ -582,7 +582,7 @@ describe('NativeMessagingManager', () => {
     })
 
     it('reports a legacy extension as outdated even when a profile is stored', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
       manager.markExtensionSeen()
       await manager.markExtensionPaired()
       manager.recordExtensionProtocolVersion(undefined, 2)
@@ -594,8 +594,8 @@ describe('NativeMessagingManager', () => {
     })
 
     it('advances the selection revision only when the profile changes', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
       expect(manager.getSelectionVersion()).toBe(0)
 
       await manager.selectProfile('profile-a-1234')
@@ -609,8 +609,8 @@ describe('NativeMessagingManager', () => {
     })
 
     it('keeps the selected profile paired separately from the other one', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
       await manager.selectProfile('profile-a-1234')
       await manager.markExtensionPaired('profile-b-1234')
 
@@ -620,9 +620,9 @@ describe('NativeMessagingManager', () => {
     })
 
     it('assigns the first three profiles the numbers 1, 2 and 3', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
-      manager.markExtensionSeen('profile-c-1234', 'Okul Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
+      manager.markExtensionSeen('profile-c-1234')
 
       expect(
         manager.getExtensionInfo().profiles.map((profile) => [profile.id, profile.profileNumber])
@@ -634,18 +634,18 @@ describe('NativeMessagingManager', () => {
     })
 
     it('does not consume a number on a repeated heartbeat', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(1))
-      manager.markExtensionSeen('profile-a-1234', 'Chrome')
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-a-1234')
 
       expect(manager.getProfileNumber('profile-a-1234')).toBe(1)
       expect((manager as unknown as { _nextProfileNumber: number })._nextProfileNumber).toBe(2)
     })
 
     it('takes the name only from an explicit rename, never from a heartbeat', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
 
       await expect(manager.renameProfile('profile-a-1234', '  Kişisel   Chrome ')).resolves.toBe(
         'ok'
@@ -654,7 +654,7 @@ describe('NativeMessagingManager', () => {
       expect(manager.getProfileNumber('profile-a-1234')).toBe(1)
 
       // A stale heartbeat carries the old name; it must not undo the rename.
-      manager.markExtensionSeen('profile-a-1234', 'Chrome')
+      manager.markExtensionSeen('profile-a-1234')
       expect(manager.getProfileCustomName('profile-a-1234')).toBe('Kişisel Chrome')
 
       // Clearing restores the automatic numbered name without touching the id
@@ -669,7 +669,7 @@ describe('NativeMessagingManager', () => {
         'unknown_profile'
       )
 
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(1))
       await manager.removeProfile('profile-a-1234')
       await expect(manager.renameProfile('profile-a-1234', 'Geri')).resolves.toBe('unknown_profile')
@@ -695,8 +695,8 @@ describe('NativeMessagingManager', () => {
     }
 
     it('removes a profile that is not the source and keeps the source', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(2))
       await manager.markExtensionPaired('profile-a-1234')
 
@@ -711,8 +711,8 @@ describe('NativeMessagingManager', () => {
     })
 
     it('clears the selection when the source itself is removed', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(2))
       await manager.markExtensionPaired('profile-a-1234')
       expect(manager.getSelectionVersion()).toBe(1)
@@ -741,8 +741,8 @@ describe('NativeMessagingManager', () => {
     })
 
     it('keeps the profile and the source when the removal cannot be written', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(2))
       await manager.markExtensionPaired('profile-a-1234')
       mockFsWriteFile.mockRejectedValue(new Error('the disk is full'))
@@ -758,8 +758,8 @@ describe('NativeMessagingManager', () => {
     })
 
     it('does not let a queued name write put the removed profile back', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(2))
       await manager.markExtensionPaired('profile-a-1234')
 
@@ -774,7 +774,7 @@ describe('NativeMessagingManager', () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
 
       // A new Chrome profile talks while the removal is still on its way.
-      manager.markExtensionSeen('profile-c-1234', 'Yeni Chrome')
+      manager.markExtensionSeen('profile-c-1234')
       release()
       await expect(removing).resolves.toBe(true)
       await vi.waitFor(() =>
@@ -791,9 +791,9 @@ describe('NativeMessagingManager', () => {
     })
 
     it('does not re-add a removed profile when its extension talks again', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
-      manager.markExtensionSeen('profile-c-1234', 'Üç Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
+      manager.markExtensionSeen('profile-c-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(3))
       await manager.markExtensionPaired('profile-a-1234')
       await manager.removeProfile('profile-b-1234')
@@ -801,8 +801,8 @@ describe('NativeMessagingManager', () => {
 
       // The running extension keeps sending signed requests. Its id is
       // revoked, so it is not registered again and it consumes no number.
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
-      manager.markExtensionReachable('profile-b-1234')
+      manager.markExtensionSeen('profile-b-1234')
+      manager.markExtensionReachable()
 
       const info = manager.getExtensionInfo()
       expect(info.profiles.map((profile) => profile.id).sort()).toEqual([
@@ -814,13 +814,13 @@ describe('NativeMessagingManager', () => {
       expect(info.selectedProfileId).toBe('profile-a-1234')
 
       // A genuinely new profile gets the next number, not the retired one.
-      manager.markExtensionSeen('profile-d-1234', 'Yeni Chrome')
+      manager.markExtensionSeen('profile-d-1234')
       expect(manager.getProfileNumber('profile-d-1234')).toBe(4)
     })
 
     it('clears the initial automatic selection after the source is removed', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(2))
       await manager.markExtensionPaired('profile-a-1234')
       expect(manager.getSelectedProfileId()).toBe('profile-a-1234')
@@ -844,8 +844,8 @@ describe('NativeMessagingManager', () => {
     })
 
     it('re-pairs a revoked profile only with a one-time challenge', async () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(2))
       await manager.removeProfile('profile-a-1234')
 
@@ -870,7 +870,7 @@ describe('NativeMessagingManager', () => {
 
   describe('re-pairing a revoked profile', () => {
     async function revokeFirstProfile(): Promise<string> {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
       await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(1))
       await expect(manager.removeProfile('profile-a-1234')).resolves.toBe(true)
       expect(manager.isProfileRevoked('profile-a-1234')).toBe(true)
@@ -912,7 +912,7 @@ describe('NativeMessagingManager', () => {
 
       // A different profile registers while the repair write is pending. It must
       // take the number after the reservation, not the reserved one.
-      manager.markExtensionSeen('profile-b-1234', 'İş Chrome')
+      manager.markExtensionSeen('profile-b-1234')
       expect(manager.getProfileNumber('profile-b-1234')).toBe(3)
 
       rejecters[0](new Error('the disk is full'))
@@ -948,7 +948,7 @@ describe('NativeMessagingManager', () => {
     })
 
     it('reuses an unexpired challenge instead of breaking an ongoing pairing', () => {
-      manager.markExtensionSeen('profile-a-1234', 'Ana Chrome')
+      manager.markExtensionSeen('profile-a-1234')
 
       return manager.removeProfile('profile-a-1234').then(() => {
         const first = manager.issueRepairChallenge('profile-a-1234')

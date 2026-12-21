@@ -12,10 +12,8 @@
  * These tests FAIL on the pre-hardening implementation and PASS after it,
  * except where marked as a guard (already passing, must keep passing).
  */
-import {
-  generateAutoSendScript,
-  generateValidateSelectorsScript
-} from '@electron/features/automation/automationScripts'
+import { generateAutoSendScript } from '@electron/features/automation/automationScripts/generators/autoSend'
+import { generateValidateSelectorsScript } from '@electron/features/automation/automationScripts/generators/validate'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 

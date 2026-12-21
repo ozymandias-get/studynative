@@ -1,14 +1,11 @@
 import tsPlugin from '@typescript-eslint/eslint-plugin'
 import tsParser from '@typescript-eslint/parser'
 import prettierConfig from 'eslint-config-prettier'
-import electronPlugin from 'eslint-plugin-electron'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import noSecrets from 'eslint-plugin-no-secrets'
 import prettierPlugin from 'eslint-plugin-prettier'
 import reactPlugin from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
-import securityPlugin from 'eslint-plugin-security'
 import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import unicornPlugin from 'eslint-plugin-unicorn'
 import globals from 'globals'
@@ -162,8 +159,6 @@ export default [
       'no-secrets': noSecrets,
       react: reactPlugin,
       'react-hooks': reactHooks,
-      'react-refresh': reactRefresh,
-      security: securityPlugin,
       prettier: prettierPlugin,
       unicorn: unicornPlugin,
       'simple-import-sort': simpleImportSort
@@ -207,8 +202,6 @@ export default [
       'jsx-a11y/no-redundant-roles': 'error',
       'jsx-a11y/aria-props': 'error',
       'jsx-a11y/aria-proptypes': 'error',
-      '@typescript-eslint/prefer-optional-chain': 'off',
-      '@typescript-eslint/prefer-nullish-coalescing': 'off',
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
       'no-secrets/no-secrets': [
         'error',
@@ -373,9 +366,6 @@ export default [
   },
   {
     files: ['electron/**/*.{js,mjs,cjs,ts,tsx}'],
-    plugins: {
-      electron: electronPlugin
-    },
     rules: {
       'no-restricted-imports': [
         'warn',
@@ -417,7 +407,6 @@ export default [
       'jsx-a11y/click-events-have-key-events': 'off',
       'jsx-a11y/no-static-element-interactions': 'off',
       '@typescript-eslint/consistent-type-imports': 'off',
-      'unicorn/no-null': 'off',
       'unicorn/no-for-each': 'off',
       'unicorn/consistent-destructuring': 'off',
       'unicorn/prefer-set-size': 'off',

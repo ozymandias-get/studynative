@@ -10,13 +10,11 @@ import { APP_CONFIG } from '../../app/constants.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { Logger } from '../../core/logger.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
-import {
-  generateAutoSendScript,
-  generateClickSendScript,
-  generateFocusScript,
-  generateValidateSelectorsScript,
-  generateWaitForSubmitReadyScript
-} from './automationScripts.js'
+import { generateAutoSendScript } from './automationScripts/generators/autoSend.js'
+import { generateClickSendScript } from './automationScripts/generators/clickSend.js'
+import { generateFocusScript } from './automationScripts/generators/focus.js'
+import { generateWaitForSubmitReadyScript } from './automationScripts/generators/submitReady.js'
+import { generateValidateSelectorsScript } from './automationScripts/generators/validate.js'
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -51,19 +49,21 @@ type ActionGuard<A extends AutomationScriptAction> = (
   args: unknown[]
 ) => args is AutomationScriptArgsByAction[A]
 
+const COMPOSER_TOKEN_PATTERN = /^[a-zA-Z0-9-]{8,64}$/
+
+function isOptionalComposerToken(value: unknown): boolean {
+  return value === undefined || (typeof value === 'string' && COMPOSER_TOKEN_PATTERN.test(value))
+}
+
 const actionGuard: {
   [A in AutomationScriptAction]: ActionGuard<A>
 } = {
   generateFocusScript: (args): args is [config: Record<string, unknown>, composerToken?: string] =>
-    isBoundedObject(args[0]) &&
-    (args[1] === undefined ||
-      (typeof args[1] === 'string' && /^[a-zA-Z0-9-]{8,64}$/.test(args[1]))),
+    isBoundedObject(args[0]) && isOptionalComposerToken(args[1]),
   generateClickSendScript: (
     args
   ): args is [config: Record<string, unknown>, composerNodeId?: string] =>
-    isBoundedObject(args[0]) &&
-    (args[1] === undefined ||
-      (typeof args[1] === 'string' && /^[a-zA-Z0-9-]{8,64}$/.test(args[1]))),
+    isBoundedObject(args[0]) && isOptionalComposerToken(args[1]),
   generateAutoSendScript: (
     args
   ): args is [config: AutomationConfig, text: string, submit: boolean, append?: boolean] =>

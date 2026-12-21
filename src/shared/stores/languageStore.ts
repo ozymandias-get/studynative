@@ -1,6 +1,5 @@
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { getStorageItem, setStorageItem } from '@shared/hooks/localStorageUtils'
-import { ensureErrorMessage } from '@shared/lib/errorUtils'
 import { Logger } from '@shared/lib/logger'
 
 import i18next from 'i18next'
@@ -11,7 +10,6 @@ interface LanguageInfo {
   code: string
   name: string
   nativeName: string
-  flag: string
   dir: 'ltr' | 'rtl'
 }
 
@@ -20,14 +18,12 @@ export const LANGUAGES: Record<string, LanguageInfo> = {
     code: 'en',
     name: 'English',
     nativeName: 'English',
-    flag: '\u{1F1EC}\u{1F1E7}',
     dir: 'ltr'
   },
   tr: {
     code: 'tr',
     name: 'Turkish',
     nativeName: 'Türkçe',
-    flag: '\u{1F1F9}\u{1F1F7}',
     dir: 'ltr'
   }
 } as const
@@ -40,7 +36,6 @@ interface LanguageState {
   setLanguage: (lang: string) => Promise<void>
   languages: typeof LANGUAGES
   _requestSeq: number
-  lastError: string | null
   isOnboardingDone: boolean
   completeOnboarding: () => void
 }
@@ -63,7 +58,6 @@ export const useLanguage = create<LanguageState>((set, get) => ({
   language: getInitialLanguage(),
   languages: LANGUAGES,
   _requestSeq: 0,
-  lastError: null,
   isOnboardingDone: getInitialOnboardingDone(),
   setLanguage: async (newLang: string): Promise<void> => {
     if (!VALID_LANGUAGES.includes(newLang)) return
@@ -78,11 +72,8 @@ export const useLanguage = create<LanguageState>((set, get) => ({
       const isPersisted = setStorageItem(STORAGE_KEYS.APP_LANGUAGE, newLang)
       if (!isPersisted) {
         Logger.warn('LocalStorage language save failed')
-        set({ lastError: 'Language preference could not be saved persistently' })
       }
-      // A successful save also clears a stale error from an earlier failure;
-      // a failed save keeps its error visible.
-      set(isPersisted ? { language: newLang, lastError: null } : { language: newLang })
+      set({ language: newLang })
     } catch (error) {
       Logger.warn('Language change failed:', error)
       if (get()._requestSeq === seq) {
@@ -90,7 +81,6 @@ export const useLanguage = create<LanguageState>((set, get) => ({
         // accepted `languageChanged` value; external changes would be ignored
         // for the rest of the session.
         if (lastRequestedLanguage === newLang) lastRequestedLanguage = null
-        set({ lastError: ensureErrorMessage(error, 'Language change failed') })
       }
     } finally {
       pendingLanguageRequests = Math.max(0, pendingLanguageRequests - 1)
@@ -104,15 +94,20 @@ export const useLanguage = create<LanguageState>((set, get) => ({
   }
 }))
 
-/** Syncs i18next language changes back to the Zustand store on first load. */
+/** Applies the persisted language to i18next before first paint. */
+export async function syncLanguageFromStorage(): Promise<void> {
+  const savedLang = getInitialLanguage()
+  if (savedLang === i18next.language) return
+  try {
+    await i18next.changeLanguage(savedLang)
+  } catch (error) {
+    Logger.warn('Initial language change failed:', error)
+  }
+}
+
+/** Syncs i18next language changes back to the Zustand store. */
 export function useLanguageInit() {
   useEffect(() => {
-    const savedLang = getInitialLanguage()
-    if (savedLang !== i18next.language) {
-      void i18next.changeLanguage(savedLang).catch((error: unknown) => {
-        Logger.warn('Initial language change failed:', error)
-      })
-    }
     const handleChange = (lng: string) => {
       const state = useLanguage.getState()
       // While setLanguage requests are in flight, the sequence-guarded write

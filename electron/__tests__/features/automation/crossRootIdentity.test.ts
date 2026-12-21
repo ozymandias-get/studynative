@@ -15,10 +15,8 @@
  * X2b: same, with a distinguishing fingerprint. The picked shadow root wins
  *      and the text lands in the EXPECTED element.
  */
-import {
-  generateAutoSendScript,
-  generateValidateSelectorsScript
-} from '@electron/features/automation/automationScripts'
+import { generateAutoSendScript } from '@electron/features/automation/automationScripts/generators/autoSend'
+import { generateValidateSelectorsScript } from '@electron/features/automation/automationScripts/generators/validate'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 

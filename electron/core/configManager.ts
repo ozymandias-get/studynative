@@ -2,8 +2,8 @@ import crypto from 'crypto'
 import { promises as fs } from 'fs'
 import path from 'path'
 
+import { createSerialQueue } from '../../shared/lib/keyedSerialQueue.js'
 import { Logger } from './logger.js'
-import { SerialTaskQueue } from './serialTaskQueue.js'
 
 const PROHIBITED_CONFIG_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
@@ -53,7 +53,7 @@ export class ConfigManager<T extends object> {
    * Single operation queue that serializes all read and write operations.
    * This prevents race conditions where a read and write could interleave.
    */
-  private operationQueue = new SerialTaskQueue()
+  private operationQueue = createSerialQueue()
 
   constructor(filePath: string) {
     this.filePath = filePath

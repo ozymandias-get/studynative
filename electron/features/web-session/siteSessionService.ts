@@ -25,6 +25,7 @@ import type { Session } from 'electron'
 import { session as electronSession } from 'electron'
 
 import { getSiteSessionAuthMode } from '../../../shared/constants/siteSessionAuth.js'
+import { createSerialQueue } from '../../../shared/lib/keyedSerialQueue.js'
 import type {
   NativeMessagingProfileRemovalResult,
   NativeMessagingProfileRenameResult,
@@ -35,7 +36,6 @@ import type {
   SiteSessionListResult
 } from '../../../shared/types/siteSession.js'
 import { Logger } from '../../core/logger.js'
-import { SerialTaskQueue } from '../../core/serialTaskQueue.js'
 import { nativeMessagingManager } from '../native-messaging/nativeMessagingManager.js'
 import {
   clearSiteSessionQuarantine,
@@ -91,7 +91,7 @@ export class SiteSessionService {
    * the selection the first one committed, instead of a snapshot taken before
    * the wipe started.
    */
-  private readonly sourceQueue = new SerialTaskQueue()
+  private readonly sourceQueue = createSerialQueue()
 
   constructor(deps: SiteSessionServiceDeps) {
     this.deps = deps

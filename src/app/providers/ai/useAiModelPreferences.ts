@@ -26,7 +26,6 @@ export function useAiModelPreferences({
   )
   const defaultAiId = registryData?.defaultAiId || 'chatgpt'
   const allAiIds = useMemo(() => registryData?.allAiIds ?? [], [registryData?.allAiIds])
-  const chromeUserAgent = registryData?.chromeUserAgent || ''
 
   const [lastSelectedAI, setLastSelectedAI] = useLocalStorageString(
     STORAGE_KEYS.LAST_SELECTED_AI,
@@ -144,7 +143,6 @@ export function useAiModelPreferences({
     aiRegistry,
     defaultAiId,
     allAiIds,
-    chromeUserAgent,
     lastSelectedAI,
     setLastSelectedAI,
     enabledModels,

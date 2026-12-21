@@ -3,9 +3,10 @@ import path from 'path'
 
 import { GOOGLE_AI_WEB_SESSION_PARTITION } from '../../../shared/constants/googleAiWebApps.js'
 import { APP_CONFIG } from '../../app/constants.js'
-import { AI_REGISTRY, INACTIVE_PLATFORMS } from '../../features/ai/aiManager.js'
+import { AI_REGISTRY } from '../../features/ai/aiManager.js'
 import type { getCacheInfo } from '../cacheCleanup/index.js'
 import { getActivityCategory } from '../cacheRegistry.js'
+import { getErrnoCode, unrefTimer } from '../coreHelpers.js'
 import {
   isLivePartition,
   normalizePartitionKey,
@@ -86,12 +87,12 @@ async function fsRetry<T>(
       return await operation()
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err))
-      const code = (err as NodeJS.ErrnoException)?.code
+      const code = getErrnoCode(err)
       if (!code || !RETRYABLE_FS_CODES.has(code)) throw lastError
       if (attempt < maxRetries) {
         await new Promise((resolve) => {
           const timer = setTimeout(resolve, baseDelayMs * Math.pow(2, attempt))
-          timer.unref?.()
+          unrefTimer(timer)
         })
       }
     }
@@ -114,12 +115,8 @@ export interface SafeCacheDirectoryResult {
 
 type DirectoryOutcome = 'removed' | 'missing' | 'blocked' | 'error'
 
-function errorCode(error: unknown): string | undefined {
-  return (error as NodeJS.ErrnoException | undefined)?.code
-}
-
 function isRetryableFsError(error: unknown): boolean {
-  const code = errorCode(error)
+  const code = getErrnoCode(error)
   return code !== undefined && RETRYABLE_FS_CODES.has(code)
 }
 
@@ -156,7 +153,7 @@ async function removeCacheDirectory(
       const ancestor = await fs.lstat(cursor)
       if (ancestor.isSymbolicLink() || !ancestor.isDirectory()) return 'error'
     } catch (error) {
-      return errorCode(error) === 'ENOENT' ? 'missing' : 'error'
+      return getErrnoCode(error) === 'ENOENT' ? 'missing' : 'error'
     }
   }
 
@@ -164,7 +161,7 @@ async function removeCacheDirectory(
   try {
     isSymlink = (await fs.lstat(target)).isSymbolicLink()
   } catch (error) {
-    return errorCode(error) === 'ENOENT' ? 'missing' : 'error'
+    return getErrnoCode(error) === 'ENOENT' ? 'missing' : 'error'
   }
 
   try {
@@ -186,7 +183,7 @@ async function removeCacheDirectory(
     return 'removed'
   } catch (error) {
     // A directory can disappear between lstat and rm; that is still a no-op.
-    if (errorCode(error) === 'ENOENT') return 'missing'
+    if (getErrnoCode(error) === 'ENOENT') return 'missing'
     return isRetryableFsError(error) ? 'blocked' : 'error'
   }
 }
@@ -218,7 +215,7 @@ export async function clearSafeCacheDirectories(
   try {
     trustedRootReal = await fs.realpath(path.resolve(userDataPath))
   } catch (error) {
-    if (errorCode(error) !== 'ENOENT') {
+    if (getErrnoCode(error) !== 'ENOENT') {
       Logger.warn('[Cache] The user data root could not be resolved for cleanup:', error)
     }
   }
@@ -305,9 +302,6 @@ function getRegisteredAiPartition(id: unknown): string | null {
   if (hasOwnKey(AI_REGISTRY, id)) {
     return normalizeClearablePartition(AI_REGISTRY[id]?.partition)
   }
-  if (hasOwnKey(INACTIVE_PLATFORMS, id)) {
-    return normalizeClearablePartition(INACTIVE_PLATFORMS[id]?.partition)
-  }
   return null
 }
 
@@ -343,7 +337,6 @@ export function getAllPartitions(): Set<string> {
   if (APP_CONFIG.PARTITIONS.AI) partitions.add(APP_CONFIG.PARTITIONS.AI)
 
   for (const p of Object.values(AI_REGISTRY)) p.partition && partitions.add(p.partition)
-  for (const p of Object.values(INACTIVE_PLATFORMS)) p.partition && partitions.add(p.partition)
 
   return partitions
 }

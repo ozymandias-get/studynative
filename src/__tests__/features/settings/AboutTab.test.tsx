@@ -12,8 +12,13 @@ import AboutTab from '@features/settings/ui/AboutTab'
 import { APP_CONSTANTS } from '@shared/constants/appConstants'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const mockUseSettings = vi.fn()
+
+vi.mock('@features/settings/hooks/useSettings', () => ({
+  useSettings: () => mockUseSettings()
+}))
 
 const copyMock = vi.fn(async () => true)
 const installMock = vi.fn(
@@ -83,23 +88,27 @@ function idleShellState(overrides: Record<string, unknown> = {}) {
   }
 }
 
-function renderAbout(overrides: Partial<ComponentProps<typeof AboutTab>> = {}) {
-  return render(
-    <AboutTab
-      appVersion="7.6.1"
-      updateStatus="idle"
-      updateInfo={null}
-      checkForUpdates={vi.fn(async () => undefined)}
-      openReleasesPage={vi.fn(async () => undefined)}
-      {...overrides}
-    />
-  )
+function settingsValues(overrides: Record<string, unknown> = {}) {
+  return {
+    appVersion: '7.6.1',
+    updateStatus: 'idle',
+    updateInfo: null,
+    checkForUpdates: vi.fn(async () => undefined),
+    openReleasesPage: vi.fn(),
+    ...overrides
+  }
+}
+
+function renderAbout(overrides: Record<string, unknown> = {}) {
+  mockUseSettings.mockReturnValue(settingsValues(overrides))
+  return render(<AboutTab />)
 }
 
 describe('AboutTab', () => {
   beforeEach(() => {
     platform = 'win32'
     shellState = idleShellState()
+    mockUseSettings.mockReturnValue(settingsValues())
     copyMock.mockClear()
     showSuccessMock.mockClear()
     showErrorMock.mockClear()

@@ -1,18 +1,20 @@
 import { useCallback, useMemo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 
 import { isSamePdfPath } from '../lib/pdfPathIdentity'
 import { usePdfTabStore } from '../store/usePdfTabStore'
 import type { UsePdfSelectionReturn } from './types'
 import { usePdfOpenActions } from './usePdfOpenActions'
-import { usePdfTabState } from './usePdfTabState'
 import { useReadingProgressPersistence } from './useReadingProgressPersistence'
 
 export function usePdfSelection(): UsePdfSelectionReturn {
+  const { pdfTabs, activePdfTabId } = usePdfTabStore(
+    useShallow((s) => ({
+      pdfTabs: s.pdfTabs,
+      activePdfTabId: s.activePdfTabId
+    }))
+  )
   const {
-    pdfTabs,
-    activePdfTabId,
-    activePdfTab,
-    pdfFile,
     setActivePdfTab: rawSetActivePdfTab,
     openPdfInTab,
     closePdfTab,
@@ -20,7 +22,13 @@ export function usePdfSelection(): UsePdfSelectionReturn {
     goToPdfHome,
     openGoogleDriveTab,
     movePdfTab
-  } = usePdfTabState()
+  } = usePdfTabStore.getState()
+
+  const activePdfTab = useMemo(() => {
+    if (!activePdfTabId) return null
+    return pdfTabs.find((tab) => tab.id === activePdfTabId) || null
+  }, [pdfTabs, activePdfTabId])
+  const pdfFile = activePdfTab?.kind === 'drive' ? null : activePdfTab?.file || null
 
   const {
     recentReadingInfo,

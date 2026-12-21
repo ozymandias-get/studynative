@@ -19,9 +19,7 @@ export function useAiSendComposerState() {
     setNoteText('')
   }, [])
 
-  const selectQuickAction = useCallback((key: QuickPresetKey | null) => {
-    setQuickActionKey(key)
-  }, [])
+  const selectQuickAction = setQuickActionKey
 
   return {
     noteText,

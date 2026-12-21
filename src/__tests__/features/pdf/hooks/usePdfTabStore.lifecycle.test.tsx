@@ -13,7 +13,6 @@
  */
 import type { PdfFile } from '@shared-core/types'
 
-import { usePdfTabState } from '@features/pdf/hooks/usePdfTabState'
 import { resetPdfTabStore, usePdfTabStore } from '@features/pdf/store/usePdfTabStore'
 import { useToastStore } from '@shared/stores/toastStore'
 
@@ -498,41 +497,6 @@ describe('usePdfTabStore', () => {
 
       expect(result.current.pdfTabs).toHaveLength(1)
       expect(result.current.pdfTabs[0]?.id).toBe(firstId)
-    })
-  })
-
-  describe('derived values', () => {
-    it('activeTab reflects the active id', () => {
-      const { result } = renderHook(() => usePdfTabState())
-      act(() => {
-        result.current.openPdfInTab(makeFile('a.pdf', '/docs/a.pdf'))
-      })
-      const tab = result.current.activePdfTab
-      expect(tab).not.toBeNull()
-      expect(tab?.file?.name).toBe('a.pdf')
-    })
-
-    it('pdfFile is null for drive tabs', () => {
-      const { result } = renderHook(() => usePdfTabState())
-      act(() => {
-        result.current.openGoogleDriveTab()
-      })
-      expect(result.current.activePdfTab?.kind).toBe('drive')
-      expect(result.current.pdfFile).toBeNull()
-    })
-
-    it('pdfFile is the file for pdf tabs', () => {
-      const { result } = renderHook(() => usePdfTabState())
-      act(() => {
-        result.current.openPdfInTab(makeFile('a.pdf', '/docs/a.pdf'))
-      })
-      expect(result.current.pdfFile?.name).toBe('a.pdf')
-    })
-
-    it('activeTab is null when no tab is active', () => {
-      const { result } = renderHook(() => usePdfTabState())
-      expect(result.current.activePdfTab).toBeNull()
-      expect(result.current.pdfFile).toBeNull()
     })
   })
 })

@@ -144,7 +144,6 @@
      scrollbars follow the same fixed palette. */
   html {
     @apply font-sans;
-    color-scheme: dark;
   }
 
   /* Native fallback for anything that is not a HeroUI control. HeroUI owns the

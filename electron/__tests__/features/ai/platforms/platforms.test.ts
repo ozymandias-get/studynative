@@ -7,29 +7,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { GOOGLE_AI_WEB_SESSION_PARTITION } from '../../../../../shared/constants/googleAiWebApps.js'
-import aistudioPlatform from '../../../../features/ai/platforms/aistudio.js'
-import chatgptPlatform from '../../../../features/ai/platforms/chatgpt.js'
-import claudePlatform from '../../../../features/ai/platforms/claude.js'
-import deepseekPlatform from '../../../../features/ai/platforms/deepseek.js'
-import geminiPlatform from '../../../../features/ai/platforms/gemini.js'
-import kimiPlatform from '../../../../features/ai/platforms/kimi.js'
-import m365Platform from '../../../../features/ai/platforms/m365.js'
-import notebooklmPlatform from '../../../../features/ai/platforms/notebooklm.js'
-import qwenPlatform from '../../../../features/ai/platforms/qwen.js'
+import { BUILTIN_AI_PLATFORMS } from '../../../../../shared/constants/aiChatCatalog.js'
 
 type Platform = Record<string, unknown> & { meta: Record<string, unknown> }
 
-const platforms: Record<string, Platform> = {
-  aistudio: aistudioPlatform as Platform,
-  chatgpt: chatgptPlatform as Platform,
-  claude: claudePlatform as Platform,
-  deepseek: deepseekPlatform as Platform,
-  gemini: geminiPlatform as Platform,
-  kimi: kimiPlatform as Platform,
-  m365: m365Platform as Platform,
-  notebooklm: notebooklmPlatform as Platform,
-  qwen: qwenPlatform as Platform
-}
+const platforms = BUILTIN_AI_PLATFORMS as unknown as Record<string, Platform>
 
 const entries = Object.entries(platforms)
 
@@ -76,7 +58,7 @@ describe('AI platform input selectors', () => {
   )
 
   it('deepseek stores its primary circular composer send button', () => {
-    const button = (deepseekPlatform.selectors as { button?: string | null } | undefined)?.button
+    const button = (platforms.deepseek.selectors as { button?: string | null } | undefined)?.button
     expect(button).toBeTypeOf('string')
     expect(button).toContain('ds-button--primary')
     expect(button).toContain('ds-button--filled')
@@ -84,10 +66,10 @@ describe('AI platform input selectors', () => {
   })
 
   it.each([
-    ['gemini', geminiPlatform],
-    ['aistudio', aistudioPlatform],
-    ['notebooklm', notebooklmPlatform],
-    ['kimi', kimiPlatform]
+    ['gemini', platforms.gemini],
+    ['aistudio', platforms.aistudio],
+    ['notebooklm', platforms.notebooklm],
+    ['kimi', platforms.kimi]
   ])('%s stores its own input selector', (_id, platform) => {
     const input = getInput(platform as unknown as Platform)
     expect(input).toBeTypeOf('string')

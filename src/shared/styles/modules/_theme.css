@@ -157,17 +157,7 @@
  * untouched: `status-invalid-field` keeps its danger outline/border.
  */
 @layer utilities {
-  :is(
-    .input,
-    .textarea,
-    .input-group,
-    .number-field__group,
-    .date-input-group,
-    .color-input-group,
-    .input-otp__slot,
-    .combo-box [data-slot='input'],
-    .search-field__group
-  ):is(
+  :is(.input, .textarea, .input-group, .search-field__group):is(
     :focus,
     :focus-within,
     [data-active='true'],
@@ -188,17 +178,7 @@
  * and keeps its single border.
  */
 @layer components {
-  :is(
-    .tooltip,
-    .popover,
-    .select__popover,
-    .dropdown__popover,
-    .autocomplete__popover,
-    .combo-box__popover,
-    .date-picker__popover,
-    .date-range-picker__popover,
-    .color-picker__popover
-  ) {
+  :is(.tooltip, .popover, .select__popover, .dropdown__popover, .color-picker__popover) {
     border: 1px solid var(--border);
   }
 }

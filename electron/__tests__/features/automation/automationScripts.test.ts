@@ -1,9 +1,7 @@
-import {
-  generateAutoSendScript,
-  generateClickSendScript,
-  generateFocusScript,
-  generateWaitForSubmitReadyScript
-} from '@electron/features/automation/automationScripts'
+import { generateAutoSendScript } from '@electron/features/automation/automationScripts/generators/autoSend'
+import { generateClickSendScript } from '@electron/features/automation/automationScripts/generators/clickSend'
+import { generateFocusScript } from '@electron/features/automation/automationScripts/generators/focus'
+import { generateWaitForSubmitReadyScript } from '@electron/features/automation/automationScripts/generators/submitReady'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -103,7 +103,6 @@ vi.mock('../../../features/ai/aiManager.js', () => ({
       partition: 'persist:ai_setup_fail'
     }
   },
-  INACTIVE_PLATFORMS: {},
   CHROME_USER_AGENT: 'Mozilla/5.0 Chrome/999'
 }))
 

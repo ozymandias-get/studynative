@@ -36,7 +36,7 @@ import {
   GOOGLE_AI_WEB_SESSION_PARTITION,
   GOOGLE_WEB_SESSION_APPS
 } from '../../../shared/constants/googleAiWebApps.js'
-import { AI_REGISTRY, INACTIVE_PLATFORMS } from '../../features/ai/aiManager.js'
+import { AI_REGISTRY } from '../../features/ai/aiManager.js'
 
 /** Partition key used for `session.defaultSession` (the app's own UI). */
 export const APP_SESSION_PARTITION = 'app'
@@ -179,19 +179,23 @@ function doesHostMatch(host: string, trustedHost: string): boolean {
  */
 const builtinTrustedHosts = new Map<string, Set<string>>()
 
-const registerBuiltin = (partition: string | undefined, url: string | undefined): void => {
-  if (!partition || !url) return
-  const host = hostnameOf(url)
-  if (!host) return
+const addBuiltinHost = (partition: string, host: string): void => {
   const existing = builtinTrustedHosts.get(partition)
   if (existing) existing.add(host)
   else builtinTrustedHosts.set(partition, new Set([host]))
 }
 
-for (const platform of Object.values(AI_REGISTRY)) {
-  registerBuiltin(platform.partition, platform.url)
+const registerBuiltin = (partition: string | undefined, url: string | undefined): void => {
+  if (!partition || !url) return
+  const host = hostnameOf(url)
+  if (!host) return
+  addBuiltinHost(partition, host)
+  // Keep the bare apex trusted alongside a `www.` entry URL so a legacy
+  // provider link that drops the subdomain stays on the same partition.
+  if (host.startsWith('www.')) addBuiltinHost(partition, host.slice(4))
 }
-for (const platform of Object.values(INACTIVE_PLATFORMS)) {
+
+for (const platform of Object.values(AI_REGISTRY)) {
   registerBuiltin(platform.partition, platform.url)
 }
 for (const googleApp of GOOGLE_WEB_SESSION_APPS) {
@@ -225,8 +229,8 @@ export function unregisterCustomPlatformOrigin(partition: string): void {
 
 /**
  * Partitions a managed remote view may use. Derived from the registry, so this
- * stays in sync with AI_REGISTRY / INACTIVE_PLATFORMS / the Google session
- * partition instead of drifting from a hard-coded copy.
+ * stays in sync with AI_REGISTRY / the Google session partition instead of
+ * drifting from a hard-coded copy.
  */
 export function isAllowedManagedViewPartition(partition: unknown): boolean {
   if (typeof partition !== 'string' || partition.length === 0) return false

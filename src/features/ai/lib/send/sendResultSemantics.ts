@@ -43,21 +43,19 @@ export function isVerifiedSubmitOutcome(outcome: unknown): outcome is 'observed'
  *
  * `true` yalnızca şu durumlarda döner:
  * - `success === true`, hata alanı boş,
- * - aşama `partial`/`uncertain`/`not_started` değil,
+ * - aşama tanımlıysa yalnızca `'applied'` olabilir; bilinmeyen veya çelişkili
+ *   aşamalar güvenli taraf lehine reddedilir,
  * - submit sonucu `observed` ya da `input_only` **veya** submit sonucu yokken
  *   aşama açıkça `applied`.
  *
- * API gönderimlerinin gerçek başarı sözleşmesi `{ success: true,
- * stage: 'applied' }` şeklindedir; bu yüzden eksik `submitOutcome` tek başına
- * red nedeni değildir. Eksik **aşama** ise kanıt yokluğudur: bilinmeyen eski
- * üreticiler taslağı tüketemez.
+ * Eksik **aşama** kanıt yokluğudur: bilinmeyen eski üreticiler taslağı
+ * tüketemez.
  */
 export function canConsumeDraftForSendResult(result: SendResultLike): boolean {
   if (result.success !== true) return false
   if (readSendResultError(result)) return false
 
   const stage = result.stage === '' ? undefined : result.stage
-  if (stage === 'not_started' || stage === 'partial' || stage === 'uncertain') return false
   if (stage !== undefined && stage !== null && stage !== 'applied') return false
 
   const outcome = result.submitOutcome

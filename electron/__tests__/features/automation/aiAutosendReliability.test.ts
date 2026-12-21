@@ -8,7 +8,7 @@
  *   C) Uzun metinde framework modeline girmeyen DOM eklemesi,
  *   D) Sentetik Enter'ın sahte başarı sayılması.
  */
-import { generateAutoSendScript } from '@electron/features/automation/automationScripts'
+import { generateAutoSendScript } from '@electron/features/automation/automationScripts/generators/autoSend'
 import type { SubmitMode } from '@shared-core/types'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

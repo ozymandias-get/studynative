@@ -7,6 +7,7 @@ const TEST_FILES = '**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'
 
 const COMMON_EXCLUDES = [
   'src/__tests__/setup.ts',
+  'electron/__tests__/setup.ts',
   'dist/**',
   'dist-electron/**',
   'release/**',
@@ -62,7 +63,7 @@ export default defineConfig({
           pool: 'threads',
           maxWorkers: 4,
           clearMocks: false,
-          setupFiles: './src/__tests__/setup.ts',
+          setupFiles: './electron/__tests__/setup.ts',
           include: NODE_TESTS,
           exclude: COMMON_EXCLUDES
         }
@@ -114,8 +115,5 @@ export default defineConfig({
         }
       }
     }
-  },
-  resolve: {
-    alias: viteAliases
   }
 })

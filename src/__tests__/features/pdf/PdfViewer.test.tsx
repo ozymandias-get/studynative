@@ -26,8 +26,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@app/providers/ai-context', () => ({
   useAiState: () => ({
-    autoSend: false,
-    chromeUserAgent: 'mock-user-agent'
+    autoSend: false
   }),
   useAiSessionUiPrefsState: () => ({
     autoSend: false

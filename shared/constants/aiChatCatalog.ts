@@ -1,4 +1,5 @@
 import type { AiPlatform } from '../types/ai.js'
+import { GOOGLE_AI_WEB_SESSION_PARTITION } from './googleAiWebApps.js'
 
 /** Web chat entry points, not a traffic ranking or an API model inventory.
  * Existing specialised providers keep their selectors and session partitions.
@@ -108,7 +109,7 @@ export function getAiServiceColor(id: string): string | undefined {
   return AI_SERVICE_COLORS[id]
 }
 
-/** Provider-specific domain guards for the legacy inactive platform subset. */
+/** Provider-specific domain guards for the catalogue entries. */
 const AI_SERVICE_DOMAIN_REGEXES: Record<string, string> = {
   copilot: '^https://copilot\\.microsoft\\.com(/conversation)?/?$',
   grok: '^https://(www\\.)?grok\\.com(/chat(/[a-zA-Z0-9-]+)?)?/?$',
@@ -117,16 +118,6 @@ const AI_SERVICE_DOMAIN_REGEXES: Record<string, string> = {
   mistral: '^https://chat\\.mistral\\.ai(/chat(/[a-zA-Z0-9-]+)?)?/?$',
   perplexity: '^https://(www\\.)?perplexity\\.ai(/search(/[a-zA-Z0-9-]+)?)?/?$'
 }
-
-/** Providers that predate the catalogue and keep a legacy inactive alias. */
-export const INACTIVE_AI_CHAT_PLATFORM_IDS = [
-  'copilot',
-  'grok',
-  'huggingchat',
-  'manus',
-  'mistral',
-  'perplexity'
-] as const
 
 /** Legacy display names that differed from the catalogue label. */
 const AI_SERVICE_META_NAMES: Record<string, string> = {
@@ -157,3 +148,171 @@ export const ADDITIONAL_AI_CHAT_PLATFORMS: Record<string, AiPlatform> = Object.f
     ]
   })
 )
+
+type BuiltinPlatformDefinition = {
+  id: string
+  name: string
+  url: string
+  partition?: string
+  icon?: string
+  color?: string
+  selectors?: NonNullable<AiPlatform['selectors']>
+  meta?: NonNullable<AiPlatform['meta']>
+}
+
+function definePlatform(platform: BuiltinPlatformDefinition): AiPlatform {
+  return {
+    ...platform,
+    selectors: { input: null, button: null, waitFor: null, ...platform.selectors },
+    meta: { displayName: platform.name, ...platform.meta }
+  }
+}
+
+/**
+ * The nine built-in platforms the app ships with, shared by the main-process
+ * registry and the browser preview fallback so metadata cannot drift.
+ */
+export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
+  chatgpt: definePlatform({
+    id: 'chatgpt',
+    name: 'ChatGPT',
+    url: 'https://chatgpt.com',
+    partition: 'persist:ai_chatgpt',
+    icon: 'chatgpt',
+    color: '#10a37f',
+    meta: {
+      submitMode: 'mixed',
+      domainRegex: '^https://(chat\\.)?chatgpt\\.com(/.*)?$'
+    }
+  }),
+  gemini: definePlatform({
+    id: 'gemini',
+    name: 'Gemini',
+    url: 'https://gemini.google.com/app',
+    partition: GOOGLE_AI_WEB_SESSION_PARTITION,
+    icon: 'gemini',
+    color: '#f9ab00',
+    selectors: {
+      input:
+        'div.ql-editor[role=\"textbox\"], rich-textarea textarea, rich-textarea div[contenteditable=\"true\"][role=\"textbox\"], div[contenteditable=\"true\"][role=\"textbox\"], div[role=\"textbox\"], textarea[placeholder*=\"Message\" i], textarea[placeholder*=\"Ask\" i], textarea, [contenteditable=\"true\"], [role=\"textbox\"], textarea:not([disabled])',
+      button:
+        'button.send-button, button[aria-label*="Send" i], button[aria-label*="Send message" i], button[aria-label*="Gönder" i], button[aria-label*="Gonder" i], [role="button"][aria-label*="Send" i], [role="button"][aria-label*="Gönder" i], [role="button"][aria-label*="Gonder" i], button[data-test-id*="send" i], button[data-testid*="send" i], [data-testid*="send" i][role="button"], button[mattooltip*="Send" i], button[mattooltip*="Gonder" i], button[type="submit"]',
+      waitFor:
+        'div.ql-editor[role=\"textbox\"], rich-textarea textarea, div[role=\"textbox\"], textarea, [contenteditable=\"true\"], [role=\"textbox\"]'
+    },
+    meta: {
+      submitMode: 'mixed',
+      domainRegex: '^https://(www\\.)?gemini\\.google\\.com(/.*)?$'
+    }
+  }),
+  aistudio: definePlatform({
+    id: 'aistudio',
+    name: 'AI Studio',
+    url: 'https://aistudio.google.com/welcome',
+    partition: GOOGLE_AI_WEB_SESSION_PARTITION,
+    icon: 'aistudio',
+    color: '#4285f4',
+    selectors: {
+      input:
+        'textarea, ms-autosize-textarea textarea, div[contenteditable=\"true\"][role=\"textbox\"], div[role=\"textbox\"]',
+      button:
+        'button[aria-label*=\"Run\" i], button[aria-label*=\"Generate\" i], button[aria-label*=\"Send\" i], button[aria-label*=\"Submit\" i]',
+      waitFor: 'textarea, ms-autosize-textarea textarea, div[role=\"textbox\"]'
+    },
+    meta: {
+      submitMode: 'mixed',
+      domainRegex: '^https://aistudio\\.google\\.com(/.*)?$'
+    }
+  }),
+  notebooklm: definePlatform({
+    id: 'notebooklm',
+    name: 'NotebookLM',
+    url: 'https://notebook.google.com',
+    partition: GOOGLE_AI_WEB_SESSION_PARTITION,
+    icon: 'notebooklm',
+    color: '#4285f4',
+    selectors: {
+      input:
+        'textarea.query-box-input, textarea[aria-label="Query box"], textarea[aria-label="Sorgu kutusu"], textarea[placeholder*="Ask a question or" i], textarea[placeholder*="Soru sorun veya" i]',
+      button:
+        'form .submit-button button, .query-box .submit-button button, .query-box button[aria-label*="Send" i], .query-box button[aria-label*="Gönder" i]',
+      waitFor: 'textarea.query-box-input, .query-box form, .query-box textarea'
+    },
+    meta: {
+      submitMode: 'mixed',
+      domainRegex: '^https://notebook\\.google\\.com(/.*)?$'
+    }
+  }),
+  deepseek: definePlatform({
+    id: 'deepseek',
+    name: 'DeepSeek',
+    url: 'https://chat.deepseek.com',
+    partition: 'persist:ai_deepseek',
+    icon: 'deepseek',
+    color: '#4285f4',
+    selectors: {
+      button: 'div[role="button"].ds-button--primary.ds-button--filled.ds-button--circle'
+    },
+    meta: {
+      submitMode: 'mixed',
+      domainRegex: '^https://chat\\.deepseek\\.com(/.*)?$',
+      imageWaitTime: 2000
+    }
+  }),
+  qwen: definePlatform({
+    id: 'qwen',
+    name: 'Qwen',
+    url: 'https://chat.qwen.ai',
+    partition: 'persist:ai_qwen',
+    icon: 'qwen',
+    color: '#6366f1',
+    meta: {
+      submitMode: 'click',
+      domainRegex: '^https://chat\\.(qwenlm|qwen)\\.ai(/.*)?$'
+    }
+  }),
+  claude: definePlatform({
+    id: 'claude',
+    name: 'Claude',
+    url: 'https://claude.ai',
+    partition: 'persist:ai_claude',
+    icon: 'claude',
+    color: '#d97757',
+    meta: {
+      submitMode: 'click',
+      domainRegex: '^https://claude\\.ai(/.*)?$'
+    }
+  }),
+  kimi: definePlatform({
+    id: 'kimi',
+    name: 'Kimi',
+    url: 'https://kimi.com',
+    partition: 'persist:ai_kimi',
+    icon: 'kimi',
+    color: '#ff6b6b',
+    selectors: {
+      input:
+        'textarea[placeholder*="Message"], textarea[placeholder*="message"], div[contenteditable="true"]',
+      button: 'button[type="submit"], .send-button, [data-testid="send-button"]',
+      waitFor: 'textarea, div[contenteditable="true"]'
+    },
+    meta: {
+      submitMode: 'enter_key',
+      domainRegex: '^https://(kimi\\.moonshot\\.cn|kimi\\.com)(/.*)?$',
+      imageWaitTime: 1000
+    }
+  }),
+  m365: definePlatform({
+    id: 'm365',
+    name: 'M365 Copilot',
+    url: 'https://m365.cloud.microsoft/chat',
+    partition: 'persist:ai_m365',
+    icon: 'copilot',
+    color: '#00a4ef',
+    meta: {
+      submitMode: 'mixed',
+      domainRegex: '^https://m365\\.cloud\\.microsoft/chat(/.*)?(\\?.*)?$',
+      imageWaitTime: 2000
+    }
+  })
+}

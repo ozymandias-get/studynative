@@ -71,8 +71,6 @@ export interface AiDraftImageItem {
 export type AiDraftItem = AiDraftTextItem | AiDraftImageItem
 
 interface AiContextState {
-  isRegistryLoaded: boolean
-  chromeUserAgent: string
   tabs: Tab[]
   activeTabId: string
   aiViewRequestNonce: number
@@ -90,15 +88,8 @@ export type AiTabsListSliceState = Pick<AiContextState, 'tabs'>
 /** Aktif sekme ve seçili model (liste uzunluğu değişmeden güncellenebilir). */
 export type AiTabFocusSliceState = Pick<AiContextState, 'activeTabId' | 'currentAI'>
 
-/** Sadece AiViewSurface'in abone olduğu nonce — bu değer değiştiğinde tüm sekme tüketicilerinin
- *  gereksiz yere yeniden render olmasını önler. openAiWorkspace her çağrıldığında artar. */
-export type AiViewRequestNonceState = Pick<AiContextState, 'aiViewRequestNonce'>
-
 /** Birleşik sekme dilimi (`useAiTabsList` / `useAiTabFocus` ile daha dar abonelik mümkün). */
 export type AiTabsSliceState = AiTabsListSliceState & AiTabFocusSliceState
-
-/** Yükleme + UA — model/site listesinden ayrı; PDF viewer yalnızca buna abone olabilir. */
-export type AiRegistryMetaSliceState = Pick<AiContextState, 'isRegistryLoaded' | 'chromeUserAgent'>
 
 /** Platformlar + etkin modeller — UA değişmeden güncellenebilir. */
 export type AiModelsCatalogSliceState = Pick<

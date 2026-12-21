@@ -1,6 +1,5 @@
 import {
   AiProvider,
-  AiRegistryMetaSliceContext,
   useAiContent,
   useAiContentHostActions,
   useAiMessagingActions,
@@ -14,7 +13,7 @@ import {
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
-import { type ReactNode, useContext, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockShowSuccess = vi.fn()
@@ -64,11 +63,9 @@ vi.mock('@shared/lib/logger', () => ({
 /**
  * Test harness that mirrors the shape the removed wide `useAi()` aggregate hook
  * used to expose, but built from the narrow per-slice hooks that production
- * code actually consumes. `AiRegistryMetaSliceContext` has no narrow hook, so
- * it is read directly through `useContext`.
+ * code actually consumes.
  */
 const useAiHarness = () => {
-  const registryMeta = useContext(AiRegistryMetaSliceContext)
   const tabsList = useAiTabsList()
   const tabFocus = useAiTabFocus()
   const viewRequestNonce = useAiViewRequestNonce()
@@ -79,7 +76,6 @@ const useAiHarness = () => {
   const messagingActions = useAiMessagingActions()
   const content = useAiContent()
   return {
-    ...registryMeta,
     ...tabsList,
     ...tabFocus,
     aiViewRequestNonce: viewRequestNonce, // <- the narrow hook returns the NUMBER
@@ -109,8 +105,7 @@ describe('AiContext', () => {
         claude: { id: 'claude', name: 'Claude' }
       },
       defaultAiId: 'chatgpt',
-      allAiIds: ['chatgpt', 'claude'],
-      chromeUserAgent: 'Mozilla/5.0'
+      allAiIds: ['chatgpt', 'claude']
     })
   })
 
@@ -135,9 +130,7 @@ describe('AiContext', () => {
   it('loads registry on mount', async () => {
     const { result } = renderHook(() => useAiHarness(), { wrapper: createWrapper() })
 
-    await waitFor(() => {
-      expect(result.current.isRegistryLoaded).toBe(true)
-    })
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
 
     expect(mockGetAiRegistry).toHaveBeenCalled()
     expect(result.current.aiSites['chatgpt']).toBeDefined()
@@ -166,7 +159,7 @@ describe('AiContext', () => {
 
   it('publishes favorite actions and updated selections through the shared model contexts', async () => {
     const { result } = renderHook(() => useAiHarness(), { wrapper: createWrapper() })
-    await waitFor(() => expect(result.current.isRegistryLoaded).toBe(true))
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
     act(() => result.current.setEnabledModels(['chatgpt']))
     act(() => result.current.toggleFavoriteModel('claude'))
     expect(result.current.favoriteModels).toEqual(['claude'])
@@ -177,7 +170,7 @@ describe('AiContext', () => {
 
   it('manages tabs (add, switch)', async () => {
     const { result } = renderHook(() => useAiHarness(), { wrapper: createWrapper() })
-    await waitFor(() => expect(result.current.isRegistryLoaded).toBe(true))
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
 
     expect(result.current.tabs).toHaveLength(0)
     expect(result.current.activeTabId).toBe('')
@@ -208,7 +201,7 @@ describe('AiContext', () => {
 
   it('opens the requested AI workspace and bumps the reveal nonce', async () => {
     const { result } = renderHook(() => useAiHarness(), { wrapper: createWrapper() })
-    await waitFor(() => expect(result.current.isRegistryLoaded).toBe(true))
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
 
     act(() => {
       result.current.openAiWorkspace('chatgpt')
@@ -232,7 +225,7 @@ describe('AiContext', () => {
 
   it('closes tabs and returns to the home state when the last tab closes', async () => {
     const { result } = renderHook(() => useAiHarness(), { wrapper: createWrapper() })
-    await waitFor(() => expect(result.current.isRegistryLoaded).toBe(true))
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
 
     act(() => {
       result.current.addTab('chatgpt')
@@ -267,7 +260,7 @@ describe('AiContext', () => {
 
   it('reorders tabs by drag position', async () => {
     const { result } = renderHook(() => useAiHarness(), { wrapper: createWrapper() })
-    await waitFor(() => expect(result.current.isRegistryLoaded).toBe(true))
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
 
     act(() => {
       result.current.addTab('chatgpt')
@@ -290,7 +283,7 @@ describe('AiContext', () => {
 
   it('wraps sending text with toast notifications', async () => {
     const { result } = renderHook(() => useAiHarness(), { wrapper: createWrapper() })
-    await waitFor(() => expect(result.current.isRegistryLoaded).toBe(true))
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
 
     // Simulate normal user flow: open an AI workspace and register the content.
     // Without this, the auto-open path would wait for a content that never mounts
@@ -328,7 +321,7 @@ describe('AiContext', () => {
 
   it('does not let stale content cleanup remove a replacement instance', async () => {
     const { result } = renderHook(() => useAiHarness(), { wrapper: createWrapper() })
-    await waitFor(() => expect(result.current.isRegistryLoaded).toBe(true))
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
 
     act(() => {
       result.current.openAiWorkspace('chatgpt')
@@ -358,7 +351,7 @@ describe('AiContext', () => {
     } as unknown as Window['electronAPI']
 
     const { result } = renderHook(() => useAiHarness(), { wrapper: createWrapper() })
-    await waitFor(() => expect(result.current.isRegistryLoaded).toBe(true))
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
 
     act(() => {
       result.current.openAiWorkspace('chatgpt')
@@ -376,7 +369,7 @@ describe('AiContext', () => {
 
   it('closes the tab without offering an undo toast', async () => {
     const { result } = renderHook(() => useAiHarness(), { wrapper: createWrapper() })
-    await waitFor(() => expect(result.current.isRegistryLoaded).toBe(true))
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
 
     act(() => {
       result.current.openAiWorkspace('chatgpt')

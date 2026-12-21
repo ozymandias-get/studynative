@@ -21,7 +21,6 @@ vi.mock('../../../features/ai/aiManager.js', () => ({
       partition: 'persist:ai_chatgpt'
     }
   },
-  INACTIVE_PLATFORMS: {},
   CHROME_USER_AGENT: 'ua'
 }))
 

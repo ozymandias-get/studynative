@@ -14,3 +14,10 @@ export function unrefTimer(timer: UnrefableTimer | number | null | undefined): v
     timer.unref()
   }
 }
+
+/** Reads a Node errno code from an unknown thrown value. */
+export function getErrnoCode(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return undefined
+  const code = (error as NodeJS.ErrnoException).code
+  return typeof code === 'string' ? code : undefined
+}

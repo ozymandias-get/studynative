@@ -5,7 +5,6 @@
   "ai_platforms_hint": "Star a platform to add it to Favorites on AI Home. Set the default platform in its General section. Disabled platforms stay reachable from AI Home's platform search and “Show all platforms”.",
   "ai_last_model_protection": "At least one AI platform must stay enabled.",
   "settings_group_workspace": "AI & WORKSPACE",
-  "settings_group_integration": "AUTOMATION & INTEGRATIONS",
   "settings_group_preferences": "PREFERENCES",
   "settings_group_app": "SYSTEM & DIAGNOSTICS",
   "settings_unsaved_changes_title": "Unsaved changes",

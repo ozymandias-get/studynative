@@ -27,7 +27,7 @@ import { canonicalizeHostname, normalizeSubmitMode } from '../../../shared/selec
 import type { AiPlatform } from '../../../shared/types/ai.js'
 import type { SubmitMode } from '../../../shared/types/automation.js'
 import { type AiConfigMap, resolveConfigForHostname } from './aiConfigDomain.js'
-import { AI_REGISTRY, INACTIVE_PLATFORMS } from './aiManager.js'
+import { AI_REGISTRY } from './aiManager.js'
 import { readCustomPlatforms } from './customPlatformStore.js'
 
 /** The locator fields the existing selector schema supports. */
@@ -131,8 +131,8 @@ function resolveHosts(entries: SelectorSiteTarget[]): SelectorSiteTarget[] {
 /**
  * Every site the app can pick on.
  *
- * Built-in platforms, the inactive ones (a user may still open them) and the
- * user-added sites are all included; duplicates are collapsed by host.
+ * Built-in platforms and the user-added sites are all included; duplicates are
+ * collapsed by host.
  */
 export async function buildSelectorSiteTargets(): Promise<SelectorSiteTarget[]> {
   const entries: SelectorSiteTarget[] = []
@@ -147,7 +147,6 @@ export async function buildSelectorSiteTargets(): Promise<SelectorSiteTarget[]> 
   }
 
   for (const [siteId, platform] of Object.entries(AI_REGISTRY)) add(platform, siteId)
-  for (const [siteId, platform] of Object.entries(INACTIVE_PLATFORMS)) add(platform, siteId)
   for (const app of GOOGLE_WEB_SESSION_APPS) {
     add({ id: app.id, name: app.name, url: app.url }, app.id)
   }

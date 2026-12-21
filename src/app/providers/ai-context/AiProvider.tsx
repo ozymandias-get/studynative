@@ -19,7 +19,6 @@ import {
   AiMessagingActionsContext,
   AiModelActionsContext,
   AiModelsCatalogSliceContext,
-  AiRegistryMetaSliceContext,
   AiSessionActionsContext,
   AiSessionUiPrefsSliceContext,
   AiSitesContext,
@@ -41,7 +40,6 @@ function AiProvider({ children }: { children: ReactNode }) {
     aiRegistry,
     defaultAiId,
     allAiIds,
-    chromeUserAgent,
     lastSelectedAI,
     setLastSelectedAI,
     enabledModels,
@@ -172,9 +170,6 @@ function AiProvider({ children }: { children: ReactNode }) {
     tabs,
     activeTabId,
     currentAI,
-    aiViewRequestNonce,
-    isRegistryLoaded,
-    chromeUserAgent,
     aiSites: aiRegistry,
     enabledModels,
     defaultAiModel,
@@ -205,55 +200,49 @@ function AiProvider({ children }: { children: ReactNode }) {
     <AiSitesContext.Provider value={aiRegistry}>
       <AiTabsListContext.Provider value={contextValues.tabsListValue}>
         <AiTabFocusContext.Provider value={contextValues.tabFocusValue}>
-          <AiViewRequestNonceContext.Provider value={contextValues.viewRequestNonceValue}>
-            <AiRegistryMetaSliceContext.Provider value={contextValues.registryMetaValue}>
-              <AiModelsCatalogSliceContext.Provider value={contextValues.modelsCatalogValue}>
-                <AiSessionUiPrefsSliceContext.Provider
-                  value={contextValues.sessionUiPrefsSliceValue}
-                >
-                  <AiContentContext.Provider value={contextValues.contentValue}>
-                    <AiContentPresenceContext.Provider value={contextValues.contentPresenceValue}>
-                      <AiTabActionsContext.Provider value={contextValues.tabActionsValue}>
-                        <AiModelActionsContext.Provider value={contextValues.modelActionsValue}>
-                          <AiSessionActionsContext.Provider
-                            value={contextValues.sessionActionsValue}
+          <AiViewRequestNonceContext.Provider value={aiViewRequestNonce}>
+            <AiModelsCatalogSliceContext.Provider value={contextValues.modelsCatalogValue}>
+              <AiSessionUiPrefsSliceContext.Provider value={contextValues.sessionUiPrefsSliceValue}>
+                <AiContentContext.Provider value={contextValues.contentValue}>
+                  <AiContentPresenceContext.Provider value={contextValues.contentPresenceValue}>
+                    <AiTabActionsContext.Provider value={contextValues.tabActionsValue}>
+                      <AiModelActionsContext.Provider value={contextValues.modelActionsValue}>
+                        <AiSessionActionsContext.Provider value={contextValues.sessionActionsValue}>
+                          <AiContentHostActionsContext.Provider
+                            value={contextValues.contentHostActionsValue}
                           >
-                            <AiContentHostActionsContext.Provider
-                              value={contextValues.contentHostActionsValue}
+                            <AiMessagingActionsContext.Provider
+                              value={contextValues.messagingActionsValue}
                             >
-                              <AiMessagingActionsContext.Provider
-                                value={contextValues.messagingActionsValue}
-                              >
-                                {isError ? (
-                                  <div
-                                    role="alert"
-                                    className="bg-background flex h-screen w-screen flex-col items-center justify-center gap-3 p-6 text-center"
+                              {isError ? (
+                                <div
+                                  role="alert"
+                                  className="bg-background flex h-screen w-screen flex-col items-center justify-center gap-3 p-6 text-center"
+                                >
+                                  <p className="text-foreground text-sn-14 font-medium">
+                                    {t('error_registry_not_loaded')}
+                                  </p>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="text-sn-14 h-auto px-4 py-2 md:h-auto"
+                                    onClick={() => void refetch()}
                                   >
-                                    <p className="text-foreground text-sn-14 font-medium">
-                                      {t('error_registry_not_loaded')}
-                                    </p>
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      className="text-sn-14 h-auto px-4 py-2 md:h-auto"
-                                      onClick={() => void refetch()}
-                                    >
-                                      {t('try_again')}
-                                    </Button>
-                                  </div>
-                                ) : isRegistryLoaded && isTabsInitialized ? (
-                                  children
-                                ) : null}
-                              </AiMessagingActionsContext.Provider>
-                            </AiContentHostActionsContext.Provider>
-                          </AiSessionActionsContext.Provider>
-                        </AiModelActionsContext.Provider>
-                      </AiTabActionsContext.Provider>
-                    </AiContentPresenceContext.Provider>
-                  </AiContentContext.Provider>
-                </AiSessionUiPrefsSliceContext.Provider>
-              </AiModelsCatalogSliceContext.Provider>
-            </AiRegistryMetaSliceContext.Provider>
+                                    {t('try_again')}
+                                  </Button>
+                                </div>
+                              ) : isRegistryLoaded && isTabsInitialized ? (
+                                children
+                              ) : null}
+                            </AiMessagingActionsContext.Provider>
+                          </AiContentHostActionsContext.Provider>
+                        </AiSessionActionsContext.Provider>
+                      </AiModelActionsContext.Provider>
+                    </AiTabActionsContext.Provider>
+                  </AiContentPresenceContext.Provider>
+                </AiContentContext.Provider>
+              </AiSessionUiPrefsSliceContext.Provider>
+            </AiModelsCatalogSliceContext.Provider>
           </AiViewRequestNonceContext.Provider>
         </AiTabFocusContext.Provider>
       </AiTabsListContext.Provider>

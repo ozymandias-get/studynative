@@ -18,10 +18,10 @@ import { getCacheInfo, runManualCleanup } from '../cacheCleanup/index.js'
 import { hasTrustedIpcSender } from '../ipcSecurity.js'
 import { beginPartitionCleanup, normalizePartitionKey } from '../livePartitionRegistry.js'
 import { Logger } from '../logger.js'
-import * as cacheStore from './cache.js'
 import {
   clearSafeCacheDirectories,
   getCachedCacheInfo,
+  getCacheInfoGeneration,
   getStoredPartitions,
   invalidateCacheInfo,
   isProtectedPartition,
@@ -33,30 +33,20 @@ import {
 const { IPC_CHANNELS } = APP_CONFIG
 type PartitionStorageKind = (typeof APP_CONFIG.CLEANUP.PARTITION_STORAGE_TYPES)[number]
 
-const SHARED_GOOGLE_PARTITION = GOOGLE_AI_WEB_SESSION_PARTITION.replace(/^persist:/, '')
-
 async function clearPartitionCaches(
   partitions: Iterable<string>,
-  storages: readonly PartitionStorageKind[],
-  shouldRunInParallel = true
+  storages: readonly PartitionStorageKind[]
 ): Promise<void> {
   const clear = async (partition: string) => {
     const partitionSession = session.fromPartition(partition)
     await partitionSession.clearCache()
     await partitionSession.clearStorageData({ storages: [...storages] })
   }
-  const list = [...partitions]
-  if (shouldRunInParallel) {
-    await Promise.all(list.map(clear))
-    return
-  }
-  for (const partition of list) {
-    await clear(partition)
-  }
+  await Promise.all([...partitions].map(clear))
 }
 
 function isSharedGooglePartition(partition: string): boolean {
-  return partition.replace(/^persist:/, '') === SHARED_GOOGLE_PARTITION
+  return normalizePartitionKey(partition) === normalizePartitionKey(GOOGLE_AI_WEB_SESSION_PARTITION)
 }
 
 function classifyCleanup(
@@ -73,16 +63,6 @@ export function registerCacheHandlers(): void {
     generation: number
     promise: Promise<Awaited<ReturnType<typeof getCacheInfo>>>
   } | null = null
-  let localCacheInfoGeneration = 0
-  const readCacheInfoGeneration = (): number => {
-    const generationReader = (cacheStore as { getCacheInfoGeneration?: () => number })
-      .getCacheInfoGeneration
-    return typeof generationReader === 'function' ? generationReader() : localCacheInfoGeneration
-  }
-  const invalidateCacheInfoWithGeneration = (): void => {
-    localCacheInfoGeneration += 1
-    invalidateCacheInfo()
-  }
 
   registerIpcHandler(
     IPC_CHANNELS.CLEAR_CACHE,
@@ -128,7 +108,7 @@ export function registerCacheHandlers(): void {
             defaultSessionCleared: hasDefaultSessionCleared
           }
         })
-        invalidateCacheInfoWithGeneration()
+        invalidateCacheInfo()
 
         const errors =
           cleanup.errors +
@@ -152,7 +132,7 @@ export function registerCacheHandlers(): void {
 
         return success(result)
       } catch (error) {
-        invalidateCacheInfoWithGeneration()
+        invalidateCacheInfo()
         Logger.error('[IPC] Failed to clear cache:', error)
         return success<CacheCleanupResult>({
           status: 'failed',
@@ -221,7 +201,7 @@ export function registerCacheHandlers(): void {
             false,
             new Set([normalizePartitionKey(partition)])
           )
-          invalidateCacheInfoWithGeneration()
+          invalidateCacheInfo()
 
           if (directories.errors > 0 || directories.blocked > 0) {
             Logger.warn(
@@ -235,7 +215,7 @@ export function registerCacheHandlers(): void {
           release()
         }
       } catch (error) {
-        invalidateCacheInfoWithGeneration()
+        invalidateCacheInfo()
         Logger.error('[IPC] Failed to clear model data:', error)
         return success(false)
       }
@@ -250,7 +230,7 @@ export function registerCacheHandlers(): void {
       const cached = getCachedCacheInfo()
       if (cached) return success(cached)
 
-      const generation = readCacheInfoGeneration()
+      const generation = getCacheInfoGeneration()
       if (!pendingCacheInfo || pendingCacheInfo.generation !== generation) {
         const scanStartedAt = Date.now()
         let nextPromise: Promise<Awaited<ReturnType<typeof getCacheInfo>>>
@@ -258,7 +238,7 @@ export function registerCacheHandlers(): void {
           .then((info) => {
             // An invalidation happened while this lookup was in flight; do not
             // write the stale snapshot back into the cache.
-            if (generation === readCacheInfoGeneration()) {
+            if (generation === getCacheInfoGeneration()) {
               // Timestamp the snapshot by when the scan started, not when it
               // finished: a long scan must not make old data look fresh.
               setCachedCacheInfo(info, scanStartedAt)

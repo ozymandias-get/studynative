@@ -23,7 +23,7 @@ import {
   endPlatformDeletion
 } from '../ai-view/aiWebContentsViewManager.js'
 import { getSiteSessionConfig } from '../web-session/siteSessionConfig.js'
-import { AI_REGISTRY, CHROME_USER_AGENT, DEFAULT_AI_ID, INACTIVE_PLATFORMS } from './aiManager.js'
+import { AI_REGISTRY, DEFAULT_AI_ID } from './aiManager.js'
 import { filterLegacySitePlatforms, getCustomPlatformStore } from './customPlatformStore.js'
 
 type AddCustomAiInput = { name: string; url: string }
@@ -184,7 +184,7 @@ export function registerAiRegistryHandlers() {
         }
 
         const customHostname = new URL(normalizedUrl).hostname.toLowerCase()
-        for (const p of Object.values(INACTIVE_PLATFORMS)) {
+        for (const p of Object.values(AI_REGISTRY)) {
           if (!p.url) continue
           try {
             const platformHostname = new URL(p.url).hostname.toLowerCase()
@@ -368,8 +368,7 @@ export function registerAiRegistryHandlers() {
         return success({
           aiRegistry: mergedRegistry,
           defaultAiId: DEFAULT_AI_ID,
-          allAiIds: allIds,
-          chromeUserAgent: CHROME_USER_AGENT
+          allAiIds: allIds
         })
       } catch (error) {
         Logger.error('[IPC] GET_AI_REGISTRY failed:', error)

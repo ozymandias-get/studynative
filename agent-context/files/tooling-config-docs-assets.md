@@ -1,6 +1,6 @@
 # FILE INDEX — Scripts, configuration, documentation and assets
 
-72 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+71 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
 - `.editorconfig` — `project-config` — Editor formatting defaults shared by contributors (verified) — exports: — — tests: — — 22 lines
 - `.env.example` — `project-config` — Example environment variable placeholders (content intentionally not indexed) (structural) — exports: — — tests: — — 0 lines
@@ -9,7 +9,7 @@
 - `.github/ISSUE_TEMPLATE/config.yml` — `project-config` — Issue template chooser configuration (verified) — exports: — — tests: — — 14 lines
 - `.github/SECURITY.md` — `project-config` — Security reporting policy (verified) — exports: — — tests: — — 124 lines
 - `.github/dependabot.yml` — `project-config` — Dependabot update configuration (verified) — exports: — — tests: — — 75 lines
-- `.github/workflows/build.yml` — `project-config` — Release-only CI workflow: quality gates, build and GitHub release (verified) — exports: — — tests: — — 315 lines
+- `.github/workflows/build.yml` — `project-config` — Release-only CI workflow: quality gates, build and GitHub release (verified) — exports: — — tests: — — 306 lines
 - `.gitignore` — `project-config` — Git ignore rules for build output, local configs and caches (verified) — exports: — — tests: — — 130 lines
 - `.husky/commit-msg` — `project-config` — Husky commit-message hook: commitlint (verified) — exports: — — tests: — — 2 lines
 - `.husky/pre-commit` — `project-config` — Husky pre-commit hook: hygiene, advisory checks and lint-staged (verified) — exports: — — tests: — — 6 lines
@@ -28,7 +28,7 @@
 - `config/tsconfig.node.json` — `project-config` — TypeScript configuration for Electron main/preload output (verified) — exports: — — tests: — — 35 lines
 - `config/tsconfig.node.test.json` — `project-config` — TypeScript configuration covering Electron tests (verified) — exports: — — tests: — — 27 lines
 - `config/vite.aliases.mts` — `project-config` — Shared Vite path alias map (verified) — exports: `viteAliases` — tests: — — 15 lines
-- `docs/ARCHITECTURE.md` — `documentation` — Authoritative architecture, process boundaries and import rules (verified) — exports: — — tests: — — 1031 lines
+- `docs/ARCHITECTURE.md` — `documentation` — Authoritative architecture, process boundaries and import rules (verified) — exports: — — tests: — — 1030 lines
 - `docs/CODING_STANDARD.md` — `documentation` — Authoritative coding standard and quality gates (verified) — exports: — — tests: — — 418 lines
 - `docs/ROADMAP.md` — `documentation` — Maintainer roadmap of active work areas (verified) — exports: — — tests: — — 37 lines
 - `docs/TERMINOLOGY.md` — `documentation` — Terminology standard for UI, code and translations (verified) — exports: — — tests: — — 150 lines
@@ -47,14 +47,13 @@
 - `docs/screenshots/settings-session.png` — `documentation` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
 - `docs/screenshots/workspace.png` — `documentation` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
 - `docs/windows-installer.md` — `documentation` — Windows installer identity, packaging and signing notes (verified) — exports: — — tests: — — 256 lines
-- `eslint.config.mjs` — `project-config` — ESLint flat configuration including architecture import boundaries (verified) — exports: `default` — tests: — — 443 lines
+- `eslint.config.mjs` — `project-config` — ESLint flat configuration including architecture import boundaries (verified) — exports: `default` — tests: — — 432 lines
 - `installer/installer.nsh` — `project-config` — NSIS installer customization script (verified) — exports: — — tests: — — 200 lines
-- `package-lock.json` — `project-config` — npm dependency lockfile (metadata only, not parsed) (verified) — exports: — — tests: — — 16900 lines
-- `package.json` — `project-config` — Project manifest, npm scripts, dependencies, build and tool configuration (verified) — exports: — — tests: `src/__tests__/architecture/declaration-consistency-gate.test.ts`, `src/__tests__/architecture/knip-dead-code-gate.test.ts` (+3 more) — 404 lines
+- `package-lock.json` — `project-config` — npm dependency lockfile (metadata only, not parsed) (verified) — exports: — — tests: — — 16827 lines
+- `package.json` — `project-config` — Project manifest, npm scripts, dependencies, build and tool configuration (verified) — exports: — — tests: `src/__tests__/architecture/declaration-consistency-gate.test.ts`, `src/__tests__/architecture/knip-dead-code-gate.test.ts` (+3 more) — 400 lines
 - `patches/eslint-plugin-react+7.37.5.patch` — `project-config` — patch-package patch applied after npm install (verified) — exports: — — tests: — — 27 lines
 - `resources/icon.ico` — `project-config` — Windows application icon asset (binary) (verified) — exports: (binary) — tests: — — 0 lines
 - `resources/icon.png` — `project-config` — Application icon asset (binary) (verified) — exports: (binary) — tests: — — 0 lines
-- `scripts/build-electron.mjs` — `tooling-scripts` — Runs vite build with ELECTRON=1 for the Electron renderer output (verified) — exports: — — tests: — — 15 lines
 - `scripts/check-audit.d.mts` — `tooling-scripts` — Type declarations for the audit gate test surface (verified) — exports: `AcceptedException`, `AuditFinding`, `advisoryIdsOf`, `validateException` — tests: — — 36 lines
 - `scripts/check-audit.mjs` — `tooling-scripts` — Dependency audit gate using allowlisted exceptions (verified) — exports: `advisoryIdsOf`, `validateException` — tests: `src/__tests__/architecture/security-gate-wiring.test.ts` — 289 lines
 - `scripts/check-declaration-consistency.d.mts` — `tooling-scripts` — Type declarations for the declaration consistency gate (verified) — exports: `DeclaredFloorsInput`, `NodeFloorInput`, `admitsMajor`, `checkDeclaredFloors`, `checkNodeFloorAgreement` (+2 more) — tests: — — 50 lines
@@ -73,4 +72,4 @@
 - `src/public/icon.png` — `project-config` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
 - `tsconfig.json` — `project-config` — Root TypeScript solution configuration with path aliases and project references (verified) — exports: — — tests: — — 27 lines
 - `vite.config.mts` — `project-config` — Vite renderer build/dev configuration and PDF.js asset staging (verified) — exports: `default` — tests: — — 240 lines
-- `vitest.config.mts` — `project-config` — Vitest renderer/main test projects, aliases and coverage thresholds (verified) — exports: `default` — tests: — — 122 lines
+- `vitest.config.mts` — `project-config` — Vitest renderer/main test projects, aliases and coverage thresholds (verified) — exports: `default` — tests: — — 120 lines

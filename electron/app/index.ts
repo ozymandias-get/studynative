@@ -2,9 +2,9 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from 'electron'
 import { existsSync, mkdirSync, promises as fs, writeFileSync } from 'fs'
 import path from 'path'
 
-import { registerCleanup, runCleanup } from '../core/appCleanup.js'
 import { runStartupCleanup } from '../core/cacheCleanup/index.js'
 import { startCacheScheduler, stopCacheScheduler } from '../core/cacheScheduler.js'
+import { getErrnoCode } from '../core/coreHelpers.js'
 import { hasTrustedIpcSender } from '../core/ipcSecurity.js'
 import {
   flushToDisk,
@@ -29,8 +29,11 @@ import { resetClipboardSnapshots } from '../features/screenshot/screenshotClipbo
 import { extractShellPdfPaths } from '../features/shell-open/parseShellPdfPaths.js'
 import { disposeToastOverlay } from '../features/toast-overlay/toastOverlayView.js'
 import { APP_CONFIG } from './constants.js'
-import { registerGeneralHandlers } from './ipcHandlers.js'
-import { initializeNativeMessaging, shutdownNativeMessaging } from './ipcHandlers.js'
+import {
+  initializeNativeMessaging,
+  registerGeneralHandlers,
+  shutdownNativeMessaging
+} from './ipcHandlers.js'
 import { getProfileName, resolveUserDataProfile } from './userDataProfile.js'
 import { DEV_SERVER_ORIGIN, isDev } from './window/environment.js'
 import { configureAppDocumentRoot } from './window/permissionPolicy.js'
@@ -55,6 +58,35 @@ let isShellRendererReady = false
 let hasReceivedShellReadySignal = false
 /** The flush callback of the currently armed window. */
 let shellReadyFlush: (() => void) | null = null
+
+let cleanupTask: (() => Promise<void>) | null = null
+let cleanupPromise: Promise<void> | null = null
+let isCleanupComplete = false
+
+/**
+ * Run the registered cleanup (if any) and wait for it to complete.
+ * Safe to call multiple times — the cleanup runs at most once.
+ */
+async function runCleanup(): Promise<void> {
+  if (isCleanupComplete) return
+  if (cleanupPromise) {
+    await cleanupPromise
+    return
+  }
+  if (!cleanupTask) return
+
+  cleanupPromise = Promise.resolve()
+    .then(() => cleanupTask!())
+    .catch((error: unknown) => {
+      Logger.error('[AppCleanup] Cleanup failed:', error)
+    })
+    .finally(() => {
+      isCleanupComplete = true
+      cleanupPromise = null
+    })
+
+  await cleanupPromise
+}
 
 function deliverShellPdfPaths(filePaths: string[]) {
   if (filePaths.length === 0) return
@@ -243,18 +275,18 @@ async function initializeApp() {
 
   registerGeneralHandlers()
 
-  // Register the shared cleanup function so the `before-quit` path runs
-  // the orderly shutdown sequence before the process terminates.
-  registerCleanup(async () => {
+  // The `before-quit` path runs the orderly shutdown sequence before the
+  // process terminates.
+  cleanupTask = async () => {
     stopDiskLogger()
     stopPdfCleanupInterval()
     stopCacheScheduler()
     clearAllPdfPaths()
     await disposeAiViewHandlers()
     disposeToastOverlay()
-    await shutdownNativeMessaging()
+    shutdownNativeMessaging()
     await flushToDisk()
-  })
+  }
 
   registerPdfProtocol()
   registerPdfProtocolHandlers()
@@ -278,11 +310,7 @@ async function initializeApp() {
     // Migration: Eski Playwright profil dizinini temizle (artık kullanılmıyor)
     const oldPlaywrightProfile = path.join(app.getPath('userData'), 'gemini-web-login-browser')
     await fs.rm(oldPlaywrightProfile, { recursive: true, force: true }).catch((error: unknown) => {
-      const code =
-        error && typeof error === 'object' && 'code' in error
-          ? (error as NodeJS.ErrnoException).code
-          : undefined
-      if (code !== 'ENOENT') {
+      if (getErrnoCode(error) !== 'ENOENT') {
         Logger.warn('[App] Failed to remove legacy Playwright profile:', error)
       }
     })
@@ -413,7 +441,7 @@ function saveCrashReport(type: string, error: unknown): void {
 
 function isRemoteNavigationError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false
-  const code = 'code' in error ? (error as NodeJS.ErrnoException).code : undefined
+  const code = getErrnoCode(error)
   if (code === 'ERR_ABORTED') return true
   const errno = 'errno' in error ? (error as NodeJS.ErrnoException).errno : undefined
   if (errno === -3) return true
@@ -425,11 +453,7 @@ function isRemoteNavigationError(error: unknown): boolean {
 }
 
 process.on('uncaughtException', (err: unknown) => {
-  const code =
-    err && typeof err === 'object' && 'code' in err
-      ? (err as NodeJS.ErrnoException).code
-      : undefined
-  if (code === 'EPIPE') return
+  if (getErrnoCode(err) === 'EPIPE') return
   if (isRemoteNavigationError(err)) {
     Logger.warn('[App] Suppressed remote view navigation error:', err)
     return

@@ -20,6 +20,15 @@ interface GoogleWebSessionAppDefinition {
   color: string
 }
 
+export const GOOGLE_DRIVE_WEB_APP = {
+  id: 'gdrive',
+  name: 'Google Drive',
+  url: 'https://drive.google.com/drive/my-drive',
+  hostname: 'drive.google.com',
+  icon: 'gdrive',
+  color: '#1a73e8'
+} as const
+
 export const GOOGLE_WEB_SESSION_APPS: GoogleWebSessionAppDefinition[] = [
   {
     id: 'gemini',
@@ -27,7 +36,7 @@ export const GOOGLE_WEB_SESSION_APPS: GoogleWebSessionAppDefinition[] = [
     url: 'https://gemini.google.com/app',
     hostname: 'gemini.google.com',
     icon: 'gemini',
-    color: '#f9ab00'
+    color: '#4285f4'
   },
   {
     id: 'aistudio',
@@ -37,14 +46,7 @@ export const GOOGLE_WEB_SESSION_APPS: GoogleWebSessionAppDefinition[] = [
     icon: 'aistudio',
     color: '#4285f4'
   },
-  {
-    id: 'gdrive',
-    name: 'Google Drive',
-    url: 'https://drive.google.com/drive/my-drive',
-    hostname: 'drive.google.com',
-    icon: 'gdrive',
-    color: '#1a73e8'
-  },
+  GOOGLE_DRIVE_WEB_APP,
   {
     id: 'notebooklm',
     name: 'NotebookLM',
@@ -54,6 +56,3 @@ export const GOOGLE_WEB_SESSION_APPS: GoogleWebSessionAppDefinition[] = [
     color: '#4285f4'
   }
 ]
-
-export const GOOGLE_DRIVE_WEB_APP =
-  GOOGLE_WEB_SESSION_APPS.find((app) => app.id === 'gdrive') || GOOGLE_WEB_SESSION_APPS[0]

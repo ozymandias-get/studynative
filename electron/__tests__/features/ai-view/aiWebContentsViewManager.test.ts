@@ -74,9 +74,7 @@ vi.mock('../../../features/ai/aiManager.js', () => ({
       displayName: 'ChatGPT',
       url: 'https://chatgpt.com',
       partition: 'persist:ai_chatgpt'
-    }
-  },
-  INACTIVE_PLATFORMS: {
+    },
     grok: {
       id: 'grok',
       name: 'Grok',

@@ -43,7 +43,6 @@ export const VERIFIED_FILE_DESCRIPTIONS = {
   'docs/ROADMAP.md': 'Maintainer roadmap of active work areas',
   'docs/TERMINOLOGY.md': 'Terminology standard for UI, code and translations',
   'docs/windows-installer.md': 'Windows installer identity, packaging and signing notes',
-  'scripts/build-electron.mjs': 'Runs vite build with ELECTRON=1 for the Electron renderer output',
   'scripts/check-audit.mjs': 'Dependency audit gate using allowlisted exceptions',
   'scripts/check-audit.d.mts': 'Type declarations for the audit gate test surface',
   'scripts/check-declaration-consistency.mjs':

@@ -11,9 +11,7 @@ export function buildSettingsTabDefs(t: (key: string) => string): TabDef[] {
     group: tab.group,
     label: t(tab.labelKey),
     description: t(tab.descriptionKey),
-    icon: tab.icon,
-    accent: tab.accent,
-    glow: tab.glow
+    icon: tab.icon
   }))
 }
 

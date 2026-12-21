@@ -8,7 +8,6 @@ vi.mock('../../../app/window/permissionPolicy.js', () => ({
 
 vi.mock('../../../features/ai/aiManager.js', () => ({
   AI_REGISTRY: {},
-  INACTIVE_PLATFORMS: {},
   CHROME_USER_AGENT: ''
 }))
 

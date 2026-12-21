@@ -5,6 +5,7 @@ import type {
 } from '@shared-core/types'
 
 import type { StudyNativeEnvironment } from '../../../shared/constants/extensionRelease.js'
+import { EXTENSION_LIVENESS_TIMEOUT_MS } from './nativeMessagingTypes.js'
 
 /**
  * What the app knows about one Chrome profile's extension.
@@ -52,20 +53,21 @@ function isLegacyConnected(view: ExtensionStateView, now = Date.now()): boolean 
   return (
     view.legacyConnectedAt > 0 &&
     now >= view.legacyConnectedAt &&
-    now - view.legacyConnectedAt <= 120000
+    now - view.legacyConnectedAt <= EXTENSION_LIVENESS_TIMEOUT_MS
   )
 }
-
-const CONNECTION_TIMEOUT_MS = 120_000
 
 /** Whether the bridge is still inside a reconnect waiting window. */
 function hasActiveReconnectWindow(view: ExtensionStateView, now: number): boolean {
   if (view.connectionStatus !== 'connecting') return false
-  if (view.waitingSince !== null && Math.max(0, now - view.waitingSince) <= CONNECTION_TIMEOUT_MS) {
+  if (
+    view.waitingSince !== null &&
+    Math.max(0, now - view.waitingSince) <= EXTENSION_LIVENESS_TIMEOUT_MS
+  ) {
     return true
   }
   if (view.extensionLastSeenAt === 0) return true
-  return Math.max(0, now - view.extensionLastSeenAt) <= CONNECTION_TIMEOUT_MS
+  return Math.max(0, now - view.extensionLastSeenAt) <= EXTENSION_LIVENESS_TIMEOUT_MS
 }
 
 /** The status of the selected profile, or the legacy single-extension state. */

@@ -24,11 +24,9 @@ function SettingsTabIntro({
         {icon}
         {hasBody && (
           <div className="max-w-2xl min-w-0">
-            {description && !shouldHideDescription && (
-              <p className="text-sn-12 text-muted leading-relaxed [@media(max-height:700px)]:line-clamp-2">
-                {description}
-              </p>
-            )}
+            <p className="text-sn-12 text-muted leading-relaxed [@media(max-height:700px)]:line-clamp-2">
+              {description}
+            </p>
           </div>
         )}
       </div>

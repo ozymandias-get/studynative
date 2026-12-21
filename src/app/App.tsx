@@ -104,7 +104,8 @@ function App() {
     setLeftPanelWidth(50)
   }, [setLeftPanelWidth])
 
-  const isFocusActive = focus.mode !== null
+  const focusMode = focus.mode
+  const isFocusActive = focusMode !== null
   const isOnboardingDone = useLanguage((s) => s.isOnboardingDone)
 
   // AI tab liveness lives here, above the workspace / focus-mode split, so a
@@ -125,7 +126,7 @@ function App() {
   // Same contract for the Google Drive panel, which is mounted twice (workspace
   // and focus overlay) under one view id.
   useDriveViewRetirement()
-  const isAiFocusSurface = isFocusActive && focus.mode === 'ai'
+  const isAiFocusSurface = isFocusActive && focusMode === 'ai'
   const shouldShowUpdateNotice =
     hasUpdateAvailable && Boolean(updateInfo) && updateNotice.isVisible && !isFocusActive
 
@@ -182,7 +183,7 @@ function App() {
         />
       )}
 
-      {focus.mode !== null && (
+      {isFocusActive && (
         <Suspense
           fallback={
             <div
@@ -197,7 +198,7 @@ function App() {
         >
           <FocusOverlay
             key="focus-overlay"
-            mode={focus.mode}
+            mode={focusMode}
             onClose={focus.close}
             onRelinkPdf={readingProps?.onRelinkPdf}
             isAiSurfaceMounted={isAiSurfaceMounted}

@@ -5,7 +5,6 @@
   "ai_platforms_hint": "Bir platformu yıldızlayarak AI ana sayfasındaki favorilere ekleyin. Varsayılan platformu platformun Genel bölümünden seçin. Devre dışı platformlara AI ana sayfasındaki arama ve “Tüm platformları göster” ile ulaşabilirsiniz.",
   "ai_last_model_protection": "En az bir AI platformu etkin kalmalıdır.",
   "settings_group_workspace": "AI VE ÇALIŞMA ALANI",
-  "settings_group_integration": "ENTEGRASYON VE OTOMASYON",
   "settings_group_preferences": "TERCİHLER",
   "settings_group_app": "UYGULAMA VE GELİŞTİRİCİ",
   "settings_unsaved_changes_title": "Kaydedilmemiş değişiklikler",

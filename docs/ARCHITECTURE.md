@@ -303,7 +303,7 @@ main ──► webContents.send(channel, …) ──► onEvent(channel, cb) ─
 | `dist/electron/electron/preload/displayMediaPickerPreload.js` | tsc output only (esbuild bundles `index.ts` exclusively)                                                             |
 
 `npm run build` = `tsc -b` (all three projects) + `build:renderer:electron`
-(`scripts/build-electron.mjs` → `vite build` with `ELECTRON=1`) +
+(`vite build`) +
 `build:backend` (`package.json:46`). The packaged app loads
 `dist/index.html` over `file://` (`rendererLoader.ts:82`); in dev it waits for
 the Vite server and loads that instead (`rendererLoader.ts:96`). The URL comes
@@ -648,7 +648,7 @@ geometry and visibility are decided there, not by React:
 - `src/shared/hooks/aiContent/useAiContentLifecycle.ts` owns loading / error /
   crash-recovery state per view, including `MAX_CRASH_RETRIES = 3` and the
   stale-content detection probe shipped in
-  `src/features/ai/constants/aiContentLifecycle.ts`.
+  `shared/constants/staleContentScript.ts`.
 
 ### F.3 Session lifecycle
 
@@ -868,7 +868,6 @@ context-menu entry and signing, is [windows-installer.md](windows-installer.md).
 | Script                                   | Gates                                                                                                                |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `dev.mjs`                                | dev orchestrator: starts/reuses Vite on 5173, launches Electron                                                      |
-| `build-electron.mjs`                     | `vite build` with `ELECTRON=1` (used by `build:renderer:electron`)                                                   |
 | `check-repo-hygiene.mjs`                 | no tracked `dist/`, `release/`, `coverage/`, `.cache/`, `*.tsbuildinfo` (`ci:check-hygiene`)                         |
 | `check-version-consistency.mjs`          | version badge format in both READMEs + `v*` tag ↔ `package.json` (`ci:check-version`)                                |
 | `check-declaration-consistency.mjs`      | Node floor and dependency floors ↔ installed tree (`ci:check-declarations`)                                          |

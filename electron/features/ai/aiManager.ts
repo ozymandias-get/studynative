@@ -1,20 +1,11 @@
-import type { AiPlatform, AiRegistry, InactivePlatforms } from '@shared-core/types'
+import type { AiPlatform, AiRegistry } from '@shared-core/types'
 
 import {
   ADDITIONAL_AI_CHAT_PLATFORMS,
-  INACTIVE_AI_CHAT_PLATFORM_IDS
+  BUILTIN_AI_PLATFORMS
 } from '../../../shared/constants/aiChatCatalog.js'
 import { normalizeSubmitMode } from '../../../shared/selectorConfig.js'
 import { APP_CONFIG } from '../../app/constants.js'
-import aistudio from './platforms/aistudio.js'
-import chatgpt from './platforms/chatgpt.js'
-import claude from './platforms/claude.js'
-import deepseek from './platforms/deepseek.js'
-import gemini from './platforms/gemini.js'
-import kimi from './platforms/kimi.js'
-import m365 from './platforms/m365.js'
-import notebooklm from './platforms/notebooklm.js'
-import qwen from './platforms/qwen.js'
 
 /**
  * AI Modül Yöneticisi (Registry)
@@ -36,34 +27,8 @@ const enhancePlatform = (platform: AiPlatform): AiPlatform => {
   }
 }
 
-const platforms: AiRegistry = {
-  chatgpt: enhancePlatform(chatgpt),
-  gemini: enhancePlatform(gemini),
-  aistudio: enhancePlatform(aistudio),
-  notebooklm: enhancePlatform(notebooklm),
-  deepseek: enhancePlatform(deepseek),
-  qwen: enhancePlatform(qwen),
-  claude: enhancePlatform(claude),
-  kimi: enhancePlatform(kimi),
-  m365: enhancePlatform(m365)
-} as const
-
-/**
- * Legacy read-only view of the originally inactive providers, derived from the
- * catalogue so metadata (url, partition, icon, color, domainRegex) has a single
- * source. The bare-apex URL preserves the legacy trust entry for `www` hosts.
- */
-const inactivePlatforms: InactivePlatforms = Object.fromEntries(
-  INACTIVE_AI_CHAT_PLATFORM_IDS.map((id) => {
-    const platform = ADDITIONAL_AI_CHAT_PLATFORMS[id]
-    return [
-      id,
-      {
-        ...platform,
-        url: platform.url.replace(/^https:\/\/www\./, 'https://')
-      }
-    ]
-  })
+const platforms: AiRegistry = Object.fromEntries(
+  Object.entries(BUILTIN_AI_PLATFORMS).map(([id, platform]) => [id, enhancePlatform(platform)])
 )
 
 const AI_REGISTRY: AiRegistry = {
@@ -78,4 +43,4 @@ const AI_REGISTRY: AiRegistry = {
 
 const DEFAULT_AI_ID = 'chatgpt'
 
-export { AI_REGISTRY, CHROME_USER_AGENT, DEFAULT_AI_ID, inactivePlatforms as INACTIVE_PLATFORMS }
+export { AI_REGISTRY, CHROME_USER_AGENT, DEFAULT_AI_ID }

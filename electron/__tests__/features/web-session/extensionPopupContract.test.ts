@@ -487,7 +487,7 @@ describe('extension side panel', () => {
     expect(selectorControlsJs).toContain("'selector_learn'")
 
     expect(existsSync(path.join(EXT_DIR, 'content/picker.js'))).toBe(true)
-    expect(existsSync(path.join(EXT_DIR, 'content/pickerDom.js'))).toBe(true)
+    expect(existsSync(path.join(EXT_DIR, 'content/contentHelpers.js'))).toBe(true)
     expect(existsSync(path.join(EXT_DIR, 'content/selector-engine.js'))).toBe(true)
   })
 
@@ -500,7 +500,6 @@ describe('extension side panel', () => {
       'sidepanel.js',
       'lib/bridgeLifecycle.js',
       'lib/bridgeRequests.js',
-      'lib/contentRuntime.js',
       'lib/cookieSync.js',
       'lib/errorUtils.js',
       'lib/hostPatterns.js',
@@ -509,7 +508,7 @@ describe('extension side panel', () => {
       'lib/profileName.js',
       'lib/selectorControls.js',
       'lib/targetReading.js',
-      'content/pickerDom.js',
+      'content/contentHelpers.js',
       'content/picker.js',
       'content/learning.js',
       'content/selector-engine.js'

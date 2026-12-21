@@ -1,6 +1,5 @@
+import { STALE_CONTENT_DETECTION_SCRIPT } from '@shared-core/constants/staleContentScript'
 import type { AiContentController } from '@shared-core/types/aiContent'
-
-import { STALE_CONTENT_DETECTION_SCRIPT } from '@features/ai/constants/aiContentLifecycle'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 

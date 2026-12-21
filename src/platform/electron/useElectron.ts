@@ -19,11 +19,11 @@ import { useTranslation } from 'react-i18next'
 // that leak the user's home directory name and system structure.
 const ERROR_PATH_PATTERNS: RegExp[] = [
   // Unix absolute paths
-  /(?:\/[^\s):]+){2,}/g,
+  /(?:\/[^\s):]+){2,}/,
   // Windows absolute paths (drive letters)
-  /[A-Za-z]:(?:\\[^\s):]+){2,}/g,
+  /[A-Za-z]:(?:\\[^\s):]+){2,}/,
   // Windows UNC paths
-  /\\{2}[^\s):]+(?:\\[^\s):]+)+/g
+  /\\{2}[^\s):]+(?:\\[^\s):]+)+/
 ]
 
 /**
@@ -34,17 +34,13 @@ const ERROR_PATH_PATTERNS: RegExp[] = [
  * instead of leaking partial path info through context clues.
  */
 function sanitizeErrorMessage(raw: string): string | null {
-  let sanitized = raw
-  for (const pattern of ERROR_PATH_PATTERNS) {
-    sanitized = sanitized.replace(pattern, '[path]')
-  }
-  if (sanitized !== raw) {
-    // At least one path was redacted — signal the caller to use a generic,
+  if (ERROR_PATH_PATTERNS.some((pattern) => pattern.test(raw))) {
+    // At least one path was detected — signal the caller to use a generic,
     // translated message to avoid leaking partial path info through
     // context clues in the remaining text.
     return null
   }
-  return sanitized
+  return raw
 }
 
 /**

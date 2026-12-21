@@ -1,4 +1,4 @@
-import { SerialTaskQueue } from '../../core/serialTaskQueue.js'
+import { createSerialQueue } from '../../../shared/lib/keyedSerialQueue.js'
 import type {
   PersistedExtensionProfile,
   PersistedExtensionProfiles,
@@ -22,7 +22,7 @@ export type ProfileLiveState = Omit<PersistedExtensionProfiles, 'version'>
  * queued write actually runs.
  */
 export class NativeMessagingSelectionWriter {
-  private readonly queue = new SerialTaskQueue()
+  private readonly queue = createSerialQueue()
 
   constructor(
     private readonly persistence: NativeMessagingProfileSnapshotWriter,

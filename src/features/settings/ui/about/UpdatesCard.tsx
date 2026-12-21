@@ -11,8 +11,8 @@ interface UpdatesCardProps {
   updateStatus: UpdateStatus
   updateInfo: UpdateCheckResult | null
   t: (key: string) => string
-  checkForUpdates: () => Promise<void>
-  openReleasesPage: () => Promise<void>
+  checkForUpdates: () => Promise<unknown>
+  openReleasesPage: () => void
 }
 
 function StatusDot({ tone }: { tone: 'success' | 'danger' }) {

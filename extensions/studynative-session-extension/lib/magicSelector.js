@@ -610,12 +610,7 @@ async function startSelectorPick(tabId, field, auto = false) {
   try {
     injection = await chrome.scripting.executeScript({
       target: { tabId, frameIds: [0] },
-      files: [
-        'content/pickerDom.js',
-        'lib/contentRuntime.js',
-        'content/selector-engine.js',
-        'content/picker.js'
-      ]
+      files: ['content/contentHelpers.js', 'content/selector-engine.js', 'content/picker.js']
     })
   } catch (error) {
     console.warn('[StudyNative Bridge] The picker could not be injected:', errorMessage(error))
@@ -698,12 +693,7 @@ async function startSelectorLearning(tabId) {
   try {
     injection = await chrome.scripting.executeScript({
       target: { tabId, frameIds: [0] },
-      files: [
-        'content/pickerDom.js',
-        'lib/contentRuntime.js',
-        'content/selector-engine.js',
-        'content/learning.js'
-      ]
+      files: ['content/contentHelpers.js', 'content/selector-engine.js', 'content/learning.js']
     })
   } catch (error) {
     return selectorInjectionFailure(target, error)

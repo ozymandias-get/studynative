@@ -24,7 +24,7 @@ import type {
   SiteSessionView
 } from '../../../shared/types/siteSession.js'
 import { Logger } from '../../core/logger.js'
-import { AI_REGISTRY, INACTIVE_PLATFORMS } from '../ai/aiManager.js'
+import { AI_REGISTRY } from '../ai/aiManager.js'
 
 /**
  * The apps that make up the Google site.
@@ -186,7 +186,7 @@ export function buildBuiltinSiteSessionTargets(): SiteSessionTargetRow[] {
     }
   ]
 
-  for (const platform of Object.values({ ...INACTIVE_PLATFORMS, ...AI_REGISTRY })) {
+  for (const platform of Object.values(AI_REGISTRY)) {
     const target = buildPlatformTarget(platform)
     if (target) targets.push(target)
   }
