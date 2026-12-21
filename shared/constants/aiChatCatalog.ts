@@ -172,7 +172,10 @@ export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
   chatgpt: definePlatform({
     id: 'chatgpt',
     name: 'ChatGPT',
-    url: 'https://chatgpt.com',
+    // Explicit chat query: an account whose ChatGPT start screen is its dot
+    // redirects the bare root to /dots; this keeps the model card on the
+    // regular chat home instead.
+    url: 'https://chatgpt.com/?temporary-chat=false',
     partition: 'persist:ai_chatgpt',
     icon: 'chatgpt',
     meta: {

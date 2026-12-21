@@ -50,7 +50,7 @@ describe('webAiRegistry', () => {
   })
 
   it.each([
-    ['chatgpt', 'mixed', 'https://chatgpt.com'],
+    ['chatgpt', 'mixed', 'https://chatgpt.com/?temporary-chat=false'],
     ['deepseek', 'mixed', 'https://chat.deepseek.com'],
     ['notebooklm', 'mixed', 'https://notebook.google.com']
   ])('%s carries the expected submit mode and url', (id, submitMode, url) => {
