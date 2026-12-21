@@ -1,9 +1,9 @@
 import type { AiPlatform } from '@shared-core/types'
 
 import { IconButton, SettingsRowIcon, WithTooltip } from '@shared/ui/components/primitives'
-import { AppIcon, GridIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
-import { ArrowRight01Icon, StarIcon } from '@hugeicons/core-free-icons'
+import { ArrowRight01Icon, GridViewIcon, StarIcon } from '@hugeicons/core-free-icons'
 import { memo, type ReactNode } from 'react'
 
 import { getAiPlatformIcon, getAiPlatformLabel } from '../shared/aiPlatformPresentation'
@@ -129,7 +129,11 @@ const AiModelRow = memo(function AiModelRow({
 
       <div className="pointer-events-none relative z-10 flex min-w-0 items-center gap-3">
         <SettingsRowIcon className="size-9 rounded-xl">
-          {getAiPlatformIcon(site, modelKey, <GridIcon className="h-5 w-5" />)}
+          {getAiPlatformIcon(
+            site,
+            modelKey,
+            <AppIcon icon={GridViewIcon} className="h-5 w-5" strokeWidth={1.5} />
+          )}
         </SettingsRowIcon>
 
         <div className="min-w-0 space-y-0.5">

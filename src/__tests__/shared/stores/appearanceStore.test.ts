@@ -164,17 +164,23 @@ describe('appearanceStore', () => {
 
       expect(useAppearance.getState().selectionColor).toBe('#EAB308')
     })
+
+    it('keeps accepting persisted 4- and 8-digit hex colors', async () => {
+      await rehydrateWith({ selectionColor: '#abcd', accentColor: '#12345678' })
+
+      const state = useAppearance.getState()
+      expect(state.selectionColor).toBe('#abcd')
+      expect(state.accentColor).toBe('#12345678')
+    })
   })
 
   describe('layout swap', () => {
-    it('sets and toggles the layout swap', () => {
+    it('sets the layout swap', () => {
       useAppearance.getState().setIsLayoutSwapped(true)
       expect(useAppearance.getState().isLayoutSwapped).toBe(true)
 
-      useAppearance.getState().toggleLayoutSwap()
+      useAppearance.getState().setIsLayoutSwapped(false)
       expect(useAppearance.getState().isLayoutSwapped).toBe(false)
-      useAppearance.getState().toggleLayoutSwap()
-      expect(useAppearance.getState().isLayoutSwapped).toBe(true)
     })
   })
 

@@ -270,18 +270,18 @@ describe('NativePdfViewer', () => {
       expect(second.getPageCalls.length).toBeGreaterThan(0)
     })
 
-    it('is completely inert while the feature flag is off', async () => {
+    it('stays idle and never starts a load when no document URL is available', async () => {
       serveDocument(createFakeDocument({ numPages: 6 }))
 
-      const { container } = render(<NativeViewerHarness enabled={false} />)
+      const { container } = render(<NativeViewerHarness pdfUrl="" />)
       await settle()
 
       expect(mocks.getDocument).not.toHaveBeenCalled()
       expect(mocks.initializeNativePdfWorker).not.toHaveBeenCalled()
+      expect(container.querySelector('[data-native-pdf-loading]')).toBeInTheDocument()
       expect(container.querySelector('canvas')).toBe(null)
-      // No page box means no canvas, no text layer and no annotation layer: with the flag
-      // off the whole native surface is absent, so the annotation code cannot mount and
-      // the legacy viewer's links are the only ones in play.
+      // No page box means no canvas, no text layer and no annotation layer: with
+      // no document the whole native surface is absent.
       expect(container.querySelector('[data-native-pdf-page]')).toBe(null)
       expect(container.querySelector('[data-native-pdf-text-layer]')).toBe(null)
       expect(container.querySelector('[data-native-pdf-annotation-layer]')).toBe(null)

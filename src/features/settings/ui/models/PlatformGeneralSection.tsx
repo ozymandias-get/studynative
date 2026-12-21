@@ -2,9 +2,9 @@ import { GOOGLE_AI_WEB_SESSION_PARTITION } from '@shared-core/constants/googleAi
 import type { AiPlatform } from '@shared-core/types'
 
 import { Button, InlineSpinner, WithTooltip } from '@shared/ui/components/primitives'
-import { AppIcon, TrashIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
-import { RotateLeft01Icon } from '@hugeicons/core-free-icons'
+import { Delete02Icon, RotateLeft01Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 interface PlatformGeneralSectionProps {
@@ -139,7 +139,7 @@ const PlatformGeneralSection = memo(function PlatformGeneralSection({
               {isDeleting ? (
                 <InlineSpinner className="size-3.5" aria-hidden />
               ) : (
-                <TrashIcon className="h-3.5 w-3.5" />
+                <AppIcon icon={Delete02Icon} className="h-3.5 w-3.5" />
               )}
               {t('delete')}
             </Button>

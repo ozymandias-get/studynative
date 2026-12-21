@@ -1,6 +1,7 @@
 import { Button, InlineSpinner, WithTooltip } from '@shared/ui/components/primitives'
-import { RefreshIcon, TrashIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
+import { Delete02Icon, RefreshIcon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 import type { SelectorEntry, TranslateFn, ValidationState } from '../types'
@@ -46,7 +47,7 @@ const SelectorActionBar = memo(function SelectorActionBar({
           {validation.status === 'loading' ? (
             <InlineSpinner className="size-3.5" aria-hidden />
           ) : (
-            <RefreshIcon className="h-3.5 w-3.5" />
+            <AppIcon icon={RefreshIcon} className="h-3.5 w-3.5" />
           )}
           {t(canTestOnCurrentTab ? 'selectors_test_current_tab' : 'selectors_open_tab_and_test')}
         </Button>
@@ -66,7 +67,7 @@ const SelectorActionBar = memo(function SelectorActionBar({
           {isDeleting ? (
             <InlineSpinner className="size-3.5" aria-hidden />
           ) : (
-            <TrashIcon className="h-3.5 w-3.5" />
+            <AppIcon icon={Delete02Icon} className="h-3.5 w-3.5" />
           )}
           {t('reset')}
         </Button>

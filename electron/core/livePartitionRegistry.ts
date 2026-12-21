@@ -90,12 +90,6 @@ export function isLivePartition(partition: string): boolean {
   return key.length > 0 && livePartitions.has(key)
 }
 
-/** True while a destructive sweep currently owns the partition. */
-export function isPartitionCleanupActive(partition: string): boolean {
-  const key = normalizePartitionKey(partition)
-  return key.length > 0 && cleanupLeases.has(key)
-}
-
 /** Normalized keys of every partition a live guest currently owns. */
 export function getLivePartitionKeys(): Set<string> {
   return new Set(livePartitions.keys())

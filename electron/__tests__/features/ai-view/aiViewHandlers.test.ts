@@ -100,10 +100,8 @@ vi.mock('../../../features/ai-view/aiWebContentsViewManager.js', async () => {
     executeAiViewScript: vi.fn(async () => 'ok'),
     pasteAiView: vi.fn(() => true),
     focusAiView: vi.fn(() => true),
-    insertAiViewText: vi.fn(() => true),
     sendAiViewInputEvent: vi.fn(() => true),
     reloadAiView: vi.fn(() => true),
-    navigateAiView: vi.fn(() => true),
     loadAiViewUrl: vi.fn(() => true),
     getAiViewUrl: vi.fn(() => 'https://chatgpt.com/'),
     syncAiViewHost: vi.fn(() => true),
@@ -120,10 +118,8 @@ const CHANNELS = {
   destroy: 'ai-view-destroy',
   reload: 'ai-view-reload',
   loadUrl: 'ai-view-load-url',
-  navigate: 'ai-view-navigate',
   getUrl: 'ai-view-get-url',
   execute: 'ai-view-execute-script',
-  insertText: 'ai-view-insert-text',
   inputEvent: 'ai-view-send-input-event',
   paste: 'ai-view-paste',
   focus: 'ai-view-focus',
@@ -203,10 +199,8 @@ describe('ai view IPC - registration', () => {
         CHANNELS.destroy,
         CHANNELS.reload,
         CHANNELS.loadUrl,
-        CHANNELS.navigate,
         CHANNELS.getUrl,
         CHANNELS.execute,
-        CHANNELS.insertText,
         CHANNELS.inputEvent,
         CHANNELS.paste,
         CHANNELS.focus,
@@ -227,10 +221,8 @@ describe('ai view IPC - trusted sender boundary', () => {
     CHANNELS.destroy,
     CHANNELS.reload,
     CHANNELS.loadUrl,
-    CHANNELS.navigate,
     CHANNELS.getUrl,
     CHANNELS.execute,
-    CHANNELS.insertText,
     CHANNELS.inputEvent,
     CHANNELS.paste,
     CHANNELS.focus,
@@ -317,11 +309,6 @@ describe('ai view IPC - input validation', () => {
       })
     ).resolves.toEqual({ ok: true, data: false })
     expect(manager.loadAiViewUrl).not.toHaveBeenCalled()
-  })
-
-  it('rejects a multi-step navigation delta', async () => {
-    await invoke(CHANNELS.navigate)(trustedEvent, { viewId: 'tab-1', delta: 5 })
-    expect(manager.navigateAiView).not.toHaveBeenCalled()
   })
 
   it('rejects a mouse input event', async () => {

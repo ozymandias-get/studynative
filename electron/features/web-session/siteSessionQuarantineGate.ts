@@ -12,6 +12,7 @@
  */
 import type { Session } from 'electron'
 
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 import type { SiteSessionConfig, SiteSessionConfigFile } from './siteSessionConfig.js'
 import { readQuarantineMarker, writeQuarantineMarker } from './siteSessionQuarantine.js'
@@ -85,7 +86,7 @@ export async function quarantineSiteAfterFailedRollback(
     } catch (writeError) {
       Logger.warn(
         `[SiteSessionBridge] The quarantine of "${target.siteId}" could not be recorded: ` +
-          `${writeError instanceof Error ? writeError.message : String(writeError)}`
+          `${getErrorMessage(writeError)}`
       )
     }
   }

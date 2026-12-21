@@ -1,30 +1,25 @@
 /**
  * Tests for src/platform/electron/api/useAutomationApi.ts
  *
- * Covers script generation mutations for automation.
+ * Covers script generation helpers for automation.
  */
-import { createQueryClientWrapper, electronApiMockFactory } from '../electronApiMock'
+import { electronApiMockFactory } from '../electronApiMock'
 
 import {
-  useGenerateAutoSendScript,
-  useGenerateFocusScript
+  generateAutoSendScript,
+  generateFocusScript
 } from '@platform/electron/api/useAutomationApi'
 
 import { getElectronApi } from '@shared/lib/electronApi'
 
-import { renderHook } from '@testing-library/react'
-import React from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@shared/lib/electronApi', () => electronApiMockFactory())
 
 describe('useAutomationApi', () => {
-  let wrapper: React.FC<{ children: React.ReactNode }>
   let mockAutomation: any
 
   beforeEach(() => {
-    wrapper = createQueryClientWrapper().wrapper
-
     mockAutomation = {
       generateFocusScript: vi.fn().mockResolvedValue('console.log("focus")'),
       generateAutoSendScript: vi.fn().mockResolvedValue('console.log("autoSend")')
@@ -40,15 +35,14 @@ describe('useAutomationApi', () => {
     buttonFingerprint: { tag: 'button', text: 'Send' }
   }
 
-  it('useGenerateAutoSendScript generates auto-send script with text and optional params', async () => {
-    const { result } = renderHook(() => useGenerateAutoSendScript(), { wrapper })
+  it('generateAutoSendScript generates auto-send script with text and optional params', async () => {
     const params = {
       config: mockConfig as any,
       text: 'Hello',
       submit: true,
       append: true
     }
-    const script = await result.current.mutateAsync(params)
+    const script = await generateAutoSendScript(params)
     expect(mockAutomation.generateAutoSendScript).toHaveBeenCalledWith(
       mockConfig,
       'Hello',
@@ -63,7 +57,7 @@ describe('useAutomationApi', () => {
       text: 'Hi',
       submit: false
     }
-    await result.current.mutateAsync(minimal as any)
+    await generateAutoSendScript(minimal)
     // append === true evaluates to false when append is undefined
     expect(mockAutomation.generateAutoSendScript).toHaveBeenCalledWith(
       mockConfig,
@@ -75,8 +69,12 @@ describe('useAutomationApi', () => {
 
   it('returns null when Electron API returns null', async () => {
     mockAutomation.generateFocusScript.mockResolvedValueOnce(null)
-    const { result } = renderHook(() => useGenerateFocusScript(), { wrapper })
-    const script = await result.current.mutateAsync(mockConfig as any)
+    const script = await generateFocusScript({ config: mockConfig as any })
     expect(script).toBeNull()
+  })
+
+  it('rejects when the Electron API is unavailable', async () => {
+    vi.mocked(getElectronApi).mockReturnValue(null)
+    await expect(generateFocusScript({ config: mockConfig as any })).rejects.toThrow()
   })
 })

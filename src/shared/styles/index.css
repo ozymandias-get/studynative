@@ -57,8 +57,6 @@
   --text-sn-18--line-height: 1.25;
   --text-sn-20: 20px;
   --text-sn-20--line-height: 1.2;
-  --text-sn-28: 28px;
-  --text-sn-28--line-height: 1.1;
 
   /* Three semantic tracking levels. Components pick one of these. */
   --tracking-sn-tight: 0.01em;
@@ -73,9 +71,7 @@
   --z-overlay: 200;
   --z-modal: 300;
   --z-popover: 350;
-  --z-toast: 400;
   --z-screenshot-overlay: 450;
-  --z-tooltip: 500;
 
   /* Motion aliases. Durations are short on purpose: desktop UI, not a landing page. */
   --duration-fast: 90ms;
@@ -104,14 +100,6 @@
 
 @utility z-popover {
   z-index: var(--z-popover);
-}
-
-@utility z-toast {
-  z-index: var(--z-toast);
-}
-
-@utility z-tooltip {
-  z-index: var(--z-tooltip);
 }
 
 @utility motion-fast {

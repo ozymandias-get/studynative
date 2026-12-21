@@ -22,7 +22,7 @@ export interface CachePressure {
 }
 
 export interface SmartCacheRecommendation {
-  action: 'none' | 'clean_cold' | 'clean_passive' | 'clean_all_partitions' | 'deep_clean'
+  action: 'none' | 'clean_cold' | 'clean_all_partitions' | 'deep_clean'
   reason: string
   estimatedFreeBytes: number
   targetPartitions: string[]
@@ -154,15 +154,20 @@ export type AutoCleanConfig = {
   cooldownMs: number
 }
 
+export function isAutoCleanCooldownActive(
+  config: AutoCleanConfig,
+  now: number = Date.now()
+): boolean {
+  if (config.lastAutoCleanAt === null) return false
+  const elapsed = now - config.lastAutoCleanAt
+  return elapsed >= 0 && elapsed < config.cooldownMs
+}
+
 export function shouldTriggerAutoClean(
   pressure: CachePressure,
   config: AutoCleanConfig,
   now: number = Date.now()
 ): boolean {
   if (!pressure.shouldAutoClean) return false
-  if (config.lastAutoCleanAt !== null) {
-    const elapsed = now - config.lastAutoCleanAt
-    if (elapsed >= 0 && elapsed < config.cooldownMs) return false
-  }
-  return true
+  return !isAutoCleanCooldownActive(config, now)
 }

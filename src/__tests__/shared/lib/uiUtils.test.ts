@@ -9,7 +9,8 @@ import {
   getAccentForegroundColor,
   getRelativeLuminance,
   hexToRgba,
-  isValidHexColor
+  isValidHexColor,
+  isValidHexColorWithAlpha
 } from '@shared/lib/uiUtils'
 
 import { describe, expect, it } from 'vitest'
@@ -59,6 +60,20 @@ describe('isValidHexColor', () => {
     ['#abcdeg', false]
   ])('checks %s as %s', (input, expected) => {
     expect(isValidHexColor(input)).toBe(expected)
+  })
+})
+
+describe('isValidHexColorWithAlpha', () => {
+  it.each([
+    ['#abc', true],
+    ['#abcd', true],
+    ['#abcdef', true],
+    ['#abcdef12', true],
+    ['abcd', false],
+    ['#abcde', false],
+    ['#abcdef123', false]
+  ])('checks %s as %s', (input, expected) => {
+    expect(isValidHexColorWithAlpha(input)).toBe(expected)
   })
 })
 

@@ -10,10 +10,8 @@ const aiViewClient = vi.hoisted(() => ({
   destroy: vi.fn(),
   reload: vi.fn(),
   loadUrl: vi.fn(),
-  navigate: vi.fn(),
   getUrl: vi.fn(),
   executeScript: vi.fn(),
-  insertText: vi.fn(),
   sendInputEvent: vi.fn(),
   paste: vi.fn(),
   focus: vi.fn(),
@@ -69,9 +67,7 @@ beforeEach(() => {
   })
   aiViewClient.attach.mockResolvedValue(freshAttachResponse(7, 'https://x.test/'))
   aiViewClient.executeScript.mockResolvedValue('ok')
-  aiViewClient.insertText.mockResolvedValue(true)
   aiViewClient.reload.mockResolvedValue(true)
-  aiViewClient.navigate.mockResolvedValue(true)
   aiViewClient.paste.mockResolvedValue(true)
   aiViewClient.focus.mockResolvedValue(true)
   aiViewClient.sendInputEvent.mockResolvedValue(true)
@@ -259,15 +255,6 @@ describe('createAiContentController - commands', () => {
     await controller.reload?.()
     expect(aiViewClient.reload).toHaveBeenCalledWith({ viewId: 'tab-7' })
 
-    await controller.goBack?.()
-    expect(aiViewClient.navigate).toHaveBeenCalledWith({ viewId: 'tab-7', delta: -1 })
-
-    await controller.goForward?.()
-    expect(aiViewClient.navigate).toHaveBeenCalledWith({ viewId: 'tab-7', delta: 1 })
-
-    await controller.insertText?.('hi')
-    expect(aiViewClient.insertText).toHaveBeenCalledWith({ viewId: 'tab-7', text: 'hi' })
-
     await controller.sendInputEvent?.({ type: 'keyDown', keyCode: 'v' })
     expect(aiViewClient.sendInputEvent).toHaveBeenCalledWith({
       viewId: 'tab-7',
@@ -402,15 +389,12 @@ describe('createAiContentController - destroy lifecycle', () => {
     await controller.destroy()
 
     aiViewClient.executeScript.mockClear()
-    aiViewClient.insertText.mockClear()
     aiViewClient.paste.mockClear()
 
     expect(controller.isDestroyed?.()).toBe(true)
     await expect(controller.executeJavaScript('1')).resolves.toBeUndefined()
-    await expect(controller.insertText?.('hi')).resolves.toBe(false)
     await expect(controller.paste?.()).resolves.toBe(false)
     expect(aiViewClient.executeScript).not.toHaveBeenCalled()
-    expect(aiViewClient.insertText).not.toHaveBeenCalled()
     expect(aiViewClient.paste).not.toHaveBeenCalled()
   })
 

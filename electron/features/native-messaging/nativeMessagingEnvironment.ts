@@ -4,6 +4,7 @@ import { promises as fs } from 'fs'
 import path from 'path'
 
 import type { StudyNativeEnvironment } from '../../../shared/constants/extensionRelease.js'
+import { getErrnoCode } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 
 /**
@@ -63,7 +64,7 @@ function temporaryMarkerPath(markerPath: string): string {
 
 async function removeTemporaryMarker(temporary: string): Promise<void> {
   await fs.unlink(temporary).catch((error: unknown) => {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (getErrnoCode(error) !== 'ENOENT') {
       Logger.warn(
         '[NativeMessaging] The temporary bridge environment marker could not be removed:',
         error
@@ -82,7 +83,7 @@ async function readMarker(markerPath: string): Promise<MarkerRead> {
     const raw = await fs.readFile(markerPath, 'utf-8')
     return { kind: 'ok', owner: parseOwner(raw) }
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { kind: 'missing' }
+    if (getErrnoCode(error) === 'ENOENT') return { kind: 'missing' }
     return { kind: 'error', error }
   }
 }
@@ -133,7 +134,7 @@ async function createMarkerExclusively(
       await fs.link(temporary, markerPath)
       return { ok: true }
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+      if (getErrnoCode(error) === 'EEXIST') {
         const existing = await readMarker(markerPath)
         if (existing.kind === 'ok' && existing.owner) {
           return existing.owner === environment

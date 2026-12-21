@@ -137,7 +137,6 @@ interface SelectionHarnessOptions {
   textItems?: Record<number, string[]>
   textSelectionEnabled?: boolean
   isPanMode?: boolean
-  enabled?: boolean
   onTextSelection?: (text: string, position: unknown) => void
 }
 
@@ -151,7 +150,6 @@ async function mountSelection(options: SelectionHarnessOptions = {}) {
 
   const view = render(
     <NativeViewerHarness
-      enabled={options.enabled ?? true}
       isPanMode={options.isPanMode ?? false}
       textActions={{
         enabled: options.textSelectionEnabled ?? true,
@@ -161,11 +159,9 @@ async function mountSelection(options: SelectionHarnessOptions = {}) {
   )
 
   const container = panelOf()
-  if (options.enabled !== false) {
-    await waitForFrames(() =>
-      expect(container.querySelectorAll('span[role="presentation"]').length).toBeGreaterThan(0)
-    )
-  }
+  await waitForFrames(() =>
+    expect(container.querySelectorAll('span[role="presentation"]').length).toBeGreaterThan(0)
+  )
   return { ...view, container, onTextSelection, document }
 }
 

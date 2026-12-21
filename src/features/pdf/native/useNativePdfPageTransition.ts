@@ -105,8 +105,6 @@ import { prefersReducedMotion } from '@features/pdf/native/nativePdfReducedMotio
 import { type RefObject, useCallback, useEffect, useRef } from 'react'
 
 interface UseNativePdfPageTransitionOptions {
-  /** The feature flag. `false` leaves the page box exactly as it was. */
-  enabled: boolean
   /** `status === 'ready'`: there is a document, a page box and a baseline to compare to. */
   ready: boolean
   /** Document identity, `(pdfUrl, reloadKey)`. A change is a lifecycle change, not a turn. */
@@ -130,7 +128,6 @@ interface NativePdfPageTransitionHandle {
 }
 
 export function useNativePdfPageTransition({
-  enabled: isEnabled,
   ready: isReady,
   documentKey,
   currentPage,
@@ -155,7 +152,7 @@ export function useNativePdfPageTransition({
     // No ready document means no page on screen and no baseline, so there is nothing a
     // page change could be compared against. A load, a reload and a document switch all
     // pass through here, and none of them is a turn.
-    if (!isEnabled || !isReady) {
+    if (!isReady) {
       documentKeyRef.current = null
       committedPageRef.current = null
       seenPageRef.current = null
@@ -189,7 +186,7 @@ export function useNativePdfPageTransition({
     if (nextDirection !== null) {
       pendingDirectionRef.current = nextDirection
     }
-  }, [currentPage, documentKey, isEnabled, isReady])
+  }, [currentPage, documentKey, isReady])
 
   const onRenderCommitted = useCallback(
     (pageNumber: number) => {

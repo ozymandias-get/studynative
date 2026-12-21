@@ -8,7 +8,6 @@ import type { MenuItem } from '../ui/components/ContextMenu'
 
 interface MenuItemsInput {
   t: (key: string) => string
-  tt: (key: string) => string
   handleAreaScreenshot: () => void
   /**
    * `extractCurrentPageText` ve `handleFullPageScreenshot`, kullanıcının
@@ -41,7 +40,6 @@ interface MenuItemsOutput {
 export function usePdfViewerMenuItems(input: MenuItemsInput): MenuItemsOutput {
   const {
     t,
-    tt,
     handleAreaScreenshot,
     extractCurrentPageTextRef,
     handleFullPageScreenshotRef,
@@ -77,17 +75,17 @@ export function usePdfViewerMenuItems(input: MenuItemsInput): MenuItemsOutput {
   const menuItems: MenuItem[] = useMemo(
     () => [
       {
-        label: tt('pdf_add_current_page_text_to_ai'),
+        label: t('pdf_add_current_page_text_to_ai'),
         icon: TextFontIcon,
         onClick: handleAddCurrentPageTextToAi
       },
       {
-        label: tt('pdf_send_page_as_image'),
+        label: t('pdf_send_page_as_image'),
         icon: Image01Icon,
         onClick: handleSendPageAsImageToAi
       },
       {
-        label: tt('ctx_crop_screenshot_ai'),
+        label: t('ctx_crop_screenshot_ai'),
         icon: CropIcon,
         onClick: () => handleAreaScreenshot()
       },
@@ -98,14 +96,7 @@ export function usePdfViewerMenuItems(input: MenuItemsInput): MenuItemsOutput {
         onClick: handleReload
       }
     ],
-    [
-      t,
-      tt,
-      handleAddCurrentPageTextToAi,
-      handleSendPageAsImageToAi,
-      handleAreaScreenshot,
-      handleReload
-    ]
+    [t, handleAddCurrentPageTextToAi, handleSendPageAsImageToAi, handleAreaScreenshot, handleReload]
   )
 
   return {

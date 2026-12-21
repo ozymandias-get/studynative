@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
-import type { IconProps } from './iconProps'
+import type { BrandIconProps } from './brandIconProps'
 
-interface BrandSvgIconProps extends IconProps {
+interface BrandSvgIconProps extends BrandIconProps {
   /** Accessible name of the service, rendered as the svg `<title>`. */
   title: string
   /** The brand's own path elements, preserved verbatim by the caller. */

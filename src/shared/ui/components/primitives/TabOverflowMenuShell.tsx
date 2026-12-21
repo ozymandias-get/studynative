@@ -73,17 +73,12 @@ export function TabOverflowMenuShell({
       const rect = trigger.getBoundingClientRect()
       const margin = 8
       const viewportWidth = window.innerWidth
-      const isRtl =
-        document.documentElement.dir === 'rtl' ||
-        window.getComputedStyle(document.documentElement).direction === 'rtl'
       const menuWidth = menuRef.current?.offsetWidth ?? 0
       let horizontal: { left?: number; right?: number }
       if (menuWidth > 0) {
-        const preferredLeft = isRtl ? rect.left : rect.right - menuWidth
+        const preferredLeft = rect.right - menuWidth
         const maxLeft = Math.max(margin, viewportWidth - menuWidth - margin)
         horizontal = { left: Math.min(Math.max(margin, preferredLeft), maxLeft) }
-      } else if (isRtl) {
-        horizontal = { left: Math.max(margin, rect.left) }
       } else {
         horizontal = { right: Math.max(margin, viewportWidth - rect.right) }
       }

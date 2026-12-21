@@ -22,6 +22,7 @@ import {
   isAllowedSiteSessionStorageKey
 } from '../../../shared/constants/siteSessionStorage.js'
 import { getSiteUiStateCookieNames } from '../../../shared/constants/siteSessionUiStateCookies.js'
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 import { AI_REGISTRY } from '../ai/aiManager.js'
 import { broadcastSiteSessionsChanged } from './siteSessionBroadcast.js'
@@ -564,7 +565,7 @@ async function recordResult(
   } catch (writeError) {
     Logger.warn(
       `[SiteSessionBridge] The result of "${siteId}" could not be recorded: ` +
-        `${writeError instanceof Error ? writeError.message : String(writeError)}`
+        `${getErrorMessage(writeError)}`
     )
   }
 }

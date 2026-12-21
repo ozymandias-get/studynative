@@ -382,7 +382,7 @@ Main (electron/)
          +--> GitHub Releases API  -> güncelleme bildirimi
 ```
 
-Preload, 68 kanal üzerinde 76 adlandırılmış metot sunar (51 invoke, 17 olay) ve
+Preload, 65 kanal üzerinde 74 adlandırılmış metot sunar (48 invoke, 17 olay) ve
 jenerik kanal geçidi vermez. Ortak sözleşmeler `shared/` altındadır: kanal adları
 `shared/constants/ipcChannels.ts`, istek/sonuç haritası
 `shared/types/ipcContract.ts`.
@@ -563,7 +563,7 @@ Bu derlemenin doğrulanmış özellikleri:
   reddedilir ve doğrulanmış adres harici tarayıcıya aktarılır; TLS sertifika
   hataları reddedilir; `permissionPolicy` bölüm ve kayıtlı kaynağı denetler; pano
   koruması güvenilir yapıştırmayı korurken programatik erişimi engeller.
-- **Dar preload köprüsü** — 68 kanal üzerinde 76 adlandırılmış metot; jenerik IPC
+- **Dar preload köprüsü** — 65 kanal üzerinde 74 adlandırılmış metot; jenerik IPC
   geçidi yok. `getPathForFile` ve `platform` doğrudan `webUtils`/`process` okur;
   olay kanalları `on()`/`send()` ile sarılır.
 - **Gönderici doğrulaması** — ortak IPC sözleşmesindeki her handler ana pencerenin
@@ -582,7 +582,7 @@ Bu derlemenin doğrulanmış özellikleri:
   aralıkları sunar.
 - **Katı CSP** — paketlenmiş derlemeler ana çerçeveye nonce tabanlı politika
   enjekte eder; geliştirme nonce'suz `unsafe-inline` politikası kullanır. İkisi de
-  `frame-src` izin listesi bildirir.
+  `frame-src 'none'` ile çerçeveleri yasaklar.
 - **Köprü kimlik doğrulaması** — tam eklenti kaynağı, eşleştirme sırrıyla gövde
   üzerinde HMAC-SHA256 ve sabit zamanlı karşılaştırma, 512 KB paket sınırı ve
   çerez alan adı izin listesi. Kurulu ve geliştirme derlemeleri ayrı port

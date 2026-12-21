@@ -69,8 +69,7 @@ it is regressed:
   the sender is the main window's web contents and that the frame is its main
   frame, so subframes and remote views cannot invoke main-process handlers.
 - **Content Security Policy** — a nonce-based policy is injected into the main
-  frame (`electron/core/csp.ts`); the document also declares a `frame-src`
-  allowlist.
+  frame (`electron/core/csp.ts`); the document also declares `frame-src 'none'`.
 - **PDF delivery** — `local-pdf://` (`electron/features/pdf/pdfProtocol.ts`)
   resolves opaque in-process ids only, requires the file to be on a persistent
   allowlist, validates the request origin, and serves byte ranges. It never

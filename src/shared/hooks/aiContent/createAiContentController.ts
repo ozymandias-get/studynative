@@ -270,14 +270,7 @@ export function createAiContentController(
         liveClient.loadUrl({ viewId, url }).then(() => undefined)
       ),
 
-    insertText: (text) =>
-      runWhenReady(false, (liveClient) => liveClient.insertText({ viewId, text })),
-
     reload: () => runWhenReady(false, (liveClient) => liveClient.reload({ viewId })),
-
-    goBack: () => runWhenReady(false, (liveClient) => liveClient.navigate({ viewId, delta: -1 })),
-
-    goForward: () => runWhenReady(false, (liveClient) => liveClient.navigate({ viewId, delta: 1 })),
 
     getURL: () => currentUrl,
 

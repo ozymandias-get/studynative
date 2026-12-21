@@ -20,7 +20,7 @@
  *
  * ## Why the handle instead of the instances
  *
- * The instances only exist after the enabling effect has run, so they are read
+ * The instances only exist after the mount effect has run, so they are read
  * through a stable accessor rather than carried as render values.
  *
  * Nothing here imports React into the engine: the dependency direction stays
@@ -41,11 +41,11 @@ interface NativePdfEngine {
 }
 
 /**
- * Reads the live engine: `null` before the viewer is enabled, after it is
- * disabled, and after teardown.
+ * Reads the live engine: `null` before the mount effect has run and after
+ * teardown.
  *
  * A function rather than the instance itself, because the instances only exist
- * once the enabling effect has run. Returning them as state would force an extra
+ * once the mount effect has run. Returning them as state would force an extra
  * render pass, and returning a possibly-null object as a render value would make
  * every downstream effect re-run on the null → instance transition. This
  * identity is stable for the component's life and is safe to read from an effect
@@ -53,7 +53,7 @@ interface NativePdfEngine {
  */
 export type NativePdfEngineHandle = () => NativePdfEngine | null
 
-export function useNativePdfEngine(isEnabled: boolean): NativePdfEngineHandle {
+export function useNativePdfEngine(): NativePdfEngineHandle {
   const engineRef = useRef<NativePdfEngine | null>(null)
 
   // Stable for the component's life: downstream effects depend on this
@@ -61,8 +61,6 @@ export function useNativePdfEngine(isEnabled: boolean): NativePdfEngineHandle {
   const get = useCallback(() => engineRef.current, [])
 
   useEffect(() => {
-    if (!isEnabled) return
-
     const engine: NativePdfEngine = {
       manager: createPdfDocumentManager(),
       renderer: createPageRenderer()
@@ -77,7 +75,7 @@ export function useNativePdfEngine(isEnabled: boolean): NativePdfEngineHandle {
       engine.renderer.cancel()
       engine.manager.destroy()
     }
-  }, [isEnabled])
+  }, [])
 
   return get
 }

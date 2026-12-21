@@ -194,11 +194,6 @@ async function fetchHealth(port, timeoutMs = 2000) {
   }
 }
 
-/** Whether a value looks like the pairing code the app shows. */
-function isPairingCode(value) {
-  return typeof value === 'string' && /^[0-9a-f]{64}$/i.test(value.trim())
-}
-
 /** Gives this profile a custom name in StudyNative, or clears it with an empty one. */
 async function requestProfileName(name, port, secret) {
   const body = JSON.stringify({ name })

@@ -163,7 +163,7 @@ Bu kural `STORAGE_KEYS`, `IPC_CHANNELS`, `SCREENSHOT_TYPES`, `APP_CONFIG` gibi t
 
 - **Yerel state**: `useState`, `useReducer`.
 - **Cross-component state (renderer)**: Zustand store; feature içinde `src/features/<x>/store/`, app düzeyinde `src/app/providers/<x>/`.
-- **App-wide workspace (tabs/presence)**: `src/app/providers/ai-context` split-context (15 dar slice) — re-render izolasyonu için onaylı istisna; Zustand'a toplu taşıma yüksek regresyon riski nedeniyle RFC gerektirir (STD-005).
+- **App-wide workspace (tabs/presence)**: `src/app/providers/ai-context` split-context (8 dar context) — re-render izolasyonu için onaylı istisna; Zustand'a toplu taşıma yüksek regresyon riski nedeniyle RFC gerektirir (STD-005).
 - **Server state**: TanStack Query (`@tanstack/react-query`); mutasyon/hook sarmalayıcıları yalnızca `@platform/electron/api` altında.
 - **Cross-process state**: `@shared-core/types` içindeki tipler + IPC contract (`shared/types/ipcContract.ts` + `IpcInvokeRequestMap`).
 - Persist gereken store'larda `persist` + `partialize` + `version` + `migrate` kalıbı kullanılır; `localStorage` doğrudan yazılmaz, `useLocalStorage` (`src/shared/hooks/useLocalStorage.ts`) veya store persist tercih edilir.
@@ -241,9 +241,8 @@ Proje, Tailwind v4 `@theme` ile tanımlanmış merkezi bir token sistemine sahip
 | `--z-panel-resizer`                 | 40        | Panel divider                 |
 | `--z-dropdown` / `--z-overlay`      | 100 / 200 | Menü / overlay katmanı        |
 | `--z-modal` / `--z-popover`         | 300 / 350 | Modal / modal üstü popover    |
-| `--z-toast` / `--z-tooltip`         | 400 / 500 | Toast / tooltip               |
 
-`@utility` sınıfları: `z-dropdown`, `z-overlay`, `z-modal`, `z-popover`, `z-toast`, `z-tooltip`
+`@utility` sınıfları: `z-dropdown`, `z-overlay`, `z-modal`, `z-popover`
 
 **Transition süre tokenları:**
 

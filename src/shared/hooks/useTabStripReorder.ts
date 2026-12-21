@@ -94,12 +94,8 @@ export function useTabStripReorder({ onReorder }: UseTabStripReorderOptions) {
       return
     }
     const rect = tabEl.getBoundingClientRect()
-    const isRtl =
-      typeof document !== 'undefined' &&
-      (document.documentElement.dir === 'rtl' || window.getComputedStyle(tabEl).direction === 'rtl')
     const middle = rect.left + rect.width / 2
-    // In RTL the next tab sits to the left, so the "after" half is the left one.
-    const isPlaceAfter = isRtl ? event.clientX < middle : event.clientX > middle
+    const isPlaceAfter = event.clientX > middle
     const current = dropTargetRef.current
     if (current?.tabId === tabId && current.placeAfter === isPlaceAfter) return
     const next = { tabId, placeAfter: isPlaceAfter }

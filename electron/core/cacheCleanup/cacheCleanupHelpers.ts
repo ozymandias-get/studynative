@@ -3,15 +3,11 @@ import path from 'path'
 
 import { APP_CONFIG } from '../../app/constants.js'
 import type { CacheFileEntry } from '../cacheMonitor.js'
-import { isProtectedPath, isSymlinkSafe } from '../cacheRegistry.js'
+import { isProtectedPath, isSymlinkSafe, normalizePathForComparison } from '../cacheRegistry.js'
+import { getErrnoCode } from '../coreHelpers.js'
 import { Logger } from '../logger.js'
 
 const { BATCH_DELETE_SIZE, TEMP_FILE_TTL_MS } = APP_CONFIG.CLEANUP
-
-function normalizePathForCompare(filePath: string): string {
-  const resolved = path.resolve(filePath)
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved
-}
 
 async function isWithinUserData(targetPath: string, userDataPath: string): Promise<boolean> {
   try {
@@ -19,8 +15,8 @@ async function isWithinUserData(targetPath: string, userDataPath: string): Promi
       fs.realpath(targetPath),
       fs.realpath(userDataPath)
     ])
-    const target = normalizePathForCompare(realTarget)
-    const userRoot = normalizePathForCompare(realUserData)
+    const target = normalizePathForComparison(realTarget)
+    const userRoot = normalizePathForComparison(realUserData)
     // The userData root itself is never a cache file to delete.
     if (target === userRoot) return false
     const prefix = userRoot.endsWith(path.sep) ? userRoot : userRoot + path.sep
@@ -45,7 +41,7 @@ export async function safeDeleteFile(filePath: string, userDataPath: string): Pr
     await fs.rm(filePath, { recursive: true, force: true })
     return true
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (getErrnoCode(error) !== 'ENOENT') {
       Logger.warn('[CacheCleanup] A cache file could not be deleted:', filePath, error)
     }
     return false
@@ -62,7 +58,7 @@ export async function deleteBatch(
   let errors = 0
 
   const batch = files.slice(0, batchSize)
-  const results = await Promise.allSettled(
+  await Promise.all(
     batch.map(async (file) => {
       const isDeleted = await safeDeleteFile(file.absolutePath, userDataPath)
       if (isDeleted) {
@@ -74,7 +70,6 @@ export async function deleteBatch(
     })
   )
 
-  errors += results.filter((r) => r.status === 'rejected').length
   return { deleted, freed, errors }
 }
 
@@ -109,13 +104,13 @@ export async function cleanupOrphanedTempFiles(
         }
       } catch (error) {
         totalErrors++
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        if (getErrnoCode(error) !== 'ENOENT') {
           Logger.warn('[CacheCleanup] A temporary file could not be inspected:', tmpPath, error)
         }
       }
     }
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (getErrnoCode(error) !== 'ENOENT') {
       Logger.warn('[CacheCleanup] The user data directory could not be read for cleanup:', error)
     }
   }

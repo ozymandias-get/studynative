@@ -26,9 +26,8 @@
 }
 
 body {
-  /* Keep native subpixel rendering: grayscale smoothing thins small and
-     medium-weight text, which reads as faded on the dark workspace. */
-  -webkit-font-smoothing: auto;
-  -moz-osx-font-smoothing: auto;
+  /* Native font smoothing is the browser default and stays in place here:
+     grayscale smoothing thins small and medium-weight text, which reads as
+     faded on the dark workspace. */
   text-rendering: optimizeLegibility;
 }

@@ -74,7 +74,7 @@ describe('runQuickCheck', () => {
   function mockMonitor(measureCacheBreakdown: ReturnType<typeof vi.fn>) {
     vi.doMock('../../../core/cacheMonitor.js', () => ({
       measureCacheBreakdown,
-      measureSmartCacheBreakdown: vi.fn(),
+      measureSmartCacheState: vi.fn(),
       collectExpiredFiles: vi.fn()
     }))
   }

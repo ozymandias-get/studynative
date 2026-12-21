@@ -21,13 +21,13 @@
  *
  * Registration is tied to **document identity and readiness**, not to mount:
  *
- *  - `(isEnabled, pdfUrl, reloadKey, status)` — `status === 'ready'` is the only
+ *  - `(pdfUrl, reloadKey, status)` — `status === 'ready'` is the only
  *    state in which the manager is known to hold the document for `pdfUrl`
  *  - a reload changes `reloadKey`, so the old entry is withdrawn before the new
  *    document exists; even if it were not withdrawn, the old handle's `isAlive()`
  *    is already `false`, because `load()` disposes the previous task before
  *    starting the next one
- *  - unmount (or the flag flipping off) withdraws it
+ *  - unmount withdraws it
  *
  * Withdrawal is token-scoped: `clearActivePdfDocument(token)` only empties the
  * slot when the entry is still *this* viewer's. With `LeftPanel` and the
@@ -53,7 +53,6 @@ import type { NativePdfEngineHandle } from '@features/pdf/native/useNativePdfEng
 import { useEffect, useRef } from 'react'
 
 interface UseNativePdfCaptureDocumentOptions {
-  enabled: boolean
   engine: NativePdfEngineHandle
   status: NativePdfDocumentStatus
   pdfUrl: string
@@ -62,7 +61,6 @@ interface UseNativePdfCaptureDocumentOptions {
 }
 
 export function useNativePdfCaptureDocument({
-  enabled: isEnabled,
   engine,
   status,
   pdfUrl,
@@ -71,7 +69,7 @@ export function useNativePdfCaptureDocument({
   const tokenRef = useRef<ActivePdfDocumentToken | null>(null)
 
   useEffect(() => {
-    if (!isEnabled || status !== 'ready' || !pdfUrl) return
+    if (status !== 'ready' || !pdfUrl) return
 
     const engineInstance = engine()
     if (!engineInstance) return
@@ -93,5 +91,5 @@ export function useNativePdfCaptureDocument({
       tokenRef.current = null
       clearActivePdfDocument(token)
     }
-  }, [isEnabled, engine, status, pdfUrl, reloadKey])
+  }, [engine, status, pdfUrl, reloadKey])
 }

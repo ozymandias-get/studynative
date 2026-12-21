@@ -9,6 +9,7 @@ import {
   getCacheRules,
   isManagedCachePartition
 } from '../cacheRegistry.js'
+import { getErrnoCode } from '../coreHelpers.js'
 import {
   isLivePartition,
   normalizePartitionKey,
@@ -61,7 +62,7 @@ async function cleanupExpiredCacheFiles(
         const stat = await fs.lstat(dirPath)
         if (!stat.isDirectory()) continue
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        if (getErrnoCode(error) !== 'ENOENT') {
           Logger.warn('[CacheCleanup] Cache directory could not be inspected:', dirPath, error)
         }
         continue

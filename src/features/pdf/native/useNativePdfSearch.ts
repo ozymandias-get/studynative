@@ -40,7 +40,6 @@
  * | `scale`           | every run is rebuilt at the new scale, so every rectangle is stale          |
  * | `textLayerReady`  | a new generation of runs exists (page change, zoom, reload, first render)   |
  * | `keyword`         | a new query                                                               |
- * | `enabled`         | the flag was switched off                                                  |
  *
  * The zoom case deserves the detail, because it is the one that could have been wrong:
  * the text-layer effect is declared *before* this one in the controller, so on a scale
@@ -121,8 +120,6 @@ export interface NativePdfSearchHandle {
  * instead of being cached at module scope. See the module note.
  */
 interface UseNativePdfSearchOptions {
-  /** The feature flag. `false` keeps the overlay empty and the keyword unmeasured. */
-  enabled: boolean
   /** The page's search-highlight layer; it exists only while the native viewer renders. */
   searchLayerRef: RefObject<HTMLElement | null>
   /**
@@ -146,7 +143,6 @@ interface UseNativePdfSearchOptions {
 }
 
 export function useNativePdfSearch({
-  enabled: isEnabled,
   searchLayerRef,
   documentKey,
   currentPage,
@@ -175,19 +171,19 @@ export function useNativePdfSearch({
     if (!layer) return
 
     // The exits through `clearSearchOverlay` empty the overlay and clear the
-    // error; they differ only in the count. A disabled viewer or an empty query
-    // has no search to report, so the count resets. A page/zoom rebuild is
-    // re-measuring the current query, so its last count stays instead of flashing
-    // "0/0" and a red input. The missing-page-box exit further below is the one
-    // exception: it empties the overlay but deliberately leaves both the error
-    // and the count untouched, because nothing was measured there. This is also
-    // the path every geometry invalidation takes.
+    // error; they differ only in the count. An empty query has no search to
+    // report, so the count resets. A page/zoom rebuild is re-measuring the
+    // current query, so its last count stays instead of flashing "0/0" and a
+    // red input. The missing-page-box exit further below is the one exception:
+    // it empties the overlay but deliberately leaves both the error and the
+    // count untouched, because nothing was measured there. This is also the
+    // path every geometry invalidation takes.
     const clearSearchOverlay = (shouldResetMatchCount: boolean) => {
       layer.replaceChildren()
       setSearchError(null)
       if (shouldResetMatchCount) setMatchCount(0)
     }
-    if (!isEnabled || !keyword.trim()) {
+    if (!keyword.trim()) {
       clearSearchOverlay(true)
       return
     }
@@ -233,7 +229,6 @@ export function useNativePdfSearch({
     // that invalidate geometry without changing the layer's DOM identity, and a zoom has
     // to empty the overlay immediately rather than wait for the next keyword.
   }, [
-    isEnabled,
     searchLayerRef,
     documentKey,
     currentPage,

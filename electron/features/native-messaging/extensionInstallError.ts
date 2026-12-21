@@ -11,8 +11,3 @@ export class ExtensionInstallError extends Error {
     this.failure = failure
   }
 }
-
-/** The message of an unknown thrown value, for a failure report. */
-export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

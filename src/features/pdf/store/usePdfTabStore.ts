@@ -147,11 +147,6 @@ export const usePdfTabStore = create<PdfTabStore>((set, get) => ({
 
   goToPdfHome: () => {
     const { pdfTabs } = get()
-    if (pdfTabs.length === 0) {
-      get().addEmptyPdfTab()
-      return
-    }
-
     const pdfLanding = pdfTabs.find((tab) => !tab.file && tab.kind === 'pdf')
     if (pdfLanding) {
       set({ activePdfTabId: pdfLanding.id })

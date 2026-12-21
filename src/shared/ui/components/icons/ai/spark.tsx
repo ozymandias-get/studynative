@@ -1,8 +1,8 @@
+import type { BrandIconProps } from '../brandIconProps'
 import { BrandSvgIcon } from '../BrandSvgIcon'
-import type { IconProps } from '../iconProps'
 
 /** Source: Lobe Icons 1.100.0 (MIT); see assets/README.md */
-export default function AiBrandIcon(props: IconProps) {
+export default function AiBrandIcon(props: BrandIconProps) {
   return (
     <BrandSvgIcon title="Spark" {...props}>
       <path d="M11.615 0l6.237 6.107c2.382 2.338 2.823 3.743 3.161 6.15-1.197-1.732-1.776-2.02-4.504-2.772C12.48 8.374 11.095 5.933 11.615 0z" />

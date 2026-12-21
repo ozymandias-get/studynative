@@ -7,13 +7,14 @@ import {
   SettingsRowIcon,
   WithTooltip
 } from '@shared/ui/components/primitives'
-import { AppIcon, GlobeIcon, GridIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
 import { SearchField } from '@heroui/react'
 import {
   ArrowDown01Icon,
   Cancel01Icon,
   Globe02Icon,
+  GridViewIcon,
   SparklesIcon,
   StarIcon
 } from '@hugeicons/core-free-icons'
@@ -53,6 +54,10 @@ const SECTION_ICON_CLASS =
 const SECTION_TITLE_CLASS = 'text-sn-12 text-foreground font-semibold'
 const SECTION_COUNT_CLASS =
   'text-sn-11 border-border/80 bg-surface text-muted rounded-full border px-2 py-0.5 font-medium tabular-nums'
+
+function EmptyModelsIcon({ className }: { className?: string }) {
+  return <AppIcon icon={Globe02Icon} className={className} strokeWidth={1.5} />
+}
 
 const AiModelList = memo(function AiModelList({
   modelsList,
@@ -218,7 +223,7 @@ const AiModelList = memo(function AiModelList({
     return (
       <EmptyState
         bare
-        icon={GlobeIcon}
+        icon={EmptyModelsIcon}
         title={t('ai_home.empty_models_title')}
         description={t('ai_home.empty_models_description')}
         size="sm"
@@ -325,7 +330,7 @@ const AiModelList = memo(function AiModelList({
                 {getAiPlatformIcon(
                   expandedSite,
                   expandedPlatformId,
-                  <GridIcon className="h-5 w-5" />
+                  <AppIcon icon={GridViewIcon} className="h-5 w-5" strokeWidth={1.5} />
                 )}
               </SettingsRowIcon>
               <div className="min-w-0">

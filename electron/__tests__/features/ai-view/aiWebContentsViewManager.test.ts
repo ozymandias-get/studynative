@@ -712,23 +712,6 @@ describe('AiWebContentsViewManager - commands', () => {
     expect(manager.reloadAiView('tab-1')).toBe(true)
     expect(entry.webContents.reload).toHaveBeenCalledWith()
 
-    expect(manager.navigateAiView('tab-1', -1)).toBe(true)
-    expect(entry.webContents.navigationHistory.goBack).toHaveBeenCalledWith()
-    expect(manager.navigateAiView('tab-1', 1)).toBe(true)
-    expect(entry.webContents.navigationHistory.goForward).toHaveBeenCalledWith()
-
-    ;(
-      entry.webContents.navigationHistory.canGoBack as unknown as ReturnType<typeof vi.fn>
-    ).mockReturnValueOnce(false)
-    ;(
-      entry.webContents.navigationHistory.canGoForward as unknown as ReturnType<typeof vi.fn>
-    ).mockReturnValueOnce(false)
-    expect(manager.navigateAiView('tab-1', -1)).toBe(false)
-    expect(manager.navigateAiView('tab-1', 1)).toBe(false)
-
-    expect(manager.insertAiViewText('tab-1', 'hello')).toBe(true)
-    expect(entry.webContents.insertText).toHaveBeenCalledWith('hello')
-
     expect(manager.pasteAiView('tab-1')).toBe(true)
     expect(entry.webContents.paste).toHaveBeenCalledWith()
 
@@ -741,8 +724,6 @@ describe('AiWebContentsViewManager - commands', () => {
   it('rejects every command for an unknown tab id', async () => {
     await reset()
     expect(manager.reloadAiView('ghost')).toBe(false)
-    expect(manager.navigateAiView('ghost', 1)).toBe(false)
-    expect(manager.insertAiViewText('ghost', 'x')).toBe(false)
     expect(manager.pasteAiView('ghost')).toBe(false)
     expect(manager.focusAiView('ghost')).toBe(false)
     expect(manager.loadAiViewUrl('ghost', 'https://chatgpt.com')).toBe(false)

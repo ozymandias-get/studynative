@@ -33,7 +33,7 @@ import { useEffect, useState } from 'react'
 import { toNativePdfErrorMessage } from './nativePdfErrors'
 import type { NativePdfEngineHandle } from './useNativePdfEngine'
 
-/** `idle` = no document requested (flag off, or no URL); `ready` = a page can be fetched. */
+/** `idle` = no URL to load; `ready` = a page can be fetched. */
 export type NativePdfDocumentStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 interface NativePdfPageDimensions {
@@ -52,7 +52,6 @@ interface NativePdfPageDimensions {
 }
 
 interface UseNativePdfDocumentOptions {
-  enabled: boolean
   engine: NativePdfEngineHandle
   pdfUrl: string
   /** Bumped by Reload; same URL, new document lifecycle. */
@@ -69,7 +68,6 @@ interface UseNativePdfDocumentResult {
 }
 
 export function useNativePdfDocument({
-  enabled: isEnabled,
   engine,
   pdfUrl,
   reloadKey
@@ -82,7 +80,7 @@ export function useNativePdfDocument({
   const [loadedIdentity, setLoadedIdentity] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!isEnabled || !pdfUrl) {
+    if (!pdfUrl) {
       setStatus('idle')
       setTotalPages(0)
       setPageDimensions(null)
@@ -92,9 +90,9 @@ export function useNativePdfDocument({
     }
 
     const engineInstance = engine()
-    // The enabling effect that creates the engine is declared before this one,
-    // so it has already run. A null here means the viewer was disabled again in
-    // the same commit; there is nothing to load into.
+    // The mount effect that creates the engine is declared before this one, so
+    // it has already run. A null here means the engine is not available in this
+    // commit; there is nothing to load into.
     if (!engineInstance) return
 
     let isCancelled = false
@@ -135,13 +133,13 @@ export function useNativePdfDocument({
     }
     // `reloadKey` is the reload signal: it is what makes the same URL start a
     // new document lifecycle even though nothing else in the closure changed.
-  }, [isEnabled, engine, pdfUrl, reloadKey, identity])
+  }, [engine, pdfUrl, reloadKey, identity])
 
   // Hide the outgoing document's metadata during the identity-changing render,
   // before effects consume the new resume page and initial fit exactly once.
   if (loadedIdentity !== identity) {
     return {
-      status: isEnabled && pdfUrl ? 'loading' : 'idle',
+      status: pdfUrl ? 'loading' : 'idle',
       totalPages: 0,
       pageDimensions: null,
       loadError: null

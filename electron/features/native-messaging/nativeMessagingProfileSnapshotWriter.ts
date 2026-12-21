@@ -1,4 +1,5 @@
 import { createSerialQueue } from '../../../shared/lib/keyedSerialQueue.js'
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import type { PersistedExtensionProfiles } from './nativeMessagingProfiles.js'
 
 const PROFILE_LIST_UNREADABLE =
@@ -49,7 +50,7 @@ export class NativeMessagingProfileSnapshotWriter {
         lastError = error
       }
     }
-    this.persistenceError = lastError instanceof Error ? lastError.message : String(lastError)
+    this.persistenceError = getErrorMessage(lastError)
     throw lastError
   }
 }

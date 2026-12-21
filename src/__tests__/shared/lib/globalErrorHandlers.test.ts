@@ -46,14 +46,14 @@ describe('installGlobalErrorHandlers', () => {
   let uninstall: (() => void) | null = null
 
   beforeEach(() => {
-    useToastStore.getState().clearAll()
+    useToastStore.setState({ toasts: [] })
     uninstall = null
   })
 
   afterEach(() => {
     uninstall?.()
     uninstall = null
-    useToastStore.getState().clearAll()
+    useToastStore.setState({ toasts: [] })
   })
 
   it('shows an error toast for unhandled promise rejections', () => {

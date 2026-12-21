@@ -15,6 +15,8 @@
  *      a redirect to a local service arrives in.
  */
 
+import { getErrorMessage } from '../../core/coreHelpers.js'
+
 const FORBIDDEN_PATTERN =
   /[\x00-\x1f\x7f-\x9f\u00ad\u061c\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/
 const IPV4_LITERAL = /^(?:\d{1,3}\.){3}\d{1,3}$/
@@ -58,7 +60,7 @@ export function resolveExternalLink(rawUrl: unknown): ExternalLinkDecision {
     return {
       allowed: false,
       reason: 'unparsable',
-      parseError: error instanceof Error ? error.message : String(error)
+      parseError: getErrorMessage(error)
     }
   }
 

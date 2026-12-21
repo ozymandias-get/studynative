@@ -183,7 +183,6 @@ Inter Variable. The app scale is intentionally compact:
 | `text-sn-16` | 16px | Section/panel title          |
 | `text-sn-18` | 18px | Large panel title            |
 | `text-sn-20` | 20px | Dialog title                 |
-| `text-sn-28` | 28px | Rare hero only               |
 
 Tracking has three levels: `tracking-sn-tight`, `-label`, `-caps`.
 Uppercase micro labels use `-label`. Do not invent new values.
@@ -216,7 +215,8 @@ xl/2xl` from it in rem, so the rendered values scale with the root font size
 - Icon sizes: 12–14px small indicators, 16px tabs/compact controls, 18–20px menu/settings/toolbar, 24px dock/nav, 32–48px empty states. Hugeicons Stroke Rounded stroke is globally `1.8`.
 - Minimum supported window: 1000×600 (`APP_CONFIG.WINDOW.MIN_*`). Test Turkish
   and English long strings at that size.
-- Root font size: 15px, stepping to 14/13/12px below 1280/1024/768px. HeroUI
+- Root font size: 15px, stepping to 14px below 1280px and held there on narrower
+  windows. HeroUI
   control heights and radii are rem-based, so they follow that scale. Do not
   change it without measuring the controls; CSS px are already DPI-independent,
   so Windows 125%/150% scaling does not change these layout values.

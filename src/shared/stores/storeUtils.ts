@@ -50,20 +50,6 @@ export const createDebouncedStorageAdapter = <T>(delayMs = 250) => {
     document.addEventListener('visibilitychange', handleVisibilityChange)
   }
 
-  let isDisposed = false
-  const dispose = () => {
-    if (isDisposed) return
-    isDisposed = true
-    handleFlushAll()
-    for (const timer of timers.values()) clearTimeout(timer)
-    timers.clear()
-    pending.clear()
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('beforeunload', handleFlushAll)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }
-
   const debouncedStorage = {
     getItem: (key: string): string | null => {
       // If a write is pending, return the pending value so getItem is consistent
@@ -75,16 +61,6 @@ export const createDebouncedStorageAdapter = <T>(delayMs = 250) => {
       }
     },
     setItem: (key: string, value: string): void => {
-      // After dispose the flush listeners and timers are gone, so a debounced
-      // write would never reach localStorage. Write it through synchronously.
-      if (isDisposed) {
-        try {
-          localStorage.setItem(key, value)
-        } catch (error) {
-          reportSuppressedError('storage.debouncedWriteAfterDispose', { cause: error })
-        }
-        return
-      }
       pending.set(key, value)
       const existing = timers.get(key)
       if (existing) clearTimeout(existing)
@@ -106,7 +82,5 @@ export const createDebouncedStorageAdapter = <T>(delayMs = 250) => {
     }
   }
 
-  const storage = createJSONStorage<T>(() => debouncedStorage)
-  if (!storage) return storage
-  return Object.assign(storage, { dispose })
+  return createJSONStorage<T>(() => debouncedStorage)
 }

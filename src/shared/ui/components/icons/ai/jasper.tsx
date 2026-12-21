@@ -1,7 +1,7 @@
-import type { IconProps } from '../iconProps'
+import type { BrandIconProps } from '../brandIconProps'
 
 /** Source: official service favicon; see assets/README.md */
-export default function AiBrandIcon({ className = 'w-5 h-5', style }: IconProps) {
+export default function AiBrandIcon({ className = 'w-5 h-5', style }: BrandIconProps) {
   return (
     <svg
       version="1.0"

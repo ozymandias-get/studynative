@@ -39,7 +39,6 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 interface UseNativePdfScaleStateOptions {
-  enabled: boolean
   pdfUrl: string
   reloadKey: number
   /** Shared `useFitScale` output, or `null` while the page size is unknown. */
@@ -73,7 +72,6 @@ interface NativePdfScaleHandle {
 }
 
 export function useNativePdfScaleState({
-  enabled: isEnabled,
   pdfUrl,
   reloadKey,
   fitScale
@@ -126,12 +124,11 @@ export function useNativePdfScaleState({
   const appliedFitIdentityRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!isEnabled) return
     if (fitScale === null) return
     if (appliedFitIdentityRef.current === identity) return
     appliedFitIdentityRef.current = identity
     zoomToFit(fitScale)
-  }, [isEnabled, identity, fitScale, zoomToFit])
+  }, [identity, fitScale, zoomToFit])
 
   const zoomIn = useCallback(() => {
     const baseScale = pendingScaleRef.current ?? scaleRef.current

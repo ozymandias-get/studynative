@@ -1,9 +1,9 @@
 import { APP_CONSTANTS } from '@shared/constants/appConstants'
 import { useClipboard } from '@shared/hooks/useClipboard'
 import { Button, WithTooltip } from '@shared/ui/components/primitives'
-import { AppIcon, GithubIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
-import { LinkSquare02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { GithubIcon, LinkSquare02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 interface AppInfoSectionProps {
@@ -75,7 +75,7 @@ const AppInfoSection = memo(({ t, appVersion }: AppInfoSectionProps) => {
           aria-label={repositoryLabel}
           className="text-muted hover:text-foreground hover:bg-surface-secondary focus-visible:ring-focus flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
-          <GithubIcon className="size-4" aria-hidden />
+          <AppIcon icon={GithubIcon} size={20} className="size-4" aria-hidden />
           <span className="text-sn-12 hidden font-medium @min-[420px]:inline">
             {t('github_repository')}
           </span>

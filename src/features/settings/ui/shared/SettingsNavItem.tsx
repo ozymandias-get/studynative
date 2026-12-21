@@ -3,7 +3,6 @@ import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/comp
 import { AppIcon, type IconSvgElement } from '@ui/components/Icons'
 
 import { memo, useLayoutEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import { getSettingsTabPanelId, getSettingsTabTriggerId } from '../modal/settingsTabDefinitions'
 
@@ -26,7 +25,6 @@ const SettingsNavItem = memo(function SettingsNavItem({
   onSelect,
   compact: isCompact = false
 }: SettingsNavItemProps) {
-  const { i18n } = useTranslation()
   const labelRef = useRef<HTMLSpanElement>(null)
   const [isLabelTruncated, setIsLabelTruncated] = useState(false)
 
@@ -45,7 +43,6 @@ const SettingsNavItem = memo(function SettingsNavItem({
   }, [label, isCompact])
 
   const shouldShowTooltip = isCompact || isLabelTruncated
-  const isRtl = i18n.dir() === 'rtl'
 
   const item = (
     <Button
@@ -112,7 +109,7 @@ const SettingsNavItem = memo(function SettingsNavItem({
   return (
     <Tooltip disabled={!shouldShowTooltip}>
       <TooltipTrigger asChild>{item}</TooltipTrigger>
-      <TooltipContent side={isRtl ? 'left' : 'right'}>{label}</TooltipContent>
+      <TooltipContent side="right">{label}</TooltipContent>
     </Tooltip>
   )
 })

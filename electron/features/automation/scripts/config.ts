@@ -50,65 +50,61 @@ function uniqueSelectors(values: Array<string | null | undefined>) {
   return selectors
 }
 
+type LookupRepairCandidate = NonNullable<AutomationConfig['repair']>['input']
+
+function buildTargetLookupConfig(
+  primary: string | null | undefined,
+  candidates: string[] | null | undefined,
+  fingerprint: AutomationConfig['inputFingerprint'] | null | undefined,
+  repairCandidate: LookupRepairCandidate | null | undefined
+): ScriptLookupConfig {
+  const repairSelector =
+    typeof repairCandidate?.selector === 'string' ? repairCandidate.selector : null
+  const primarySelectors = uniqueSelectors([
+    primary,
+    ...(Array.isArray(candidates) ? candidates : [])
+  ])
+  const repairSelectors = uniqueSelectors([
+    repairSelector,
+    ...(Array.isArray(repairCandidate?.candidates) ? repairCandidate.candidates : [])
+  ])
+  return {
+    selectors: uniqueSelectors([...primarySelectors, ...repairSelectors]),
+    fingerprint: fingerprint || null,
+    primary: primary ?? null,
+    primarySelectors,
+    repairSelector,
+    repairSelectors,
+    repairFingerprint: repairCandidate?.sourceFingerprint ?? null,
+    repairManual: repairCandidate?.origin === 'manual'
+  }
+}
+
 export function serializeAutomationConfig(config: AutomationConfig): SerializedAutomationConfig {
   // A staged repair candidate is a fallback locator the runtime may resolve when
   // the primary is missing or no longer matches. It stays behind the saved
   // primary and its candidates; promotion is still decided by real successes.
-  const repairInputCandidate = config.repair?.input ?? null
-  const repairButtonCandidate = config.repair?.button ?? null
-  const repairInput =
-    typeof repairInputCandidate?.selector === 'string' ? repairInputCandidate.selector : null
-  const repairButton =
-    typeof repairButtonCandidate?.selector === 'string' ? repairButtonCandidate.selector : null
-  const repairInputSelectors = uniqueSelectors([
-    repairInput,
-    ...(Array.isArray(repairInputCandidate?.candidates) ? repairInputCandidate.candidates : [])
-  ])
-  const repairButtonSelectors = uniqueSelectors([
-    repairButton,
-    ...(Array.isArray(repairButtonCandidate?.candidates) ? repairButtonCandidate.candidates : [])
-  ])
+  const inputLookup = buildTargetLookupConfig(
+    config.input,
+    config.inputCandidates,
+    config.inputFingerprint,
+    config.repair?.input
+  )
+  const buttonLookup = buildTargetLookupConfig(
+    config.button,
+    config.buttonCandidates,
+    config.buttonFingerprint,
+    config.repair?.button
+  )
   return {
-    input: {
-      selectors: uniqueSelectors([
-        config.input,
-        ...(Array.isArray(config.inputCandidates) ? config.inputCandidates : []),
-        ...repairInputSelectors
-      ]),
-      fingerprint: config.inputFingerprint || null,
-      primary: config.input ?? null,
-      primarySelectors: uniqueSelectors([
-        config.input,
-        ...(Array.isArray(config.inputCandidates) ? config.inputCandidates : [])
-      ]),
-      repairSelector: repairInput,
-      repairSelectors: repairInputSelectors,
-      repairFingerprint: repairInputCandidate?.sourceFingerprint ?? null,
-      repairManual: repairInputCandidate?.origin === 'manual'
-    },
-    button: {
-      selectors: uniqueSelectors([
-        config.button,
-        ...(Array.isArray(config.buttonCandidates) ? config.buttonCandidates : []),
-        ...repairButtonSelectors
-      ]),
-      fingerprint: config.buttonFingerprint || null,
-      primary: config.button ?? null,
-      primarySelectors: uniqueSelectors([
-        config.button,
-        ...(Array.isArray(config.buttonCandidates) ? config.buttonCandidates : [])
-      ]),
-      repairSelector: repairButton,
-      repairSelectors: repairButtonSelectors,
-      repairFingerprint: repairButtonCandidate?.sourceFingerprint ?? null,
-      repairManual: repairButtonCandidate?.origin === 'manual'
-    },
+    input: inputLookup,
+    button: buttonLookup,
     waitFor: {
       selectors: uniqueSelectors([
         config.waitFor,
         config.input,
         ...(Array.isArray(config.inputCandidates) ? config.inputCandidates : []),
-        repairInput
+        inputLookup.repairSelector
       ]),
       fingerprint: config.inputFingerprint || null
     },

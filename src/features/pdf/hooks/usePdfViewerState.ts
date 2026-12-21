@@ -5,7 +5,6 @@ import { useAppToolActions } from '@app/providers/AppToolContext'
 import { useToastActions } from '@shared/stores/toastStore'
 
 import { useCallback, useMemo, useRef, useTransition } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import { useNativePdfController } from '../native/useNativePdfController'
 import { usePdfViewerPreferencesStore } from '../store/usePdfViewerPreferencesStore'
@@ -69,8 +68,6 @@ export function usePdfViewerState(props: PdfViewerDocumentProps): UsePdfViewerSt
     (state) => state.isWheelPageTurnEnabled
   )
   const toggleWheelPageTurn = usePdfViewerPreferencesStore((state) => state.toggleWheelPageTurn)
-  const handleToggleWheelPageTurn = useCallback(() => toggleWheelPageTurn(), [toggleWheelPageTurn])
-  const handleTogglePanMode = useCallback(() => togglePanMode(), [togglePanMode])
   const handleExitPanMode = useCallback(() => setPanMode(false), [setPanMode])
 
   // Declared above the controller so the renderer sees the same "pan is engaged"
@@ -85,7 +82,6 @@ export function usePdfViewerState(props: PdfViewerDocumentProps): UsePdfViewerSt
   const [, startTransition] = useTransition()
   const { offerFullPageText } = useAppToolActions()
   const { showWarning } = useToastActions()
-  const { t: tt } = useTranslation()
   const handleFullPageScreenshotRef = useRef<(point?: PdfActionPoint) => Promise<void>>(
     async () => {}
   )
@@ -112,7 +108,6 @@ export function usePdfViewerState(props: PdfViewerDocumentProps): UsePdfViewerSt
   const searchLayerRef = useRef<HTMLDivElement>(null)
 
   const nativeViewer = useNativePdfController({
-    enabled: true,
     pdfUrl,
     reloadKey: viewerReloadKey,
     initialPage: props.initialPage,
@@ -192,7 +187,7 @@ export function usePdfViewerState(props: PdfViewerDocumentProps): UsePdfViewerSt
       )
     },
     onNoTextFound: () => {
-      showWarning(tt('pdf_no_text_found'), undefined, undefined, 4000)
+      showWarning(t('pdf_no_text_found'), undefined, undefined, 4000)
     },
     textSelectionEnabled:
       !isInteractionBlocked && activePdfTab?.kind !== 'drive' && !!pdfUrl && !isPanEngaged
@@ -205,7 +200,6 @@ export function usePdfViewerState(props: PdfViewerDocumentProps): UsePdfViewerSt
 
   const { handleReload, handleCloseContextMenu, menuItems } = usePdfViewerMenuItems({
     t,
-    tt,
     handleAreaScreenshot,
     extractCurrentPageTextRef,
     handleFullPageScreenshotRef,
@@ -227,12 +221,12 @@ export function usePdfViewerState(props: PdfViewerDocumentProps): UsePdfViewerSt
     isPanDragging,
     contextMenu,
     handleCloseContextMenu,
-    handleTogglePanMode,
+    handleTogglePanMode: togglePanMode,
     isWheelPageTurnEnabled,
-    handleToggleWheelPageTurn,
+    handleToggleWheelPageTurn: toggleWheelPageTurn,
     menuItems,
     handleReload,
-    tt,
+    tt: t,
     selectionMenu
   }
 }

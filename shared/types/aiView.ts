@@ -164,20 +164,12 @@ export interface AiViewTabRequest {
   viewId: string
 }
 
-export interface AiViewNavigateRequest extends AiViewTabRequest {
-  delta: -1 | 1
-}
-
 export interface AiViewLoadUrlRequest extends AiViewTabRequest {
   url: string
 }
 
 export interface AiViewScriptRequest extends AiViewTabRequest {
   script: string
-}
-
-export interface AiViewTextRequest extends AiViewTabRequest {
-  text: string
 }
 
 export interface AiViewInputEventRequest extends AiViewTabRequest {

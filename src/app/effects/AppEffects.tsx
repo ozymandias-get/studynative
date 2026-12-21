@@ -6,10 +6,15 @@ import { DEFAULT_LANGUAGE, LANGUAGES, useLanguage } from '@shared/stores/languag
 import i18next from 'i18next'
 import { useEffect } from 'react'
 
+function applyLanguage(lng: string) {
+  const langConfig = LANGUAGES[lng] || LANGUAGES[DEFAULT_LANGUAGE]
+  document.documentElement.dir = langConfig?.dir || 'ltr'
+  document.documentElement.lang = lng
+}
+
 function applySelectionColorTheme(color: string) {
   const root = document.documentElement
   root.style.setProperty('--selection-color-strong', hexToRgba(color, 0.7))
-  root.style.setProperty('--selection-color-ink', 'rgba(24, 24, 27, 0.96)')
   /* The user's hue with no alpha baked in, so a surface that wants a translucent
      selection derives its own alpha from it instead of inheriting whichever of the
      opaque tokens above happens to suit its background. The PDF text layer is the
@@ -24,7 +29,6 @@ function applyAccentColorTheme(color: string) {
   const root = document.documentElement
   root.style.setProperty('--accent', color)
   root.style.setProperty('--accent-foreground', getAccentForegroundColor(color))
-  root.style.setProperty('--link', 'color-mix(in oklch, var(--accent) 82%, white)')
 }
 
 function AppEffects() {
@@ -33,17 +37,17 @@ function AppEffects() {
   const accentColor = useAppearance((state) => state.accentColor)
 
   useEffect(() => {
-    function applyLang(lng: string) {
-      const langConfig = LANGUAGES[lng] || LANGUAGES[DEFAULT_LANGUAGE]
-      document.documentElement.dir = langConfig?.dir || 'ltr'
-      document.documentElement.lang = lng
-    }
-    applyLang(language)
-    i18next.on('languageChanged', applyLang)
-    return () => {
-      i18next.off('languageChanged', applyLang)
-    }
+    applyLanguage(language)
   }, [language])
+
+  // Subscribe once; `i18next` keeps emitting for every language change and the
+  // handler reads the event's language instead of closing over React state.
+  useEffect(() => {
+    i18next.on('languageChanged', applyLanguage)
+    return () => {
+      i18next.off('languageChanged', applyLanguage)
+    }
+  }, [])
 
   useEffect(() => {
     applySelectionColorTheme(selectionColor)

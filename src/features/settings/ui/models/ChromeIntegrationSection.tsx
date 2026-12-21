@@ -8,10 +8,10 @@ import {
   SettingsSection,
   WithTooltip
 } from '@shared/ui/components/primitives'
-import { AppIcon, CloseIcon, SettingsIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
 import { Accordion } from '@heroui/react'
-import { ChromeIcon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, ChromeIcon, Settings02Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 import SettingsAccordionHeader from '../shared/SettingsAccordionHeader'
@@ -77,7 +77,7 @@ const ChromeIntegrationSection = memo(function ChromeIntegrationSection({
           className="border-border/80 bg-surface overflow-hidden rounded-xl border border-solid transition-colors"
         >
           <SettingsAccordionHeader
-            icon={<SettingsIcon className="h-4 w-4" />}
+            icon={<AppIcon icon={Settings02Icon} className="h-4 w-4" />}
             title={t('chrome_integration_management')}
           />
 
@@ -104,7 +104,7 @@ const ChromeIntegrationSection = memo(function ChromeIntegrationSection({
                     {clearProgress ? (
                       <InlineSpinner className="size-3.5" aria-hidden />
                     ) : (
-                      <CloseIcon className="h-4 w-4" />
+                      <AppIcon icon={Cancel01Icon} className="h-4 w-4" />
                     )}
                     <span className="text-sn-12 font-semibold">
                       {clearProgress

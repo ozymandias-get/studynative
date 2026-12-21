@@ -3,6 +3,7 @@ import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 
+import { getErrnoCode } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 
 /**
@@ -62,7 +63,7 @@ export class NativeMessagingCredentials {
         await fs.link(temporary, secretPath)
         return secret
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+        if (getErrnoCode(error) !== 'EEXIST') {
           // A volume without hard links: the exclusive open still guarantees
           // that only one instance creates the file.
           try {
@@ -73,13 +74,13 @@ export class NativeMessagingCredentials {
             })
             return secret
           } catch (writeError) {
-            if ((writeError as NodeJS.ErrnoException).code !== 'EEXIST') throw writeError
+            if (getErrnoCode(writeError) !== 'EEXIST') throw writeError
           }
         }
       }
     } finally {
       await fs.unlink(temporary).catch((error) => {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        if (getErrnoCode(error) !== 'ENOENT') {
           Logger.warn('[NativeMessaging] The temporary secret file could not be removed:', error)
         }
       })
@@ -107,7 +108,7 @@ export class NativeMessagingCredentials {
     try {
       raw = await fs.readFile(secretPath, 'utf-8')
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { kind: 'missing' }
+      if (getErrnoCode(error) === 'ENOENT') return { kind: 'missing' }
       return { kind: 'error', error }
     }
 

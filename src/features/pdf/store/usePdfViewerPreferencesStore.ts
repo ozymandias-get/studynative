@@ -14,9 +14,7 @@ interface PdfViewerPreferencesState {
   setViewerReloadKey: Dispatch<SetStateAction<number>>
   setPanMode: (value: boolean) => void
   togglePanMode: () => void
-  setWheelPageTurnEnabled: (value: boolean) => void
   toggleWheelPageTurn: () => void
-  setThumbnailRailOpen: (value: boolean) => void
   toggleThumbnailRail: () => void
 }
 
@@ -41,9 +39,7 @@ export const usePdfViewerPreferencesStore = create<PdfViewerPreferencesState>((s
     })),
   setPanMode: (value) => set({ isPanMode: value }),
   togglePanMode: () => set((state) => ({ isPanMode: !state.isPanMode })),
-  setWheelPageTurnEnabled: (value) => set({ isWheelPageTurnEnabled: value }),
   toggleWheelPageTurn: () =>
     set((state) => ({ isWheelPageTurnEnabled: !state.isWheelPageTurnEnabled })),
-  setThumbnailRailOpen: (value) => set({ isThumbnailRailOpen: value }),
   toggleThumbnailRail: () => set((state) => ({ isThumbnailRailOpen: !state.isThumbnailRailOpen }))
 }))

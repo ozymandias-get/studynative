@@ -19,10 +19,8 @@ import type {
   AiViewHostSyncRequest,
   AiViewInputEventRequest,
   AiViewLoadUrlRequest,
-  AiViewNavigateRequest,
   AiViewScriptRequest,
-  AiViewTabRequest,
-  AiViewTextRequest
+  AiViewTabRequest
 } from './aiView.js'
 import type { AiSelectorConfig, AutomationConfig } from './automation.js'
 import type {
@@ -219,11 +217,6 @@ export interface IpcInvokeRequestMap {
     result: IpcResult<boolean>
   }
 
-  [IPC_CHANNELS.AI_VIEW_NAVIGATE]: {
-    args: [request: AiViewNavigateRequest]
-    result: IpcResult<boolean>
-  }
-
   [IPC_CHANNELS.AI_VIEW_GET_URL]: {
     args: [request: AiViewTabRequest]
     result: IpcResult<string | null>
@@ -232,11 +225,6 @@ export interface IpcInvokeRequestMap {
   [IPC_CHANNELS.AI_VIEW_EXECUTE_SCRIPT]: {
     args: [request: AiViewScriptRequest]
     result: IpcResult<unknown>
-  }
-
-  [IPC_CHANNELS.AI_VIEW_INSERT_TEXT]: {
-    args: [request: AiViewTextRequest]
-    result: IpcResult<boolean>
   }
 
   [IPC_CHANNELS.AI_VIEW_SEND_INPUT_EVENT]: {

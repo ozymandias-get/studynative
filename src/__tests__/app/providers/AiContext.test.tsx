@@ -13,7 +13,7 @@ import {
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useCallback, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockShowSuccess = vi.fn()
@@ -44,7 +44,7 @@ vi.mock('@shared/hooks', () => ({
   },
   useLocalStorageBoolean: (_key: string, initial: any) => {
     const [val, setVal] = useState(initial)
-    const toggle = () => setVal(!val)
+    const toggle = useCallback(() => setVal((current: boolean) => !current), [])
     return [val, setVal, toggle]
   }
 }))
@@ -279,6 +279,45 @@ describe('AiContext', () => {
     expect(result.current.tabs.map((tab) => tab.id)).toEqual([secondTab.id, firstTab.id])
     // Reordering moves the pill, it does not change which tab is open.
     expect(result.current.activeTabId).toBe(secondTab.id)
+  })
+
+  it('does not re-render an action-only consumer when workspace state changes', async () => {
+    let modelActionRenders = 0
+    function ModelActionProbe() {
+      useAiModelActions()
+      modelActionRenders += 1
+      return null
+    }
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
+    })
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <AiProvider>
+          <ModelActionProbe />
+          {children}
+        </AiProvider>
+      </QueryClientProvider>
+    )
+    const { result } = renderHook(() => useAiHarness(), { wrapper })
+    await waitFor(() => expect(result.current.aiSites['chatgpt']).toBeDefined())
+    const rendersAtReady = modelActionRenders
+
+    act(() => {
+      result.current.openAiWorkspace('chatgpt')
+    })
+    act(() => {
+      result.current.openAiWorkspace('claude')
+    })
+    act(() => {
+      result.current.addTab('claude')
+    })
+    act(() => {
+      result.current.toggleFavoriteModel('claude')
+    })
+
+    expect(modelActionRenders).toBe(rendersAtReady)
   })
 
   it('wraps sending text with toast notifications', async () => {

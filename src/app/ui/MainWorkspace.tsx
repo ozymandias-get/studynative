@@ -33,8 +33,6 @@ interface MainWorkspaceProps {
   isResizing: boolean
   leftPanelProps: ComponentProps<typeof LeftPanel>
   isInteractionBlocked?: boolean
-  /** Which AI surface this workspace represents; only the active one positions native views. */
-  isAiSurfaceActive: boolean
   aiViewSurfaceState: AiViewSurfaceState
   onOpenSettings: (tab?: string) => void
 }
@@ -63,13 +61,11 @@ function MainWorkspace({
   isResizing,
   leftPanelProps,
   isInteractionBlocked,
-  isAiSurfaceActive,
   aiViewSurfaceState,
   onOpenSettings
 }: MainWorkspaceProps) {
   return (
     <main
-      key="main-panels"
       className={`relative flex min-h-0 w-full flex-1 gap-0 px-2 pt-0.5 pb-2 sm:px-3 sm:pb-3 md:px-4 md:pb-4 ${
         isLayoutSwapped ? 'flex-row-reverse' : 'flex-row'
       }`}
@@ -109,7 +105,7 @@ function MainWorkspace({
           {isAiSurfaceMounted ? (
             <AiViewSurface
               isResizing={isResizing}
-              isSurfaceActive={isAiSurfaceActive}
+              isSurfaceActive
               surfaceState={aiViewSurfaceState}
               onOpenSettings={onOpenSettings}
             />

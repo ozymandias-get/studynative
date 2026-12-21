@@ -71,24 +71,24 @@ edges are not policed.
 
 ### B.2 Alias and path policy
 
-The same seven aliases are declared in four places and must stay in sync:
+The aliases are declared in the configs that consume them and must stay in sync:
 
-| Alias            | Path              | Declared in                                                                                                   |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------- |
-| `@app/*`         | `src/app/*`       | `tsconfig.json:5`, `config/tsconfig.app.json:27`, `config/tsconfig.node.json:19`, `config/vite.aliases.mts:7` |
-| `@shared/*`      | `src/shared/*`    | same four files                                                                                               |
-| `@shared-core/*` | `shared/*`        | same four files                                                                                               |
-| `@electron/*`    | `electron/*`      | same four files (currently used only by `electron/__tests__/`)                                                |
-| `@ui/*`          | `src/shared/ui/*` | same four files                                                                                               |
-| `@features/*`    | `src/features/*`  | same four files                                                                                               |
-| `@platform/*`    | `src/platform/*`  | same four files                                                                                               |
-| `@src/*`         | —                 | **forbidden**: `legacySrcAliasPattern`, `eslint.config.mjs:16`, applied at `eslint.config.mjs:175`            |
+| Alias            | Path              | Declared in                                                                                                                    |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `@app/*`         | `src/app/*`       | `tsconfig.json:5`, `config/tsconfig.app.json:38`, `config/vite.aliases.mts:7`                                                  |
+| `@shared/*`      | `src/shared/*`    | `tsconfig.json:6`, `config/tsconfig.app.json:39`, `config/vite.aliases.mts:8`                                                  |
+| `@shared-core/*` | `shared/*`        | `tsconfig.json:7`, `config/tsconfig.app.json:40`, `config/tsconfig.node.json:19`, `config/vite.aliases.mts:9`                  |
+| `@electron/*`    | `electron/*`      | `tsconfig.json:8`, `config/tsconfig.node.json:20`, `config/vite.aliases.mts:10` (currently used only by `electron/__tests__/`) |
+| `@ui/*`          | `src/shared/ui/*` | `tsconfig.json:9`, `config/tsconfig.app.json:41`, `config/vite.aliases.mts:11`                                                 |
+| `@features/*`    | `src/features/*`  | `tsconfig.json:10`, `config/tsconfig.app.json:42`, `config/vite.aliases.mts:12`                                                |
+| `@platform/*`    | `src/platform/*`  | `tsconfig.json:11`, `config/tsconfig.app.json:43`, `config/vite.aliases.mts:13`                                                |
+| `@src/*`         | —                 | **forbidden**: `legacySrcAliasPattern`, `eslint.config.mjs:13`, applied at `eslint.config.mjs:170`                             |
 
 > Write aliases in backticks (`` `@features/*` ``) so GitHub does not render
 > them as user mentions.
 
 Import sort order is part of the alias policy: `simple-import-sort/imports`
-(`eslint.config.mjs:178`) groups the file as side-effect → `node:` →
+(`eslint.config.mjs:173`) groups the file as side-effect → `node:` →
 `@shared-core` → `@electron`/`@platform` → `@features` → `@app`/`@ui`/`@shared`
 → packages → relatives. The group order is the layer order written as a
 linter rule.
@@ -114,7 +114,7 @@ screenshot/tool    lazy chunk — ScreenshotTool
 
 The list is duplicated on purpose in two configs that must be kept in sync:
 `PUBLIC_FEATURE_ENTRYPOINTS` in `config/dependency-cruiser.cjs:7` and in
-`eslint.config.mjs:41`. Everything else under a feature root (`ui/`, `model/`,
+`eslint.config.mjs:38`. Everything else under a feature root (`ui/`, `model/`,
 `api/`, `hooks/`, `lib/`, `store/`, `queries/`, `constants/`, `capture/`,
 `text/`, `viewport/`, `interaction/`, `errors/`, …) is an implementation detail
 and must be re-exported from the barrel instead.
@@ -126,24 +126,24 @@ Enforced twice, because each tool is blind where the other is not:
   `no-cross-feature-internals:<from>-><to>` rules
   (`config/dependency-cruiser.cjs:38`, one per ordered feature pair) cover feature →
   feature. Both allow the target's `index.ts` barrel.
-- **ESLint** — `featureInternalImportPattern` (`eslint.config.mjs:58`) plus the
+- **ESLint** — `featureInternalImportPattern` (`eslint.config.mjs:55`) plus the
   matching `no-restricted-syntax` selector for dynamic `import()`
-  (`eslint.config.mjs:66`). The rule is declared in two flat-config blocks
-  (`:256`, `:287`) because flat config replaces `no-restricted-imports` rather
+  (`eslint.config.mjs:63`). The rule is declared in two flat-config blocks
+  (`:265`, `:302`) because flat config replaces `no-restricted-imports` rather
   than merging it; `src/__tests__/architecture/feature-privacy-gate.test.ts`
   asserts that both blocks still carry it.
 
 Deep imports from **tests** are allowed: the `src/**` block ignores
-`src/features/**` and `src/__tests__/` (`eslint.config.mjs:257`).
+`src/features/**` and `src/__tests__/` (`eslint.config.mjs:263`).
 
 **2. `src/shared` sits below `src/app`.** The order is
 **App → Features → Shared**, and shared code may not reach back up:
 
 - `shared-no-app` (`config/dependency-cruiser.cjs:82`) — `^src/shared/` → `^src/app/`
   is an error.
-- `sharedToAppPattern` (`eslint.config.mjs:78`) — `@app/*` is banned in
+- `sharedToAppPattern` (`eslint.config.mjs:75`) — `@app/*` is banned in
   `src/shared/**`, repeated in the `no-restricted-syntax` selector at
-  `:318`.
+  `:324`.
 
 Both are asserted for wiring, not presence, in
 `src/__tests__/architecture/layer-boundaries.test.ts`.
@@ -152,7 +152,7 @@ Both are asserted for wiring, not presence, in
 
 - `renderer-no-electron-direct` (`config/dependency-cruiser.cjs:106`) — `^src/` →
   `^electron/` is an error.
-- ESLint bans the bare `electron` package in `src/**` (`eslint.config.mjs:266`)
+- ESLint bans the bare `electron` package in `src/**` (`eslint.config.mjs:265`)
   with the message "Use the preload bridge via `@platform/electron`."
 
 `src/platform/electron/` is the seam: `useElectron.ts` wraps
@@ -164,7 +164,7 @@ Both are asserted for wiring, not presence, in
 - `shared-core-no-electron` (`config/dependency-cruiser.cjs:94`) — `^shared/` →
   `electron` is an **error**.
 - ESLint warns on `electron`, `electron/*`, `@electron/*` and on the `window`
-  / `document` globals in `shared/**` (`eslint.config.mjs:327-358`). ESLint
+  / `document` globals in `shared/**` (`eslint.config.mjs:333-364`). ESLint
   warnings still fail the build because lint runs with `--max-warnings=0`
   (`package.json:27`).
 
@@ -252,7 +252,7 @@ listeners compare against the picker window's own `webContents`.
 | `displayMediaPickerPreload.ts` | `displayMediaPicker.ts` → `…/preload/displayMediaPickerPreload.js` | `window.displayMediaPicker`                 |
 | `typedIpcPreload.ts`           | imported by `index.ts` — not a preload itself                      | `typedInvoke`, `onEvent`, `unwrapIpcResult` |
 
-`index.ts` builds one `ElectronApi` object with 76 named methods over 68
+`index.ts` builds one `ElectronApi` object with 74 named methods over 65
 channels and calls `contextBridge.exposeInMainWorld('electronAPI', electronApi)`.
 There is no generic `invoke(channel)` in the surface; the renderer cannot name a
 channel the preload did not bind. One channel (`get-automation-scripts`) fans out
@@ -302,7 +302,7 @@ main ──► webContents.send(channel, …) ──► onEvent(channel, cb) ─
 | `dist/electron/electron/preload/index.js`                     | esbuild bundle over the tsc output (`package.json:42`)                                                               |
 | `dist/electron/electron/preload/displayMediaPickerPreload.js` | tsc output only (esbuild bundles `index.ts` exclusively)                                                             |
 
-`npm run build` = `tsc -b` (all three projects) + `build:renderer:electron`
+`npm run build` = `tsc -b` (all three projects) + `build:renderer`
 (`vite build`) +
 `build:backend` (`package.json:46`). The packaged app loads
 `dist/index.html` over `file://` (`rendererLoader.ts:82`); in dev it waits for
@@ -324,7 +324,7 @@ Adding a channel means touching three files together
 
 | File                              | Holds                                                                                    |
 | --------------------------------- | ---------------------------------------------------------------------------------------- |
-| `shared/constants/ipcChannels.ts` | `IPC_CHANNELS` — every channel name (`as const`); 68 channels today                      |
+| `shared/constants/ipcChannels.ts` | `IPC_CHANNELS` — every channel name (`as const`); 65 channels today                      |
 | `shared/types/ipcContract.ts`     | `IpcInvokeRequestMap` — args tuple → result type; `IpcEventMap` for `on`/`send` channels |
 | `shared/types/electronApi.ts`     | `ElectronApi` — the surface `window.electronAPI` exposes                                 |
 
@@ -948,11 +948,11 @@ enforces that.
 | `src/app`, `src/shared`, `shared/` → feature internals                             | error     | `app-no-feature-internals` (`config/dependency-cruiser.cjs:68`) + ESLint                          |
 | `src/shared` → `src/app`                                                           | error     | `shared-no-app` + `sharedToAppPattern`                                                            |
 | `src/**` → `electron/**`                                                           | error     | `renderer-no-electron-direct` (`config/dependency-cruiser.cjs:106`) + ESLint `^electron(/`        |
-| `src/**` → bare `electron` package                                                 | error     | ESLint `no-restricted-imports` (`eslint.config.mjs:266`)                                          |
-| `shared/**` → `electron` / `@electron/*` / DOM globals                             | lint-warn | `shared-core-no-electron` (error in depcruise) + ESLint (`eslint.config.mjs:327-358`)             |
+| `src/**` → bare `electron` package                                                 | error     | ESLint `no-restricted-imports` (`eslint.config.mjs:265`)                                          |
+| `shared/**` → `electron` / `@electron/*` / DOM globals                             | lint-warn | `shared-core-no-electron` (error in depcruise) + ESLint (`eslint.config.mjs:333-364`)             |
 | `electron/**` → `@features` / `@shared` / `@app` / `@platform` / `@ui`             | lint-warn | `electron-no-renderer` (warn) + ESLint (`eslint.config.mjs:367`), blocking via `--max-warnings=0` |
 | `src/**` → Node built-ins                                                          | error     | `no-nodejs-from-browser` (`config/dependency-cruiser.cjs:129`)                                    |
-| `src/**` → `@src/*`                                                                | error     | `legacySrcAliasPattern` (`eslint.config.mjs:16`)                                                  |
+| `src/**` → `@src/*`                                                                | error     | `legacySrcAliasPattern` (`eslint.config.mjs:13`)                                                  |
 | `engine/` → React, DOM, zustand, `@features/pdf/{native,ui}`, `@app`, `@shared/ui` | forbidden | `pdfjs-single-runtime.test.ts:260`                                                                |
 
 dependency-cruiser runs with `tsPreCompilationDeps: true`

@@ -21,7 +21,6 @@ interface HostProps {
 
 function Host({ path, onChange }: HostProps) {
   const state = useNativePdfPageState({
-    enabled: true,
     pdfUrl: 'local-pdf://a',
     reloadKey: 0,
     totalPages: 10,

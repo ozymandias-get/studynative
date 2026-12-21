@@ -33,13 +33,13 @@ describe('error reporting boot order', () => {
   let uninstall: (() => void) | null = null
 
   beforeEach(() => {
-    useToastStore.getState().clearAll()
+    useToastStore.setState({ toasts: [] })
   })
 
   afterEach(() => {
     uninstall?.()
     uninstall = null
-    useToastStore.getState().clearAll()
+    useToastStore.setState({ toasts: [] })
   })
 
   it('shows no toast for a pdf.js render cancellation', () => {

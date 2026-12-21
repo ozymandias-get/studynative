@@ -1,56 +1,64 @@
 import type { AutomationConfig } from '@shared-core/types'
 
-import { useElectronMutation } from '../useElectron'
+import { getElectronApi } from '@shared/lib/electronApi'
 
-export function useGenerateFocusScript() {
-  return useElectronMutation<string | null, { config: AutomationConfig; composerToken?: string }>(
-    (api, { config, composerToken }) => api.automation.generateFocusScript(config, composerToken),
-    { showErrorToast: false }
-  )
+import i18next from 'i18next'
+
+function getAutomationApi() {
+  const api = getElectronApi()
+  if (!api) throw new Error(i18next.t('error_electron_unavailable'))
+  return api.automation
 }
 
-export function useGenerateClickSendScript() {
-  return useElectronMutation<string | null, { config: AutomationConfig; composerNodeId?: string }>(
-    (api, { config, composerNodeId }) =>
-      composerNodeId === undefined
-        ? api.automation.generateClickSendScript(config)
-        : api.automation.generateClickSendScript(config, composerNodeId),
-    { showErrorToast: false }
-  )
+export async function generateFocusScript({
+  config,
+  composerToken
+}: {
+  config: AutomationConfig
+  composerToken?: string
+}): Promise<string | null> {
+  return getAutomationApi().generateFocusScript(config, composerToken)
 }
 
-export function useGenerateAutoSendScript() {
-  return useElectronMutation<
-    string | null,
-    {
-      config: AutomationConfig
-      text: string
-      submit: boolean
-      append?: boolean
-    }
-  >(
-    (api, { config, text, submit: isSubmit, append: shouldAppend }) =>
-      api.automation.generateAutoSendScript(config, text, isSubmit, shouldAppend === true),
-    { showErrorToast: false }
-  )
+export async function generateClickSendScript({
+  config,
+  composerNodeId
+}: {
+  config: AutomationConfig
+  composerNodeId?: string
+}): Promise<string | null> {
+  const automation = getAutomationApi()
+  return composerNodeId === undefined
+    ? automation.generateClickSendScript(config)
+    : automation.generateClickSendScript(config, composerNodeId)
 }
 
-export function useGenerateValidateSelectorsScript() {
-  return useElectronMutation<string | null, AutomationConfig>(
-    (api, config) => api.automation.generateValidateSelectorsScript(config),
-    { showErrorToast: false }
-  )
+export async function generateAutoSendScript({
+  config,
+  text,
+  submit,
+  append
+}: {
+  config: AutomationConfig
+  text: string
+  submit: boolean
+  append?: boolean
+}): Promise<string | null> {
+  return getAutomationApi().generateAutoSendScript(config, text, submit, append === true)
 }
 
-export function useGenerateWaitForSubmitReadyScript() {
-  return useElectronMutation<
-    string | null,
-    {
-      config: AutomationConfig
-      options?: { timeoutMs?: number; settleMs?: number; minimumWaitMs?: number }
-    }
-  >(
-    (api, { config, options }) => api.automation.generateWaitForSubmitReadyScript(config, options),
-    { showErrorToast: false }
-  )
+export async function generateValidateSelectorsScript(
+  config: AutomationConfig
+): Promise<string | null> {
+  return getAutomationApi().generateValidateSelectorsScript(config)
+}
+
+export async function generateWaitForSubmitReadyScript({
+  config,
+  options
+}: {
+  config: AutomationConfig
+  options?: { timeoutMs?: number; settleMs?: number; minimumWaitMs?: number }
+}): Promise<string | null> {
+  return getAutomationApi().generateWaitForSubmitReadyScript(config, options)
 }

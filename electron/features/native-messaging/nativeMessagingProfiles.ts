@@ -3,6 +3,7 @@ import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 
+import { getErrnoCode } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 
 /**
@@ -273,7 +274,7 @@ export class NativeMessagingProfileStore {
     try {
       raw = await fs.readFile(this.filePath, 'utf-8')
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyState()
+      if (getErrnoCode(error) === 'ENOENT') return emptyState()
       throw new Error(`The Chrome profile file at ${this.filePath} could not be read.`, {
         cause: error
       })
@@ -344,7 +345,7 @@ export class NativeMessagingProfileStore {
       await fs.rename(temporary, this.filePath)
     } catch (error) {
       await fs.unlink(temporary).catch((unlinkError: unknown) => {
-        if ((unlinkError as NodeJS.ErrnoException).code !== 'ENOENT') {
+        if (getErrnoCode(unlinkError) !== 'ENOENT') {
           Logger.warn(
             '[NativeMessaging] The temporary Chrome profile file could not be removed:',
             unlinkError

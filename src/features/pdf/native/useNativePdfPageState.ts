@@ -36,7 +36,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 const PROGRESS_DEBOUNCE_MS = 300
 
 interface UseNativePdfPageStateOptions {
-  enabled: boolean
   pdfUrl: string
   reloadKey: number
   totalPages: number
@@ -55,7 +54,6 @@ interface NativePdfPageHandle {
 }
 
 export function useNativePdfPageState({
-  enabled: isEnabled,
   pdfUrl,
   reloadKey,
   totalPages,
@@ -86,7 +84,7 @@ export function useNativePdfPageState({
   // document identity cannot schedule its first report with the previous
   // document's currentPage.
   useEffect(() => {
-    if (!isEnabled || !pdfPath) return
+    if (!pdfPath) return
     if (consumedIdentityRef.current !== identity) {
       const initialTargetPage = clampPdfPage(initialPage ?? 1, totalPages)
       if (currentPage !== initialTargetPage) return
@@ -102,17 +100,16 @@ export function useNativePdfPageState({
       })
     }, PROGRESS_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [isEnabled, pdfPath, currentPage, identity, initialPage, totalPages])
+  }, [pdfPath, currentPage, identity, initialPage, totalPages])
 
   // Consume `initialPage` once per document identity. The clamp runs here too,
   // so a resume page saved against a shorter revision of the file cannot push
   // the viewer past the end before `numPages` is known and clamped below.
   useEffect(() => {
-    if (!isEnabled) return
     if (consumedIdentityRef.current === identity) return
     consumedIdentityRef.current = identity
     setCurrentPage(clampPdfPage(initialPage ?? 1, totalPages))
-  }, [isEnabled, identity, initialPage, totalPages])
+  }, [identity, initialPage, totalPages])
 
   // Clamp against the page count as soon as it is known: the resume page may
   // exceed it, and a document switch can shrink the document under the viewer.
@@ -162,13 +159,13 @@ export function useNativePdfPageState({
   )
 
   useEffect(() => {
-    if (!isEnabled || !pdfPath || totalPages <= 0) return
+    if (!pdfPath || totalPages <= 0) return
     onReadingProgressChangeRef.current?.({
       path: pdfPath,
       totalPages,
       lastOpenedAt: Date.now()
     })
-  }, [isEnabled, pdfPath, totalPages])
+  }, [pdfPath, totalPages])
 
   const goToPreviousPage = useCallback(() => {
     setCurrentPage((page) => clampPdfPage(page - 1, totalPagesRef.current))

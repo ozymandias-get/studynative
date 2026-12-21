@@ -3,15 +3,15 @@ import { getAiServiceColor } from '@shared-core/constants/aiChatCatalog'
 
 import { type ComponentType, lazy, type LazyExoticComponent, type ReactNode, Suspense } from 'react'
 
-import type { IconProps } from './iconProps'
+import type { BrandIconProps } from './brandIconProps'
 
-const iconModules = import.meta.glob<{ default: ComponentType<IconProps> }>('./ai/*.tsx')
+const iconModules = import.meta.glob<{ default: ComponentType<BrandIconProps> }>('./ai/*.tsx')
 
 const AI_ICON_KEYS = new Set(
   Object.keys(iconModules).map((path) => path.replace('./ai/', '').replace('.tsx', ''))
 )
 
-const lazyByKey = new Map<string, LazyExoticComponent<ComponentType<IconProps>>>()
+const lazyByKey = new Map<string, LazyExoticComponent<ComponentType<BrandIconProps>>>()
 
 function getLazyForKey(modelKey: string) {
   let cached = lazyByKey.get(modelKey)
@@ -25,7 +25,7 @@ function getLazyForKey(modelKey: string) {
   return cached
 }
 
-export function AiIcon({ modelKey, ...iconProps }: { modelKey: string } & IconProps) {
+export function AiIcon({ modelKey, ...brandProps }: { modelKey: string } & BrandIconProps) {
   const LazyComp = getLazyForKey(modelKey)
   if (!LazyComp) return null
   // Monochrome brand SVGs use currentColor; tint them with the service accent so
@@ -34,7 +34,7 @@ export function AiIcon({ modelKey, ...iconProps }: { modelKey: string } & IconPr
   return (
     <Suspense fallback={null}>
       <span style={color ? { color, display: 'inline-flex' } : undefined}>
-        <LazyComp {...iconProps} />
+        <LazyComp {...brandProps} />
       </span>
     </Suspense>
   )

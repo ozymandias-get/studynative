@@ -1,6 +1,7 @@
 import { Button, WithTooltip } from '@shared/ui/components/primitives'
-import { ExternalLinkIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
+import { LinkSquare02Icon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 
 import SelectorActionBar from '../selectors/components/SelectorActionBar'
@@ -64,7 +65,7 @@ const PlatformSelectorsSection = memo(function PlatformSelectorsSection({
             onClick={() => onOpenSite(aiKey)}
             className="focus-visible:ring-focus shrink-0 gap-1.5 rounded-lg focus-visible:ring-2 focus-visible:outline-none"
           >
-            <ExternalLinkIcon className="size-3.5" />
+            <AppIcon icon={LinkSquare02Icon} className="size-3.5" />
             <span className="text-sn-11 font-semibold">{t('selectors_open_site')}</span>
           </Button>
         </WithTooltip>

@@ -136,12 +136,9 @@ const electronApi: ElectronApi = {
     destroy: (request) => unwrapIpcResult(typedInvoke(IPC_CHANNELS.AI_VIEW_DESTROY, request)),
     reload: (request) => unwrapIpcResult(typedInvoke(IPC_CHANNELS.AI_VIEW_RELOAD, request)),
     loadUrl: (request) => unwrapIpcResult(typedInvoke(IPC_CHANNELS.AI_VIEW_LOAD_URL, request)),
-    navigate: (request) => unwrapIpcResult(typedInvoke(IPC_CHANNELS.AI_VIEW_NAVIGATE, request)),
     getUrl: (request) => unwrapIpcResult(typedInvoke(IPC_CHANNELS.AI_VIEW_GET_URL, request)),
     executeScript: (request) =>
       unwrapIpcResult(typedInvoke(IPC_CHANNELS.AI_VIEW_EXECUTE_SCRIPT, request)),
-    insertText: (request) =>
-      unwrapIpcResult(typedInvoke(IPC_CHANNELS.AI_VIEW_INSERT_TEXT, request)),
     sendInputEvent: (request) =>
       unwrapIpcResult(typedInvoke(IPC_CHANNELS.AI_VIEW_SEND_INPUT_EVENT, request)),
     paste: (request) => unwrapIpcResult(typedInvoke(IPC_CHANNELS.AI_VIEW_PASTE, request)),

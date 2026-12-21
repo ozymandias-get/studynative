@@ -1,19 +1,14 @@
 import { Globe02Icon } from '@hugeicons/core-free-icons'
 
-import { TokenHugeIcon } from '../AppIcon'
-import type { IconProps } from '../iconProps'
+import { AppIcon } from '../AppIcon'
+import type { BrandIconProps } from '../brandIconProps'
 
 export default function AiBrandIcon({
   className = 'w-5 h-5',
   strokeWidth = 1.5,
   style
-}: IconProps) {
+}: BrandIconProps & { strokeWidth?: number }) {
   return (
-    <TokenHugeIcon
-      icon={Globe02Icon}
-      className={className}
-      strokeWidth={strokeWidth}
-      style={style}
-    />
+    <AppIcon icon={Globe02Icon} className={className} strokeWidth={strokeWidth} style={style} />
   )
 }

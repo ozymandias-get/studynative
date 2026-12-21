@@ -1,16 +1,9 @@
-import { TOAST_DURATION } from '@shared/constants/appConstants'
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
-import {
-  getStorageItem,
-  removeStorageItem,
-  writeStorageItem
-} from '@shared/hooks/localStorageUtils'
+import { removeStorageItem } from '@shared/hooks/localStorageUtils'
 import { Logger } from '@shared/lib/logger'
-import { useToastStore } from '@shared/stores/toastStore'
-
-import i18next from 'i18next'
 
 import { normalizeConversationUrl } from './conversationUrl'
+import { createJsonListStorage } from './jsonListStorage'
 
 /** How many recently used AI conversations the home page keeps around. */
 export const RECENT_AI_WORK_LIMIT = 10
@@ -160,46 +153,21 @@ export function sanitizeRecentAiWork(value: unknown): RecentAiWorkEntry[] {
     .slice(0, RECENT_AI_WORK_LIMIT)
 }
 
+const recentWorkStorage = createJsonListStorage<RecentAiWorkEntry>({
+  key: STORAGE_KEYS.RECENT_AI_WORK,
+  parseFailureMessage: '[RecentWork] Failed to parse saved recent AI work:',
+  writeFailureMessage: '[RecentWork] Failed to save recent AI work:',
+  writeFailureToastKey: 'toast_recent_work_save_failed',
+  toastFailureLogMessage: '[RecentWork] Could not show the save failure toast:',
+  sanitize: sanitizeRecentAiWork
+})
+
 export function readRecentAiWork(): RecentAiWorkEntry[] {
-  const raw = getStorageItem(STORAGE_KEYS.RECENT_AI_WORK)
-  if (!raw) return []
-  try {
-    return sanitizeRecentAiWork(JSON.parse(raw))
-  } catch (error) {
-    Logger.warn('[RecentWork] Failed to parse saved recent AI work:', error)
-    return []
-  }
-}
-
-let hasRecentWorkWriteFailureBeenNotified = false
-
-function reportRecentWorkWriteFailure(): void {
-  if (hasRecentWorkWriteFailureBeenNotified) return
-  hasRecentWorkWriteFailureBeenNotified = true
-  try {
-    useToastStore
-      .getState()
-      .showWarning(
-        i18next.t('toast_recent_work_save_failed'),
-        i18next.t('toast_system_title'),
-        undefined,
-        TOAST_DURATION.LONG
-      )
-  } catch (error) {
-    // A toast failure must never break the write path.
-    Logger.warn('[RecentWork] Could not show the save failure toast:', error)
-  }
+  return recentWorkStorage.read()
 }
 
 function writeRecentAiWork(entries: RecentAiWorkEntry[]): boolean {
-  const result = writeStorageItem(STORAGE_KEYS.RECENT_AI_WORK, JSON.stringify(entries))
-  if (result.ok) {
-    hasRecentWorkWriteFailureBeenNotified = false
-    return true
-  }
-  Logger.warn('[RecentWork] Failed to save recent AI work:', result.error)
-  reportRecentWorkWriteFailure()
-  return false
+  return recentWorkStorage.write(entries)
 }
 
 export function recordRecentAiWork(entry: RecentAiWorkEntry): void {
@@ -240,9 +208,9 @@ export function restoreRecentAiWork(entry: RecentAiWorkEntry): boolean {
 
 export function clearRecentAiWork(): void {
   if (removeStorageItem(STORAGE_KEYS.RECENT_AI_WORK)) {
-    hasRecentWorkWriteFailureBeenNotified = false
+    recentWorkStorage.resetWriteFailureNotification()
     return
   }
   Logger.warn('[RecentWork] Failed to clear recent AI work')
-  reportRecentWorkWriteFailure()
+  recentWorkStorage.reportWriteFailure()
 }

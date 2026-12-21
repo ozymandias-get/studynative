@@ -16,8 +16,9 @@ import {
 import { useConfirmDialog } from '@shared/hooks'
 import { Logger } from '@shared/lib/logger'
 import { SettingsTabIcon } from '@shared/ui/components/primitives'
-import { GridIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
+import { GridViewIcon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -39,7 +40,7 @@ import { useSiteSessionsState } from './siteSessions/useSiteSessionsState'
 
 const MODELS_ICON = (
   <SettingsTabIcon>
-    <GridIcon className="h-5 w-5" />
+    <AppIcon icon={GridViewIcon} className="h-5 w-5" strokeWidth={1.5} />
   </SettingsTabIcon>
 )
 

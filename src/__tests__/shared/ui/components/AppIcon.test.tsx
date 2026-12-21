@@ -54,6 +54,15 @@ describe('AppIcon accessibility contract', () => {
     expect(icon).not.toHaveAttribute('role')
   })
 
+  it('uses the shared default stroke width and allows an explicit override', () => {
+    const { rerender } = render(<AppIcon icon={Search01Icon} data-testid="icon" />)
+
+    expect(screen.getByTestId('icon')).toHaveAttribute('stroke-width', '1.8')
+
+    rerender(<AppIcon icon={Search01Icon} strokeWidth={1.5} data-testid="icon" />)
+    expect(screen.getByTestId('icon')).toHaveAttribute('stroke-width', '1.5')
+  })
+
   it('forwards the SVG ref and arbitrary SVG attributes', () => {
     const ref = createRef<SVGSVGElement>()
     render(

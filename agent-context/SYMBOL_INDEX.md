@@ -2,24 +2,24 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3285** (public: **2278**, internal: **1007**)
+Toplam sembol: **3241** (public: **2236**, internal: **1005**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
 | Function      | 1806 |
-| Component     | 271  |
-| Constant      | 251  |
-| Interface     | 246  |
-| ReExport      | 195  |
-| Hook          | 149  |
-| Type          | 124  |
-| Method        | 71   |
+| Component     | 258  |
+| Interface     | 244  |
+| Constant      | 239  |
+| ReExport      | 181  |
+| Hook          | 153  |
+| Type          | 122  |
+| Method        | 70   |
 | TypeReExport  | 66   |
-| DefaultExport | 55   |
+| DefaultExport | 56   |
 | Class         | 14   |
-| Context       | 13   |
+| Context       | 8    |
 | StarReExport  | 8    |
 | Provider      | 7    |
 | Store         | 5    |
@@ -29,7 +29,7 @@ Toplam sembol: **3285** (public: **2278**, internal: **1007**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3285   |
+| `undefined` | 3241   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -39,14 +39,14 @@ Toplam sembol: **3285** (public: **2278**, internal: **1007**)
 - `MAX_ALIVE_TABS_MIN` — ReExport (line 11) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:28`
 - `SLEEP_TIMEOUT_OPTIONS` — ReExport (line 12) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:18`
 - `useAiLifecycleSettings` — ReExport (line 13) -> `src/features/ai/hooks/useAiLifecycleSettings.ts:84`
-- `useAiSender` — ReExport (line 15) -> `src/features/ai/hooks/useAiSender.ts:63`
+- `useAiSender` — ReExport (line 15) -> `src/features/ai/hooks/useAiSender.ts:79`
 - `usePrompts` — ReExport (line 16) -> `src/features/ai/hooks/usePrompts.ts:44`
 - `QuickPresetItem` — TypeReExport (line 18, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:109`
 - `QuickPresetKey` — TypeReExport (line 19, type-only) -> `src/features/ai/hooks/useQuickAiPresets.ts:18`
 - `useQuickAiPresets` — ReExport (line 20) -> `src/features/ai/hooks/useQuickAiPresets.ts:120`
-- `createRecentAiWorkEntry` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:54`
-- `recordRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:205`
-- `replaceRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:214`
+- `createRecentAiWorkEntry` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:47`
+- `recordRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:173`
+- `replaceRecentAiWork` — ReExport (line 22) -> `src/features/ai/lib/recentWork.ts:182`
 - `normalizeExecutionResult` — ReExport (line 23) -> `src/features/ai/lib/send/scriptExecution.ts:53`
 - `canConsumeDraftForSendResult` — ReExport (line 25) -> `src/features/ai/lib/send/sendResultSemantics.ts:54`
 - `isUnsafeSendStage` — ReExport (line 26) -> `src/features/ai/lib/send/sendResultSemantics.ts:32`
@@ -128,7 +128,7 @@ Toplam sembol: **3285** (public: **2278**, internal: **1007**)
 ### `src/app/providers/ai-context/index.ts`
 
 - `Tab` — TypeReExport (line 1, type-only) -> `src/app/providers/ai/types.ts:46`
-- `AiProvider` — ReExport (line 2) -> `src/app/providers/ai-context/AiProvider.tsx:253`
+- `AiProvider` — ReExport (line 2) -> `src/app/providers/ai-context/AiProvider.tsx:235`
 - `* from './contexts'` — StarReExport (line 3) -> `src/app/providers/ai-context/contexts.ts:?`
 - `* from './hooks'` — StarReExport (line 4) -> `src/app/providers/ai-context/hooks.ts:?`
 
@@ -137,21 +137,20 @@ Toplam sembol: **3285** (public: **2278**, internal: **1007**)
 - `useAiSurfaceMount` — ReExport (line 11) -> `src/shared/hooks/useAiViewMount.ts:3`
 - `useConfirmDialog` — ReExport (line 12) -> `src/shared/hooks/useConfirmDialog.ts:28`
 - `useContextMenuPosition` — ReExport (line 13) -> `src/shared/hooks/useContextMenuPosition.ts:11`
-- `useDebouncedValue` — ReExport (line 14) -> `src/shared/hooks/useDebouncedValue.ts:16`
-- `trapTabFocusInContainer` — ReExport (line 16) -> `src/shared/hooks/useDialogBehavior.ts:88`
-- `useDialogBehavior` — ReExport (line 17) -> `src/shared/hooks/useDialogBehavior.ts:229`
-- `useIsAnyAiViewOccluded` — ReExport (line 18) -> `src/shared/hooks/useDialogBehavior.ts:185`
-- `useIsAnyDialogOpen` — ReExport (line 19) -> `src/shared/hooks/useDialogBehavior.ts:180`
-- `useIsAnyPdfViewOccluded` — ReExport (line 20) -> `src/shared/hooks/useDialogBehavior.ts:190`
-- `useNativeViewOcclusion` — ReExport (line 21) -> `src/shared/hooks/useDialogBehavior.ts:206`
-- `useLocalStorage` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:215`
-- `useLocalStorageBoolean` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:262`
-- `useLocalStorageString` — ReExport (line 23) -> `src/shared/hooks/useLocalStorage.ts:225`
-- `usePanelResize` — ReExport (line 24) -> `src/shared/hooks/usePanelResize.ts:151`
-- `useTabOverflowMenu` — ReExport (line 25) -> `src/shared/hooks/useTabOverflowMenu.ts:12`
-- `TAB_DRAG_ID_ATTR` — ReExport (line 26) -> `src/shared/hooks/useTabStripReorder.ts:15`
-- `useTabStripReorder` — ReExport (line 26) -> `src/shared/hooks/useTabStripReorder.ts:35`
-- `useTabStripRoving` — ReExport (line 27) -> `src/shared/hooks/useTabStripRoving.ts:21`
+- `trapTabFocusInContainer` — ReExport (line 15) -> `src/shared/hooks/useDialogBehavior.ts:88`
+- `useDialogBehavior` — ReExport (line 16) -> `src/shared/hooks/useDialogBehavior.ts:229`
+- `useIsAnyAiViewOccluded` — ReExport (line 17) -> `src/shared/hooks/useDialogBehavior.ts:185`
+- `useIsAnyDialogOpen` — ReExport (line 18) -> `src/shared/hooks/useDialogBehavior.ts:180`
+- `useIsAnyPdfViewOccluded` — ReExport (line 19) -> `src/shared/hooks/useDialogBehavior.ts:190`
+- `useNativeViewOcclusion` — ReExport (line 20) -> `src/shared/hooks/useDialogBehavior.ts:206`
+- `useLocalStorage` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:215`
+- `useLocalStorageBoolean` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:262`
+- `useLocalStorageString` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:225`
+- `usePanelResize` — ReExport (line 23) -> `src/shared/hooks/usePanelResize.ts:151`
+- `useTabOverflowMenu` — ReExport (line 24) -> `src/shared/hooks/useTabOverflowMenu.ts:12`
+- `TAB_DRAG_ID_ATTR` — ReExport (line 25) -> `src/shared/hooks/useTabStripReorder.ts:15`
+- `useTabStripReorder` — ReExport (line 25) -> `src/shared/hooks/useTabStripReorder.ts:35`
+- `useTabStripRoving` — ReExport (line 26) -> `src/shared/hooks/useTabStripRoving.ts:21`
 
 ### `src/shared/ui/components/primitives/index.ts`
 
@@ -206,7 +205,7 @@ Toplam sembol: **3285** (public: **2278**, internal: **1007**)
 - `SelectorRepairReason` — TypeReExport (line 40, type-only) -> `shared/types/automation.ts:193`
 - `SelectorRepairState` — TypeReExport (line 41, type-only) -> `shared/types/automation.ts:131`
 - `SubmitMode` — TypeReExport (line 42, type-only) -> `shared/types/automation.ts:5`
-- `CacheCleanupResult` — TypeReExport (line 44, type-only) -> `shared/types/electronApi.ts:66`
+- `CacheCleanupResult` — TypeReExport (line 44, type-only) -> `shared/types/electronApi.ts:64`
 - `ChromeExtensionCookie` — TypeReExport (line 46, type-only) -> `shared/types/nativeMessaging.ts:123`
 - `NativeMessagingConnectionStatus` — TypeReExport (line 47, type-only) -> `shared/types/nativeMessaging.ts:4`
 - `NativeMessagingExtensionInfo` — TypeReExport (line 48, type-only) -> `shared/types/nativeMessaging.ts:26`

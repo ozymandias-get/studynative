@@ -70,12 +70,7 @@ export function useTabStripRoving<T extends { id: string }>({
       } else if (event.key === 'End') {
         nextIndex = visibleTabs.length - 1
       } else {
-        const isRtl =
-          typeof document !== 'undefined' &&
-          (document.documentElement.dir === 'rtl' ||
-            window.getComputedStyle(targetTab).direction === 'rtl')
-        const forwardKey = isRtl ? 'ArrowLeft' : 'ArrowRight'
-        const step = event.key === forwardKey ? 1 : -1
+        const step = event.key === 'ArrowRight' ? 1 : -1
         nextIndex = Math.max(0, Math.min(visibleTabs.length - 1, currentIndex + step))
       }
 

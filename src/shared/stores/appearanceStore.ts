@@ -1,15 +1,11 @@
+import { isValidHexColorWithAlpha } from '@shared/lib/uiUtils'
+
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import { createDebouncedStorageAdapter } from './storeUtils'
 
 type FocusMode = 'pdf' | 'ai' | null
-
-const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
-
-function isValidHexColor(value: unknown): value is string {
-  return typeof value === 'string' && HEX_COLOR_PATTERN.test(value)
-}
 
 const DEFAULT_ACCENT_COLOR = '#7b84ff'
 
@@ -20,7 +16,6 @@ interface AppearanceState {
   setAccentColor: (color: string) => void
   isLayoutSwapped: boolean
   setIsLayoutSwapped: (isLayoutSwapped: boolean) => void
-  toggleLayoutSwap: () => void
   // Transient focus mode (NOT persisted). When set, the matching panel
   // (PDF or AI) takes over the full screen until the user exits.
   focusMode: FocusMode
@@ -33,14 +28,13 @@ export const useAppearance = create<AppearanceState>()(
     (set) => ({
       selectionColor: '#EAB308',
       setSelectionColor: (color) => {
-        if (!isValidHexColor(color)) return
+        if (!isValidHexColorWithAlpha(color)) return
         set({ selectionColor: color })
       },
       accentColor: DEFAULT_ACCENT_COLOR,
       setAccentColor: (color) => set({ accentColor: color }),
       isLayoutSwapped: false,
       setIsLayoutSwapped: (isLayoutSwapped) => set({ isLayoutSwapped }),
-      toggleLayoutSwap: () => set((state) => ({ isLayoutSwapped: !state.isLayoutSwapped })),
 
       focusMode: null,
       setFocusMode: (mode) => set({ focusMode: mode }),
@@ -87,10 +81,10 @@ export const useAppearance = create<AppearanceState>()(
           | null
         return {
           ...currentState,
-          selectionColor: isValidHexColor(persisted?.selectionColor)
+          selectionColor: isValidHexColorWithAlpha(persisted?.selectionColor)
             ? persisted.selectionColor
             : currentState.selectionColor,
-          accentColor: isValidHexColor(persisted?.accentColor)
+          accentColor: isValidHexColorWithAlpha(persisted?.accentColor)
             ? persisted.accentColor
             : currentState.accentColor,
           isLayoutSwapped:

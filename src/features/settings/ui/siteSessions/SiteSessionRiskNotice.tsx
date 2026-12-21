@@ -1,6 +1,7 @@
 import { SettingsSection } from '@shared/ui/components/primitives'
-import { CheckIcon, InfoIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
+import { InformationCircleIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import type { ReactNode } from 'react'
 
 /** Risk/mitigation list heading: caps title plus a hairline rule. */
@@ -78,7 +79,7 @@ function SiteSessionRiskNotice({
                     aria-hidden
                     className="bg-success/15 text-success flex size-5 shrink-0 items-center justify-center rounded-full"
                   >
-                    <CheckIcon className="h-3 w-3" />
+                    <AppIcon icon={Tick02Icon} className="h-3 w-3" />
                   </span>
                 }
               >
@@ -100,7 +101,7 @@ function SiteSessionRiskNotice({
 
   return (
     <SettingsSection
-      icon={<InfoIcon className="h-4 w-4" />}
+      icon={<AppIcon icon={InformationCircleIcon} className="h-4 w-4" strokeWidth={1.5} />}
       title={t('ws_warning_title')}
       detail={t('ws_warning_intro')}
     >

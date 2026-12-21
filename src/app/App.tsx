@@ -177,7 +177,6 @@ function App() {
           isResizing={isResizing}
           leftPanelProps={combinedLeftPanelProps}
           isInteractionBlocked={isInteractionBlocked}
-          isAiSurfaceActive={!isAiFocusSurface}
           aiViewSurfaceState={aiViewSurfaceState}
           onOpenSettings={handleOpenSettings}
         />
@@ -197,7 +196,6 @@ function App() {
           }
         >
           <FocusOverlay
-            key="focus-overlay"
             mode={focusMode}
             onClose={focus.close}
             onRelinkPdf={readingProps?.onRelinkPdf}

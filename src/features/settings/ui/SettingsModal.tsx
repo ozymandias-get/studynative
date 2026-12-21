@@ -3,9 +3,9 @@ import { DialogBackdrop } from '@app/components/ui/dialog'
 import { Separator } from '@app/components/ui/separator'
 import { useConfirmDialog, useDialogBehavior } from '@shared/hooks'
 import { IconButton, SettingsRowIcon, WithTooltip } from '@shared/ui/components/primitives'
-import { AppIcon, SettingsIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
-import { Cancel01Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, Settings02Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -92,7 +92,7 @@ const SettingsModal = memo(function SettingsModal({
             <header className="bg-background-secondary flex shrink-0 items-center justify-between px-5 py-3.5">
               <div className="flex min-w-0 items-center gap-3">
                 <SettingsRowIcon>
-                  <SettingsIcon className="h-4 w-4" />
+                  <AppIcon icon={Settings02Icon} className="h-4 w-4" />
                 </SettingsRowIcon>
                 <div className="min-w-0 space-y-0.5">
                   <h2

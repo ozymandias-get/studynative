@@ -1,6 +1,6 @@
-import type { IconProps } from './iconProps'
+import type { BrandIconProps } from './brandIconProps'
 
-interface BrandImageIconProps extends IconProps {
+interface BrandImageIconProps extends BrandIconProps {
   /** Bundled raster asset URL for the brand mark. */
   src: string
 }

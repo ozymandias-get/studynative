@@ -80,3 +80,39 @@ function declaredSchemes(host) {
   if (schemes.size === 0) schemes.add('https')
   return [...schemes]
 }
+
+/** The wildcard origins a host has to be granted under, one per declared scheme. */
+function hostPermissionPatterns(host) {
+  const normalized = typeof host === 'string' ? host.trim().toLowerCase().replace(/^\.+/, '') : ''
+  if (!normalized) return []
+  return declaredSchemes(normalized).map((scheme) => `${scheme}://*.${normalized}/*`)
+}
+
+/**
+ * Whether the extension may read one host under every scheme it declares.
+ *
+ * A missing permissions API means the manifest host permissions are the answer,
+ * and they are granted when the extension is installed. A check that fails is
+ * a check that did not pass: a throwing permissions API means that the
+ * permission could not be proven, not that it is there.
+ */
+async function hasHostPermission(host, logPrefix = '[StudyNative Bridge]') {
+  if (!chrome.permissions || typeof chrome.permissions.contains !== 'function') {
+    return true
+  }
+  for (const pattern of hostPermissionPatterns(host)) {
+    try {
+      if (!(await chrome.permissions.contains({ origins: [pattern] }))) return false
+    } catch (error) {
+      console.warn(
+        logPrefix,
+        'The permission of',
+        pattern,
+        'could not be read:',
+        errorMessage(error)
+      )
+      return false
+    }
+  }
+  return true
+}

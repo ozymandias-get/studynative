@@ -31,8 +31,8 @@ export function useDeleteAiConfig() {
 
   return useElectronMutation<boolean, string>((api, hostname) => api.deleteAiConfig(hostname), {
     errorMessage: t('toast_ai_config_delete_failed'),
-    onSuccess: (_, hostname) => {
-      invalidateAiConfigQueries(queryClient, hostname)
+    onSuccess: () => {
+      invalidateAiConfigQueries(queryClient)
       showSuccess(t('toast_ai_config_deleted'), t('toast_config_deleted'))
     }
   })

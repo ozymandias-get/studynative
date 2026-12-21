@@ -47,9 +47,7 @@ describe('AppEffects theme color variables', () => {
     for (const property of [
       '--accent',
       '--accent-foreground',
-      '--link',
       '--selection-color-strong',
-      '--selection-color-ink',
       '--selection-color-source'
     ]) {
       root.style.removeProperty(property)
@@ -70,12 +68,10 @@ describe('AppEffects theme color variables', () => {
 
     expect(root.style.getPropertyValue('--accent')).toBe('#000080')
     expect(root.style.getPropertyValue('--accent-foreground')).toBe('#f4f4f5')
-    expect(root.style.getPropertyValue('--link')).toBe(
-      'color-mix(in oklch, var(--accent) 82%, white)'
-    )
     expect(root.style.getPropertyValue('--selection-color-source')).toBe('#00ff00')
     expect(root.style.getPropertyValue('--selection-color-strong')).toBe('rgba(0, 255, 0, 0.7)')
-    expect(root.style.getPropertyValue('--selection-color-ink')).toBe('rgba(24, 24, 27, 0.96)')
+    expect(root.style.getPropertyValue('--link')).toBe('')
+    expect(root.style.getPropertyValue('--selection-color-ink')).toBe('')
   })
 
   it('recomputes accent foreground for light colors and leaves selection unchanged', () => {

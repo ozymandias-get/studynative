@@ -35,7 +35,6 @@ interface ToastStoreState {
   toasts: Toast[]
   addToast: (toast: ToastInput) => string
   removeToast: (id: string) => void
-  clearAll: () => void
   showSuccess: (
     message: string,
     title?: string,
@@ -117,10 +116,6 @@ export const useToastStore = create<ToastStoreState>((set, get) => {
   return {
     toasts: [],
 
-    clearAll: () => {
-      set({ toasts: [] })
-    },
-
     removeToast: (id: string) => {
       set((prev) => ({ toasts: prev.toasts.filter((toast) => toast.id !== id) }))
     },
@@ -191,7 +186,6 @@ export function useToastActions() {
     useShallow((state) => ({
       addToast: state.addToast,
       removeToast: state.removeToast,
-      clearAll: state.clearAll,
       showSuccess: state.showSuccess,
       showError: state.showError,
       showWarning: state.showWarning,

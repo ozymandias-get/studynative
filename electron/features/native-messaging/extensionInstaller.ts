@@ -4,9 +4,10 @@ import path from 'path'
 
 import type { StudyNativeEnvironment } from '../../../shared/constants/extensionRelease.js'
 import type { NativeMessagingExtensionInstallResult } from '../../../shared/types/nativeMessaging.js'
+import { getErrnoCode, getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 import { type InspectedBundle, inspectExtensionBundle } from './extensionBundleInspector.js'
-import { errorMessage, ExtensionInstallError } from './extensionInstallError.js'
+import { ExtensionInstallError } from './extensionInstallError.js'
 import {
   buildDevManifestText,
   type ExtensionVariant,
@@ -172,7 +173,7 @@ export class BundledExtensionInstaller {
       await this.removeTree(stagingPath)
       throw new ExtensionInstallError(
         'copy_failed',
-        `The bundled extension could not be staged: ${errorMessage(error)}`
+        `The bundled extension could not be staged: ${getErrorMessage(error)}`
       )
     }
 
@@ -293,7 +294,7 @@ export class BundledExtensionInstaller {
         await this.removeTree(stagingPath)
         throw new ExtensionInstallError(
           'copy_failed',
-          `The current extension could not be moved aside: ${errorMessage(error)}`
+          `The current extension could not be moved aside: ${getErrorMessage(error)}`
         )
       }
     }
@@ -311,8 +312,8 @@ export class BundledExtensionInstaller {
         'copy_failed',
         restoreError
           ? `The new extension could not be moved in and the previous one could not be restored: ` +
-              `${errorMessage(error)} / ${errorMessage(restoreError)}`
-          : `The new extension could not be moved in: ${errorMessage(error)}`
+              `${getErrorMessage(error)} / ${getErrorMessage(restoreError)}`
+          : `The new extension could not be moved in: ${getErrorMessage(error)}`
       )
     }
 
@@ -368,7 +369,7 @@ export class BundledExtensionInstaller {
       } catch (error) {
         throw new ExtensionInstallError(
           'copy_failed',
-          `The previous extension could not be restored from ${backupPath}: ${errorMessage(error)}`
+          `The previous extension could not be restored from ${backupPath}: ${getErrorMessage(error)}`
         )
       }
     }
@@ -381,7 +382,7 @@ export class BundledExtensionInstaller {
         await fs.rename(from, to)
         return
       } catch (error) {
-        const code = (error as NodeJS.ErrnoException).code
+        const code = getErrnoCode(error)
         const isRetryable = code === 'EPERM' || code === 'EACCES' || code === 'EBUSY'
         if (!isRetryable || attempt === RENAME_ATTEMPTS) throw error
         await delay(RENAME_RETRY_DELAY_MS)

@@ -2,10 +2,12 @@ import { type ClassValue, clsx } from 'clsx'
 import { extendTailwindMerge } from 'tailwind-merge'
 
 const HEX_COLOR_REGEX = /^#([\da-f]{3}){1,2}$/i
+const HEX_COLOR_WITH_ALPHA_REGEX = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i
+const HEX_CHANNELS_REGEX = /^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i
 
 /**
  * Uygulamanın tek tipografi ölçeği `--text-sn-*` tokenlarıdır (`text-sn-10` …
- * `text-sn-28`). tailwind-merge bu özel ölçekleri tanımadığı için
+ * `text-sn-20`). tailwind-merge bu özel ölçekleri tanımadığı için
  * `text-sn-12 text-muted` gibi bir dizgide birini diğerine "çakışan"
  * sanıp sonuncuyu atıyordu: renk kazanınca punto, punto kazanınca renk kayboluyordu.
  * Bu sessiz bir hataydı — birincil düğmede beyaz zemin üzerine beyaz metin gibi.
@@ -18,18 +20,7 @@ const twMerge = extendTailwindMerge({
     classGroups: {
       'font-size': [
         {
-          text: [
-            'sn-10',
-            'sn-11',
-            'sn-12',
-            'sn-13',
-            'sn-14',
-            'sn-15',
-            'sn-16',
-            'sn-18',
-            'sn-20',
-            'sn-28'
-          ]
+          text: ['sn-10', 'sn-11', 'sn-12', 'sn-13', 'sn-14', 'sn-15', 'sn-16', 'sn-18', 'sn-20']
         }
       ]
     }
@@ -41,13 +32,17 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /** Returns true if the value is a 3- or 6-digit hex color string (with leading `#`). */
-export function isValidHexColor(color: string) {
-  return HEX_COLOR_REGEX.test(color)
+export function isValidHexColor(color: unknown): color is string {
+  return typeof color === 'string' && HEX_COLOR_REGEX.test(color)
 }
 
-function parseHexChannels(hex: string): [number, number, number] | null {
+/** Returns true for a `#`-prefixed CSS hex color, with optional 4/8-digit alpha. */
+export function isValidHexColorWithAlpha(color: unknown): color is string {
+  return typeof color === 'string' && HEX_COLOR_WITH_ALPHA_REGEX.test(color)
+}
+
+function parseHexChannels(hex: string): [number, number, number] {
   const normalized = hex.startsWith('#') ? hex.slice(1) : hex
-  if (!/^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(normalized)) return null
   const expanded =
     normalized.length <= 4 ? [...normalized].map((char) => char + char).join('') : normalized
   return [
@@ -63,9 +58,9 @@ function parseHexChannels(hex: string): [number, number, number] | null {
  * result instead of NaN.
  */
 export function getRelativeLuminance(hex: string): number {
-  const channels = parseHexChannels(hex)
-  if (!channels) return 0
-  const [r, g, b] = channels.map((channel) => {
+  const normalized = hex.startsWith('#') ? hex.slice(1) : hex
+  if (!HEX_CHANNELS_REGEX.test(normalized)) return 0
+  const [r, g, b] = parseHexChannels(normalized).map((channel) => {
     const srgb = channel / 255
     return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
   })
@@ -120,9 +115,7 @@ export function hexToRgba(hex: string, alpha: number = 1): string {
 
   const prefixedHex = hex.startsWith('#') ? hex : `#${hex}`
   if (!isValidHexColor(prefixedHex)) return `rgba(0, 0, 0, ${safeAlpha})`
-  const channels = parseHexChannels(prefixedHex)
-  if (!channels) return `rgba(0, 0, 0, ${safeAlpha})`
-  const [r, g, b] = channels
+  const [r, g, b] = parseHexChannels(prefixedHex)
 
   return `rgba(${r}, ${g}, ${b}, ${safeAlpha})`
 }

@@ -1,12 +1,7 @@
-import { TOAST_DURATION } from '@shared/constants/appConstants'
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
-import { getStorageItem, writeStorageItem } from '@shared/hooks/localStorageUtils'
-import { Logger } from '@shared/lib/logger'
-import { useToastStore } from '@shared/stores/toastStore'
-
-import i18next from 'i18next'
 
 import { normalizeConversationUrl } from './conversationUrl'
+import { createJsonListStorage } from './jsonListStorage'
 
 export const PINNED_AI_PROJECT_LIMIT = 50
 
@@ -91,46 +86,21 @@ export function sanitizePinnedAiProjects(value: unknown): PinnedAiProject[] {
     .slice(0, PINNED_AI_PROJECT_LIMIT)
 }
 
+const pinnedProjectsStorage = createJsonListStorage<PinnedAiProject>({
+  key: STORAGE_KEYS.PINNED_AI_PROJECTS,
+  parseFailureMessage: '[PinnedProjects] Failed to parse saved pinned AI projects:',
+  writeFailureMessage: '[PinnedProjects] Failed to save pinned AI projects:',
+  writeFailureToastKey: 'toast_pinned_projects_save_failed',
+  toastFailureLogMessage: '[PinnedProjects] Could not show the save failure toast:',
+  sanitize: sanitizePinnedAiProjects
+})
+
 export function readPinnedAiProjects(): PinnedAiProject[] {
-  const raw = getStorageItem(STORAGE_KEYS.PINNED_AI_PROJECTS)
-  if (!raw) return []
-  try {
-    return sanitizePinnedAiProjects(JSON.parse(raw))
-  } catch (error) {
-    Logger.warn('[PinnedProjects] Failed to parse saved pinned AI projects:', error)
-    return []
-  }
-}
-
-let hasPinnedProjectsWriteFailureBeenNotified = false
-
-function reportPinnedProjectsWriteFailure(): void {
-  if (hasPinnedProjectsWriteFailureBeenNotified) return
-  hasPinnedProjectsWriteFailureBeenNotified = true
-  try {
-    useToastStore
-      .getState()
-      .showWarning(
-        i18next.t('toast_pinned_projects_save_failed'),
-        i18next.t('toast_system_title'),
-        undefined,
-        TOAST_DURATION.LONG
-      )
-  } catch (error) {
-    // A toast failure must never break the write path.
-    Logger.warn('[PinnedProjects] Could not show the save failure toast:', error)
-  }
+  return pinnedProjectsStorage.read()
 }
 
 function writePinnedAiProjects(projects: PinnedAiProject[]): boolean {
-  const result = writeStorageItem(STORAGE_KEYS.PINNED_AI_PROJECTS, JSON.stringify(projects))
-  if (result.ok) {
-    hasPinnedProjectsWriteFailureBeenNotified = false
-    return true
-  }
-  Logger.warn('[PinnedProjects] Failed to save pinned AI projects:', result.error)
-  reportPinnedProjectsWriteFailure()
-  return false
+  return pinnedProjectsStorage.write(projects)
 }
 
 /**

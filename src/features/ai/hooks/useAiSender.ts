@@ -2,10 +2,10 @@ import type { AiPlatform } from '@shared-core/types'
 import type { AiContentController } from '@shared-core/types/aiContent'
 
 import {
-  useGenerateAutoSendScript,
-  useGenerateClickSendScript,
-  useGenerateFocusScript,
-  useGenerateWaitForSubmitReadyScript
+  generateAutoSendScript,
+  generateClickSendScript as generateClickSendScriptRequest,
+  generateFocusScript as generateFocusScriptRequest,
+  generateWaitForSubmitReadyScript
 } from '@platform/electron/api/useAutomationApi'
 import { useCopyImageToClipboard } from '@platform/electron/api/useSystemApi'
 
@@ -60,6 +60,22 @@ interface SenderTarget {
   activeTabId?: string
 }
 
+// Odak ve tıklama betiği kimlik etiketini aynı betik içinde bağlar; pipeline'lar
+// (config, token) imzası bekler.
+function generateFocusScript(
+  config: Parameters<typeof generateFocusScriptRequest>[0]['config'],
+  composerToken?: string
+): Promise<string | null> {
+  return generateFocusScriptRequest({ config, composerToken })
+}
+
+function generateClickSendScript(
+  config: Parameters<typeof generateClickSendScriptRequest>[0]['config'],
+  composerNodeId?: string
+): Promise<string | null> {
+  return generateClickSendScriptRequest({ config, composerNodeId })
+}
+
 export function useAiSender(
   contentRef: RefObject<AiContentController | null>,
   currentAI: string,
@@ -70,22 +86,6 @@ export function useAiSender(
 ): UseAiSenderReturn {
   const { activePromptText } = usePrompts()
   const queryClient = useQueryClient()
-  const { mutateAsync: generateAutoSendScript } = useGenerateAutoSendScript()
-  const { mutateAsync: generateFocusScriptMutation } = useGenerateFocusScript()
-  // Odak betiği kimlik etiketini aynı betik içinde bağlar; pipeline'lar
-  // (config, composerToken) imzası bekler.
-  const generateFocusScript = useCallback(
-    (config: Parameters<typeof generateFocusScriptMutation>[0]['config'], composerToken?: string) =>
-      generateFocusScriptMutation({ config, composerToken }),
-    [generateFocusScriptMutation]
-  )
-  const { mutateAsync: generateClickMutation } = useGenerateClickSendScript()
-  const generateClickSendScript = useCallback(
-    (config: Parameters<typeof generateClickMutation>[0]['config'], composerNodeId?: string) =>
-      generateClickMutation({ config, composerNodeId }),
-    [generateClickMutation]
-  )
-  const { mutateAsync: generateWaitForSubmitReadyScript } = useGenerateWaitForSubmitReadyScript()
   const { mutateAsync: copyImageToClipboardMutation } = useCopyImageToClipboard()
   /**
    * Panoya kopyalama sarmalı: her kopya bir `scope` taşır ki çoklu görsel
@@ -208,9 +208,6 @@ export function useAiSender(
       canUseContent,
       currentAI,
       executeQueued,
-      generateAutoSendScript,
-      generateClickSendScript,
-      generateFocusScript,
       getTarget,
       queryClient,
       contentRef
@@ -286,10 +283,6 @@ export function useAiSender(
       copyImageToClipboard,
       currentAI,
       executeQueued,
-      generateAutoSendScript,
-      generateClickSendScript,
-      generateFocusScript,
-      generateWaitForSubmitReadyScript,
       getTarget,
       queryClient,
       contentRef

@@ -13,6 +13,7 @@ import {
   unregisterCustomPlatformOrigin
 } from '../../app/window/permissionPolicy.js'
 import { setupAiSession } from '../../app/window/sessions.js'
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { beginPartitionCleanup } from '../../core/livePartitionRegistry.js'
 import { Logger } from '../../core/logger.js'
@@ -240,7 +241,7 @@ export function registerAiRegistryHandlers() {
           }
         } satisfies CustomAiResult)
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = getErrorMessage(error)
         Logger.error('[IPC] Failed to add custom AI:', message)
         return success({
           ok: false,
@@ -331,7 +332,7 @@ export function registerAiRegistryHandlers() {
           releasePartitionCleanup()
         }
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = getErrorMessage(error)
         Logger.error('[IPC] Failed to delete custom AI:', message)
         return failure('internal_error', message)
       } finally {

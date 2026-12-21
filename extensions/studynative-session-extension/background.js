@@ -16,8 +16,13 @@
  */
 
 // Helpers shared with the side panel (see lib/errorUtils.js,
-// lib/hostPatterns.js and lib/profileName.js).
-importScripts('lib/errorUtils.js', 'lib/hostPatterns.js', 'lib/profileName.js')
+// lib/hostPatterns.js, lib/extensionHelpers.js and lib/profileName.js).
+importScripts(
+  'lib/errorUtils.js',
+  'lib/hostPatterns.js',
+  'lib/extensionHelpers.js',
+  'lib/profileName.js'
+)
 
 const BRIDGE_HOST = '127.0.0.1'
 /**
@@ -344,15 +349,6 @@ async function applyActionIdentity() {
     }
   } catch (error) {
     console.warn('[StudyNative Bridge] The profile name could not be shown:', errorMessage(error))
-  }
-}
-
-/** The storage area the state survives a service worker restart in. */
-function storageArea() {
-  try {
-    return chrome.storage.session || chrome.storage.local || null
-  } catch {
-    return null
   }
 }
 

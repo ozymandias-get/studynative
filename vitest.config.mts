@@ -9,7 +9,6 @@ const COMMON_EXCLUDES = [
   'src/__tests__/setup.ts',
   'electron/__tests__/setup.ts',
   'dist/**',
-  'dist-electron/**',
   'release/**',
   'coverage/**',
   '.cache/**',

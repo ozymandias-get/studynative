@@ -41,7 +41,6 @@ function workspaceProps(
     isAiSurfaceMounted: true,
     isResizing: false,
     leftPanelProps: {} as never,
-    isAiSurfaceActive: true,
     onOpenSettings: vi.fn(),
     aiViewSurfaceState: {
       aliveTabIds: [],

@@ -14,12 +14,12 @@ export const AI_CONFIG_KEY = (hostname?: string) =>
   hostname ? ['ai', 'config', hostname] : ['ai', 'config']
 
 /**
- * Drops every cached view of a host's selector config after a write.
+ * Drops every cached view of selector configs after a write.
  *
  * Prefix invalidation of `['ai', 'config']` covers the exact hostname, its
  * canonical form, and the aggregate key the list views read in one call.
  */
-export function invalidateAiConfigQueries(queryClient: QueryClient, _hostname: string): void {
+export function invalidateAiConfigQueries(queryClient: QueryClient): void {
   invalidateConfigCaches()
   queryClient.invalidateQueries({ queryKey: AI_CONFIG_KEY() })
 }
@@ -50,11 +50,11 @@ export function useSaveAiConfig(options?: { suppressErrorToast?: boolean }) {
     {
       errorMessage: t('toast_ai_config_save_failed'),
       showErrorToast: !options?.suppressErrorToast,
-      onSuccess: (isSaved, { hostname }) => {
+      onSuccess: (isSaved) => {
         // The main process answers false when it refuses the write (validation,
         // disk error). Only report success when it actually persisted.
         if (isSaved !== true) return
-        invalidateAiConfigQueries(queryClient, hostname)
+        invalidateAiConfigQueries(queryClient)
         showSuccess(t('toast_ai_config_saved'), t('toast_config_saved'))
       }
     }

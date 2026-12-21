@@ -8,6 +8,7 @@
  */
 import { type BrowserWindow, dialog } from 'electron'
 
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 import {
   describePermission,
@@ -68,7 +69,7 @@ async function askForConsent(
       // cancelId points at "Block", so dismissing the dialog blocks.
       return response === 1
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
+      const message = getErrorMessage(error)
       Logger.error('[Permissions] Consent dialog failed:', message)
       return null
     } finally {

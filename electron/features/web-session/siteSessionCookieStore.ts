@@ -12,6 +12,7 @@
  */
 import type { Session } from 'electron'
 
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 import {
   canonicalSameSite,
@@ -41,7 +42,7 @@ export async function writeCookie(
     // The cookie value never reaches the log: only the domain and the reason.
     Logger.warn(
       `[SiteSessionImporter] A cookie of "${domain}" could not be written: ` +
-        `${error instanceof Error ? error.message : String(error)}`
+        `${getErrorMessage(error)}`
     )
     return false
   }
@@ -81,7 +82,7 @@ async function removeCookie(
   } catch (error) {
     Logger.warn(
       `[SiteSessionImporter] A cookie of "${domain}" could not be removed: ` +
-        `${error instanceof Error ? error.message : String(error)}`
+        `${getErrorMessage(error)}`
     )
     return false
   }

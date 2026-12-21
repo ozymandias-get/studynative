@@ -28,12 +28,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [data-native-pdf-page] {
-    transition: none;
-  }
-}
-
 .pdf-viewer-container [data-native-pdf-scroll] {
   scrollbar-width: thin;
   scrollbar-color: var(--app-scrollbar-thumb) transparent;

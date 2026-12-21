@@ -211,7 +211,7 @@ describe('ToastContainer', () => {
     expect(useToastStore.getState().toasts).toHaveLength(0)
   })
 
-  it('mirrors store removeToast and clearAll into the HeroUI queue', async () => {
+  it('mirrors store removeToast and list resets into the HeroUI queue', async () => {
     mockReducedMotion(true)
     setStoreToasts(ERROR_TOAST, SUCCESS_TOAST)
     render(<ToastContainer />)
@@ -224,7 +224,7 @@ describe('ToastContainer', () => {
     await waitFor(() => expect(screen.getAllByTestId('toast-item')).toHaveLength(1))
 
     act(() => {
-      useToastStore.getState().clearAll()
+      useToastStore.setState({ toasts: [] })
     })
     await waitFor(() => expect(screen.queryAllByTestId('toast-item')).toHaveLength(0))
   })

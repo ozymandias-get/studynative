@@ -1,35 +1,49 @@
+import type { AiPlatform } from '@shared-core/types'
+
 import { type Context, useContext, useMemo } from 'react'
 
-import type { AiTabsSliceState } from '../ai/types'
+import type {
+  AiContentHostActions,
+  AiContentPresenceState,
+  AiContentState,
+  AiModelActions,
+  AiSessionActions,
+  AiSessionUiPrefsSliceState,
+  AiTabActions,
+  AiTabsListSliceState,
+  AiTabsSliceState
+} from '../ai/types'
 import {
-  AiContentContext,
-  AiContentHostActionsContext,
+  AiActionsContext,
   AiContentPresenceContext,
   AiMessagingActionsContext,
-  AiModelActionsContext,
   AiModelsCatalogSliceContext,
-  AiSessionActionsContext,
   AiSessionUiPrefsSliceContext,
-  AiSitesContext,
-  AiTabActionsContext,
   AiTabFocusContext,
   AiTabsListContext,
   AiViewRequestNonceContext
 } from './contexts'
 
+function useRequiredContext<T>(context: Context<T | null>, hookName: string): T {
+  const value = useContext(context)
+  if (value === null) {
+    throw new Error(`${hookName} must be used within AiProvider`)
+  }
+  return value
+}
+
 function createRequiredContextHook<T>(context: Context<T | null>, hookName: string) {
-  return function useRequiredContext(): T {
-    const value = useContext(context)
-    if (value === null) {
-      throw new Error(`${hookName} must be used within AiProvider`)
-    }
-    return value
+  return function useRequiredContextValue(): T {
+    return useRequiredContext(context, hookName)
   }
 }
 
-export const useAiTabsList = createRequiredContextHook(AiTabsListContext, 'useAiTabsList')
+export const useAiTabsList = (): AiTabsListSliceState => ({
+  tabs: useRequiredContext(AiTabsListContext, 'useAiTabsList')
+})
 
-export const useAiSites = createRequiredContextHook(AiSitesContext, 'useAiSites')
+export const useAiSites = (): Record<string, AiPlatform> =>
+  useRequiredContext(AiModelsCatalogSliceContext, 'useAiSites').aiSites
 
 export const useAiTabFocus = createRequiredContextHook(AiTabFocusContext, 'useAiTabFocus')
 
@@ -42,12 +56,9 @@ export const useAiViewRequestNonce = createRequiredContextHook(
 )
 
 export const useAiTabsSliceState = (): AiTabsSliceState => {
-  const tabsList = useContext(AiTabsListContext)
-  const tabFocus = useContext(AiTabFocusContext)
-  if (!tabsList || !tabFocus) {
-    throw new Error('useAiTabsSliceState must be used within AiProvider')
-  }
-  return useMemo(() => ({ ...tabsList, ...tabFocus }), [tabsList, tabFocus])
+  const tabs = useRequiredContext(AiTabsListContext, 'useAiTabsSliceState')
+  const tabFocus = useRequiredContext(AiTabFocusContext, 'useAiTabsSliceState')
+  return useMemo(() => ({ tabs, ...tabFocus }), [tabs, tabFocus])
 }
 
 export const useAiModelsCatalog = createRequiredContextHook(
@@ -55,36 +66,49 @@ export const useAiModelsCatalog = createRequiredContextHook(
   'useAiModelsCatalog'
 )
 
-export const useAiSessionUiPrefsState = createRequiredContextHook(
-  AiSessionUiPrefsSliceContext,
-  'useAiSessionUiPrefsState'
-)
+export const useAiSessionUiPrefsState = (): AiSessionUiPrefsSliceState => ({
+  autoSend: useRequiredContext(AiSessionUiPrefsSliceContext, 'useAiSessionUiPrefsState')
+})
 
-export const useAiTabActions = createRequiredContextHook(AiTabActionsContext, 'useAiTabActions')
+export const useAiTabActions = (): AiTabActions => {
+  const { addTab, closeTab, setActiveTab, openAiWorkspace, moveTab } = useRequiredContext(
+    AiActionsContext,
+    'useAiTabActions'
+  )
+  return { addTab, closeTab, setActiveTab, openAiWorkspace, moveTab }
+}
 
-export const useAiModelActions = createRequiredContextHook(
-  AiModelActionsContext,
-  'useAiModelActions'
-)
+export const useAiModelActions = (): AiModelActions => {
+  const { setEnabledModels, setDefaultAiModel, setFavoriteModels, toggleFavoriteModel } =
+    useRequiredContext(AiActionsContext, 'useAiModelActions')
+  return { setEnabledModels, setDefaultAiModel, setFavoriteModels, toggleFavoriteModel }
+}
 
-export const useAiSessionActions = createRequiredContextHook(
-  AiSessionActionsContext,
-  'useAiSessionActions'
-)
+export const useAiSessionActions = (): AiSessionActions => {
+  const { setAutoSend, toggleAutoSend } = useRequiredContext(
+    AiActionsContext,
+    'useAiSessionActions'
+  )
+  return { setAutoSend, toggleAutoSend }
+}
 
-export const useAiContentHostActions = createRequiredContextHook(
-  AiContentHostActionsContext,
-  'useAiContentHostActions'
-)
+export const useAiContentHostActions = (): AiContentHostActions => {
+  const { registerContent, reloadActiveContent } = useRequiredContext(
+    AiActionsContext,
+    'useAiContentHostActions'
+  )
+  return { registerContent, reloadActiveContent }
+}
 
 export const useAiMessagingActions = createRequiredContextHook(
   AiMessagingActionsContext,
   'useAiMessagingActions'
 )
 
-export const useAiContent = createRequiredContextHook(AiContentContext, 'useAiContent')
+export const useAiContent = (): AiContentState => ({
+  getContentController: useRequiredContext(AiActionsContext, 'useAiContent').getContentController
+})
 
-export const useAiContentPresence = createRequiredContextHook(
-  AiContentPresenceContext,
-  'useAiContentPresence'
-)
+export const useAiContentPresence = (): AiContentPresenceState => ({
+  hasActiveContent: useRequiredContext(AiContentPresenceContext, 'useAiContentPresence')
+})

@@ -1,15 +1,4 @@
-import {
-  Globe02Icon,
-  GridViewIcon,
-  HighlighterIcon,
-  InformationCircleIcon,
-  LanguageCircleIcon,
-  Settings02Icon
-} from '@hugeicons/core-free-icons'
 import { memo } from 'react'
-
-import { TokenHugeIcon } from './AppIcon'
-import type { IconProps } from './iconProps'
 
 /**
  * Draw the two shipping flags as vectors instead of relying on regional
@@ -53,25 +42,3 @@ export const LanguageFlag = memo(function LanguageFlag({ code }: { code: string 
     <span className="text-sn-11 text-muted font-semibold uppercase">{normalized.slice(0, 2)}</span>
   )
 })
-
-export const SettingsIcon = (props: IconProps) => <TokenHugeIcon icon={Settings02Icon} {...props} />
-
-export const InfoIcon = (props: IconProps) => (
-  <TokenHugeIcon icon={InformationCircleIcon} size="default" variant="subtle" {...props} />
-)
-
-export const GridIcon = (props: IconProps) => (
-  <TokenHugeIcon icon={GridViewIcon} size="default" variant="subtle" {...props} />
-)
-
-export const GlobeIcon = (props: IconProps) => (
-  <TokenHugeIcon icon={Globe02Icon} size="default" variant="subtle" {...props} />
-)
-
-export const LanguageIcon = (props: IconProps) => (
-  <TokenHugeIcon icon={LanguageCircleIcon} size="default" variant="subtle" {...props} />
-)
-
-export const SelectionIcon = (props: IconProps) => (
-  <TokenHugeIcon icon={HighlighterIcon} size="default" {...props} />
-)

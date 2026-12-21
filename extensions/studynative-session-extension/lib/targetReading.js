@@ -7,10 +7,10 @@
  * used to sit inline (after the pairing helpers, before the packet builder),
  * so declaration order is unchanged. Both files share one global lexical
  * scope in the worker: the only names this file borrows from `background.js`
- * are the `errorMessage` logger helper, and `declaredSchemes` comes from
- * `lib/hostPatterns.js`, which `background.js` loads first. This file must
- * not gain top-level executable statements beyond its constants.
- * The `vm` contract tests evaluate the files in the same order.
+ * are the `errorMessage` logger helper, and `hasHostPermission` comes from
+ * `lib/hostPatterns.js`, which `background.js` loads first. This file must not
+ * gain top-level executable statements beyond its constants. The `vm` contract
+ * tests evaluate the files in the same order.
  */
 /** The identity of a cookie: host, name, path and scope. */
 function cookieIdentity(cookie) {
@@ -55,29 +55,6 @@ async function readCookies(domain) {
 }
 
 /**
- * Whether the extension may read a host at all.
- *
- * A check that fails is a check that did not pass: a throwing permissions API
- * means that the permission could not be proven, not that it is there.
- */
-async function containsAnyOrigin(patterns) {
-  for (const pattern of patterns) {
-    try {
-      if (await chrome.permissions.contains({ origins: [pattern] })) return true
-    } catch (error) {
-      console.warn(
-        '[StudyNative Bridge] The permission of',
-        pattern,
-        'could not be read:',
-        errorMessage(error)
-      )
-      return false
-    }
-  }
-  return false
-}
-
-/**
  * Whether the extension may read the site.
  *
  * A site the extension may not read is reported as such, so that the app can
@@ -89,18 +66,10 @@ async function containsAnyOrigin(patterns) {
  * grant is treated as no grant.
  */
 async function hasPermission(domains) {
-  if (!chrome.permissions || typeof chrome.permissions.contains !== 'function') {
-    // Without the permissions API the host permissions of the manifest are
-    // the answer, and they are granted when the extension is installed.
-    return true
-  }
   for (const domain of domains) {
     const host = typeof domain === 'string' ? domain.trim().toLowerCase().replace(/^\.+/, '') : ''
     if (!host) continue
-    for (const scheme of declaredSchemes(host)) {
-      const granted = await containsAnyOrigin([`${scheme}://*.${host}/*`])
-      if (!granted) return false
-    }
+    if (!(await hasHostPermission(host))) return false
   }
   return true
 }

@@ -3,11 +3,10 @@ import { promises as fs } from 'fs'
 import path from 'path'
 
 import { createSerialQueue } from '../../shared/lib/keyedSerialQueue.js'
+import { getErrnoCode } from './coreHelpers.js'
 import { Logger } from './logger.js'
 
 const PROHIBITED_CONFIG_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
-
-export type ConfigLoadStatus = 'ok' | 'empty' | 'corrupt' | 'error'
 
 function cloneConfig<T>(value: T): T {
   try {
@@ -48,7 +47,6 @@ export class ConfigManager<T extends object> {
   private filePath: string
   private cache: T | null = null
   private fileEnsured = false
-  private lastLoadStatus: ConfigLoadStatus = 'ok'
   /**
    * Single operation queue that serializes all read and write operations.
    * This prevents race conditions where a read and write could interleave.
@@ -69,7 +67,7 @@ export class ConfigManager<T extends object> {
       // Only a missing file may be created. A permission or I/O error is not
       // proof that the user has no config: writing `{}` over the file would
       // discard it.
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      if (getErrnoCode(error) !== 'ENOENT') throw error
     }
 
     const dir = path.dirname(this.filePath)
@@ -83,14 +81,9 @@ export class ConfigManager<T extends object> {
         flag: 'wx'
       })
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      if (getErrnoCode(error) !== 'EEXIST') throw error
     }
     this.fileEnsured = true
-  }
-
-  /** Last load anomaly observed while reading the config file. */
-  public getLastLoadStatus(): ConfigLoadStatus {
-    return this.lastLoadStatus
   }
 
   private async preserveCorruptFile(): Promise<void> {
@@ -105,17 +98,14 @@ export class ConfigManager<T extends object> {
   private async readRawConfigUnlocked(): Promise<{ ok: true; value: T } | { ok: false }> {
     const data = await fs.readFile(this.filePath, 'utf8')
     if (!data.trim()) {
-      this.lastLoadStatus = 'empty'
       Logger.warn('[ConfigManager] Config file is empty; using defaults:', this.filePath)
       return { ok: false }
     }
     const parsed = tryParseConfig<T>(data)
     if (!parsed.ok) {
-      this.lastLoadStatus = 'corrupt'
       await this.preserveCorruptFile()
       return { ok: false }
     }
-    this.lastLoadStatus = 'ok'
     return { ok: true, value: parsed.value }
   }
 
@@ -136,7 +126,6 @@ export class ConfigManager<T extends object> {
         return cloneConfig(this.cache)
       } catch (error) {
         this.fileEnsured = false
-        this.lastLoadStatus = 'error'
         Logger.error(`[ConfigManager] Failed to read ${this.filePath}:`, error)
         return cloneConfig((this.cache || {}) as T)
       }
@@ -156,7 +145,7 @@ export class ConfigManager<T extends object> {
       await fs.rename(tempPath, this.filePath)
     } catch (error) {
       await fs.unlink(tempPath).catch((cleanupError) => {
-        if ((cleanupError as NodeJS.ErrnoException).code !== 'ENOENT') {
+        if (getErrnoCode(cleanupError) !== 'ENOENT') {
           Logger.warn(
             '[ConfigManager] The temporary config file could not be removed:',
             cleanupError
@@ -167,7 +156,6 @@ export class ConfigManager<T extends object> {
     }
     this.cache = cloneConfig(config)
     this.fileEnsured = true
-    this.lastLoadStatus = 'ok'
   }
 
   public async write(config: T): Promise<boolean> {
@@ -199,7 +187,6 @@ export class ConfigManager<T extends object> {
         return true
       } catch (error) {
         this.fileEnsured = false
-        if (this.lastLoadStatus === 'ok') this.lastLoadStatus = 'error'
         Logger.error(`[ConfigManager] Failed to update ${this.filePath}:`, error)
         return false
       }

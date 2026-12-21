@@ -1,8 +1,9 @@
 import { useLanguage } from '@app/providers'
 import { SettingsRowIcon, SettingsSection } from '@shared/ui/components/primitives'
-import { LanguageFlag, LanguageIcon } from '@ui/components/Icons'
+import { AppIcon, LanguageFlag } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
+import { LanguageCircleIcon } from '@hugeicons/core-free-icons'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -24,7 +25,10 @@ const LanguageSettings = memo(() => {
   const currentLanguage = languages[language] ?? languages[rawLanguage]
 
   return (
-    <SettingsSection icon={<LanguageIcon className="h-4 w-4" />} title={t('language')}>
+    <SettingsSection
+      icon={<AppIcon icon={LanguageCircleIcon} className="h-4 w-4" strokeWidth={1.5} />}
+      title={t('language')}
+    >
       <RadioGroup
         value={currentLanguage ? language : ''}
         onChange={setLanguage}

@@ -3,7 +3,7 @@ import type { SubmitMode } from '@shared-core/types'
 import type { AiContentController } from '@shared-core/types/aiContent'
 
 import { useSaveAiConfig } from '@platform/electron/api/useAiApi'
-import { useGenerateValidateSelectorsScript } from '@platform/electron/api/useAutomationApi'
+import { generateValidateSelectorsScript } from '@platform/electron/api/useAutomationApi'
 import { useAiConfig, useDeleteAiConfig } from '@platform/electron/api/useSettingsAiApi'
 
 import { normalizeExecutionResult } from '@features/ai'
@@ -67,8 +67,8 @@ export function useSelectorsTabController({
   const { data: selectorsData } = useAiConfig()
   const { mutateAsync: deleteConfig, isPending: isDeleting } = useDeleteAiConfig()
   const { mutateAsync: saveAiConfig, isPending: isSaving } = useSaveAiConfig()
-  const { mutateAsync: generateValidateSelectorsScript, isPending: isTesting } =
-    useGenerateValidateSelectorsScript()
+  const [pendingSelectorTestCount, setPendingSelectorTestCount] = useState(0)
+  const isTesting = pendingSelectorTestCount > 0
   const [validationState, setValidationState] = useState<Record<string, ValidationState>>({})
 
   const selectors = useMemo(() => normalizeSelectorsData(selectorsData), [selectorsData])
@@ -140,9 +140,13 @@ export function useSelectorsTabController({
       setCardValidation(cardId, { status: 'loading', configSignature })
 
       try {
-        const script = await generateValidateSelectorsScript(
-          toAutomationConfig(selectorEntry.config)
-        )
+        setPendingSelectorTestCount((count) => count + 1)
+        let script: string | null
+        try {
+          script = await generateValidateSelectorsScript(toAutomationConfig(selectorEntry.config))
+        } finally {
+          setPendingSelectorTestCount((count) => count - 1)
+        }
         if (!script) {
           throw new Error('validate_script_missing')
         }
@@ -173,7 +177,7 @@ export function useSelectorsTabController({
         showError(errorMessage, t('toast_automation_title'))
       }
     },
-    [generateValidateSelectorsScript, setCardValidation, showError, showSuccess, showWarning, t]
+    [setCardValidation, showError, showSuccess, showWarning, t]
   )
 
   /**

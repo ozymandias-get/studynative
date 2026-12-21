@@ -18,6 +18,7 @@ import path from 'node:path'
 
 import { app } from 'electron'
 
+import { getErrnoCode, getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 
 const MARKER_DIRECTORY = 'site-session-quarantine'
@@ -56,7 +57,7 @@ export async function writeQuarantineMarker(siteId: string, reason: string): Pro
     }
     Logger.warn(
       `[SiteSessionQuarantine] The marker of "${siteId}" could not be written: ` +
-        `${error instanceof Error ? error.message : String(error)}`
+        `${getErrorMessage(error)}`
     )
     return false
   }
@@ -77,10 +78,10 @@ export async function readQuarantineMarker(siteId: string): Promise<QuarantineMa
     await fs.access(markerFile(siteId))
     return 'present'
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'absent'
+    if (getErrnoCode(error) === 'ENOENT') return 'absent'
     Logger.warn(
       `[SiteSessionQuarantine] The marker of "${siteId}" could not be read: ` +
-        `${error instanceof Error ? error.message : String(error)}`
+        `${getErrorMessage(error)}`
     )
     return 'unknown'
   }
@@ -95,7 +96,7 @@ export async function clearQuarantineMarker(siteId: string): Promise<boolean> {
   } catch (error) {
     Logger.warn(
       `[SiteSessionQuarantine] The marker of "${siteId}" could not be removed: ` +
-        `${error instanceof Error ? error.message : String(error)}`
+        `${getErrorMessage(error)}`
     )
     return false
   }

@@ -4,7 +4,7 @@ import path from 'path'
 
 import { runStartupCleanup } from '../core/cacheCleanup/index.js'
 import { startCacheScheduler, stopCacheScheduler } from '../core/cacheScheduler.js'
-import { getErrnoCode } from '../core/coreHelpers.js'
+import { getErrnoCode, getErrorMessage } from '../core/coreHelpers.js'
 import { hasTrustedIpcSender } from '../core/ipcSecurity.js'
 import {
   flushToDisk,
@@ -387,7 +387,7 @@ async function handleSeriousError(type: string, error: unknown) {
   }
 
   if (app.isReady()) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = getErrorMessage(error)
     dialog.showErrorBox(
       type,
       ` The app encountered a critical error.\n\n` + `Error: ${redactAndLimit(message, 500)}`
@@ -402,10 +402,7 @@ function saveCrashReport(type: string, error: unknown): void {
   // fire-and-forget write could lose it when a startup failure quits at once.
   mkdirSync(logsDir, { recursive: true })
 
-  const errorMessage = redactAndLimit(
-    error instanceof Error ? error.message : String(error),
-    MAX_CRASH_ERROR_CHARS
-  )
+  const errorMessage = redactAndLimit(getErrorMessage(error), MAX_CRASH_ERROR_CHARS)
   const errorStack =
     error instanceof Error && error.stack ? redactAndLimit(error.stack, MAX_CRASH_STACK_CHARS) : ''
   const now = new Date().toISOString()

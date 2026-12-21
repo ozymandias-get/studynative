@@ -422,7 +422,7 @@ export async function executeImageSendPipeline(
             if (!canUseContent(content, scheduledContent)) return webviewDestroyedResult()
             // Native yanıt beklenirken de iptal edilebilir; fallback de hedefe yazar.
             if (isContentCancelled(content)) return cancelledResult()
-            const hasFallbackSucceeded = await safeContentPaste(content, { skipNative: true })
+            const hasFallbackSucceeded = await safeContentPaste(content)
             if (hasFallbackSucceeded === null) {
               clipboard.markPasteCompleted()
               if (stage === 'not_started') stage = 'uncertain'

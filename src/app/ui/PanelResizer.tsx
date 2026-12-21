@@ -144,8 +144,7 @@ const PanelResizer = memo(
           onKeyboardResize?.(targetLeftPx - currentLeftPx)
           return
         }
-        const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
-        const direction = (isResizeReversed ? -1 : 1) * (isRtl ? -1 : 1)
+        const direction = isResizeReversed ? -1 : 1
         const step = event.shiftKey ? RESIZE_KEY_LARGE_STEP_PX : RESIZE_KEY_STEP_PX
         onKeyboardResize?.(event.key === 'ArrowLeft' ? -step * direction : step * direction)
       },

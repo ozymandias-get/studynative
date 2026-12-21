@@ -98,18 +98,8 @@ import {
 import { useNativePdfTextLayer } from './useNativePdfTextLayer'
 import { useNativeZoomControls } from './useNativeZoomControls'
 
-/**
- * Fallback scale for `usePdfResizeRefit` when no fit scale is known yet.
- *
- * Numeric by construction: the scale domain is numeric, so there is no fit-by-keyword
- * to ask for. This only becomes visible if the container resizes before the first page
- * has been measured — behind the loading state in practice.
- */
-const NATIVE_FIT_FALLBACK_SCALE = 1
-
+/** Inputs for the native viewer controller; every surface is always mounted. */
 interface UseNativePdfControllerOptions {
-  /** The feature flag. `false` keeps every native hook inert and idle. */
-  enabled: boolean
   pdfUrl: string
   /** Reload signal from the shared viewer state; the same URL, new lifecycle. */
   reloadKey: number
@@ -228,7 +218,6 @@ export interface NativePdfController {
 }
 
 export function useNativePdfController({
-  enabled: isEnabled,
   pdfUrl,
   reloadKey,
   initialPage,
@@ -244,10 +233,9 @@ export function useNativePdfController({
   annotationLayerRef,
   searchLayerRef
 }: UseNativePdfControllerOptions): NativePdfController {
-  const engine: NativePdfEngineHandle = useNativePdfEngine(isEnabled)
+  const engine: NativePdfEngineHandle = useNativePdfEngine()
 
   const { status, totalPages, pageDimensions, loadError } = useNativePdfDocument({
-    enabled: isEnabled,
     engine,
     pdfUrl,
     reloadKey
@@ -258,12 +246,11 @@ export function useNativePdfController({
   // re-decoding the file, so one registration is all the door capture needs.
   // Withdrawing is token-scoped, so of two mounted viewers (LeftPanel +
   // FocusOverlay) only the one unmounting clears the slot.
-  useNativePdfCaptureDocument({ enabled: isEnabled, engine, status, pdfUrl, reloadKey })
+  useNativePdfCaptureDocument({ engine, status, pdfUrl, reloadKey })
 
-  const isReady = isEnabled && status === 'ready'
+  const isReady = status === 'ready'
 
   const { currentPage, goToPreviousPage, goToNextPage, jumpToPage } = useNativePdfPageState({
-    enabled: isEnabled,
     pdfUrl,
     reloadKey,
     totalPages,
@@ -283,7 +270,6 @@ export function useNativePdfController({
   // second page state, and nothing here can delay, gate or reorder a render — the
   // transition is presented when a render commits, never awaited by one.
   const { onRenderCommitted } = useNativePdfPageTransition({
-    enabled: isEnabled,
     ready: status === 'ready',
     documentKey,
     currentPage,
@@ -301,7 +287,6 @@ export function useNativePdfController({
       : fitScale
 
   const { scale, isFitMode, zoomTo, zoomToFit, zoomIn, zoomOut, fit } = useNativePdfScaleState({
-    enabled: isEnabled,
     pdfUrl,
     reloadKey,
     fitScale
@@ -335,17 +320,15 @@ export function useNativePdfController({
   )
 
   const isContinuousFlow = !isWheelPageTurnEnabled
-  const isSinglePageRenderEnabled = isEnabled && !isContinuousFlow
+  const isSinglePageRenderEnabled = !isContinuousFlow
 
   // `usePdfResizeRefit` is shared with the rest of the feature and is typed
   // numeric, so its debounce / cooldown / navigation-lock rules are what this
-  // viewer relies on. The parameter is taken as `unknown` and narrowed rather
-  // than passed straight through, so a non-numeric request can never reach the
-  // scale channel. A number is always passed (`fitScale`, or the numeric fallback
-  // below), so the guard is defensive rather than lossy.
+  // viewer relies on. The fallback argument is left to the shared hook's own
+  // default (`DEFAULT_FALLBACK_SCALE`): a refit either uses the measured fit
+  // scale or that default when no page size is known yet.
   const refitZoomTo = useCallback(
-    (value: unknown) => {
-      if (typeof value !== 'number') return
+    (value: number) => {
       setFitMode(isWheelPageTurnEnabled ? 'fitPage' : 'fitWidth')
       zoomToFit(value)
     },
@@ -359,7 +342,7 @@ export function useNativePdfController({
     // Refit keeps flow mode's width fit instead of snapping back to fit-page.
     isWheelPageTurnEnabled ? fitScale : fitWidthScale,
     lastNavigationTimeRef,
-    NATIVE_FIT_FALLBACK_SCALE,
+    undefined,
     scale
   )
 
@@ -410,7 +393,6 @@ export function useNativePdfController({
     searchError,
     query: searchQuery
   } = useNativePdfSearch({
-    enabled: isEnabled,
     searchLayerRef,
     documentKey,
     currentPage,

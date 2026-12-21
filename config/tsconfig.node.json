@@ -16,7 +16,6 @@
     "types": ["node"],
     // Node/Electron path aliases
     "paths": {
-      "@shared/*": ["../src/shared/*"],
       "@shared-core/*": ["../shared/*"],
       "@electron/*": ["../electron/*"]
     },

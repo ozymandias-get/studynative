@@ -21,16 +21,17 @@
 - `electron/__tests__/core/cacheCleanup/trimPartitionCache.test.ts` — `electron-tests` — Test suite: partition cache trimming (2 evidence target(s)) (structural) — exports: — — tests: — — 36 lines
 - `electron/__tests__/core/cacheMonitor.test.ts` — `electron-tests` — Test suite: getDirectorySize (1 evidence target(s)) (structural) — exports: — — tests: — — 142 lines
 - `electron/__tests__/core/cacheRegistry.test.ts` — `electron-tests` — Test suite: cacheRegistry (3 evidence target(s)) (structural) — exports: — — tests: — — 177 lines
-- `electron/__tests__/core/cacheScheduler.test.ts` — `electron-tests` — Test suite: cacheScheduler (7 evidence target(s)) (structural) — exports: — — tests: — — 272 lines
+- `electron/__tests__/core/cacheScheduler.test.ts` — `electron-tests` — Test suite: cacheScheduler (7 evidence target(s)) (structural) — exports: — — tests: — — 293 lines
 - `electron/__tests__/core/configManager.extended.test.ts` — `electron-tests` — Test suite: ConfigManager - CRUD Operations (1 evidence target(s)) (structural) — exports: — — tests: — — 313 lines
-- `electron/__tests__/core/csp.test.ts` — `electron-tests` — Test suite: generateCspNonce (1 evidence target(s)) (structural) — exports: — — tests: — — 63 lines
+- `electron/__tests__/core/csp.test.ts` — `electron-tests` — Test suite: generateCspNonce (1 evidence target(s)) (structural) — exports: — — tests: — — 73 lines
 - `electron/__tests__/core/dialogDirectory.test.ts` — `electron-tests` — Test suite: dialogDirectory (1 evidence target(s)) (structural) — exports: — — tests: — — 40 lines
 - `electron/__tests__/core/diskLogger.flush.test.ts` — `electron-tests` — Test suite: diskLogger (2 evidence target(s)) (structural) — exports: — — tests: — — 243 lines
 - `electron/__tests__/core/helpers.test.ts` — `electron-tests` — Test suite: electron/core/coreHelpers (1 evidence target(s)) (structural) — exports: — — tests: — — 39 lines
 - `electron/__tests__/core/ipcContract.test.ts` — `electron-tests` — Test suite: IPC contract (3 evidence target(s)) (structural) — exports: — — tests: — — 310 lines
 - `electron/__tests__/core/ipcSecurity.test.ts` — `electron-tests` — Test suite: ipcSecurity (3 evidence target(s)) (structural) — exports: — — tests: — — 90 lines
-- `electron/__tests__/core/livePartitionRegistry.test.ts` — `electron-tests` — Test suite: livePartitionRegistry (1 evidence target(s)) (structural) — exports: — — tests: — — 104 lines
+- `electron/__tests__/core/livePartitionRegistry.test.ts` — `electron-tests` — Test suite: livePartitionRegistry (1 evidence target(s)) (structural) — exports: — — tests: — — 107 lines
 - `electron/__tests__/core/logger.test.ts` — `electron-tests` — Test suite: electron/core/logger (1 evidence target(s)) (structural) — exports: — — tests: — — 329 lines
+- `electron/__tests__/core/smartCachePolicy.test.ts` — `electron-tests` — Test suite: isAutoCleanCooldownActive (1 evidence target(s)) (structural) — exports: — — tests: — — 59 lines
 - `electron/__tests__/core/systemHandlers.test.ts` — `electron-tests` — Test suite: systemHandlers (5 evidence target(s)) (structural) — exports: — — tests: — — 380 lines
 - `electron/__tests__/core/systemHandlers/cache.test.ts` — `electron-tests` — Test suite: systemHandlers/cache (5 evidence target(s)) (structural) — exports: — — tests: — — 330 lines
 - `electron/__tests__/core/systemHandlers/cacheHandlers.test.ts` — `electron-tests` — Test suite: cacheHandlers (7 evidence target(s)) (structural) — exports: — — tests: — — 332 lines
@@ -44,14 +45,14 @@
 - `electron/__tests__/features/ai-view/aiViewCdpTextDom.test.ts` — `electron-tests`/ai-view — Test suite: CDP text expressions in a real DOM (6 evidence target(s)) (structural) — exports: — — tests: — — 344 lines
 - `electron/__tests__/features/ai-view/aiViewCdpTransfer.test.ts` — `electron-tests`/ai-view — Test suite: decodeImageDataUrl (11 evidence target(s)) (structural) — exports: — — tests: — — 1439 lines
 - `electron/__tests__/features/ai-view/aiViewContextMenu.test.ts` — `electron-tests`/ai-view — Test suite: installAiViewContextMenu (3 evidence target(s)) (structural) — exports: — — tests: — — 165 lines
-- `electron/__tests__/features/ai-view/aiViewContract.test.ts` — `electron-tests`/ai-view — Test suite: view id validation (1 evidence target(s)) (structural) — exports: — — tests: — — 299 lines
-- `electron/__tests__/features/ai-view/aiViewHandlers.test.ts` — `electron-tests`/ai-view — Test suite: ai view IPC - registration (10 evidence target(s)) (structural) — exports: — — tests: — — 489 lines
+- `electron/__tests__/features/ai-view/aiViewContract.test.ts` — `electron-tests`/ai-view — Test suite: view id validation (1 evidence target(s)) (structural) — exports: — — tests: — — 288 lines
+- `electron/__tests__/features/ai-view/aiViewHandlers.test.ts` — `electron-tests`/ai-view — Test suite: ai view IPC - registration (10 evidence target(s)) (structural) — exports: — — tests: — — 476 lines
 - `electron/__tests__/features/ai-view/aiViewKeyboardGuard.test.ts` — `electron-tests`/ai-view — Test suite: isChatGptSidebarShortcut (1 evidence target(s)) (structural) — exports: — — tests: — — 151 lines
 - `electron/__tests__/features/ai-view/aiViewLifecycleOrdering.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - attach / destroy ordering (7 evidence target(s)) (structural) — exports: — — tests: — — 832 lines
 - `electron/__tests__/features/ai-view/aiViewScriptAllowlist.test.ts` — `electron-tests`/ai-view — Test suite: ai view script allowlist (3 evidence target(s)) (structural) — exports: — — tests: — — 118 lines
 - `electron/__tests__/features/ai-view/aiViewTargets.test.ts` — `electron-tests`/ai-view — Test suite: resolveAiViewTarget (4 evidence target(s)) (structural) — exports: — — tests: — — 38 lines
-- `electron/__tests__/features/ai-view/aiWebContentsViewManager.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - creation (6 evidence target(s)) (structural) — exports: — — tests: — — 1335 lines
-- `electron/__tests__/features/ai-view/fakeWebContentsView.ts` — `electron-tests`/ai-view — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 235 lines
+- `electron/__tests__/features/ai-view/aiWebContentsViewManager.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - creation (6 evidence target(s)) (structural) — exports: — — tests: — — 1316 lines
+- `electron/__tests__/features/ai-view/fakeWebContentsView.ts` — `electron-tests`/ai-view — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 221 lines
 - `electron/__tests__/features/ai/aiConfigDomain.test.ts` — `electron-tests`/ai — Test suite: finalizeStoredConfig (2 evidence target(s)) (structural) — exports: — — tests: — — 201 lines
 - `electron/__tests__/features/ai/aiConfigHandlers.test.ts` — `electron-tests`/ai — Test suite: aiConfigHandlers (7 evidence target(s)) (structural) — exports: — — tests: — — 1410 lines
 - `electron/__tests__/features/ai/aiConfigSanitize.repair.test.ts` — `electron-tests`/ai — Test suite: CONFIG_KEYS whitelist (5 evidence target(s)) (structural) — exports: — — tests: — — 503 lines
@@ -113,8 +114,8 @@
 - `electron/__tests__/features/toast-overlay/toastOverlayContract.test.ts` — `electron-tests`/toast-overlay — Test suite: toast overlay contract (1 evidence target(s)) (structural) — exports: — — tests: — — 108 lines
 - `electron/__tests__/features/toast-overlay/toastOverlayView.test.ts` — `electron-tests`/toast-overlay — Test suite: toast overlay view (5 evidence target(s)) (structural) — exports: — — tests: — — 347 lines
 - `electron/__tests__/features/web-session/catalogueSessionRouting.test.ts` — `electron-tests`/web-session — Test suite: catalogue Chrome session routing (3 evidence target(s)) (structural) — exports: — — tests: — — 49 lines
-- `electron/__tests__/features/web-session/extensionBridgeContract.test.ts` — `electron-tests`/web-session — Test suite: extension bridge contract (11 evidence target(s)) (structural) — exports: — — tests: — — 2201 lines
-- `electron/__tests__/features/web-session/extensionPopupContract.test.ts` — `electron-tests`/web-session — Test suite: extension side panel (8 evidence target(s)) (structural) — exports: — — tests: — — 737 lines
+- `electron/__tests__/features/web-session/extensionBridgeContract.test.ts` — `electron-tests`/web-session — Test suite: extension bridge contract (11 evidence target(s)) (structural) — exports: — — tests: — — 2202 lines
+- `electron/__tests__/features/web-session/extensionPopupContract.test.ts` — `electron-tests`/web-session — Test suite: extension side panel (8 evidence target(s)) (structural) — exports: — — tests: — — 739 lines
 - `electron/__tests__/features/web-session/extensionWorker.test.ts` — `electron-tests`/web-session — Test suite: the extension worker (2 evidence target(s)) (structural) — exports: — — tests: — — 1390 lines
 - `electron/__tests__/features/web-session/siteSessionAuth.test.ts` — `electron-tests`/web-session — Test suite: site session auth modes (3 evidence target(s)) (structural) — exports: — — tests: — — 54 lines
 - `electron/__tests__/features/web-session/siteSessionBridge.test.ts` — `electron-tests`/web-session — Test suite: site session packet parsing (11 evidence target(s)) (structural) — exports: — — tests: — — 1228 lines
@@ -140,13 +141,13 @@
 - `src/__tests__/app/components/ui/menu.test.tsx` — `renderer-tests` — Test suite: MenuSurface (1 evidence target(s)) (structural) — exports: — — tests: — — 45 lines
 - `src/__tests__/app/components/ui/switch.test.tsx` — `renderer-tests` — Test suite: Switch (1 evidence target(s)) (structural) — exports: — — tests: — — 48 lines
 - `src/__tests__/app/components/ui/useMenuKeyboardNavigation.test.tsx` — `renderer-tests` — Test suite: useMenuKeyboardNavigation (1 evidence target(s)) (structural) — exports: — — tests: — — 230 lines
-- `src/__tests__/app/effects/AppEffects.test.tsx` — `renderer-tests` — Test suite: AppEffects legacy storage cleanup (2 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
+- `src/__tests__/app/effects/AppEffects.test.tsx` — `renderer-tests` — Test suite: AppEffects legacy storage cleanup (2 evidence target(s)) (structural) — exports: — — tests: — — 101 lines
 - `src/__tests__/app/hooks/useAppShellState.test.tsx` — `renderer-tests` — Test suite: useAppShellState (4 evidence target(s)) (structural) — exports: — — tests: — — 70 lines
 - `src/__tests__/app/hooks/usePdfWorkspaceState.test.tsx` — `renderer-tests` — Test suite: usePdfWorkspaceState (5 evidence target(s)) (structural) — exports: — — tests: — — 143 lines
 - `src/__tests__/app/hooks/useUpdateNoticeToast.test.tsx` — `renderer-tests` — Test suite: useUpdateNoticeToast (2 evidence target(s)) (structural) — exports: — — tests: — — 114 lines
 - `src/__tests__/app/lib/errorReporting.test.ts` — `renderer-tests` — Test suite: error reporting boot order (2 evidence target(s)) (structural) — exports: — — tests: — — 75 lines
 - `src/__tests__/app/lib/settingsSync.test.ts` — `renderer-tests` — Test suite: settingsSync (7 evidence target(s)) (structural) — exports: — — tests: — — 294 lines
-- `src/__tests__/app/providers/AiContext.test.tsx` — `renderer-tests` — Test suite: AiContext (5 evidence target(s)) (structural) — exports: — — tests: — — 387 lines
+- `src/__tests__/app/providers/AiContext.test.tsx` — `renderer-tests` — Test suite: AiContext (5 evidence target(s)) (structural) — exports: — — tests: — — 426 lines
 - `src/__tests__/app/providers/AppToolContext/mockState.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 27 lines
 - `src/__tests__/app/providers/AppToolContext/queue-behavior.test.tsx` — `renderer-tests` — Test suite: AppToolContext - queue behavior (5 evidence target(s)) (structural) — exports: — — tests: — — 293 lines
 - `src/__tests__/app/providers/UpdateContext.test.tsx` — `renderer-tests` — Test suite: UpdateContext (3 evidence target(s)) (structural) — exports: — — tests: — — 140 lines
@@ -170,7 +171,7 @@
 - `src/__tests__/app/ui/DraftOverflowMenu.test.tsx` — `renderer-tests` — Test suite: DraftOverflowMenu (3 evidence target(s)) (structural) — exports: — — tests: — — 100 lines
 - `src/__tests__/app/ui/DraftSendControls.test.tsx` — `renderer-tests` — Test suite: DraftSendControls (2 evidence target(s)) (structural) — exports: — — tests: — — 79 lines
 - `src/__tests__/app/ui/FocusOverlay.test.tsx` — `renderer-tests` — Test suite: FocusOverlay (7 evidence target(s)) (structural) — exports: — — tests: — — 353 lines
-- `src/__tests__/app/ui/MainWorkspace.test.tsx` — `renderer-tests` — Test suite: MainWorkspace (5 evidence target(s)) (structural) — exports: — — tests: — — 106 lines
+- `src/__tests__/app/ui/MainWorkspace.test.tsx` — `renderer-tests` — Test suite: MainWorkspace (5 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
 - `src/__tests__/app/ui/PanelResizer.test.tsx` — `renderer-tests` — Test suite: PanelResizer (1 evidence target(s)) (structural) — exports: — — tests: — — 114 lines
 - `src/__tests__/app/ui/SettingsModalHost.test.tsx` — `renderer-tests` — Test suite: SettingsModalHost native view occlusion (4 evidence target(s)) (structural) — exports: — — tests: — — 159 lines
 - `src/__tests__/app/ui/captureIdentity.test.tsx` — `renderer-tests` — Test suite: capture identity — an in-flight send never touches a newer capture (6 evidence target(s)) (structural) — exports: — — tests: — — 354 lines
@@ -200,7 +201,7 @@
 - `src/__tests__/features/ai/AiHomePinnedProjects.test.tsx` — `renderer-tests`/ai — Test suite: AI Home pinned projects (5 evidence target(s)) (structural) — exports: — — tests: — — 88 lines
 - `src/__tests__/features/ai/AiHomeRecentWork.test.tsx` — `renderer-tests`/ai — Test suite: AI Home recent work (6 evidence target(s)) (structural) — exports: — — tests: — — 224 lines
 - `src/__tests__/features/ai/AiSession.test.tsx` — `renderer-tests`/ai — Test suite: AiSession (8 evidence target(s)) (structural) — exports: — — tests: — — 243 lines
-- `src/__tests__/features/ai/AiSessionSleepWake.test.tsx` — `renderer-tests`/ai — Test suite: AiSession sleep / wake (11 evidence target(s)) (structural) — exports: — — tests: — — 541 lines
+- `src/__tests__/features/ai/AiSessionSleepWake.test.tsx` — `renderer-tests`/ai — Test suite: AiSession sleep / wake (11 evidence target(s)) (structural) — exports: — — tests: — — 539 lines
 - `src/__tests__/features/ai/AiViewSurface.test.tsx` — `renderer-tests`/ai — Test suite: AiViewSurface (6 evidence target(s)) (structural) — exports: — — tests: — — 165 lines
 - `src/__tests__/features/ai/hooks/useAiHomeLayout.test.ts` — `renderer-tests`/ai — Test suite: useAiHomeLayout - getLayoutState pure function (via hook) (1 evidence target(s)) (structural) — exports: — — tests: — — 42 lines
 - `src/__tests__/features/ai/hooks/useAiLifecycleSettings.test.ts` — `renderer-tests`/ai — Test suite: useAiLifecycleSettings (2 evidence target(s)) (structural) — exports: — — tests: — — 112 lines
@@ -280,9 +281,9 @@
 - `src/__tests__/features/pdf/hooks/resetReadingProgressStore.test.ts` — `renderer-tests`/pdf — Test suite: resetReadingProgressStore (3 evidence target(s)) (structural) — exports: — — tests: — — 58 lines
 - `src/__tests__/features/pdf/hooks/usePdfResizeRefit.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfResizeRefit (1 evidence target(s)) (structural) — exports: — — tests: — — 166 lines
 - `src/__tests__/features/pdf/hooks/usePdfSelection.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfSelection (6 evidence target(s)) (structural) — exports: — — tests: — — 491 lines
-- `src/__tests__/features/pdf/hooks/usePdfTabStore.lifecycle.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfTabStore (3 evidence target(s)) (structural) — exports: — — tests: — — 503 lines
+- `src/__tests__/features/pdf/hooks/usePdfTabStore.lifecycle.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfTabStore (3 evidence target(s)) (structural) — exports: — — tests: — — 517 lines
 - `src/__tests__/features/pdf/hooks/usePdfViewerLayout.test.tsx` — `renderer-tests`/pdf — Test suite: useLastNavigationTime (1 evidence target(s)) (structural) — exports: — — tests: — — 174 lines
-- `src/__tests__/features/pdf/hooks/usePdfViewerMenuItems.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfViewerMenuItems (1 evidence target(s)) (structural) — exports: — — tests: — — 134 lines
+- `src/__tests__/features/pdf/hooks/usePdfViewerMenuItems.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfViewerMenuItems (1 evidence target(s)) (structural) — exports: — — tests: — — 157 lines
 - `src/__tests__/features/pdf/hooks/useShellOpenPdf.test.tsx` — `renderer-tests`/pdf — Test suite: useShellOpenPdf (5 evidence target(s)) (structural) — exports: — — tests: — — 166 lines
 - `src/__tests__/features/pdf/interaction/panHelpers.test.ts` — `renderer-tests`/pdf — Test suite: panHelpers (1 evidence target(s)) (structural) — exports: — — tests: — — 164 lines
 - `src/__tests__/features/pdf/interaction/usePdfContextMenu.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfContextMenu (1 evidence target(s)) (structural) — exports: — — tests: — — 97 lines
@@ -297,7 +298,7 @@
 - `src/__tests__/features/pdf/native/nativeAiTextActions.test.tsx` — `renderer-tests`/pdf — Test suite: native viewer — AI text actions (5 evidence target(s)) (structural) — exports: — — tests: — — 254 lines
 - `src/__tests__/features/pdf/native/nativeAnnotationLayerDouble.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 212 lines
 - `src/__tests__/features/pdf/native/nativeCaptureActions.test.tsx` — `renderer-tests`/pdf — Test suite: native viewer — capture actions (5 evidence target(s)) (structural) — exports: — — tests: — — 333 lines
-- `src/__tests__/features/pdf/native/nativeCaptureRegistry.test.tsx` — `renderer-tests`/pdf — Test suite: useNativePdfCaptureDocument (2 evidence target(s)) (structural) — exports: — — tests: — — 260 lines
+- `src/__tests__/features/pdf/native/nativeCaptureRegistry.test.tsx` — `renderer-tests`/pdf — Test suite: useNativePdfCaptureDocument (2 evidence target(s)) (structural) — exports: — — tests: — — 258 lines
 - `src/__tests__/features/pdf/native/nativeInitialPageResume.test.tsx` — `renderer-tests`/pdf — Test suite: native viewer — reading-progress resume (2 evidence target(s)) (structural) — exports: — — tests: — — 205 lines
 - `src/__tests__/features/pdf/native/nativePageLayout.test.tsx` — `renderer-tests`/pdf — Test suite: NativePdfViewer (2 evidence target(s)) (structural) — exports: — — tests: — — 243 lines
 - `src/__tests__/features/pdf/native/nativePageText.test.tsx` — `renderer-tests`/pdf — Test suite: native page text — content (1 evidence target(s)) (structural) — exports: — — tests: — — 202 lines
@@ -306,14 +307,14 @@
 - `src/__tests__/features/pdf/native/nativePdfBounds.test.ts` — `renderer-tests`/pdf — Test suite: clampPdfPage (2 evidence target(s)) (structural) — exports: — — tests: — — 73 lines
 - `src/__tests__/features/pdf/native/nativePdfLinkService.test.ts` — `renderer-tests`/pdf — Test suite: nativePdfLinkService (1 evidence target(s)) (structural) — exports: — — tests: — — 470 lines
 - `src/__tests__/features/pdf/native/nativePdfSearch.test.ts` — `renderer-tests`/pdf — Test suite: collecting the page text (1 evidence target(s)) (structural) — exports: — — tests: — — 551 lines
-- `src/__tests__/features/pdf/native/nativeReadingProgressFlush.test.tsx` — `renderer-tests`/pdf — Test suite: reading progress inside the debounce window (3 evidence target(s)) (structural) — exports: — — tests: — — 124 lines
+- `src/__tests__/features/pdf/native/nativeReadingProgressFlush.test.tsx` — `renderer-tests`/pdf — Test suite: reading progress inside the debounce window (3 evidence target(s)) (structural) — exports: — — tests: — — 123 lines
 - `src/__tests__/features/pdf/native/nativeSearchGeometry.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 177 lines
 - `src/__tests__/features/pdf/native/nativeSearchIntegration.test.tsx` — `renderer-tests`/pdf — Test suite: search UI on the native viewer (5 evidence target(s)) (structural) — exports: — — tests: — — 209 lines
 - `src/__tests__/features/pdf/native/nativeSelectionInvariants.test.ts` — `renderer-tests`/pdf — Test suite: native text layer — selection invariants (2 evidence target(s)) (structural) — exports: — — tests: — — 140 lines
 - `src/__tests__/features/pdf/native/nativeTextLayerDouble.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 153 lines
-- `src/__tests__/features/pdf/native/nativeTextSelection.test.tsx` — `renderer-tests`/pdf — Test suite: native text layer — selection scope (2 evidence target(s)) (structural) — exports: — — tests: — — 433 lines
+- `src/__tests__/features/pdf/native/nativeTextSelection.test.tsx` — `renderer-tests`/pdf — Test suite: native text layer — selection scope (2 evidence target(s)) (structural) — exports: — — tests: — — 429 lines
 - `src/__tests__/features/pdf/native/nativeThumbnailAbort.test.tsx` — `renderer-tests`/pdf — Test suite: thumbnail render cancellation (2 evidence target(s)) (structural) — exports: — — tests: — — 119 lines
-- `src/__tests__/features/pdf/native/nativeViewerHarness.tsx` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 521 lines
+- `src/__tests__/features/pdf/native/nativeViewerHarness.tsx` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 518 lines
 - `src/__tests__/features/pdf/native/nativeZoomParity.test.tsx` — `renderer-tests`/pdf — Test suite: native viewer — keyboard zoom removed (3 evidence target(s)) (structural) — exports: — — tests: — — 113 lines
 - `src/__tests__/features/pdf/native/pdfJsMockFactories.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 69 lines
 - `src/__tests__/features/pdf/native/pdfViewerDocumentTestUtils.tsx` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 36 lines
@@ -322,7 +323,7 @@
 - `src/__tests__/features/pdf/native/useNativePdfSearch.test.tsx` — `renderer-tests`/pdf — Test suite: useNativePdfSearch (2 evidence target(s)) (structural) — exports: — — tests: — — 466 lines
 - `src/__tests__/features/pdf/native/useNativePdfTextLayer.test.tsx` — `renderer-tests`/pdf — Test suite: useNativePdfTextLayer (1 evidence target(s)) (structural) — exports: — — tests: — — 378 lines
 - `src/__tests__/features/pdf/native/useNativeZoomControls.test.tsx` — `renderer-tests`/pdf — Test suite: useNativeZoomControls (2 evidence target(s)) (structural) — exports: — — tests: — — 109 lines
-- `src/__tests__/features/pdf/native/viewerShellWiring.test.tsx` — `renderer-tests`/pdf — Test suite: PdfViewerDocument renderer wiring (8 evidence target(s)) (structural) — exports: — — tests: — — 244 lines
+- `src/__tests__/features/pdf/native/viewerShellWiring.test.tsx` — `renderer-tests`/pdf — Test suite: PdfViewerDocument renderer wiring (8 evidence target(s)) (structural) — exports: — — tests: — — 261 lines
 - `src/__tests__/features/pdf/pdfTabStripUtils.test.ts` — `renderer-tests`/pdf — Test suite: getMaxVisibleTabs (2 evidence target(s)) (structural) — exports: — — tests: — — 118 lines
 - `src/__tests__/features/pdf/rectTestUtils.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 17 lines
 - `src/__tests__/features/pdf/selectionPage.test.ts` — `renderer-tests`/pdf — Test suite: viewportFallbackAnchor (1 evidence target(s)) (structural) — exports: — — tests: — — 163 lines
@@ -343,10 +344,10 @@
 - `src/__tests__/features/screenshot/useScreenshot.test.tsx` — `renderer-tests`/screenshot — Test suite: useScreenshot (1 evidence target(s)) (structural) — exports: — — tests: — — 38 lines
 - `src/__tests__/features/settings/AboutTab.test.tsx` — `renderer-tests`/settings — Test suite: AboutTab (9 evidence target(s)) (structural) — exports: — — tests: — — 284 lines
 - `src/__tests__/features/settings/AddAiModelForm.test.tsx` — `renderer-tests`/settings — Test suite: AddAiModelForm unsaved state (4 evidence target(s)) (structural) — exports: — — tests: — — 114 lines
-- `src/__tests__/features/settings/AiModelList.test.tsx` — `renderer-tests`/settings — Test suite: highlightMatch (6 evidence target(s)) (structural) — exports: — — tests: — — 259 lines
+- `src/__tests__/features/settings/AiModelList.test.tsx` — `renderer-tests`/settings — Test suite: highlightMatch (6 evidence target(s)) (structural) — exports: — — tests: — — 263 lines
 - `src/__tests__/features/settings/ColorPicker.test.tsx` — `renderer-tests`/settings — Test suite: ColorPicker (1 evidence target(s)) (structural) — exports: — — tests: — — 79 lines
 - `src/__tests__/features/settings/ExtensionStatusCard.test.tsx` — `renderer-tests`/settings — Test suite: ExtensionStatusCard (4 evidence target(s)) (structural) — exports: — — tests: — — 160 lines
-- `src/__tests__/features/settings/GeneralTab.test.tsx` — `renderer-tests`/settings — Test suite: GeneralTab (4 evidence target(s)) (structural) — exports: — — tests: — — 114 lines
+- `src/__tests__/features/settings/GeneralTab.test.tsx` — `renderer-tests`/settings — Test suite: GeneralTab (4 evidence target(s)) (structural) — exports: — — tests: — — 118 lines
 - `src/__tests__/features/settings/GoogleSharedSessionSection.test.tsx` — `renderer-tests`/settings — Test suite: GoogleSharedSessionSection (3 evidence target(s)) (structural) — exports: — — tests: — — 45 lines
 - `src/__tests__/features/settings/IssueReportCard.test.tsx` — `renderer-tests`/settings — Test suite: IssueReportCard (4 evidence target(s)) (structural) — exports: — — tests: — — 85 lines
 - `src/__tests__/features/settings/ModelsTab.test.tsx` — `renderer-tests`/settings — Test suite: AI platforms tab (15 evidence target(s)) (structural) — exports: — — tests: — — 347 lines
@@ -364,7 +365,7 @@
 - `src/__tests__/features/settings/SettingsToggleSwitch.test.tsx` — `renderer-tests`/settings — Test suite: SettingsToggleSwitch (1 evidence target(s)) (structural) — exports: — — tests: — — 25 lines
 - `src/__tests__/features/settings/StorageSettingsSection.test.tsx` — `renderer-tests`/settings — Test suite: formatTimeAgo (3 evidence target(s)) (structural) — exports: — — tests: — — 240 lines
 - `src/__tests__/features/settings/UpdatesCard.test.tsx` — `renderer-tests`/settings — Test suite: UpdatesCard (1 evidence target(s)) (structural) — exports: — — tests: — — 156 lines
-- `src/__tests__/features/settings/hooks/useSelectorsTabController.test.tsx` — `renderer-tests`/settings — Test suite: useSelectorsTabController (7 evidence target(s)) (structural) — exports: — — tests: — — 244 lines
+- `src/__tests__/features/settings/hooks/useSelectorsTabController.test.tsx` — `renderer-tests`/settings — Test suite: useSelectorsTabController (7 evidence target(s)) (structural) — exports: — — tests: — — 241 lines
 - `src/__tests__/features/settings/hooks/useSettings.test.tsx` — `renderer-tests`/settings — Test suite: useSettings (4 evidence target(s)) (structural) — exports: — — tests: — — 107 lines
 - `src/__tests__/features/settings/platformSessionMapping.test.ts` — `renderer-tests`/settings — Test suite: platform session mapping (2 evidence target(s)) (structural) — exports: — — tests: — — 57 lines
 - `src/__tests__/features/settings/selectorLocatorLabels.test.tsx` — `renderer-tests`/settings — Test suite: selectors card field labels (5 evidence target(s)) (structural) — exports: — — tests: — — 91 lines
@@ -377,20 +378,20 @@
 - `src/__tests__/features/settings/siteSessions/SiteSessionCard.test.tsx` — `renderer-tests`/settings — Test suite: SiteSessionCard (3 evidence target(s)) (structural) — exports: — — tests: — — 146 lines
 - `src/__tests__/features/settings/siteSessions/extensionMagicSelectorUi.test.ts` — `renderer-tests`/settings — Test suite: Side Panel Magic Selector UI & state consistency (8 evidence target(s)) (structural) — exports: — — tests: — — 498 lines
 - `src/__tests__/features/settings/siteSessions/extensionPopupSync.test.ts` — `renderer-tests`/settings — Test suite: extension popup import feedback (2 evidence target(s)) (structural) — exports: — — tests: — — 313 lines
-- `src/__tests__/features/settings/siteSessions/sidePanelVmHarness.ts` — `renderer-tests`/settings — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 86 lines
+- `src/__tests__/features/settings/siteSessions/sidePanelVmHarness.ts` — `renderer-tests`/settings — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 90 lines
 - `src/__tests__/features/settings/siteSessions/useSiteSessionsState.test.tsx` — `renderer-tests`/settings — Test suite: useSiteSessionsState (5 evidence target(s)) (structural) — exports: — — tests: — — 329 lines
 - `src/__tests__/features/settings/siteSessions/wsTranslations.test.ts` — `renderer-tests`/settings — Test suite: site session translations (2 evidence target(s)) (structural) — exports: — — tests: — — 206 lines
 - `src/__tests__/features/settings/ui/shared/aiPlatformPresentation.test.ts` — `renderer-tests`/settings — Test suite: getAiPlatformIcon (2 evidence target(s)) (structural) — exports: — — tests: — — 56 lines
 - `src/__tests__/features/settings/useSettingsSidebarLayout.test.tsx` — `renderer-tests`/settings — Test suite: useSettingsSidebarLayout (1 evidence target(s)) (structural) — exports: — — tests: — — 118 lines
 - `src/__tests__/hooks/aiContent/aiContent.test-helpers.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 54 lines
 - `src/__tests__/hooks/aiContent/aiViewClient.test.ts` — `renderer-tests` — Test suite: subscribeAiViewEvents (3 evidence target(s)) (structural) — exports: — — tests: — — 88 lines
-- `src/__tests__/hooks/aiContent/aiViewFocusHandoff.test.tsx` — `renderer-tests` — Test suite: focus mode - the settled view handoff (5 evidence target(s)) (structural) — exports: — — tests: — — 349 lines
-- `src/__tests__/hooks/aiContent/createAiContentController.test.ts` — `renderer-tests` — Test suite: createAiContentController - attach (3 evidence target(s)) (structural) — exports: — — tests: — — 785 lines
+- `src/__tests__/hooks/aiContent/aiViewFocusHandoff.test.tsx` — `renderer-tests` — Test suite: focus mode - the settled view handoff (5 evidence target(s)) (structural) — exports: — — tests: — — 347 lines
+- `src/__tests__/hooks/aiContent/createAiContentController.test.ts` — `renderer-tests` — Test suite: createAiContentController - attach (3 evidence target(s)) (structural) — exports: — — tests: — — 769 lines
 - `src/__tests__/hooks/aiContent/managedViewLifecycle.test.ts` — `renderer-tests` — Test suite: useManagedViewRetirement (3 evidence target(s)) (structural) — exports: — — tests: — — 101 lines
 - `src/__tests__/hooks/aiContent/managedViewLruBound.test.tsx` — `renderer-tests` — Test suite: managed view LRU bound (5 evidence target(s)) (structural) — exports: — — tests: — — 241 lines
 - `src/__tests__/hooks/aiContent/useAiContentLifecycle.test.ts` — `renderer-tests` — Test suite: useAiContentLifecycle - loading and splash (4 evidence target(s)) (structural) — exports: — — tests: — — 791 lines
 - `src/__tests__/hooks/aiContent/useAiViewHost.test.tsx` — `renderer-tests` — Test suite: useAiViewHost - corner radius (2 evidence target(s)) (structural) — exports: — — tests: — — 933 lines
-- `src/__tests__/hooks/aiContent/useManagedContentView.test.ts` — `renderer-tests` — Test suite: useManagedContentView - view lifecycle (5 evidence target(s)) (structural) — exports: — — tests: — — 493 lines
+- `src/__tests__/hooks/aiContent/useManagedContentView.test.ts` — `renderer-tests` — Test suite: useManagedContentView - view lifecycle (5 evidence target(s)) (structural) — exports: — — tests: — — 491 lines
 - `src/__tests__/hooks/useDialogBehavior.test.tsx` — `renderer-tests` — Test suite: useIsAnyDialogOpen (2 evidence target(s)) (structural) — exports: — — tests: — — 435 lines
 - `src/__tests__/hooks/useLocalStorage.extended.test.ts` — `renderer-tests` — Test suite: useLocalStorage - Extended Tests (1 evidence target(s)) (structural) — exports: — — tests: — — 272 lines
 - `src/__tests__/hooks/useLocalStorageListeners.test.tsx` — `renderer-tests` — Test suite: useLocalStorage listener lifecycle (1 evidence target(s)) (structural) — exports: — — tests: — — 98 lines
@@ -400,7 +401,7 @@
 - `src/__tests__/i18n.test.ts` — `renderer-tests` — Test suite: i18n bundles (1 evidence target(s)) (structural) — exports: — — tests: — — 185 lines
 - `src/__tests__/installer/installer.nsh.test.ts` — `renderer-tests` — Test suite: application identity (3 evidence target(s)) (structural) — exports: — — tests: — — 188 lines
 - `src/__tests__/platform/electron/api/useAiApi.test.tsx` — `renderer-tests` — Test suite: useAiApi (4 evidence target(s)) (structural) — exports: — — tests: — — 93 lines
-- `src/__tests__/platform/electron/api/useAutomationApi.test.tsx` — `renderer-tests` — Test suite: useAutomationApi (3 evidence target(s)) (structural) — exports: — — tests: — — 83 lines
+- `src/__tests__/platform/electron/api/useAutomationApi.test.tsx` — `renderer-tests` — Test suite: useAutomationApi (3 evidence target(s)) (structural) — exports: — — tests: — — 81 lines
 - `src/__tests__/platform/electron/api/useNativeMessagingApi.test.tsx` — `renderer-tests` — Test suite: useNativeMessagingApi (3 evidence target(s)) (structural) — exports: — — tests: — — 129 lines
 - `src/__tests__/platform/electron/api/usePdfApi.test.tsx` — `renderer-tests` — Test suite: getDroppedFilePath (5 evidence target(s)) (structural) — exports: — — tests: — — 57 lines
 - `src/__tests__/platform/electron/api/useSettingsAiApi.test.tsx` — `renderer-tests` — Test suite: useSettingsAiApi (4 evidence target(s)) (structural) — exports: — — tests: — — 125 lines
@@ -414,33 +415,32 @@
 - `src/__tests__/platform/electron/webAiRegistry.test.ts` — `renderer-tests` — Test suite: webAiRegistry (1 evidence target(s)) (structural) — exports: — — tests: — — 62 lines
 - `src/__tests__/reactI18nextMock.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 44 lines
 - `src/__tests__/setup.ts` — `renderer-tests` — Vitest shared setup file (jsdom matchers and global test mocks) (structural) — exports: — — tests: — — 206 lines
-- `src/__tests__/shared/aiContentUtils.test.ts` — `renderer-tests` — Test suite: safeContentPaste (4 evidence target(s)) (structural) — exports: — — tests: — — 149 lines
+- `src/__tests__/shared/aiContentUtils.test.ts` — `renderer-tests` — Test suite: safeContentPaste (4 evidence target(s)) (structural) — exports: — — tests: — — 116 lines
 - `src/__tests__/shared/constants/aiChatCatalog.test.ts` — `renderer-tests` — Test suite: AI chat catalogue integration (1 evidence target(s)) (structural) — exports: — — tests: — — 72 lines
 - `src/__tests__/shared/constants/appConstants.test.ts` — `renderer-tests` — Test suite: APP_CONSTANTS (1 evidence target(s)) (structural) — exports: — — tests: — — 13 lines
 - `src/__tests__/shared/electronApi.test.ts` — `renderer-tests` — Test suite: getElectronApi (1 evidence target(s)) (structural) — exports: — — tests: — — 59 lines
 - `src/__tests__/shared/error-and-logger.test.ts` — `renderer-tests` — Test suite: ensureErrorMessage (2 evidence target(s)) (structural) — exports: — — tests: — — 179 lines
 - `src/__tests__/shared/hooks/useAiViewMount.test.ts` — `renderer-tests` — Test suite: useAiSurfaceMount (1 evidence target(s)) (structural) — exports: — — tests: — — 84 lines
-- `src/__tests__/shared/hooks/useDebouncedValue.test.ts` — `renderer-tests` — Test suite: useDebouncedValue (1 evidence target(s)) (structural) — exports: — — tests: — — 92 lines
 - `src/__tests__/shared/hooks/useSharedDragDrop.test.ts` — `renderer-tests` — Test suite: useSharedDragDrop (2 evidence target(s)) (structural) — exports: — — tests: — — 196 lines
 - `src/__tests__/shared/hooks/useTabStripReorder.test.tsx` — `renderer-tests` — Test suite: useTabStripReorder (1 evidence target(s)) (structural) — exports: — — tests: — — 84 lines
-- `src/__tests__/shared/ipcChannels.test.ts` — `renderer-tests` — Test suite: IPC_CHANNELS - structural invariants (2 evidence target(s)) (structural) — exports: — — tests: — — 95 lines
+- `src/__tests__/shared/ipcChannels.test.ts` — `renderer-tests` — Test suite: IPC_CHANNELS - structural invariants (2 evidence target(s)) (structural) — exports: — — tests: — — 93 lines
 - `src/__tests__/shared/lib/domSlot.test.ts` — `renderer-tests` — Test suite: domSlot registry (1 evidence target(s)) (structural) — exports: — — tests: — — 92 lines
 - `src/__tests__/shared/lib/formatUtils.test.ts` — `renderer-tests` — Test suite: formatBytes (1 evidence target(s)) (structural) — exports: — — tests: — — 34 lines
 - `src/__tests__/shared/lib/globalErrorHandlers.test.ts` — `renderer-tests` — Test suite: installGlobalErrorHandlers (2 evidence target(s)) (structural) — exports: — — tests: — — 107 lines
 - `src/__tests__/shared/lib/menuPosition.test.ts` — `renderer-tests` — Test suite: fitMenuToViewport (1 evidence target(s)) (structural) — exports: — — tests: — — 72 lines
 - `src/__tests__/shared/lib/pdfDocumentIdentity.test.ts` — `renderer-tests` — Test suite: pdfDocumentId (1 evidence target(s)) (structural) — exports: — — tests: — — 42 lines
-- `src/__tests__/shared/lib/uiUtils.test.ts` — `renderer-tests` — Test suite: cn (className utility) (1 evidence target(s)) (structural) — exports: — — tests: — — 129 lines
+- `src/__tests__/shared/lib/uiUtils.test.ts` — `renderer-tests` — Test suite: cn (className utility) (1 evidence target(s)) (structural) — exports: — — tests: — — 144 lines
 - `src/__tests__/shared/lib/urlUtils.test.ts` — `renderer-tests` — Test suite: parseUrlWithAllowedProtocols (1 evidence target(s)) (structural) — exports: — — tests: — — 27 lines
 - `src/__tests__/shared/selectorConfig.test.ts` — `renderer-tests` — Test suite: normalizeSubmitMode (1 evidence target(s)) (structural) — exports: — — tests: — — 236 lines
 - `src/__tests__/shared/selectorRepair.test.ts` — `renderer-tests` — Test suite: lookup strategy union (3 evidence target(s)) (structural) — exports: — — tests: — — 746 lines
-- `src/__tests__/shared/stores/appearanceStore.test.ts` — `renderer-tests` — Test suite: appearanceStore (1 evidence target(s)) (structural) — exports: — — tests: — — 206 lines
+- `src/__tests__/shared/stores/appearanceStore.test.ts` — `renderer-tests` — Test suite: appearanceStore (1 evidence target(s)) (structural) — exports: — — tests: — — 212 lines
 - `src/__tests__/shared/stores/debouncedStorageAdapter.test.ts` — `renderer-tests` — Test suite: createDebouncedStorageAdapter (2 evidence target(s)) (structural) — exports: — — tests: — — 91 lines
 - `src/__tests__/shared/stores/languageStore.test.ts` — `renderer-tests` — Test suite: languageStore (1 evidence target(s)) (structural) — exports: — — tests: — — 107 lines
 - `src/__tests__/shared/stores/toastStore.test.ts` — `renderer-tests` — Test suite: toastStore (1 evidence target(s)) (structural) — exports: — — tests: — — 348 lines
 - `src/__tests__/shared/styles/focus-contract.test.ts` — `renderer-tests` — Test suite: focus appearance contract (1 evidence target(s)) (structural) — exports: — — tests: — — 83 lines
 - `src/__tests__/shared/ui/aiBrandIcons.test.tsx` — `renderer-tests` — Test suite: catalogue brand icons (2 evidence target(s)) (structural) — exports: — — tests: — — 31 lines
 - `src/__tests__/shared/ui/components/AiSiteLoader.test.tsx` — `renderer-tests` — Test suite: AiSiteLoader (2 evidence target(s)) (structural) — exports: — — tests: — — 28 lines
-- `src/__tests__/shared/ui/components/AppIcon.test.tsx` — `renderer-tests` — Test suite: AppIcon accessibility contract (1 evidence target(s)) (structural) — exports: — — tests: — — 77 lines
+- `src/__tests__/shared/ui/components/AppIcon.test.tsx` — `renderer-tests` — Test suite: AppIcon accessibility contract (1 evidence target(s)) (structural) — exports: — — tests: — — 86 lines
 - `src/__tests__/shared/ui/components/primitives/SettingsSection.test.tsx` — `renderer-tests` — Test suite: SettingsSection (2 evidence target(s)) (structural) — exports: — — tests: — — 56 lines
 - `src/__tests__/shared/ui/components/primitives/TabStripHomeButton.test.tsx` — `renderer-tests` — Test suite: TabStripHomeButton (2 evidence target(s)) (structural) — exports: — — tests: — — 34 lines
 - `src/__tests__/shared/ui/components/primitives/button.test.tsx` — `renderer-tests` — Test suite: Button (1 evidence target(s)) (structural) — exports: — — tests: — — 244 lines

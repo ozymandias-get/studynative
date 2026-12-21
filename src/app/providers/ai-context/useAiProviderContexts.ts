@@ -2,34 +2,27 @@ import { useMemo } from 'react'
 
 import type {
   AiContentHostActions,
-  AiContentPresenceState,
   AiContentState,
   AiMessagingActions,
   AiModelActions,
   AiModelsCatalogSliceState,
   AiSessionActions,
-  AiSessionUiPrefsSliceState,
   AiTabActions,
-  AiTabFocusSliceState,
-  AiTabsListSliceState
+  AiTabFocusSliceState
 } from '../ai/types'
+import type { AiActions } from './contexts'
 
 /**
  * The hook's inputs are exactly the context slices it publishes, read from the
- * provider above it plus the two values that have no slice of their own: the
- * registry (published as `aiSites`) and the close handler that wraps the raw
- * `closeTab` with the managed-view teardown.
+ * provider above it plus the close handler that wraps the raw `closeTab` with
+ * the managed-view teardown.
  *
  * Composed from the exported slice/action types instead of restating their
  * fields, so a slice that gains a member cannot drift from what the provider
  * passes in.
  */
-type UseAiProviderContextsParams = AiTabsListSliceState &
-  AiTabFocusSliceState &
+type UseAiProviderContextsParams = AiTabFocusSliceState &
   AiModelsCatalogSliceState &
-  AiSessionUiPrefsSliceState &
-  AiContentState &
-  AiContentPresenceState &
   Pick<AiTabActions, 'addTab' | 'setActiveTab' | 'openAiWorkspace' | 'moveTab'> &
   Pick<
     AiModelActions,
@@ -37,22 +30,20 @@ type UseAiProviderContextsParams = AiTabsListSliceState &
   > &
   Pick<AiSessionActions, 'setAutoSend' | 'toggleAutoSend'> &
   Pick<AiContentHostActions, 'registerContent' | 'reloadActiveContent'> &
-  Pick<AiMessagingActions, 'sendTextToAI' | 'sendImageToAI' | 'sendBulkToAI' | 'cancelOngoing'> & {
+  Pick<AiMessagingActions, 'sendTextToAI' | 'sendImageToAI' | 'sendBulkToAI' | 'cancelOngoing'> &
+  Pick<AiContentState, 'getContentController'> & {
     handleCloseTab: AiTabActions['closeTab']
   }
 
 export function useAiProviderContexts(params: UseAiProviderContextsParams) {
   const {
-    tabs,
     activeTabId,
     currentAI,
-    aiSites,
     enabledModels,
     favoriteModels,
     defaultAiModel,
-    autoSend: isAutoSend,
+    aiSites,
     getContentController,
-    hasActiveContent,
     addTab,
     handleCloseTab,
     setActiveTab,
@@ -72,8 +63,6 @@ export function useAiProviderContexts(params: UseAiProviderContextsParams) {
     cancelOngoing
   } = params
 
-  const tabsListValue = useMemo<AiTabsListSliceState>(() => ({ tabs }), [tabs])
-
   const tabFocusValue = useMemo<AiTabFocusSliceState>(
     () => ({ activeTabId, currentAI }),
     [activeTabId, currentAI]
@@ -84,50 +73,39 @@ export function useAiProviderContexts(params: UseAiProviderContextsParams) {
     [enabledModels, favoriteModels, defaultAiModel, aiSites]
   )
 
-  const sessionUiPrefsSliceValue = useMemo<AiSessionUiPrefsSliceState>(
-    () => ({ autoSend: isAutoSend }),
-    [isAutoSend]
-  )
-
-  const contentValue = useMemo<AiContentState>(
-    () => ({ getContentController }),
-    [getContentController]
-  )
-
-  const contentPresenceValue = useMemo<AiContentPresenceState>(
-    () => ({ hasActiveContent }),
-    [hasActiveContent]
-  )
-
-  const tabActionsValue = useMemo<AiTabActions>(
+  const actionsValue = useMemo<AiActions>(
     () => ({
       addTab,
       closeTab: handleCloseTab,
       setActiveTab,
       openAiWorkspace,
-      moveTab
-    }),
-    [addTab, handleCloseTab, setActiveTab, openAiWorkspace, moveTab]
-  )
-
-  const modelActionsValue = useMemo<AiModelActions>(
-    () => ({
+      moveTab,
       setEnabledModels,
       setDefaultAiModel,
       setFavoriteModels,
-      toggleFavoriteModel
+      toggleFavoriteModel,
+      setAutoSend,
+      toggleAutoSend,
+      registerContent,
+      reloadActiveContent,
+      getContentController
     }),
-    [setEnabledModels, setDefaultAiModel, setFavoriteModels, toggleFavoriteModel]
-  )
-
-  const sessionActionsValue = useMemo<AiSessionActions>(
-    () => ({ setAutoSend, toggleAutoSend }),
-    [setAutoSend, toggleAutoSend]
-  )
-
-  const contentHostActionsValue = useMemo<AiContentHostActions>(
-    () => ({ registerContent, reloadActiveContent }),
-    [registerContent, reloadActiveContent]
+    [
+      addTab,
+      handleCloseTab,
+      setActiveTab,
+      openAiWorkspace,
+      moveTab,
+      setEnabledModels,
+      setDefaultAiModel,
+      setFavoriteModels,
+      toggleFavoriteModel,
+      setAutoSend,
+      toggleAutoSend,
+      registerContent,
+      reloadActiveContent,
+      getContentController
+    ]
   )
 
   const messagingActionsValue = useMemo<AiMessagingActions>(
@@ -136,16 +114,9 @@ export function useAiProviderContexts(params: UseAiProviderContextsParams) {
   )
 
   return {
-    tabsListValue,
     tabFocusValue,
     modelsCatalogValue,
-    sessionUiPrefsSliceValue,
-    contentValue,
-    contentPresenceValue,
-    tabActionsValue,
-    modelActionsValue,
-    sessionActionsValue,
-    contentHostActionsValue,
+    actionsValue,
     messagingActionsValue
   }
 }

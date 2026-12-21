@@ -165,20 +165,6 @@ export function loadAiViewUrl(viewId: string, rawUrl: unknown): boolean {
   return true
 }
 
-export function navigateAiView(viewId: string, delta: -1 | 1): boolean {
-  const entry = getManagedAiView(viewId)
-  if (!entry) return false
-  const history = entry.webContents.navigationHistory
-  if (delta === -1) {
-    if (!history.canGoBack()) return false
-    history.goBack()
-  } else {
-    if (!history.canGoForward()) return false
-    history.goForward()
-  }
-  return true
-}
-
 export async function executeAiViewScript(viewId: string, script: string): Promise<unknown> {
   const entry = getManagedAiView(viewId)
   if (!entry) throw new Error('view_not_found')
@@ -192,18 +178,6 @@ export async function executeAiViewScript(viewId: string, script: string): Promi
     throw new Error('script_not_allowed')
   }
   return entry.webContents.executeJavaScript(script, true)
-}
-
-export function insertAiViewText(viewId: string, text: string): boolean {
-  const entry = getManagedAiView(viewId)
-  if (!entry || entry.webContents.isDestroyed()) return false
-  try {
-    entry.webContents.insertText(text)
-    return true
-  } catch (error) {
-    Logger.warn('[AiView] insertText failed:', error)
-    return false
-  }
 }
 
 type Modifier = NonNullable<Electron.KeyboardInputEvent['modifiers']>[number]

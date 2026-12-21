@@ -61,7 +61,6 @@ export interface FakeWebContents {
   reload: ReturnType<typeof vi.fn>
   reloadIgnoringCache: ReturnType<typeof vi.fn>
   executeJavaScript: ReturnType<typeof vi.fn>
-  insertText: ReturnType<typeof vi.fn>
   sendInputEvent: ReturnType<typeof vi.fn>
   paste: ReturnType<typeof vi.fn>
   focus: ReturnType<typeof vi.fn>
@@ -72,12 +71,6 @@ export interface FakeWebContents {
   setIgnoreMouseEvents: ReturnType<typeof vi.fn>
   setWindowOpenHandler: ReturnType<typeof vi.fn>
   setAudioMuted: ReturnType<typeof vi.fn>
-  navigationHistory: {
-    goBack: ReturnType<typeof vi.fn>
-    goForward: ReturnType<typeof vi.fn>
-    canGoBack: ReturnType<typeof vi.fn>
-    canGoForward: ReturnType<typeof vi.fn>
-  }
   on: (event: string, handler: (...args: unknown[]) => void) => void
   once: (event: string, handler: (...args: unknown[]) => void) => void
   removeListener: (event: string, handler: (...args: unknown[]) => void) => void
@@ -124,7 +117,6 @@ export function createFakeWebContentsViewClass(options: {
       reload: vi.fn(),
       reloadIgnoringCache: vi.fn(),
       executeJavaScript: vi.fn(async () => ({ success: true })),
-      insertText: vi.fn(),
       sendInputEvent: vi.fn(),
       paste: vi.fn(),
       focus: vi.fn(),
@@ -154,12 +146,6 @@ export function createFakeWebContentsViewClass(options: {
       setIgnoreMouseEvents: vi.fn(),
       setWindowOpenHandler: vi.fn(),
       setAudioMuted: vi.fn(),
-      navigationHistory: {
-        goBack: vi.fn(),
-        goForward: vi.fn(),
-        canGoBack: vi.fn(() => true),
-        canGoForward: vi.fn(() => true)
-      },
       insertCSS: vi.fn(async () => undefined),
       on: emitter.on,
       once: emitter.once,

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { app } from 'electron'
 
+import { getErrnoCode } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 import { documentTokenOf } from './aiViewCdpSession.js'
 import { getManagedAiView } from './aiViewState.js'
@@ -113,7 +114,7 @@ export async function sweepStaleCdpUploadDirectories(): Promise<void> {
   try {
     entries = await readdir(base)
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (getErrnoCode(error) !== 'ENOENT') {
       Logger.warn('[AiViewCdp] Could not read the upload directory:', error)
     }
     return
@@ -131,7 +132,7 @@ export async function sweepStaleCdpUploadDirectories(): Promise<void> {
         await rm(directory, { recursive: true, force: true })
       }
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      if (getErrnoCode(error) !== 'ENOENT') {
         Logger.warn('[AiViewCdp] Could not clean up a stale upload directory:', error)
       }
     }

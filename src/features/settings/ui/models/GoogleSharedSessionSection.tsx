@@ -1,8 +1,9 @@
 import type { SiteSessionView } from '@shared-core/types/siteSession'
 
 import { SettingsSection } from '@shared/ui/components/primitives'
-import { GlobeIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
+import { Globe02Icon } from '@hugeicons/core-free-icons'
 import { forwardRef, memo } from 'react'
 
 import SiteSessionCard from '../siteSessions/SiteSessionCard'
@@ -59,7 +60,7 @@ const GoogleSharedSessionSection = forwardRef<HTMLDivElement, GoogleSharedSessio
         }`}
       >
         <SettingsSection
-          icon={<GlobeIcon className="h-4 w-4" />}
+          icon={<AppIcon icon={Globe02Icon} className="h-4 w-4" strokeWidth={1.5} />}
           title={t('ws_google_shared_title')}
           detail={t('ws_google_shared_description')}
         >

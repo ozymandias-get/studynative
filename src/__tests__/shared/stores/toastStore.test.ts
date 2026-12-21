@@ -285,7 +285,7 @@ describe('toastStore', () => {
       expect(list.current.toasts.length).toBeGreaterThan(0)
 
       act(() => {
-        actions.current.clearAll()
+        useToastStore.setState({ toasts: [] })
       })
       expect(list.current.toasts).toHaveLength(0)
     })

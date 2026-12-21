@@ -36,7 +36,7 @@ let randomUUID: ReturnType<typeof vi.fn>
 beforeEach(() => {
   randomUUID = vi.fn(() => `uuid-${Math.random().toString(36).slice(2, 9)}`)
   vi.stubGlobal('crypto', { randomUUID } as unknown as Crypto)
-  useToastStore.getState().clearAll()
+  useToastStore.setState({ toasts: [] })
   resetStore()
 })
 
@@ -436,6 +436,20 @@ describe('usePdfTabStore', () => {
   })
 
   describe('goToPdfHome', () => {
+    it('creates an empty PDF tab when the store has no tabs', () => {
+      const { result } = renderHook(() => usePdfTabStore())
+
+      act(() => {
+        result.current.goToPdfHome()
+      })
+
+      expect(result.current.pdfTabs).toHaveLength(1)
+      const newTab = result.current.pdfTabs[0]
+      expect(newTab?.file).toBeNull()
+      expect(newTab?.kind).toBe('pdf')
+      expect(result.current.activePdfTabId).toBe(newTab?.id)
+    })
+
     it('reuses an existing empty PDF tab', () => {
       const { result } = renderHook(() => usePdfTabStore())
       act(() => {

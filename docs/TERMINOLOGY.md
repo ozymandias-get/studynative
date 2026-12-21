@@ -144,6 +144,6 @@ Rules:
   and simple `rg` searches reliably find missing translations.
 - Keep the flat JSON structure — one file per domain (`ai.json`, `errors.json`,
   `ws.json`, …) already groups keys; nesting inside the JSON is unnecessary.
-- The 15 per-domain files are merged into a single flat `translation` namespace
+- The 13 per-domain files are merged into a single flat `translation` namespace
   in `src/shared/i18n/i18next.ts`, so key names must be globally unique across
   all files.

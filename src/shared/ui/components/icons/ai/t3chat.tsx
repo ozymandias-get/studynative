@@ -1,7 +1,7 @@
+import type { BrandIconProps } from '../brandIconProps'
 import { BrandImageIcon } from '../BrandImageIcon'
-import type { IconProps } from '../iconProps'
 import iconUrl from './assets/t3chat.png'
 
-export default function AiBrandIcon(props: IconProps) {
+export default function AiBrandIcon(props: BrandIconProps) {
   return <BrandImageIcon src={iconUrl} {...props} />
 }

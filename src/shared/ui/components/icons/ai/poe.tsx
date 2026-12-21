@@ -1,8 +1,8 @@
+import type { BrandIconProps } from '../brandIconProps'
 import { BrandSvgIcon } from '../BrandSvgIcon'
-import type { IconProps } from '../iconProps'
 
 /** Source: Lobe Icons 1.100.0 (MIT); see assets/README.md */
-export default function AiBrandIcon(props: IconProps) {
+export default function AiBrandIcon(props: BrandIconProps) {
   return (
     <BrandSvgIcon title="Poe" {...props}>
       <path d="M20.708 6.876a1.412 1.412 0 00-1.029-.415h-.006a2.019 2.019 0 01-2.02-2.023A1.415 1.415 0 0016.254 3H4.871A1.412 1.412 0 003.47 4.434a2.026 2.026 0 01-2.025 2.025v.002A1.414 1.414 0 000 7.883v3.642a1.414 1.414 0 001.444 1.42 2.025 2.025 0 012.025 2.02v3.693a.5.5 0 00.89.313l2.051-2.567h9.843a1.412 1.412 0 001.4-1.434v-.002c0-1.12.904-2.025 2.026-2.025a1.412 1.412 0 001.446-1.42V7.88c0-.363-.14-.727-.417-1.005zm-2.42 4.687a2.025 2.025 0 01-2.025 2.005H4.861a2.025 2.025 0 01-2.025-2.005v-3.72A2.026 2.026 0 014.86 5.838h11.4a2.026 2.026 0 012.026 2.005v3.72h.002z" />

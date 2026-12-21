@@ -1,7 +1,8 @@
 import { SettingsTabIcon } from '@shared/ui/components/primitives'
-import { SettingsIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
 import { ScrollShadow, Skeleton } from '@heroui/react'
+import { Settings02Icon } from '@hugeicons/core-free-icons'
 import {
   type CSSProperties,
   memo,
@@ -149,7 +150,7 @@ export default memo(function SettingsModalContent({
           >
             <div className="border-border bg-surface relative flex w-full max-w-sm flex-col items-center gap-3.5 rounded-2xl border px-6 py-7 text-center">
               <SettingsTabIcon>
-                <SettingsIcon className="h-5 w-5" />
+                <AppIcon icon={Settings02Icon} className="h-5 w-5" />
               </SettingsTabIcon>
               <p className="text-sn-13 text-foreground font-semibold">
                 {t('select_setting_from_list')}

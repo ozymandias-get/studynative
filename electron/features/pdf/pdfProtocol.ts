@@ -8,6 +8,7 @@ import { failure, success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { DEV_SERVER_ORIGIN, isDev } from '../../app/window/environment.js'
 import { ConfigManager } from '../../core/configManager.js'
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import { getDefaultDialogDirectory, rememberDialogDirectory } from '../../core/dialogDirectory.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { Logger } from '../../core/logger.js'
@@ -637,7 +638,7 @@ export function registerPdfProtocolHandlers() {
         })
       } catch (err) {
         Logger.error('[PDFProtocol] Selection error:', err)
-        return failure('internal_error', err instanceof Error ? err.message : String(err))
+        return failure('internal_error', getErrorMessage(err))
       }
     },
     hasTrustedIpcSender
@@ -675,7 +676,7 @@ export function registerPdfProtocolHandlers() {
         return success({ streamUrl: registerPdfPath(normalizedPath) })
       } catch (err) {
         Logger.error('[PDFProtocol] Resolve Error:', err)
-        return failure('internal_error', err instanceof Error ? err.message : String(err))
+        return failure('internal_error', getErrorMessage(err))
       }
     },
     hasTrustedIpcSender
@@ -730,7 +731,7 @@ export function registerPdfProtocolHandlers() {
         })
       } catch (err) {
         Logger.error('[PDFProtocol] Register error:', err)
-        return failure('internal_error', err instanceof Error ? err.message : String(err))
+        return failure('internal_error', getErrorMessage(err))
       }
     },
     hasTrustedIpcSender

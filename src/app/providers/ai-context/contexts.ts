@@ -1,5 +1,3 @@
-import type { AiPlatform } from '@shared-core/types'
-
 import { createContext } from 'react'
 
 import type {
@@ -13,22 +11,26 @@ import type {
   AiSessionUiPrefsSliceState,
   AiTabActions,
   AiTabFocusSliceState,
-  AiTabsListSliceState
+  Tab
 } from '../ai/types'
 
-export const AiSitesContext = createContext<Record<string, AiPlatform> | null>(null)
+/** Referansı kararlı sekme, model, oturum ve content-host aksiyonları. */
+export type AiActions = AiTabActions &
+  AiModelActions &
+  AiSessionActions &
+  AiContentHostActions &
+  AiContentState
 
-export const AiTabsListContext = createContext<AiTabsListSliceState | null>(null)
+export const AiTabsListContext = createContext<Tab[] | null>(null)
 export const AiTabFocusContext = createContext<AiTabFocusSliceState | null>(null)
 /** Yalnızca `AiViewSurface` tarafından tüketilir — diğer bileşenlerin gereksiz render'ını önler. */
 export const AiViewRequestNonceContext = createContext<number | null>(null)
 export const AiModelsCatalogSliceContext = createContext<AiModelsCatalogSliceState | null>(null)
-export const AiSessionUiPrefsSliceContext = createContext<AiSessionUiPrefsSliceState | null>(null)
-export const AiContentHostActionsContext = createContext<AiContentHostActions | null>(null)
+export const AiSessionUiPrefsSliceContext = createContext<
+  AiSessionUiPrefsSliceState['autoSend'] | null
+>(null)
+export const AiContentPresenceContext = createContext<
+  AiContentPresenceState['hasActiveContent'] | null
+>(null)
+export const AiActionsContext = createContext<AiActions | null>(null)
 export const AiMessagingActionsContext = createContext<AiMessagingActions | null>(null)
-export const AiContentContext = createContext<AiContentState | null>(null)
-export const AiContentPresenceContext = createContext<AiContentPresenceState | null>(null)
-
-export const AiTabActionsContext = createContext<AiTabActions | null>(null)
-export const AiModelActionsContext = createContext<AiModelActions | null>(null)
-export const AiSessionActionsContext = createContext<AiSessionActions | null>(null)

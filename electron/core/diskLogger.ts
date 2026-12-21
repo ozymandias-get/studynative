@@ -6,7 +6,7 @@ import {
   getTotalLogCount,
   redactSensitive
 } from '../../src/shared/lib/logger.js'
-import { unrefTimer } from './coreHelpers.js'
+import { getErrnoCode, unrefTimer } from './coreHelpers.js'
 
 let diskLogPath: string | null = null
 // Absolute count of entries already flushed (see getTotalLogCount). Raw
@@ -119,7 +119,7 @@ async function flushOnce(): Promise<void> {
         const existingData = await fs.promises.readFile(logFile)
         existingBuffer = Buffer.isBuffer(existingData) ? existingData : Buffer.from(existingData)
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        if (getErrnoCode(error) !== 'ENOENT') throw error
       }
       const combined = Buffer.concat([existingBuffer, Buffer.from(payload, 'utf-8')])
       let start = Math.max(0, combined.length - MAX_LOG_FILE_BYTES)
@@ -189,7 +189,7 @@ async function cleanOldLogs(): Promise<void> {
     try {
       await fs.promises.access(logDir)
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      if (getErrnoCode(error) !== 'ENOENT') {
         reportWriteFailure('cleanup', error)
       }
       return
@@ -215,14 +215,14 @@ async function cleanOldLogs(): Promise<void> {
             await fs.promises.unlink(filePath)
           }
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          if (getErrnoCode(error) !== 'ENOENT') {
             reportWriteFailure('cleanup', error)
           }
         }
       })
     )
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (getErrnoCode(error) !== 'ENOENT') {
       reportWriteFailure('cleanup', error)
     }
   }

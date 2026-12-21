@@ -5,11 +5,8 @@ import type { Dirent } from 'fs'
 import { promises as fs } from 'fs'
 import path from 'path'
 
-import {
-  errorMessage,
-  ExtensionInstallError,
-  type ExtensionInstallFailure
-} from './extensionInstallError.js'
+import { getErrorMessage } from '../../core/coreHelpers.js'
+import { ExtensionInstallError, type ExtensionInstallFailure } from './extensionInstallError.js'
 import { deriveExtensionIdFromKey } from './nativeMessagingOrigin.js'
 
 /** The manifest format Chrome needs for an unpacked MV3 extension. */
@@ -90,7 +87,7 @@ function checkJavaScriptSyntax(scripts: ScriptSyntaxCandidate[]): Promise<void> 
       finish(
         new ExtensionInstallError(
           'invalid_manifest',
-          `The extension script could not be validated: ${errorMessage(error)}`
+          `The extension script could not be validated: ${getErrorMessage(error)}`
         )
       )
     })
@@ -220,7 +217,7 @@ export async function inspectExtensionBundle(
     } catch (error) {
       throw new ExtensionInstallError(
         missingFailure,
-        `The extension file "${relative}" could not be read: ${errorMessage(error)}`
+        `The extension file "${relative}" could not be read: ${getErrorMessage(error)}`
       )
     }
     if (bytes.length === 0) {
@@ -271,7 +268,7 @@ async function collectFiles(
     } catch (error) {
       throw new ExtensionInstallError(
         failure,
-        `The extension folder "${current}" could not be read: ${errorMessage(error)}`
+        `The extension folder "${current}" could not be read: ${getErrorMessage(error)}`
       )
     }
     for (const entry of entries) {

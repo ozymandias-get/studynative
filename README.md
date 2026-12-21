@@ -376,7 +376,7 @@ Main (electron/)
          +--> GitHub Releases API   -> update notifier
 ```
 
-The preload exposes 76 named methods over 68 channels (51 invoke, 17 event) and
+The preload exposes 74 named methods over 65 channels (48 invoke, 17 event) and
 never a generic channel passthrough. Shared contracts live in `shared/`: channel
 names in `shared/constants/ipcChannels.ts` and the request/result map in
 `shared/types/ipcContract.ts`.
@@ -553,7 +553,7 @@ Verified properties of this build:
   denied with validated external handoff; TLS certificate errors are rejected;
   `permissionPolicy` checks the partition and registered origin; clipboard guards
   preserve trusted paste while blocking programmatic access.
-- **Narrow preload bridge** — 76 named methods over 68 channels, with no generic
+- **Narrow preload bridge** — 74 named methods over 65 channels, with no generic
   IPC passthrough. `getPathForFile` and `platform` read `webUtils`/`process`
   directly; event channels are wrapped with `on()`/`send()`.
 - **Sender validation** — every handler on the shared IPC contract requires the
@@ -572,8 +572,8 @@ Verified properties of this build:
   registry, requires the file to be on the allowlist, validates the request
   origin, and serves byte ranges.
 - **Strict CSP** — packaged builds inject a nonce-based policy into the main
-  frame; development uses a nonce-less `unsafe-inline` policy. Both declare a
-  `frame-src` allowlist.
+  frame; development uses a nonce-less `unsafe-inline` policy. Both forbid
+  frames with `frame-src 'none'`.
 - **Bridge authentication** — an exact extension origin, HMAC-SHA256 over the
   request body with the pairing secret in constant time, a 512 KB packet cap and
   a cookie-domain allowlist. Release and development use separate port ranges,

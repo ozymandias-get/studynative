@@ -21,3 +21,8 @@ export function getErrnoCode(error: unknown): string | undefined {
   const code = (error as NodeJS.ErrnoException).code
   return typeof code === 'string' ? code : undefined
 }
+
+/** Reads the message of an unknown thrown value, for a failure report. */
+export function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}

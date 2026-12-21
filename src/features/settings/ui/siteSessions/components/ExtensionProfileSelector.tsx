@@ -12,8 +12,9 @@ import { useConfirmDialog } from '@shared/hooks/useConfirmDialog'
 import { Logger } from '@shared/lib/logger'
 import { useToastActions } from '@shared/stores/toastStore'
 import { SettingsSection } from '@shared/ui/components/primitives'
-import { SettingsIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
+import { Settings02Icon } from '@hugeicons/core-free-icons'
 import { memo, useCallback, useRef, useState } from 'react'
 
 import { useSettingsDirty } from '../../modal/settingsDirtyGuard'
@@ -269,7 +270,10 @@ function ExtensionProfileSelector({
   if (isEmbedded) return content
 
   return (
-    <SettingsSection icon={<SettingsIcon className="h-4 w-4" />} title={t('ws_profile_title')}>
+    <SettingsSection
+      icon={<AppIcon icon={Settings02Icon} className="h-4 w-4" />}
+      title={t('ws_profile_title')}
+    >
       {content}
     </SettingsSection>
   )

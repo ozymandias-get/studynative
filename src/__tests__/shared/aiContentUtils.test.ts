@@ -39,44 +39,11 @@ describe('safeContentPaste', () => {
     )
   })
 
-  it('uses the managed view paste when it reports success', async () => {
-    const content = { paste: vi.fn().mockResolvedValue(true) }
-    expect(await safeContentPaste(asController(content))).toBe(true)
-    expect(content.paste).toHaveBeenCalledTimes(1)
-  })
-
-  it('falls back to sendInputEvent when paste reports failure', async () => {
-    const content = {
-      paste: vi.fn().mockResolvedValue(false),
-      sendInputEvent: vi.fn().mockResolvedValue(true)
-    }
-    expect(await safeContentPaste(asController(content))).toBe(true)
-    expect(content.sendInputEvent).toHaveBeenCalledTimes(3)
-  })
-
-  it('does not retry when a native paste response is lost', async () => {
-    const content = {
-      paste: vi.fn().mockRejectedValue(new Error('paste failed')),
-      sendInputEvent: vi.fn().mockResolvedValue(true)
-    }
-    expect(await safeContentPaste(asController(content))).toBeNull()
-    expect(mockLogger.error).toHaveBeenCalledWith(
-      expect.stringContaining('Native paste response was lost'),
-      expect.any(Error)
-    )
-    expect(content.sendInputEvent).not.toHaveBeenCalled()
-  })
-
-  it('falls back to sendInputEvent when paste is not available', async () => {
-    const content = { sendInputEvent: vi.fn().mockResolvedValue(true) }
-    expect(await safeContentPaste(asController(content))).toBe(true)
-    expect(content.sendInputEvent).toHaveBeenCalledTimes(3)
-  })
-
-  it('does not attempt native paste when the caller already tried it', async () => {
+  it('simulates input without calling the native paste method', async () => {
     const content = { paste: vi.fn(), sendInputEvent: vi.fn().mockResolvedValue(true) }
-    expect(await safeContentPaste(asController(content), { skipNative: true })).toBe(true)
+    expect(await safeContentPaste(asController(content))).toBe(true)
     expect(content.paste).not.toHaveBeenCalled()
+    expect(content.sendInputEvent).toHaveBeenCalledTimes(3)
   })
 
   it('reports failure when the managed view refuses simulated input', async () => {

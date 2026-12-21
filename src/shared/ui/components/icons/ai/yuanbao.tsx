@@ -1,8 +1,8 @@
+import type { BrandIconProps } from '../brandIconProps'
 import { BrandSvgIcon } from '../BrandSvgIcon'
-import type { IconProps } from '../iconProps'
 
 /** Source: Lobe Icons 1.100.0 (MIT); see assets/README.md */
-export default function AiBrandIcon(props: IconProps) {
+export default function AiBrandIcon(props: BrandIconProps) {
   return (
     <BrandSvgIcon title="Yuanbao" {...props}>
       <path d="M12.014.648c-6.628 0-12 5.09-12 11.367 0 6.277 5.372 11.366 12 11.366s12-5.09 12-11.366c0-6.277-5.372-11.367-12-11.367zm5.849 15.481c-4.305 3.1-10.584 2.523-13.481-1.444-2.86-3.918-1.351-9.703 2.685-13.02-1.866 1.676-2.67 5.01-1.282 6.909 1.471 2.015 4.794 1.746 6.958.113 2.435-1.84 6.036-1.794 7.234.954.91 2.208.067 4.93-2.114 6.487v.001z" />

@@ -23,7 +23,6 @@ const tracked = output
 
 const generatedPatterns = [
   /^dist[/\\]/,
-  /^dist-electron[/\\]/,
   /^release[/\\]/,
   /^coverage[/\\]/,
   /^\.cache[/\\]/,

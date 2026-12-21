@@ -33,10 +33,6 @@ function hostOf(domain) {
   return domain.trim().toLowerCase().replace(/^\.+/, '')
 }
 
-function originPatterns(host) {
-  return declaredSchemes(host).map((scheme) => `${scheme}://*.${host}/*`)
-}
-
 /** The hosts a site needs a permission for. */
 function hostsOf(target) {
   const domains = Array.isArray(target?.cookieDomains) ? target.cookieDomains : []
@@ -48,42 +44,13 @@ function hostsOf(target) {
   return hosts
 }
 
-/** Whether the extension may read a host, under every scheme it has to read. */
-async function hasPermission(host) {
-  if (!chrome.permissions || typeof chrome.permissions.contains !== 'function') {
-    return true
-  }
-  for (const pattern of originPatterns(host)) {
-    try {
-      if (!(await chrome.permissions.contains({ origins: [pattern] }))) return false
-    } catch (error) {
-      console.warn(
-        '[StudyNative Panel] The permission of',
-        pattern,
-        'could not be read:',
-        errorMessage(error)
-      )
-      return false
-    }
-  }
-  return true
-}
-
 /** The hosts of a site that still need a permission. */
 async function missingHosts(hosts) {
   const missing = []
   for (const host of hosts) {
-    if (!(await hasPermission(host))) missing.push(host)
+    if (!(await hasHostPermission(host, '[StudyNative Panel]'))) missing.push(host)
   }
   return missing
-}
-
-function storageArea() {
-  try {
-    return chrome.storage.session || chrome.storage.local || null
-  } catch {
-    return null
-  }
 }
 
 async function readPairingRejected() {
@@ -175,7 +142,7 @@ function renderRow(site) {
     let request
     try {
       request = chrome.permissions.request({
-        origins: [...new Set(site.missing.flatMap(originPatterns))]
+        origins: [...new Set(site.missing.flatMap(hostPermissionPatterns))]
       })
     } catch (error) {
       isPermissionRequestInFlight = false
@@ -235,10 +202,6 @@ async function renderSites() {
   if (sites.length === 0) setStatus(TEXTS.noSite)
   else if (missingCount === 0) setStatus(TEXTS.allGranted)
   else setStatus(TEXTS.someMissing)
-}
-
-function isPairingCode(value) {
-  return typeof value === 'string' && /^[0-9a-f]{64}$/i.test(value.trim())
 }
 
 async function readPairingCode() {

@@ -10,7 +10,6 @@
 .screenshot-esc-hint {
   position: fixed;
   top: calc(var(--app-titlebar-height) + 16px);
-  right: auto;
   inset-inline-end: 20px;
   padding: 8px 16px;
   border: 1px solid var(--border);

@@ -1,4 +1,5 @@
 import fs from 'fs'
+import { Readable } from 'stream'
 
 import { Logger } from '../../core/logger.js'
 
@@ -67,58 +68,6 @@ export function createPdfResponseHeaders(stats: fs.Stats): Record<string, string
   }
 }
 
-function fileStreamToWebStream(fileStream: fs.ReadStream): ReadableStream<Uint8Array> {
-  let isCancelled = false
-  let isFinished = false
-  return new ReadableStream<Uint8Array>({
-    start(controller) {
-      const closeOnce = () => {
-        if (isCancelled || isFinished) return
-        isFinished = true
-        try {
-          controller.close()
-        } catch {
-          // The stream may already have been closed/cancelled by the consumer.
-        }
-      }
-      const errorOnce = (err: unknown) => {
-        if (isCancelled || isFinished) return
-        isFinished = true
-        try {
-          controller.error(err)
-        } catch {
-          // The stream may already have been closed/cancelled by the consumer.
-        }
-      }
-      fileStream.on('data', (chunk) => {
-        if (isCancelled || isFinished) return
-        const buf = chunk as Buffer
-        try {
-          controller.enqueue(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength))
-        } catch {
-          isCancelled = true
-          fileStream.destroy()
-          return
-        }
-        if (controller.desiredSize !== null && controller.desiredSize <= 0) {
-          fileStream.pause()
-        }
-      })
-      fileStream.on('end', closeOnce)
-      fileStream.on('close', closeOnce)
-      fileStream.on('error', errorOnce)
-    },
-    pull() {
-      if (!isCancelled && !isFinished) fileStream.resume()
-    },
-    cancel() {
-      isCancelled = true
-      isFinished = true
-      fileStream.destroy()
-    }
-  })
-}
-
 /**
  * Close a raw descriptor, best-effort.
  *
@@ -135,6 +84,31 @@ export function closeFileDescriptor(fd: number | undefined): Promise<void> {
       if (error) Logger.warn('[PdfStream] Could not close file descriptor:', error)
       resolve()
     })
+  })
+}
+
+async function createFileStreamResponse(
+  filePath: string,
+  fd: number | undefined,
+  headers: Record<string, string>,
+  status: 200 | 206,
+  range?: { start: number; end: number }
+): Promise<Response> {
+  let fileStream: fs.ReadStream
+  try {
+    fileStream = fs.createReadStream(filePath, {
+      ...(range ? { start: range.start, end: range.end } : {}),
+      highWaterMark: READ_BUFFER_BYTES,
+      ...(fd === undefined ? {} : { fd })
+    })
+  } catch (error) {
+    await closeFileDescriptor(fd)
+    throw error
+  }
+
+  return new Response(Readable.toWeb(fileStream) as ReadableStream<Uint8Array>, {
+    status,
+    headers
   })
 }
 
@@ -167,43 +141,13 @@ export async function createPdfStreamResponse(
     }
 
     const { start, end } = range
-    const chunkSize = end - start + 1
-    let fileStream: fs.ReadStream
-    try {
-      fileStream = fs.createReadStream(filePath, {
-        start,
-        end,
-        highWaterMark: READ_BUFFER_BYTES,
-        ...(fd === undefined ? {} : { fd })
-      })
-    } catch (error) {
-      await closeFileDescriptor(fd)
-      throw error
-    }
-
     headers['Content-Range'] = `bytes ${start}-${end}/${stats.size}`
-    headers['Content-Length'] = String(chunkSize)
+    headers['Content-Length'] = String(end - start + 1)
 
-    return new Response(fileStreamToWebStream(fileStream), {
-      status: 206,
-      headers
-    })
+    return createFileStreamResponse(filePath, fd, headers, 206, range)
   }
 
-  let fileStream: fs.ReadStream
-  try {
-    fileStream = fs.createReadStream(filePath, {
-      highWaterMark: READ_BUFFER_BYTES,
-      ...(fd === undefined ? {} : { fd })
-    })
-  } catch (error) {
-    await closeFileDescriptor(fd)
-    throw error
-  }
   headers['Content-Length'] = String(stats.size)
 
-  return new Response(fileStreamToWebStream(fileStream), {
-    status: 200,
-    headers
-  })
+  return createFileStreamResponse(filePath, fd, headers, 200)
 }

@@ -8,7 +8,6 @@ import {
   MAX_VIEW_RECT_EDGE,
   MAX_VIEW_BORDER_RADIUS,
   parseBounds,
-  parseDelta,
   parseHostRequest,
   parseHostSyncRequest,
   parseInputEvent,
@@ -273,16 +272,6 @@ describe('parseInputEvent', () => {
   it('caps the modifier list', () => {
     const modifiers = Array.from({ length: 50 }, () => 'control')
     expect(parseInputEvent({ type: 'keyDown', keyCode: 'v', modifiers })?.modifiers).toHaveLength(8)
-  })
-})
-
-describe('parseDelta', () => {
-  it('only accepts a single step in history', () => {
-    expect(parseDelta(-1)).toBe(-1)
-    expect(parseDelta(1)).toBe(1)
-    expect(parseDelta(0)).toBeNull()
-    expect(parseDelta(2)).toBeNull()
-    expect(parseDelta('1')).toBeNull()
   })
 })
 

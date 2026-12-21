@@ -6,6 +6,7 @@ import { isPersistableSelector } from '../../../shared/selectorRepair/selectorVa
 import type { AiViewAttachRequest, AiViewEvent } from '../../../shared/types/aiView.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { getMainWindow } from '../../app/windowManager.js'
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
 import { Logger } from '../../core/logger.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
@@ -19,7 +20,6 @@ import {
   parseCdpImageRequest,
   parseCdpReleaseRequest,
   parseCdpTextRequest,
-  parseDelta,
   parseHostRequest,
   parseHostSyncRequest,
   parseInputEvent,
@@ -27,7 +27,6 @@ import {
   parseScript,
   parseSource,
   parseTabRequest,
-  parseText,
   parseViewId
 } from './aiViewContract.js'
 import { isAllowedAiViewScript, logRejectedAiViewScript } from './aiViewScriptAllowlist.js'
@@ -39,9 +38,7 @@ import {
   executeAiViewScript,
   focusAiView,
   getAiViewUrl,
-  insertAiViewText,
   loadAiViewUrl,
-  navigateAiView,
   pasteAiView,
   releaseAllAiViewHosts,
   reloadAiView,
@@ -86,7 +83,7 @@ export function registerAiViewHandlers(): void {
           await attachAiView({ viewId, source, ...(restoredUrl ? { restoredUrl } : {}) })
         )
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = getErrorMessage(error)
         Logger.warn('[AiView] attach rejected:', message)
         return failure('not_found', message)
       }
@@ -144,18 +141,6 @@ export function registerAiViewHandlers(): void {
   )
 
   registerIpcHandler(
-    IPC_CHANNELS.AI_VIEW_NAVIGATE,
-    (_event, request: unknown) => {
-      const parsed = parseTabRequest(request)
-      const delta = parseDelta((request as { delta?: unknown } | null)?.delta)
-      if (!parsed || delta === null) return success(false)
-      return success(navigateAiView(parsed.viewId, delta))
-    },
-    hasTrustedIpcSender,
-    DENIED
-  )
-
-  registerIpcHandler(
     IPC_CHANNELS.AI_VIEW_GET_URL,
     (_event, request: unknown) => {
       const parsed = parseTabRequest(request)
@@ -181,23 +166,11 @@ export function registerAiViewHandlers(): void {
       try {
         return success(await executeAiViewScript(parsed.viewId, script))
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = getErrorMessage(error)
         return failure('internal_error', message)
       }
     },
     hasTrustedIpcSender
-  )
-
-  registerIpcHandler(
-    IPC_CHANNELS.AI_VIEW_INSERT_TEXT,
-    (_event, request: unknown) => {
-      const parsed = parseTabRequest(request)
-      const text = parseText((request as { text?: unknown } | null)?.text)
-      if (!parsed || text === null) return success(false)
-      return success(insertAiViewText(parsed.viewId, text))
-    },
-    hasTrustedIpcSender,
-    DENIED
   )
 
   registerIpcHandler(
@@ -362,7 +335,7 @@ export function registerAiViewHandlers(): void {
             : undefined
         return success(await discoverSelectorsForHost(hostname, parsedOptions))
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = getErrorMessage(error)
         Logger.warn('[SelectorDiscovery] automatic discovery failed:', message)
         return failure('internal_error', 'discovery_failed')
       }

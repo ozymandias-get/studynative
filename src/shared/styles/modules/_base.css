@@ -16,21 +16,9 @@ body {
   color: var(--foreground);
 }
 
+/* Never shrink the rem base below 14px: text and touch targets lose
+   legibility together when the root scales down on narrow windows. */
 @media (max-width: 1280px) {
-  html {
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 1024px) {
-  html {
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 768px) {
-  /* Never shrink the rem base below 14px: text and touch targets lose
-     legibility together when the root scales down on narrow windows. */
   html {
     font-size: 14px;
   }

@@ -40,7 +40,10 @@
 
     --accent: oklch(0.68 0.15 268);
     --accent-foreground: oklch(0.16 0.01 268);
-    --link: oklch(0.78 0.12 268);
+    --link: color-mix(in oklch, var(--accent) 82%, white);
+    /* Fixed ink for text on the user's selection highlight; independent of the
+       selection hue, so it lives here instead of being written from JS. */
+    --selection-color-ink: rgba(24, 24, 27, 0.96);
 
     /* Canvas and surfaces: true pitch-black (OLED) dark hierarchy */
     --background: oklch(0 0 0);

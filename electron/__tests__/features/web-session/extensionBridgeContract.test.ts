@@ -43,6 +43,7 @@ const workerSource = [
   ...[
     'lib/errorUtils.js',
     'lib/hostPatterns.js',
+    'lib/extensionHelpers.js',
     'lib/profileName.js',
     'lib/bridgeRequests.js',
     'lib/targetReading.js',

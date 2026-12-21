@@ -13,10 +13,14 @@ import {
   startIdleDetection,
   stopIdleDetection
 } from './cacheCleanup/index.js'
-import { measureSmartCacheBreakdown } from './cacheMonitor.js'
+import { measureSmartCacheState } from './cacheMonitor.js'
 import { unrefTimer } from './coreHelpers.js'
 import { Logger } from './logger.js'
-import { getCachePressure, shouldTriggerAutoClean, SMART_CACHE_CONFIG } from './smartCachePolicy.js'
+import {
+  isAutoCleanCooldownActive,
+  shouldTriggerAutoClean,
+  SMART_CACHE_CONFIG
+} from './smartCachePolicy.js'
 
 const IDLE_REPEAT_INTERVAL_MS = 30 * 60 * 1000 // 30 dakika
 const SMART_CHECK_INTERVAL_MS = 5 * 60 * 1000 // 5 dakika akıllı baskı kontrolü
@@ -51,26 +55,19 @@ function markAutoCleanExecuted(): void {
   lastAutoCleanAt = Date.now()
 }
 
-function isAutoCleanCooldownActive(now: number = Date.now()): boolean {
-  if (lastAutoCleanAt === null) return false
-  const elapsed = now - lastAutoCleanAt
-  return elapsed >= 0 && elapsed < SMART_CACHE_CONFIG.AUTO_CLEAN_COOLDOWN_MS
-}
-
 /**
  * Akıllı foreground kontrol: boyut + TTL + baskı seviyesi
  * Baskı yüksekse otomatik temizlik tetikler (throttled)
  */
 async function runSmartForegroundCheck(): Promise<void> {
   try {
-    const breakdown = await measureSmartCacheBreakdown()
-    const pressure = getCachePressure(breakdown.total)
+    const { breakdown, pressure, recommendation } = await measureSmartCacheState()
 
     if (pressure.level !== 'normal') {
-      const rec = breakdown.recommendation
+      const rec = recommendation
       Logger.info(
         `[CacheScheduler] Pressure ${pressure.level} ${pressure.percentage.toFixed(1)}% (${(pressure.usedBytes / 1024 / 1024).toFixed(1)}MB / ${(pressure.limitBytes / 1024 / 1024).toFixed(0)}MB)` +
-          (rec && rec.action !== 'none'
+          (rec.action !== 'none'
             ? ` → recommend ${rec.action} ${rec.targetPartitions.join(',')}`
             : '')
       )
@@ -78,10 +75,7 @@ async function runSmartForegroundCheck(): Promise<void> {
 
     // Akıllı otomatik temizlik tetikleme
     const autoConfig = getAutoCleanConfig()
-    if (
-      shouldTriggerAutoClean(pressure, autoConfig) &&
-      breakdown.recommendation?.action !== 'none'
-    ) {
+    if (shouldTriggerAutoClean(pressure, autoConfig) && recommendation.action !== 'none') {
       if (isAutoCleaning) return
       Logger.info(`[CacheScheduler] Auto-clean triggered (pressure=${pressure.level})`)
       // `shouldTriggerAutoClean` is only true from the warning watermark up,
@@ -96,7 +90,7 @@ async function runSmartForegroundCheck(): Promise<void> {
     // taramadan yalnızca limit kontrolü + gerekiyorsa temizlik yapılır.
     // The quick check can invoke enforceSizeLimits when the hard cap is
     // exceeded, so it must honour the same cooldown as the idle sweep.
-    if (isAutoCleanCooldownActive()) return
+    if (isAutoCleanCooldownActive(autoConfig)) return
     const quickResult = await runQuickCheck(breakdown.total)
     if (quickResult && (quickResult.filesDeleted > 0 || quickResult.bytesFreed > 0)) {
       markAutoCleanExecuted()
@@ -107,7 +101,7 @@ async function runSmartForegroundCheck(): Promise<void> {
     // the automatic-cleanup cooldown so a transient measurement failure cannot
     // bypass the throttle.
     if (isAutoCleaning) return
-    if (isAutoCleanCooldownActive()) return
+    if (isAutoCleanCooldownActive(getAutoCleanConfig())) return
     isAutoCleaning = true
     try {
       const fallbackResult = await runQuickCheck()

@@ -3,7 +3,9 @@ import { promises as fs } from 'fs'
 import path from 'path'
 
 import { APP_CONFIG } from '../app/constants.js'
+import { getErrnoCode } from './coreHelpers.js'
 import { Logger } from './logger.js'
+import type { CachePressure, SmartCacheRecommendation } from './smartCachePolicy.js'
 
 export interface DirectorySizeResult {
   totalBytes: number
@@ -19,24 +21,10 @@ export interface CacheBreakdown {
   total: number
 }
 
-interface PartitionDetail {
-  key: string
-  size: number
-  category: 'active' | 'passive' | 'cold'
-  lastActive: number | null
-  ttlMs: number
-}
-
-export interface SmartCacheBreakdown extends CacheBreakdown {
-  pressureLevel: 'normal' | 'moderate' | 'warning' | 'high' | 'critical'
-  pressurePercentage: number
-  recommendation?: {
-    action: string
-    reason: string
-    targetPartitions: string[]
-    estimatedFreeBytes: number
-  }
-  partitionDetails: PartitionDetail[]
+export interface SmartCacheState {
+  breakdown: CacheBreakdown
+  pressure: CachePressure
+  recommendation: SmartCacheRecommendation
 }
 
 export interface CacheFileEntry {
@@ -110,13 +98,13 @@ export async function getDirectorySize(
           result.fileCount++
         }
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        if (getErrnoCode(error) !== 'ENOENT') {
           Logger.warn('[CacheMonitor] Could not inspect cache entry:', fullPath, error)
         }
       }
     }
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (getErrnoCode(error) !== 'ENOENT') {
       Logger.warn('[CacheMonitor] Could not measure cache directory:', dirPath, error)
     }
   }
@@ -160,13 +148,13 @@ async function collectCacheFiles(
           })
         }
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        if (getErrnoCode(error) !== 'ENOENT') {
           Logger.warn('[CacheMonitor] Could not collect cache entry:', fullPath, error)
         }
       }
     }
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (getErrnoCode(error) !== 'ENOENT') {
       Logger.warn('[CacheMonitor] Could not scan cache directory:', dirPath, error)
     }
   }
@@ -259,52 +247,23 @@ export async function collectExpiredFiles(
   })
 }
 
-export async function measureSmartCacheBreakdown(): Promise<SmartCacheBreakdown> {
+export async function measureSmartCacheState(): Promise<SmartCacheState> {
   const breakdown = await measureCacheBreakdown()
 
   // Lazy import to avoid circular deps - cacheRegistry depends on constants only
-  const {
-    compareEvictionPriority,
-    getAllPartitionActivities,
-    getActivityCategory,
-    getEffectiveTtl,
-    getPartitionLastActive
-  } = await import('./cacheRegistry.js')
+  const { getActivityCategory } = await import('./cacheRegistry.js')
   const { getCachePressure, getRecommendation } = await import('./smartCachePolicy.js')
 
   const pressure = getCachePressure(breakdown.total)
-  const activities = getAllPartitionActivities()
-
-  // Partition details: birleştir diskteki ve activity'si olan tüm key'ler
-  const allKeys = new Set<string>(Object.keys(breakdown.partitionCaches))
-  for (const [key, activity] of Object.entries(activities)) {
-    if (activity.lastActive !== null) allKeys.add(key)
-  }
-
-  const partitionDetails: PartitionDetail[] = [...allKeys].map((key) => {
-    const size = breakdown.partitionCaches[key] ?? 0
-    const category = getActivityCategory(key)
-    return {
-      key,
-      size,
-      category,
-      lastActive: getPartitionLastActive(key),
-      ttlMs: getEffectiveTtl(key)
-    }
-  })
-
-  // Sadece gerçekte diski olan veya aktivitesi bilinen ve boyutu >0 veya cold olanları filtrele
-  // Ama UI'da tüm partition'lar gözüksün diye hepsini döndür, sıralama boyut + kategori
-  partitionDetails.sort(compareEvictionPriority)
+  const partitions = Object.entries(breakdown.partitionCaches).map(([key, size]) => ({
+    key,
+    size,
+    activity: getActivityCategory(key)
+  }))
 
   return {
-    ...breakdown,
-    pressureLevel: pressure.level,
-    pressurePercentage: pressure.percentage,
-    recommendation: getRecommendation(
-      pressure,
-      partitionDetails.map((p) => ({ key: p.key, size: p.size, activity: p.category }))
-    ),
-    partitionDetails
+    breakdown,
+    pressure,
+    recommendation: getRecommendation(pressure, partitions)
   }
 }

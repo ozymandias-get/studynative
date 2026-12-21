@@ -37,9 +37,7 @@ vi.mock('@app/providers', () => ({
 
 vi.mock('@ui/components/Icons', () => ({
   AppIcon: () => <span data-testid="app-icon" aria-hidden="true" />,
-  LanguageFlag: () => <span data-testid="language-flag" aria-hidden="true" />,
-  SelectionIcon: () => <div data-testid="icon-selection" />,
-  LanguageIcon: () => <div data-testid="icon-language" />
+  LanguageFlag: () => <span data-testid="language-flag" aria-hidden="true" />
 }))
 
 vi.mock('@features/settings/ui/ColorPicker', () => ({
@@ -71,6 +69,12 @@ describe('GeneralTab', () => {
     expect(screen.getByText('theme_color_settings')).toBeInTheDocument()
     expect(screen.getByText('selection_color_settings')).toBeInTheDocument()
     expect(screen.getByText('language')).toBeInTheDocument()
+  })
+
+  it('renders the theme colour preview with its contrasting Aa sample', () => {
+    render(<GeneralTab />)
+
+    expect(screen.getAllByText('Aa')).toHaveLength(1)
   })
 
   it('swaps the panel layout', () => {

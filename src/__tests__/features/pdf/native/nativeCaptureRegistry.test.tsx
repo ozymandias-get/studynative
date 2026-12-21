@@ -15,8 +15,6 @@
  *  - a reload publishes a *new* generation and the old handle goes dead
  *  - a document switch answers `null` for the previous URL
  *  - unmount deregisters, and never destroys the document it borrowed
- *  - the inert (flag-off) native path neither registers nor clobbers another
- *    registrant's entry
  */
 import {
   clearActivePdfDocument,

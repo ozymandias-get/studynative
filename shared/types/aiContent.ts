@@ -21,10 +21,7 @@ export interface AiContentController {
   viewId?: string
   executeJavaScript(script: string): Promise<unknown>
   loadURL?(url: string): Promise<unknown>
-  insertText?(text: string): Promise<unknown>
   reload?(): Promise<unknown>
-  goBack?(): Promise<unknown>
-  goForward?(): Promise<unknown>
   /** Last URL reported by the main process; `undefined` until the first navigation. */
   getURL?(): string | undefined
   sendInputEvent?(inputEvent: AiContentInputEvent): Promise<unknown>

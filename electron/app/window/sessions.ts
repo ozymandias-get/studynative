@@ -2,6 +2,7 @@ import type { DisplayMediaRequestHandlerHandlerRequest, Streams } from 'electron
 import { BrowserWindow, desktopCapturer, session } from 'electron'
 
 import { markPartitionActive } from '../../core/cacheRegistry.js'
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 import { APP_CONFIG } from '../constants.js'
 import { showDisplayMediaPicker } from '../displayMediaPicker.js'
@@ -99,7 +100,7 @@ async function handleDisplayMediaRequest(
       video: { id: picked.id, name: picked.name }
     })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = getErrorMessage(error)
     Logger.error('[Sessions] Display media request handler error:', message)
     answerOnce({})
   }
@@ -223,7 +224,7 @@ export function setupSessions(getMainWindow: MainWindowResolver) {
 
     haveSessionsBeenConfigured = true
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = getErrorMessage(error)
     Logger.error(`[Sessions] Error:`, message)
   }
 }

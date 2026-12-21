@@ -3,7 +3,7 @@ import { app, net } from 'electron'
 import { failure, success } from '../../shared/lib/typedIpc.js'
 import type { UpdateCheckResult } from '../../shared/types/system.js'
 import { APP_CONFIG } from '../app/constants.js'
-import { unrefTimer } from './coreHelpers.js'
+import { getErrorMessage, unrefTimer } from './coreHelpers.js'
 import { hasTrustedIpcSender } from './ipcSecurity.js'
 import { Logger } from './logger.js'
 import { registerIpcHandler } from './typedIpcMain.js'
@@ -170,7 +170,7 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
       clearTimeout(timeoutId)
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = getErrorMessage(err)
     Logger.warn(`[Updater] Network error:`, message)
 
     // Fallback path must be time-bounded too: an unbounded request that
@@ -267,7 +267,7 @@ async function getLatestRelease(): Promise<LatestReleaseResult> {
   try {
     return parseReleasePayload(await response.json())
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = getErrorMessage(err)
     Logger.warn('[Updater] Invalid release JSON:', message)
     return { error: 'Parse error' }
   }
@@ -295,8 +295,7 @@ async function runUpdateCheck(): Promise<UpdateCheckResult> {
     updateInfo = null
     return { available: false }
   } catch (catastrophicError) {
-    const message =
-      catastrophicError instanceof Error ? catastrophicError.message : String(catastrophicError)
+    const message = getErrorMessage(catastrophicError)
     Logger.error('[Updater] Catastrophic error:', message)
     return { available: false, error: message }
   }

@@ -112,8 +112,7 @@ function DraftItemChips({
       if (el.scrollWidth <= el.clientWidth) return
       if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
       event.preventDefault()
-      const isRtl = window.getComputedStyle(el).direction === 'rtl'
-      el.scrollLeft += isRtl ? -event.deltaY : event.deltaY
+      el.scrollLeft += event.deltaY
     }
     el.addEventListener('wheel', handleWheel, { passive: false })
     return () => el.removeEventListener('wheel', handleWheel)
@@ -198,14 +197,14 @@ function DraftItemChips({
           <span
             aria-hidden
             data-testid="ai-draft-scroll-left"
-            className="from-surface pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r to-transparent rtl:bg-gradient-to-l"
+            className="from-surface pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r to-transparent"
           />
         )}
         {scrollEdges.right && (
           <span
             aria-hidden
             data-testid="ai-draft-scroll-right"
-            className="from-surface pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l to-transparent rtl:bg-gradient-to-r"
+            className="from-surface pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l to-transparent"
           />
         )}
       </div>

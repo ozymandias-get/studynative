@@ -20,14 +20,18 @@ function catalogIds(): string[] {
     .map((p) => p.id)
 }
 
-vi.mock('@ui/components/Icons', () => ({
-  AppIcon: () => <span data-testid="app-icon" aria-hidden="true" />,
-  GlobeIcon: ({ className }: { className?: string }) => (
-    <span className={className}>GlobeIcon</span>
-  ),
-  GridIcon: ({ className }: { className?: string }) => <span className={className}>GridIcon</span>,
-  getAiIcon: vi.fn((icon: string) => (icon === 'chatgpt' ? <span>ChatGptIcon</span> : null))
-}))
+vi.mock('@ui/components/Icons', async () => {
+  const { GridViewIcon } = await import('@hugeicons/core-free-icons')
+  return {
+    AppIcon: ({ icon, className }: { icon?: unknown; className?: string }) =>
+      icon === GridViewIcon ? (
+        <span className={className}>GridViewIcon</span>
+      ) : (
+        <span className={className} data-testid="app-icon" aria-hidden="true" />
+      ),
+    getAiIcon: vi.fn((icon: string) => (icon === 'chatgpt' ? <span>ChatGptIcon</span> : null))
+  }
+})
 
 describe('highlightMatch', () => {
   it('keeps later match indexes aligned after a Turkish dotted uppercase İ', () => {
@@ -88,7 +92,7 @@ describe('AiModelList', () => {
     fireEvent.click(screen.getByRole('button', { name: /ai_home\.show_all_platforms/ }))
 
     expect(screen.getByText('ChatGptIcon')).toBeInTheDocument()
-    expect(screen.getByText('GridIcon')).toBeInTheDocument()
+    expect(screen.getByText('GridViewIcon')).toBeInTheDocument()
   })
 
   it('favorites a disabled model separately from enabling it', () => {

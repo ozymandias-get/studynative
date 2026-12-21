@@ -342,6 +342,7 @@ function createHarness(options: PopupHarnessOptions = {}): PopupHarness {
   runExtensionScripts(context, [
     'lib/errorUtils.js',
     'lib/hostPatterns.js',
+    'lib/extensionHelpers.js',
     'lib/profileName.js',
     'lib/selectorControls.js',
     'lib/panelControls.js'
@@ -502,6 +503,7 @@ describe('extension side panel', () => {
       'lib/bridgeRequests.js',
       'lib/cookieSync.js',
       'lib/errorUtils.js',
+      'lib/extensionHelpers.js',
       'lib/hostPatterns.js',
       'lib/magicSelector.js',
       'lib/panelControls.js',

@@ -5,6 +5,7 @@ import type { AiViewAttachRequest, AiViewAttachResponse } from '../../../shared/
 import { applyRemoteContentSecurity } from '../../app/window/remoteContentSecurity.js'
 import { setupAiSession } from '../../app/window/sessions.js'
 import { getMainWindow } from '../../app/windowManager.js'
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import { beginPartitionAttach } from '../../core/livePartitionRegistry.js'
 import { Logger } from '../../core/logger.js'
 import { CHROME_USER_AGENT } from '../ai/aiManager.js'
@@ -173,9 +174,7 @@ function attachResolved(
       partition: target.partition,
       error
     })
-    throw new Error(
-      `session_setup_failed: ${error instanceof Error ? error.message : String(error)}`
-    )
+    throw new Error(`session_setup_failed: ${getErrorMessage(error)}`)
   }
 
   let view: WebContentsView

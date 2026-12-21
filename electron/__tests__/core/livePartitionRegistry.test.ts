@@ -10,7 +10,6 @@ import {
   beginPartitionCleanup,
   getLivePartitionKeys,
   isLivePartition,
-  isPartitionCleanupActive,
   registerLivePartition,
   resetLivePartitionsForTest,
   tryBeginPartitionCleanup
@@ -55,9 +54,11 @@ describe('livePartitionRegistry', () => {
     release()
     const cleanupRelease = tryBeginPartitionCleanup('persist:ai_chatgpt')
     expect(cleanupRelease).not.toBeNull()
-    expect(isPartitionCleanupActive('persist:ai_chatgpt')).toBe(true)
+    expect(tryBeginPartitionCleanup('persist:ai_chatgpt')).toBeNull()
     cleanupRelease?.()
-    expect(isPartitionCleanupActive('persist:ai_chatgpt')).toBe(false)
+    const nextCleanupRelease = tryBeginPartitionCleanup('persist:ai_chatgpt')
+    expect(nextCleanupRelease).not.toBeNull()
+    nextCleanupRelease?.()
   })
 
   it('makes an attach wait until the active cleanup releases', async () => {
@@ -96,8 +97,10 @@ describe('livePartitionRegistry', () => {
     first?.()
     const release = await reset
     expect(settled).toBe(true)
-    expect(isPartitionCleanupActive('persist:ai_chatgpt')).toBe(true)
+    expect(tryBeginPartitionCleanup('persist:ai_chatgpt')).toBeNull()
     release?.()
-    expect(isPartitionCleanupActive('persist:ai_chatgpt')).toBe(false)
+    const nextCleanupRelease = tryBeginPartitionCleanup('persist:ai_chatgpt')
+    expect(nextCleanupRelease).not.toBeNull()
+    nextCleanupRelease?.()
   })
 })

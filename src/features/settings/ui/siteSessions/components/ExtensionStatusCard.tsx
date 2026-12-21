@@ -4,13 +4,15 @@ import { useNativeMessagingStatusQuery } from '@platform/electron/api/useNativeM
 
 import { getElectronApi } from '@shared/lib/electronApi'
 import { Button, SettingsSection, WithTooltip } from '@shared/ui/components/primitives'
-import { AppIcon, ExternalLinkIcon, SettingsIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
 import {
   Copy01Icon,
   FolderImportIcon,
   Key01Icon,
+  LinkSquare02Icon,
   Loading03Icon,
+  Settings02Icon,
   Tick02Icon
 } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
@@ -121,7 +123,7 @@ function ExtensionStatusCard({
               className="text-warning hover:text-foreground gap-1.5 @max-[420px]:flex-1"
             >
               <span className="text-sn-11 font-semibold">{t('ws_extension_wake_btn')}</span>
-              <ExternalLinkIcon className="size-3.5" />
+              <AppIcon icon={LinkSquare02Icon} className="size-3.5" />
             </Button>
           )}
           <Button
@@ -230,7 +232,10 @@ function ExtensionStatusCard({
   if (isEmbedded) return content
 
   return (
-    <SettingsSection icon={<SettingsIcon className="h-4 w-4" />} title={t('ws_extension_title')}>
+    <SettingsSection
+      icon={<AppIcon icon={Settings02Icon} className="h-4 w-4" />}
+      title={t('ws_extension_title')}
+    >
       {content}
     </SettingsSection>
   )

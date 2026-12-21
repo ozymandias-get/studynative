@@ -145,7 +145,6 @@ function pdfjsAssets(): Plugin {
  * `.pfb` — and the worker file is the only JavaScript among them.
  */
 function contentTypeFor(filePath: string): string {
-  if (filePath.endsWith('.bcmap')) return 'application/octet-stream'
   if (filePath.endsWith('.wasm')) return 'application/wasm'
   if (filePath.endsWith('.icc')) return 'application/vnd.iccprofile'
   if (filePath.endsWith('.js') || filePath.endsWith('.mjs')) return 'text/javascript'

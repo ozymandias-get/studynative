@@ -414,7 +414,6 @@ export function serveFakeDocument(
 }
 
 interface HarnessProps {
-  enabled?: boolean
   pdfUrl?: string
   reloadKey?: number
   initialPage?: number
@@ -451,7 +450,6 @@ export function pageOf(container: HTMLElement): HTMLElement | null {
  * component that owns the canvas and the text layer.
  */
 export function NativeViewerHarness({
-  enabled = true,
   pdfUrl = 'local-pdf://a',
   reloadKey = 0,
   initialPage,
@@ -469,7 +467,6 @@ export function NativeViewerHarness({
   const searchLayerRef = useRef<HTMLDivElement>(null)
 
   const controller = useNativePdfController({
-    enabled,
     pdfUrl,
     reloadKey,
     initialPage,

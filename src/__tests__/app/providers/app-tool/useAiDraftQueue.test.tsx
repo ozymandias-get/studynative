@@ -21,7 +21,7 @@ describe('useAiDraftQueue', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    useToastStore.getState().clearAll()
+    useToastStore.setState({ toasts: [] })
     vi.stubGlobal(
       'URL',
       Object.assign(OriginalUrl, {
@@ -162,7 +162,7 @@ describe('useAiDraftQueue', () => {
         // as long as the handle is on screen — which is the point of the undo
         // lifetime.
         act(() => {
-          useToastStore.getState().clearAll()
+          useToastStore.setState({ toasts: [] })
         })
 
         act(() => {

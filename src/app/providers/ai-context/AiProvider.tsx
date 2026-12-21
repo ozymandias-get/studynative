@@ -13,16 +13,11 @@ import { useAiMessaging } from '../ai/useAiMessaging'
 import { useAiModelPreferences } from '../ai/useAiModelPreferences'
 import { useAiTabs } from '../ai/useAiTabs'
 import {
-  AiContentContext,
-  AiContentHostActionsContext,
+  AiActionsContext,
   AiContentPresenceContext,
   AiMessagingActionsContext,
-  AiModelActionsContext,
   AiModelsCatalogSliceContext,
-  AiSessionActionsContext,
   AiSessionUiPrefsSliceContext,
-  AiSitesContext,
-  AiTabActionsContext,
   AiTabFocusContext,
   AiTabsListContext,
   AiViewRequestNonceContext
@@ -90,6 +85,10 @@ function AiProvider({ children }: { children: ReactNode }) {
   // the tab that used to be active.
   const activeTabIdRef = useRef(activeTabId)
   activeTabIdRef.current = activeTabId
+  // Read through a ref so `openAiWorkspace` keeps a stable identity when only
+  // the selected model changes; the merged actions context stays stable then.
+  const lastSelectedAIRef = useRef(lastSelectedAI)
+  lastSelectedAIRef.current = lastSelectedAI
 
   const openAiWorkspace = useCallback(
     (modelId: string, options?: OpenAiWorkspaceOptions) => {
@@ -112,14 +111,14 @@ function AiProvider({ children }: { children: ReactNode }) {
           ? modelId
           : allAiIds.includes(defaultAiModel)
             ? defaultAiModel
-            : lastSelectedAI
+            : lastSelectedAIRef.current
         tabsRef.current = [...tabsRef.current, { id: tabId, modelId: resolvedModel }]
       }
       activeTabIdRef.current = tabId
       setAiViewRequestNonce((current) => current + 1)
       return tabId
     },
-    [addTab, setActiveTab, allAiIds, defaultAiModel, lastSelectedAI]
+    [addTab, setActiveTab, allAiIds, defaultAiModel]
   )
 
   const getActiveTab = useCallback(
@@ -167,15 +166,12 @@ function AiProvider({ children }: { children: ReactNode }) {
   }, [getContentController])
 
   const contextValues = useAiProviderContexts({
-    tabs,
     activeTabId,
     currentAI,
     aiSites: aiRegistry,
     enabledModels,
     defaultAiModel,
-    autoSend: isAutoSend,
     getContentController,
-    hasActiveContent,
     addTab,
     handleCloseTab,
     setActiveTab,
@@ -197,56 +193,42 @@ function AiProvider({ children }: { children: ReactNode }) {
   })
 
   return (
-    <AiSitesContext.Provider value={aiRegistry}>
-      <AiTabsListContext.Provider value={contextValues.tabsListValue}>
+    <AiModelsCatalogSliceContext.Provider value={contextValues.modelsCatalogValue}>
+      <AiTabsListContext.Provider value={tabs}>
         <AiTabFocusContext.Provider value={contextValues.tabFocusValue}>
           <AiViewRequestNonceContext.Provider value={aiViewRequestNonce}>
-            <AiModelsCatalogSliceContext.Provider value={contextValues.modelsCatalogValue}>
-              <AiSessionUiPrefsSliceContext.Provider value={contextValues.sessionUiPrefsSliceValue}>
-                <AiContentContext.Provider value={contextValues.contentValue}>
-                  <AiContentPresenceContext.Provider value={contextValues.contentPresenceValue}>
-                    <AiTabActionsContext.Provider value={contextValues.tabActionsValue}>
-                      <AiModelActionsContext.Provider value={contextValues.modelActionsValue}>
-                        <AiSessionActionsContext.Provider value={contextValues.sessionActionsValue}>
-                          <AiContentHostActionsContext.Provider
-                            value={contextValues.contentHostActionsValue}
-                          >
-                            <AiMessagingActionsContext.Provider
-                              value={contextValues.messagingActionsValue}
-                            >
-                              {isError ? (
-                                <div
-                                  role="alert"
-                                  className="bg-background flex h-screen w-screen flex-col items-center justify-center gap-3 p-6 text-center"
-                                >
-                                  <p className="text-foreground text-sn-14 font-medium">
-                                    {t('error_registry_not_loaded')}
-                                  </p>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    className="text-sn-14 h-auto px-4 py-2 md:h-auto"
-                                    onClick={() => void refetch()}
-                                  >
-                                    {t('try_again')}
-                                  </Button>
-                                </div>
-                              ) : isRegistryLoaded && isTabsInitialized ? (
-                                children
-                              ) : null}
-                            </AiMessagingActionsContext.Provider>
-                          </AiContentHostActionsContext.Provider>
-                        </AiSessionActionsContext.Provider>
-                      </AiModelActionsContext.Provider>
-                    </AiTabActionsContext.Provider>
-                  </AiContentPresenceContext.Provider>
-                </AiContentContext.Provider>
-              </AiSessionUiPrefsSliceContext.Provider>
-            </AiModelsCatalogSliceContext.Provider>
+            <AiSessionUiPrefsSliceContext.Provider value={isAutoSend}>
+              <AiContentPresenceContext.Provider value={hasActiveContent}>
+                <AiActionsContext.Provider value={contextValues.actionsValue}>
+                  <AiMessagingActionsContext.Provider value={contextValues.messagingActionsValue}>
+                    {isError ? (
+                      <div
+                        role="alert"
+                        className="bg-background flex h-screen w-screen flex-col items-center justify-center gap-3 p-6 text-center"
+                      >
+                        <p className="text-foreground text-sn-14 font-medium">
+                          {t('error_registry_not_loaded')}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="text-sn-14 h-auto px-4 py-2 md:h-auto"
+                          onClick={() => void refetch()}
+                        >
+                          {t('try_again')}
+                        </Button>
+                      </div>
+                    ) : isRegistryLoaded && isTabsInitialized ? (
+                      children
+                    ) : null}
+                  </AiMessagingActionsContext.Provider>
+                </AiActionsContext.Provider>
+              </AiContentPresenceContext.Provider>
+            </AiSessionUiPrefsSliceContext.Provider>
           </AiViewRequestNonceContext.Provider>
         </AiTabFocusContext.Provider>
       </AiTabsListContext.Provider>
-    </AiSitesContext.Provider>
+    </AiModelsCatalogSliceContext.Provider>
   )
 }
 

@@ -4,6 +4,7 @@ import { existsSync } from 'fs'
 import { promisify } from 'util'
 
 import type { ShellIntegrationStatus } from '../../../shared/types/shellIntegration.js'
+import { getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 
 const execFileAsync = promisify(execFile)
@@ -374,7 +375,7 @@ export function createShellIntegrationManager(adapter: ShellIntegrationAdapter) 
       Logger.error('[ShellIntegration] Install failed:', error)
       return {
         success: false,
-        error: error instanceof Error ? error.message : String(error)
+        error: getErrorMessage(error)
       }
     }
   }
@@ -412,7 +413,7 @@ export function createShellIntegrationManager(adapter: ShellIntegrationAdapter) 
       Logger.error('[ShellIntegration] Remove failed:', error)
       return {
         success: false,
-        error: error instanceof Error ? error.message : String(error)
+        error: getErrorMessage(error)
       }
     }
   }

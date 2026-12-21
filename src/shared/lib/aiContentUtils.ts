@@ -4,30 +4,20 @@ import { getElectronApi, hasElectronApi } from './electronApi'
 import { Logger } from './logger'
 
 /**
- * Fallback paste for a managed content view.
+ * Keyboard-simulation paste for a managed content view.
  *
- * The preferred path is the controller's own `paste()`, which reaches
- * `webContents.paste()` in the main process through the view registry. This
- * helper exists for the case where even that is unavailable, and then simulates
- * Ctrl/Cmd+V, which is what the guest would receive from a real paste anyway.
+ * The preferred path is the caller trying the controller's own `paste()`,
+ * which reaches `webContents.paste()` in the main process through the view
+ * registry. This helper is the fallback for when that is unavailable or
+ * failed, and simulates Ctrl/Cmd+V, which is what the guest would receive
+ * from a real paste anyway.
  */
 export const safeContentPaste = async (
-  content: AiContentController | null,
-  options?: { skipNative?: boolean }
+  content: AiContentController | null
 ): Promise<boolean | null> => {
   if (!content) {
     Logger.error('[ContentPaste] Content controller is undefined')
     return false
-  }
-
-  if (!options?.skipNative && typeof content.paste === 'function') {
-    try {
-      const hasPasted = await content.paste()
-      if (hasPasted) return true
-    } catch (error) {
-      Logger.error('[ContentPaste] Native paste response was lost:', error)
-      return null
-    }
   }
 
   Logger.warn('[ContentPaste] content.paste() not found or failed, attempting input simulation.')

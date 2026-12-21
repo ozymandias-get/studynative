@@ -202,7 +202,7 @@ export function getCacheRules(): CacheRule[] {
   return rules
 }
 
-function normalizePathForComparison(filePath: string): string {
+export function normalizePathForComparison(filePath: string): string {
   const resolved = path.resolve(filePath)
   return process.platform === 'win32' ? resolved.toLowerCase() : resolved
 }

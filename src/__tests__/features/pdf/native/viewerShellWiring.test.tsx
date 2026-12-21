@@ -165,6 +165,23 @@ describe('PdfViewerDocument renderer wiring', () => {
     expect(new Set(refs).size).toBe(4)
   })
 
+  it('keeps the toolbar pan and wheel callbacks stable while toggling them', () => {
+    renderDocument()
+
+    const onTogglePanMode = toolbarProps().onTogglePanMode as () => void
+    const onToggleWheelPageTurn = toolbarProps().onToggleWheelPageTurn as () => void
+
+    act(() => onTogglePanMode())
+    act(() => onToggleWheelPageTurn())
+
+    expect(toolbarProps().onTogglePanMode).toBe(onTogglePanMode)
+    expect(toolbarProps().onToggleWheelPageTurn).toBe(onToggleWheelPageTurn)
+
+    // Restore the shared store defaults so later assertions start clean.
+    act(() => onTogglePanMode())
+    act(() => onToggleWheelPageTurn())
+  })
+
   it('names the active pan mode on the page and clears it when the tool is off', () => {
     renderDocument()
 

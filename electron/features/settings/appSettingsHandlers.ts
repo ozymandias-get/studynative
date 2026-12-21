@@ -18,7 +18,6 @@ import { registerIpcHandler } from '../../core/typedIpcMain.js'
 
 type AppSettingsMap = Record<string, string>
 
-const MAX_KEY_LENGTH = 256
 const MAX_VALUE_LENGTH = 1024 * 512 // 512 KB — matches preload IPC limit
 const ALLOWED_APP_SETTING_KEYS: ReadonlySet<string> = new Set(APP_SETTINGS_SYNC_KEYS)
 
@@ -47,12 +46,7 @@ export function registerAppSettingsHandlers(): void {
   registerIpcHandler(
     IPC_CHANNELS.SAVE_APP_SETTINGS,
     async (_event, key: string, value: string) => {
-      if (
-        typeof key !== 'string' ||
-        key.length === 0 ||
-        key.length > MAX_KEY_LENGTH ||
-        !ALLOWED_APP_SETTING_KEYS.has(key)
-      ) {
+      if (typeof key !== 'string' || !ALLOWED_APP_SETTING_KEYS.has(key)) {
         return success(false)
       }
       if (typeof value !== 'string' || value.length > MAX_VALUE_LENGTH) {

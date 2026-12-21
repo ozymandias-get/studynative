@@ -21,10 +21,8 @@ import type {
   AiViewHostSyncRequest,
   AiViewInputEventRequest,
   AiViewLoadUrlRequest,
-  AiViewNavigateRequest,
   AiViewScriptRequest,
-  AiViewTabRequest,
-  AiViewTextRequest
+  AiViewTabRequest
 } from './aiView.js'
 import type { AiSelectorConfig, AutomationConfig } from './automation.js'
 import type {
@@ -224,10 +222,8 @@ export interface ElectronApi {
     destroy: (request: AiViewTabRequest) => Promise<boolean>
     reload: (request: AiViewTabRequest) => Promise<boolean>
     loadUrl: (request: AiViewLoadUrlRequest) => Promise<boolean>
-    navigate: (request: AiViewNavigateRequest) => Promise<boolean>
     getUrl: (request: AiViewTabRequest) => Promise<string | null>
     executeScript: (request: AiViewScriptRequest) => Promise<unknown>
-    insertText: (request: AiViewTextRequest) => Promise<boolean>
     sendInputEvent: (request: AiViewInputEventRequest) => Promise<boolean>
     paste: (request: AiViewTabRequest) => Promise<boolean>
     focus: (request: AiViewTabRequest) => Promise<boolean>

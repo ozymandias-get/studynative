@@ -114,11 +114,10 @@ function ToastOverlayApp() {
     if (!state.language) return
     const language = state.language
     const knownLanguage = LANGUAGES[language]
-    const rtlLanguage = ['ar', 'he', 'fa', 'ur'].includes(language)
     const direction =
       knownLanguage?.dir ??
       (typeof i18n.dir === 'function' ? i18n.dir(language) : undefined) ??
-      (rtlLanguage ? 'rtl' : 'ltr')
+      'ltr'
     document.documentElement.dir = direction
     document.documentElement.lang = language
     if (i18n.language !== language) void i18n.changeLanguage(language)

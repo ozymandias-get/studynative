@@ -49,10 +49,7 @@ vi.mock('@platform/electron/api/useSettingsAiApi', () => ({
 }))
 
 vi.mock('@platform/electron/api/useAutomationApi', () => ({
-  useGenerateValidateSelectorsScript: () => ({
-    mutateAsync: mocked.generateValidateSelectorsScript,
-    isPending: false
-  })
+  generateValidateSelectorsScript: mocked.generateValidateSelectorsScript
 }))
 
 vi.mock('@shared/lib/logger', () => ({

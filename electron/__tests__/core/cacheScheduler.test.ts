@@ -11,18 +11,34 @@ const mockRunIdleCleanup = vi.fn().mockResolvedValue(undefined)
 const mockRunQuickCheck = vi.fn().mockResolvedValue(undefined)
 const mockStartIdleDetection = vi.fn()
 const mockStopIdleDetection = vi.fn()
-const mockMeasureSmartBreakdown = vi.fn().mockResolvedValue({
-  total: 0,
-  chromiumCache: 0,
-  codeCache: 0,
-  gpuCache: 0,
-  partitionCaches: {},
-  tempFiles: 0,
-  pressureLevel: 'normal' as const,
-  pressurePercentage: 0,
-  recommendation: { action: 'none', reason: 'normal', targetPartitions: [], estimatedFreeBytes: 0 },
-  partitionDetails: []
+const mockMeasureSmartState = vi.fn().mockResolvedValue({
+  breakdown: {
+    total: 0,
+    chromiumCache: 0,
+    codeCache: 0,
+    gpuCache: 0,
+    partitionCaches: {},
+    tempFiles: 0
+  },
+  pressure: {
+    level: 'normal' as const,
+    percentage: 0,
+    usedBytes: 0,
+    limitBytes: 1024 * 1024 * 1024,
+    excessBytes: 0,
+    shouldAutoClean: false
+  },
+  recommendation: { action: 'none', reason: 'normal', targetPartitions: [], estimatedFreeBytes: 0 }
 })
+
+const normalPressure = {
+  level: 'normal' as const,
+  percentage: 0,
+  usedBytes: 0,
+  limitBytes: 1024 * 1024 * 1024,
+  excessBytes: 0,
+  shouldAutoClean: false
+}
 
 vi.mock('@electron/core/cacheCleanup', () => ({
   runIdleCleanup: (...args: any[]) => mockRunIdleCleanup(...args),
@@ -33,7 +49,7 @@ vi.mock('@electron/core/cacheCleanup', () => ({
 }))
 
 vi.mock('@electron/core/cacheMonitor', () => ({
-  measureSmartCacheBreakdown: (...args: any[]) => mockMeasureSmartBreakdown(...args),
+  measureSmartCacheState: (...args: any[]) => mockMeasureSmartState(...args),
   measureCacheBreakdown: vi.fn().mockResolvedValue({
     total: 0,
     chromiumCache: 0,
@@ -50,15 +66,6 @@ vi.mock('@electron/core/smartCachePolicy', async () => {
   )
   return {
     ...actual,
-    getCachePressure: vi.fn((total: number) => ({
-      level: 'normal',
-      percentage: 0,
-      usedBytes: total,
-      limitBytes: 1024 * 1024 * 1024,
-      excessBytes: 0,
-      shouldAutoClean: false,
-      urgency: 0
-    })),
     shouldTriggerAutoClean: vi.fn(() => false)
   }
 })
@@ -97,22 +104,22 @@ describe('cacheScheduler', () => {
       // runSmartForegroundCheck already measured the whole userData tree to
       // derive the pressure level. Re-measuring it inside runQuickCheck doubled
       // the recursive directory walks on every tick.
-      mockMeasureSmartBreakdown.mockResolvedValueOnce({
-        total: 12345,
-        chromiumCache: 0,
-        codeCache: 0,
-        gpuCache: 0,
-        partitionCaches: {},
-        tempFiles: 0,
-        pressureLevel: 'normal' as const,
-        pressurePercentage: 0,
+      mockMeasureSmartState.mockResolvedValueOnce({
+        breakdown: {
+          total: 12345,
+          chromiumCache: 0,
+          codeCache: 0,
+          gpuCache: 0,
+          partitionCaches: {},
+          tempFiles: 0
+        },
+        pressure: normalPressure,
         recommendation: {
           action: 'none',
           reason: 'normal',
           targetPartitions: [],
           estimatedFreeBytes: 0
-        },
-        partitionDetails: []
+        }
       })
 
       startCacheScheduler()
@@ -129,22 +136,29 @@ describe('cacheScheduler', () => {
       const { shouldTriggerAutoClean } = await import('@electron/core/smartCachePolicy')
       vi.mocked(shouldTriggerAutoClean).mockReturnValueOnce(true)
 
-      mockMeasureSmartBreakdown.mockResolvedValueOnce({
-        total: 777,
-        chromiumCache: 0,
-        codeCache: 0,
-        gpuCache: 0,
-        partitionCaches: {},
-        tempFiles: 0,
-        pressureLevel: 'warning' as const,
-        pressurePercentage: 80,
+      mockMeasureSmartState.mockResolvedValueOnce({
+        breakdown: {
+          total: 777,
+          chromiumCache: 0,
+          codeCache: 0,
+          gpuCache: 0,
+          partitionCaches: {},
+          tempFiles: 0
+        },
+        pressure: {
+          level: 'warning' as const,
+          percentage: 80,
+          usedBytes: 777,
+          limitBytes: 1000,
+          excessBytes: 0,
+          shouldAutoClean: true
+        },
         recommendation: {
           action: 'clean_cold',
           reason: 'warning_over_partition_limit',
           targetPartitions: ['chatgpt'],
           estimatedFreeBytes: 100
-        },
-        partitionDetails: []
+        }
       })
 
       startCacheScheduler()
@@ -160,22 +174,29 @@ describe('cacheScheduler', () => {
       const { shouldTriggerAutoClean } = await import('@electron/core/smartCachePolicy')
       vi.mocked(shouldTriggerAutoClean).mockReturnValueOnce(true)
 
-      mockMeasureSmartBreakdown.mockResolvedValueOnce({
-        total: 777,
-        chromiumCache: 0,
-        codeCache: 0,
-        gpuCache: 0,
-        partitionCaches: {},
-        tempFiles: 0,
-        pressureLevel: 'warning' as const,
-        pressurePercentage: 80,
+      mockMeasureSmartState.mockResolvedValueOnce({
+        breakdown: {
+          total: 777,
+          chromiumCache: 0,
+          codeCache: 0,
+          gpuCache: 0,
+          partitionCaches: {},
+          tempFiles: 0
+        },
+        pressure: {
+          level: 'warning' as const,
+          percentage: 80,
+          usedBytes: 777,
+          limitBytes: 1000,
+          excessBytes: 0,
+          shouldAutoClean: true
+        },
         recommendation: {
           action: 'none',
           reason: 'warning_monitor',
           targetPartitions: [],
           estimatedFreeBytes: 0
-        },
-        partitionDetails: []
+        }
       })
 
       startCacheScheduler()
@@ -190,7 +211,7 @@ describe('cacheScheduler', () => {
       // Earlier tests may have marked a cleanup; move past the cooldown so
       // this test starts from a clean throttle window.
       vi.setSystemTime(Date.now() + 11 * 60 * 1000)
-      mockMeasureSmartBreakdown.mockRejectedValueOnce(new Error('measurement failed'))
+      mockMeasureSmartState.mockRejectedValueOnce(new Error('measurement failed'))
       mockRunQuickCheck.mockResolvedValueOnce({
         filesDeleted: 0,
         bytesFreed: 0,

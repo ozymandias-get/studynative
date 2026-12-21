@@ -24,6 +24,10 @@ const SIDEPANEL_LIB_FILES: ReadonlyArray<readonly [string, string]> = [
     'extensions/studynative-session-extension/lib/hostPatterns.js'
   ],
   [
+    readFileSync('extensions/studynative-session-extension/lib/extensionHelpers.js', 'utf8'),
+    'extensions/studynative-session-extension/lib/extensionHelpers.js'
+  ],
+  [
     readFileSync('extensions/studynative-session-extension/lib/profileName.js', 'utf8'),
     'extensions/studynative-session-extension/lib/profileName.js'
   ],

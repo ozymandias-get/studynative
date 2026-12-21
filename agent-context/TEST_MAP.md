@@ -10,34 +10,34 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | dynamic-import          | 95   | Kod icindeki import()/require/vi.importActual                    |
 | mock-reference          | 426  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
-| filename-candidate      | 19   | Yalnizca dosya adi benzerligi; dogrulanmamis aday                |
+| filename-candidate      | 18   | Yalnizca dosya adi benzerligi; dogrulanmamis aday                |
 | measured-coverage       | 0    | Gercek coverage ciktisi olmadan uretilmez                        |
 
 ## Durum
 
 - Test dosyasi: **411**
 - Statik hedefi olmayan test: **0**
-- Aday eslesmesi olan test: **19**
+- Aday eslesmesi olan test: **18**
 - Iliskili testi olan kaynak dosya (direct/dynamic): **398**
 
 ## Vitest proje ve ortamlari
 
 | Proje (ortam)    | Test |
 | ---------------- | ---- |
-| main (node)      | 84   |
-| renderer (jsdom) | 327  |
+| main (node)      | 85   |
+| renderer (jsdom) | 326  |
 
 ## Test turleri
 
 | Tur          | Adet |
 | ------------ | ---- |
 | architecture | 8    |
-| component    | 178  |
+| component    | 177  |
 | extension    | 22   |
 | integration  | 72   |
 | ipc          | 3    |
 | security     | 5    |
-| unit         | 123  |
+| unit         | 124  |
 
 ## Dogrulama komutlari
 
@@ -108,10 +108,10 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | Module                              | Dosya | Direct/dynamic test |
 | ----------------------------------- | ----- | ------------------- |
 | `app-shell`                         | 84    | 54                  |
-| `chrome-extension`                  | 24    | 0                   |
+| `chrome-extension`                  | 25    | 0                   |
 | `documentation`                     | 23    | 0                   |
 | `electron-app`                      | 18    | 24                  |
-| `electron-core`                     | 28    | 31                  |
+| `electron-core`                     | 28    | 32                  |
 | `electron-feature-ai`               | 17    | 15                  |
 | `electron-feature-ai-view`          | 18    | 12                  |
 | `electron-feature-automation`       | 41    | 19                  |
@@ -123,14 +123,14 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `electron-feature-toast-overlay`    | 3     | 2                   |
 | `electron-feature-web-session`      | 22    | 12                  |
 | `electron-preload`                  | 3     | 1                   |
-| `feature-ai`                        | 62    | 50                  |
+| `feature-ai`                        | 63    | 50                  |
 | `feature-onboarding`                | 2     | 1                   |
 | `feature-pdf`                       | 111   | 75                  |
 | `feature-screenshot`                | 4     | 3                   |
-| `feature-settings`                  | 74    | 37                  |
+| `feature-settings`                  | 75    | 37                  |
 | `platform-bridge`                   | 13    | 20                  |
 | `project-config`                    | 34    | 5                   |
-| `renderer-shared`                   | 194   | 102                 |
+| `renderer-shared`                   | 192   | 101                 |
 | `shared-contracts`                  | 47    | 75                  |
 | `tooling-scripts`                   | 14    | 3                   |
 

@@ -11,6 +11,7 @@ import { ipcMain, shell } from 'electron'
 import { success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { registerIpcHandler } from '../../core/typedIpcMain.js'
+import { getErrorMessage } from '../coreHelpers.js'
 import { hasTrustedIpcSender } from '../ipcSecurity.js'
 import { Logger, pushToLoggerBuffer } from '../logger.js'
 import { registerCacheHandlers } from './cacheHandlers.js'
@@ -43,7 +44,7 @@ export function registerSystemHandlers() {
         await shell.openExternal(decision.url)
         return success(true)
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = getErrorMessage(error)
         Logger.error(`[IPC] External link error:`, message)
         return success(false)
       }

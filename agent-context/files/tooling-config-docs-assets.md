@@ -7,10 +7,10 @@
 - `.gitattributes` — `project-config` — Git line-ending and binary handling rules (verified) — exports: — — tests: — — 42 lines
 - `.github/CONTRIBUTING.md` — `project-config` — Contribution workflow, branch and commit conventions (verified) — exports: — — tests: — — 321 lines
 - `.github/ISSUE_TEMPLATE/config.yml` — `project-config` — Issue template chooser configuration (verified) — exports: — — tests: — — 14 lines
-- `.github/SECURITY.md` — `project-config` — Security reporting policy (verified) — exports: — — tests: — — 124 lines
+- `.github/SECURITY.md` — `project-config` — Security reporting policy (verified) — exports: — — tests: — — 123 lines
 - `.github/dependabot.yml` — `project-config` — Dependabot update configuration (verified) — exports: — — tests: — — 75 lines
 - `.github/workflows/build.yml` — `project-config` — Release-only CI workflow: quality gates, build and GitHub release (verified) — exports: — — tests: — — 306 lines
-- `.gitignore` — `project-config` — Git ignore rules for build output, local configs and caches (verified) — exports: — — tests: — — 130 lines
+- `.gitignore` — `project-config` — Git ignore rules for build output, local configs and caches (verified) — exports: — — tests: — — 129 lines
 - `.husky/commit-msg` — `project-config` — Husky commit-message hook: commitlint (verified) — exports: — — tests: — — 2 lines
 - `.husky/pre-commit` — `project-config` — Husky pre-commit hook: hygiene, advisory checks and lint-staged (verified) — exports: — — tests: — — 6 lines
 - `.npmrc` — `project-config` — Sensitive configuration or local data file (content intentionally not indexed) (structural) — exports: — — tests: — — 0 lines
@@ -24,12 +24,12 @@
 - `config/dependency-cruiser.cjs` — `project-config` — Architecture boundary rules enforced by dependency-cruiser (verified) — exports: `allowed`, `forbidden`, `options` — tests: — — 170 lines
 - `config/jscpd.json` — `project-config` — Duplicate-code detection configuration (verified) — exports: — — tests: — — 22 lines
 - `config/semgrep.yml` — `project-config` — Semgrep security scanning rules configuration (verified) — exports: — — tests: — — 161 lines
-- `config/tsconfig.app.json` — `project-config` — TypeScript configuration for the renderer project (verified) — exports: — — tests: — — 49 lines
-- `config/tsconfig.node.json` — `project-config` — TypeScript configuration for Electron main/preload output (verified) — exports: — — tests: — — 35 lines
-- `config/tsconfig.node.test.json` — `project-config` — TypeScript configuration covering Electron tests (verified) — exports: — — tests: — — 27 lines
+- `config/tsconfig.app.json` — `project-config` — TypeScript configuration for the renderer project (verified) — exports: — — tests: — — 48 lines
+- `config/tsconfig.node.json` — `project-config` — TypeScript configuration for Electron main/preload output (verified) — exports: — — tests: — — 34 lines
+- `config/tsconfig.node.test.json` — `project-config` — TypeScript configuration covering Electron tests (verified) — exports: — — tests: — — 26 lines
 - `config/vite.aliases.mts` — `project-config` — Shared Vite path alias map (verified) — exports: `viteAliases` — tests: — — 15 lines
 - `docs/ARCHITECTURE.md` — `documentation` — Authoritative architecture, process boundaries and import rules (verified) — exports: — — tests: — — 1030 lines
-- `docs/CODING_STANDARD.md` — `documentation` — Authoritative coding standard and quality gates (verified) — exports: — — tests: — — 418 lines
+- `docs/CODING_STANDARD.md` — `documentation` — Authoritative coding standard and quality gates (verified) — exports: — — tests: — — 417 lines
 - `docs/ROADMAP.md` — `documentation` — Maintainer roadmap of active work areas (verified) — exports: — — tests: — — 37 lines
 - `docs/TERMINOLOGY.md` — `documentation` — Terminology standard for UI, code and translations (verified) — exports: — — tests: — — 150 lines
 - `docs/screenshots/ai-draft.png` — `documentation` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
@@ -50,7 +50,7 @@
 - `eslint.config.mjs` — `project-config` — ESLint flat configuration including architecture import boundaries (verified) — exports: `default` — tests: — — 432 lines
 - `installer/installer.nsh` — `project-config` — NSIS installer customization script (verified) — exports: — — tests: — — 200 lines
 - `package-lock.json` — `project-config` — npm dependency lockfile (metadata only, not parsed) (verified) — exports: — — tests: — — 16827 lines
-- `package.json` — `project-config` — Project manifest, npm scripts, dependencies, build and tool configuration (verified) — exports: — — tests: `src/__tests__/architecture/declaration-consistency-gate.test.ts`, `src/__tests__/architecture/knip-dead-code-gate.test.ts` (+3 more) — 400 lines
+- `package.json` — `project-config` — Project manifest, npm scripts, dependencies, build and tool configuration (verified) — exports: — — tests: `src/__tests__/architecture/declaration-consistency-gate.test.ts`, `src/__tests__/architecture/knip-dead-code-gate.test.ts` (+3 more) — 399 lines
 - `patches/eslint-plugin-react+7.37.5.patch` — `project-config` — patch-package patch applied after npm install (verified) — exports: — — tests: — — 27 lines
 - `resources/icon.ico` — `project-config` — Windows application icon asset (binary) (verified) — exports: (binary) — tests: — — 0 lines
 - `resources/icon.png` — `project-config` — Application icon asset (binary) (verified) — exports: (binary) — tests: — — 0 lines
@@ -61,7 +61,7 @@
 - `scripts/check-electron-security.d.mts` — `tooling-scripts` — Type declarations for the Electron security gate (verified) — exports: `Classification`, `ElectronegativityRow`, `classify`, `formatCounts`, `parseCsv` — tests: — — 36 lines
 - `scripts/check-electron-security.mjs` — `tooling-scripts` — Runs Electronegativity and fails on HIGH/CRITICAL findings (verified) — exports: `classify`, `formatCounts`, `parseCsv` — tests: `src/__tests__/architecture/electron-security-gate.test.ts` — 245 lines
 - `scripts/check-file-sizes.mjs` — `tooling-scripts` — Enforces source file line-count limits (verified) — exports: — — tests: — — 79 lines
-- `scripts/check-repo-hygiene.mjs` — `tooling-scripts` — Fails when generated artifacts or non-portable paths are tracked (verified) — exports: — — tests: — — 74 lines
+- `scripts/check-repo-hygiene.mjs` — `tooling-scripts` — Fails when generated artifacts or non-portable paths are tracked (verified) — exports: — — tests: — — 73 lines
 - `scripts/check-semgrep.mjs` — `tooling-scripts` — Runs Semgrep on production sources and fails on ERROR findings (verified) — exports: — — tests: — — 108 lines
 - `scripts/check-type-coverage.mjs` — `tooling-scripts` — Runs type-coverage thresholds for renderer and node projects (verified) — exports: — — tests: — — 51 lines
 - `scripts/check-version-consistency.mjs` — `tooling-scripts` — Checks README version badge and release tag consistency (verified) — exports: — — tests: — — 89 lines
@@ -71,5 +71,5 @@
 - `security/audit-exceptions.json` — `project-config` — Allowlisted dependency audit exceptions with reasons (verified) — exports: — — tests: — — 27 lines
 - `src/public/icon.png` — `project-config` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines
 - `tsconfig.json` — `project-config` — Root TypeScript solution configuration with path aliases and project references (verified) — exports: — — tests: — — 27 lines
-- `vite.config.mts` — `project-config` — Vite renderer build/dev configuration and PDF.js asset staging (verified) — exports: `default` — tests: — — 240 lines
-- `vitest.config.mts` — `project-config` — Vitest renderer/main test projects, aliases and coverage thresholds (verified) — exports: `default` — tests: — — 120 lines
+- `vite.config.mts` — `project-config` — Vite renderer build/dev configuration and PDF.js asset staging (verified) — exports: `default` — tests: — — 239 lines
+- `vitest.config.mts` — `project-config` — Vitest renderer/main test projects, aliases and coverage thresholds (verified) — exports: `default` — tests: — — 119 lines

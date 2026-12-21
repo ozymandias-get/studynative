@@ -30,8 +30,18 @@ describe('CSP builders', () => {
     expect(build()).toContain("default-src 'self' blob: local-pdf:")
   })
 
-  it.each(builders)('%s includes frame-src with gemini.google.com', (_name, build) => {
-    expect(build()).toContain('gemini.google.com')
+  it.each(builders)("%s forbids frames with frame-src 'none'", (_name, build) => {
+    const frameSrc = build()
+      .split(';')
+      .find((s) => s.trim().startsWith('frame-src'))
+      ?.trim()
+    expect(frameSrc).toBe("frame-src 'none'")
+    expect(build()).not.toContain('gemini.google.com')
+  })
+
+  it.each(builders)('%s keeps blob PDF worker rules', (_name, build) => {
+    expect(build()).toContain('child-src blob:')
+    expect(build()).toContain("worker-src 'self' blob:")
   })
 
   it.each(builders)('%s keeps connect-src limited to the PDF pipeline', (_name, build) => {

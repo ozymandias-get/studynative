@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 describe('usePdfViewerMenuItems', () => {
   const t = (key: string) => key
-  const tt = (key: string) => key
   const handleAreaScreenshot = vi.fn()
   const extractCurrentPageText = vi.fn(() => 'page text')
   const handleFullPageScreenshot = vi.fn(async () => {})
@@ -19,20 +18,18 @@ describe('usePdfViewerMenuItems', () => {
   })
   const startTransition = vi.fn((fn: () => void) => fn())
 
-  const setup = () =>
-    renderHook(() =>
-      usePdfViewerMenuItems({
-        t,
-        tt,
-        handleAreaScreenshot,
-        extractCurrentPageTextRef: { current: extractCurrentPageText },
-        handleFullPageScreenshotRef: { current: handleFullPageScreenshot },
-        setContextMenu,
-        contextMenuPointRef,
-        setViewerReloadKey,
-        startTransition
-      })
-    )
+  const makeInput = (translate: (key: string) => string = t) => ({
+    t: translate,
+    handleAreaScreenshot,
+    extractCurrentPageTextRef: { current: extractCurrentPageText },
+    handleFullPageScreenshotRef: { current: handleFullPageScreenshot },
+    setContextMenu,
+    contextMenuPointRef,
+    setViewerReloadKey,
+    startTransition
+  })
+
+  const setup = () => renderHook(() => usePdfViewerMenuItems(makeInput()))
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -119,6 +116,32 @@ describe('usePdfViewerMenuItems', () => {
 
     result.current.menuItems[1].onClick()
     expect(handleFullPageScreenshot).toHaveBeenCalledWith({ x: 420, y: 260 })
+  })
+
+  it('translates all four labels through the single t function and refreshes on language change', () => {
+    const { result, rerender } = renderHook(
+      ({ translate }: { translate: (key: string) => string }) =>
+        usePdfViewerMenuItems(makeInput(translate)),
+      { initialProps: { translate: (key: string) => `en:${key}` } }
+    )
+
+    expect(result.current.menuItems.map((item) => item.label)).toEqual([
+      'en:pdf_add_current_page_text_to_ai',
+      'en:pdf_send_page_as_image',
+      'en:ctx_crop_screenshot_ai',
+      '',
+      'en:ctx_reload'
+    ])
+
+    rerender({ translate: (key: string) => `tr:${key}` })
+
+    expect(result.current.menuItems.map((item) => item.label)).toEqual([
+      'tr:pdf_add_current_page_text_to_ai',
+      'tr:pdf_send_page_as_image',
+      'tr:ctx_crop_screenshot_ai',
+      '',
+      'tr:ctx_reload'
+    ])
   })
 
   it('forwards no point to either AI action when nothing was right-clicked', () => {

@@ -1,8 +1,9 @@
 import type { UpdateCheckResult } from '@shared-core/types'
 
 import { Button, InlineSpinner } from '@shared/ui/components/primitives'
-import { DownloadIcon } from '@ui/components/Icons'
+import { AppIcon } from '@ui/components/Icons'
 
+import { Download01Icon } from '@hugeicons/core-free-icons'
 import { memo, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 
 type UpdateStatus = 'idle' | 'checking' | 'available' | 'latest' | 'error'
@@ -152,7 +153,7 @@ const UpdatesCard = memo(
               onClick={() => void openReleasesPage()}
               className="shrink-0 gap-1.5"
             >
-              <DownloadIcon className="size-3.5" />
+              <AppIcon icon={Download01Icon} className="size-3.5" />
               {t('download_from_github')}
             </Button>
             <Button

@@ -21,7 +21,6 @@ export const VALID_MODES = ['working-tree', 'tracked']
 export const EXCLUDED_PREFIXES = [
   'node_modules/',
   'dist/',
-  'dist-electron/',
   'release/',
   'coverage/',
   '.cache/',

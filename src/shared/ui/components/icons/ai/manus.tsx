@@ -1,6 +1,6 @@
-import type { IconProps } from '../iconProps'
+import type { BrandIconProps } from '../brandIconProps'
 
-export default function AiBrandIcon({ className = 'w-5 h-5' }: IconProps) {
+export default function AiBrandIcon({ className = 'w-5 h-5' }: BrandIconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd">
       <path d="M8.047 1.163A.936.936 0 119.863.709c.063.256.132.508.2.76l.005.016c.158.58.315 1.16.416 1.771a.936.936 0 11-1.847.305c-.085-.517-.203-.949-.346-1.473v-.002c-.075-.274-.157-.573-.244-.923zM3.67 2.753a.936.936 0 00.428 1.252c.667.327 1.245.65 1.818 1.295a.936.936 0 001.4-1.242C6.5 3.138 5.66 2.687 4.922 2.325a.936.936 0 00-1.252.428z" />

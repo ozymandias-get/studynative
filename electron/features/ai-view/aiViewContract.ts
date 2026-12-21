@@ -167,10 +167,6 @@ function parseUrl(value: unknown): string | null {
   }
 }
 
-export function parseDelta(value: unknown): -1 | 1 | null {
-  return value === -1 || value === 1 ? value : null
-}
-
 function parseComposerToken(value: unknown): string | null {
   if (value === undefined) return null
   if (
