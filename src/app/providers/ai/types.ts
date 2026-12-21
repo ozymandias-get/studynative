@@ -80,7 +80,7 @@ interface AiContextState {
 }
 
 /** Yalnızca sekme listesi (aktif sekme değişince referans genelde aynı kalır). */
-export type AiTabsListSliceState = Pick<AiContextState, 'tabs'>
+type AiTabsListSliceState = Pick<AiContextState, 'tabs'>
 
 /** Aktif sekme ve seçili model (liste uzunluğu değişmeden güncellenebilir). */
 export type AiTabFocusSliceState = Pick<AiContextState, 'activeTabId' | 'currentAI'>

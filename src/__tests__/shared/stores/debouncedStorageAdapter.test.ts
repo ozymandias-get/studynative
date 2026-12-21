@@ -37,7 +37,6 @@ describe('createDebouncedStorageAdapter', () => {
 
   afterEach(() => {
     setItemSpy.mockRestore()
-    vi.useRealTimers()
   })
 
   it('coalesces rapid writes into one', () => {

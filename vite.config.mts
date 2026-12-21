@@ -192,8 +192,7 @@ const VENDOR_CHUNKS = [
   { test: /i18next|react-i18next/, name: 'vendor-i18n' },
   { test: /@tanstack\/react-query/, name: 'vendor-query' },
   { test: /pdfjs-dist/, name: 'vendor-pdf' },
-  { test: /zustand/, name: 'vendor-state' },
-  { test: /(?:clsx|tailwind-merge)/, name: 'vendor-ui-utils' }
+  { test: /zustand/, name: 'vendor-state' }
 ] as const
 
 export default defineConfig(({ mode }) => ({

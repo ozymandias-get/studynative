@@ -492,50 +492,46 @@ describe('usePdfTextActions', () => {
 
     it('leaves the previous pill untouched for an emptied selection on a detached anchor', async () => {
       vi.useFakeTimers()
-      try {
-        const harness = mountHook()
-        const textNode = harness.container.querySelector('span')!.firstChild!
+      const harness = mountHook()
+      const textNode = harness.container.querySelector('span')!.firstChild!
 
-        // Establish a live selection first, so there is state to protect.
-        vi.spyOn(window, 'getSelection').mockReturnValue(quickSelectionOn(textNode))
-        act(() => {
-          pressAndRelease(harness.container)
-        })
-        // Fake timers provide their own requestAnimationFrame, so the frame is
-        // driven by the clock rather than by flushFrames().
-        await act(async () => {
-          vi.advanceTimersByTime(32)
-        })
-        expect(harness.container.classList.contains(SELECTION_ACTIVE_CLASS)).toBe(true)
+      // Establish a live selection first, so there is state to protect.
+      vi.spyOn(window, 'getSelection').mockReturnValue(quickSelectionOn(textNode))
+      act(() => {
+        pressAndRelease(harness.container)
+      })
+      // Fake timers provide their own requestAnimationFrame, so the frame is
+      // driven by the clock rather than by flushFrames().
+      await act(async () => {
+        vi.advanceTimersByTime(32)
+      })
+      expect(harness.container.classList.contains(SELECTION_ACTIVE_CLASS)).toBe(true)
 
-        // The page is now swapped out and the browser collapses the selection.
-        harness.container.remove()
-        ;(window.getSelection as ReturnType<typeof vi.fn>).mockReturnValue(
-          makeSelection({
-            text: '',
-            // A collapsed selection is caught by the earlier bail-out, so the
-            // anchor guard is only observable for a non-collapsed range whose
-            // text is empty — exactly what a detach leaves behind.
-            isCollapsed: false,
-            anchorNode: textNode,
-            focusNode: textNode,
-            commonAncestor: textNode
-          })
-        )
-
-        act(() => {
-          document.dispatchEvent(new Event('selectionchange'))
+      // The page is now swapped out and the browser collapses the selection.
+      harness.container.remove()
+      ;(window.getSelection as ReturnType<typeof vi.fn>).mockReturnValue(
+        makeSelection({
+          text: '',
+          // A collapsed selection is caught by the earlier bail-out, so the
+          // anchor guard is only observable for a non-collapsed range whose
+          // text is empty — exactly what a detach leaves behind.
+          isCollapsed: false,
+          anchorNode: textNode,
+          focusNode: textNode,
+          commonAncestor: textNode
         })
-        await act(async () => {
-          vi.advanceTimersByTime(200)
-        })
+      )
 
-        // Stale state is kept rather than cleared from a torn-down page.
-        expect(harness.onTextSelection).toHaveBeenCalledTimes(1)
-        expect(harness.container.classList.contains(SELECTION_ACTIVE_CLASS)).toBe(true)
-      } finally {
-        vi.useRealTimers()
-      }
+      act(() => {
+        document.dispatchEvent(new Event('selectionchange'))
+      })
+      await act(async () => {
+        vi.advanceTimersByTime(200)
+      })
+
+      // Stale state is kept rather than cleared from a torn-down page.
+      expect(harness.onTextSelection).toHaveBeenCalledTimes(1)
+      expect(harness.container.classList.contains(SELECTION_ACTIVE_CLASS)).toBe(true)
     })
   })
 
@@ -558,35 +554,31 @@ describe('usePdfTextActions', () => {
 
     it('restores normal behaviour once the lock expires', async () => {
       vi.useFakeTimers()
-      try {
-        const harness = mountHook()
-        const textNode = harness.container.querySelector('span')!.firstChild!
-        vi.spyOn(window, 'getSelection').mockReturnValue(quickSelectionOn(textNode))
+      const harness = mountHook()
+      const textNode = harness.container.querySelector('span')!.firstChild!
+      vi.spyOn(window, 'getSelection').mockReturnValue(quickSelectionOn(textNode))
 
-        act(() => {
-          harness.container.dispatchEvent(new Event('scroll'))
-        })
-        act(() => {
-          vi.advanceTimersByTime(149)
-          pressAndRelease(harness.container)
-        })
+      act(() => {
+        harness.container.dispatchEvent(new Event('scroll'))
+      })
+      act(() => {
+        vi.advanceTimersByTime(149)
+        pressAndRelease(harness.container)
+      })
 
-        act(() => {
-          vi.advanceTimersByTime(1)
-        })
-        act(() => {
-          pressAndRelease(harness.container)
-        })
-        // vi.useFakeTimers() installs its own requestAnimationFrame, so the
-        // scheduled frame is driven by the clock rather than by flushFrames().
-        await act(async () => {
-          vi.advanceTimersByTime(32)
-        })
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      act(() => {
+        pressAndRelease(harness.container)
+      })
+      // vi.useFakeTimers() installs its own requestAnimationFrame, so the
+      // scheduled frame is driven by the clock rather than by flushFrames().
+      await act(async () => {
+        vi.advanceTimersByTime(32)
+      })
 
-        expect(harness.onTextSelection).toHaveBeenCalledWith('quick', expect.anything())
-      } finally {
-        vi.useRealTimers()
-      }
+      expect(harness.onTextSelection).toHaveBeenCalledWith('quick', expect.anything())
     })
 
     it('does not lock for a scroll that happened outside the container', () => {
@@ -754,28 +746,24 @@ describe('usePdfTextActions', () => {
     it('uses requestIdleCallback when the browser provides it', async () => {
       vi.useFakeTimers()
       const { idleCallbacks } = installIdleStub()
-      try {
-        const harness = mountExtraction()
+      const harness = mountExtraction()
 
-        act(() => {
-          harness.result.current.extractCurrentPageText()
-        })
+      act(() => {
+        harness.result.current.extractCurrentPageText()
+      })
 
-        expect(idleCallbacks).toHaveLength(1)
-        // A forced timeout is required: without one the callback can be starved
-        // indefinitely and the selected text never reaches the AI.
-        expect(idleCallbacks[0].options).toEqual({ timeout: 2000 })
+      expect(idleCallbacks).toHaveLength(1)
+      // A forced timeout is required: without one the callback can be starved
+      // indefinitely and the selected text never reaches the AI.
+      expect(idleCallbacks[0].options).toEqual({ timeout: 2000 })
 
-        await act(async () => {
-          idleCallbacks[0].cb({ didTimeout: false, timeRemaining: () => 10 } as IdleDeadline)
-        })
+      await act(async () => {
+        idleCallbacks[0].cb({ didTimeout: false, timeRemaining: () => 10 } as IdleDeadline)
+      })
 
-        expect(harness.onTextExtracted).toHaveBeenCalledTimes(1)
-        expect(harness.onTextExtracted.mock.calls[0][0]).toContain('quick')
-        expect(harness.onNoTextFound).not.toHaveBeenCalled()
-      } finally {
-        vi.useRealTimers()
-      }
+      expect(harness.onTextExtracted).toHaveBeenCalledTimes(1)
+      expect(harness.onTextExtracted.mock.calls[0][0]).toContain('quick')
+      expect(harness.onNoTextFound).not.toHaveBeenCalled()
     })
 
     it('drops a deferred extraction when the page changed before it ran', async () => {
@@ -829,63 +817,55 @@ describe('usePdfTextActions', () => {
       vi.useFakeTimers()
       vi.stubGlobal('requestIdleCallback', undefined)
       vi.stubGlobal('cancelIdleCallback', undefined)
-      try {
-        const harness = mountExtraction()
+      const harness = mountExtraction()
 
-        act(() => {
-          harness.result.current.extractCurrentPageText()
-        })
-        // Nothing runs immediately; the delay lets the page render settle.
-        expect(harness.onTextExtracted).not.toHaveBeenCalled()
+      act(() => {
+        harness.result.current.extractCurrentPageText()
+      })
+      // Nothing runs immediately; the delay lets the page render settle.
+      expect(harness.onTextExtracted).not.toHaveBeenCalled()
 
-        await act(async () => {
-          vi.advanceTimersByTime(499)
-        })
-        expect(harness.onTextExtracted).not.toHaveBeenCalled()
+      await act(async () => {
+        vi.advanceTimersByTime(499)
+      })
+      expect(harness.onTextExtracted).not.toHaveBeenCalled()
 
-        await act(async () => {
-          vi.advanceTimersByTime(1)
-        })
+      await act(async () => {
+        vi.advanceTimersByTime(1)
+      })
 
-        expect(harness.onTextExtracted).toHaveBeenCalledTimes(1)
-        expect(harness.onTextExtracted.mock.calls[0][0]).toContain('quick')
-      } finally {
-        vi.useRealTimers()
-      }
+      expect(harness.onTextExtracted).toHaveBeenCalledTimes(1)
+      expect(harness.onTextExtracted.mock.calls[0][0]).toContain('quick')
     })
 
     it('reports "no text" when the page layer carries nothing', async () => {
       vi.useFakeTimers()
       vi.stubGlobal('requestIdleCallback', undefined)
       vi.stubGlobal('cancelIdleCallback', undefined)
-      try {
-        const page = nextPage++
-        const { container } = buildContainer(false)
-        const containerRef = { current: container } as RefObject<HTMLElement | null>
-        const onTextExtracted = vi.fn()
-        const onNoTextFound = vi.fn()
-        const { result } = renderHook(() =>
-          usePdfTextActions({
-            containerRef,
-            currentPage: page,
-            onTextSelection: vi.fn(),
-            onTextExtracted,
-            onNoTextFound
-          })
-        )
-
-        act(() => {
-          result.current.extractCurrentPageText()
+      const page = nextPage++
+      const { container } = buildContainer(false)
+      const containerRef = { current: container } as RefObject<HTMLElement | null>
+      const onTextExtracted = vi.fn()
+      const onNoTextFound = vi.fn()
+      const { result } = renderHook(() =>
+        usePdfTextActions({
+          containerRef,
+          currentPage: page,
+          onTextSelection: vi.fn(),
+          onTextExtracted,
+          onNoTextFound
         })
-        await act(async () => {
-          vi.advanceTimersByTime(500)
-        })
+      )
 
-        expect(onTextExtracted).not.toHaveBeenCalled()
-        expect(onNoTextFound).toHaveBeenCalledTimes(1)
-      } finally {
-        vi.useRealTimers()
-      }
+      act(() => {
+        result.current.extractCurrentPageText()
+      })
+      await act(async () => {
+        vi.advanceTimersByTime(500)
+      })
+
+      expect(onTextExtracted).not.toHaveBeenCalled()
+      expect(onNoTextFound).toHaveBeenCalledTimes(1)
     })
 
     it('cancels a pending extraction on unmount', () => {

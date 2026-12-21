@@ -114,7 +114,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  vi.useRealTimers()
   document.body.innerHTML = ''
 })
 

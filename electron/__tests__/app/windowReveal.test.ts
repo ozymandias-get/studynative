@@ -119,25 +119,21 @@ describe('windowReveal', () => {
 
   it('cancels pending dom-ready and did-finish-load reveal timers when cleared', () => {
     vi.useFakeTimers()
-    try {
-      const { window, webContentsEmitter } = createWindowMock()
-      const clearRevealTimer = configureWindowReveal({
-        window: window as any,
-        isDev: false,
-        devServerUrl: 'http://localhost:5173',
-        revealTimeoutMs: 1000,
-        domReadyRevealDelayMs: 100,
-        didFinishLoadRevealDelayMs: 150
-      })
+    const { window, webContentsEmitter } = createWindowMock()
+    const clearRevealTimer = configureWindowReveal({
+      window: window as any,
+      isDev: false,
+      devServerUrl: 'http://localhost:5173',
+      revealTimeoutMs: 1000,
+      domReadyRevealDelayMs: 100,
+      didFinishLoadRevealDelayMs: 150
+    })
 
-      webContentsEmitter.emit('dom-ready')
-      webContentsEmitter.emit('did-finish-load')
-      clearRevealTimer()
-      vi.advanceTimersByTime(1500)
+    webContentsEmitter.emit('dom-ready')
+    webContentsEmitter.emit('did-finish-load')
+    clearRevealTimer()
+    vi.advanceTimersByTime(1500)
 
-      expect(window.show).not.toHaveBeenCalled()
-    } finally {
-      vi.useRealTimers()
-    }
+    expect(window.show).not.toHaveBeenCalled()
   })
 })

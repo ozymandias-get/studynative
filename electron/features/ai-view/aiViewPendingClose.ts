@@ -14,7 +14,7 @@ import type { ManagedAiView } from './aiViewState.js'
  * back. The timeout only covers a close that never settles; it is not a retry
  * loop.
  */
-export const PLATFORM_VIEW_CLOSE_TIMEOUT_MS = 1000
+const PLATFORM_VIEW_CLOSE_TIMEOUT_MS = 1000
 
 /**
  * A guest whose close was requested by the normal teardown path but has not

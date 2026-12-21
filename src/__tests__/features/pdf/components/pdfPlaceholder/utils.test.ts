@@ -6,7 +6,7 @@ import {
   processRecentItems
 } from '@features/pdf/ui/components/pdfPlaceholder/pdfPlaceholderUtils'
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 describe('getProgressRatio', () => {
   it.each([
@@ -39,10 +39,6 @@ describe('getProgressRatio', () => {
 describe('formatRelativeTime', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   // Two dimensions, one table: the magnitude picks the bucket, the locale picks
@@ -131,10 +127,6 @@ describe('groupRecentItems', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2025-01-15T12:00:00Z'))
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('returns single "all" group when no items have timestamps', () => {

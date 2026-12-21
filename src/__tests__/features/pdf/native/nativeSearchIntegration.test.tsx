@@ -35,7 +35,7 @@ import {
   searchLayerOf
 } from './nativeSearchGeometry'
 import { installFakeAnimationFrames, type FakeAnimationFrames } from './frameTestUtils'
-import { stubMatchMedia } from './matchMediaTestUtils'
+import { stubMatchMedia } from '../../../matchMediaTestUtils'
 
 const mocks = vi.hoisted(() => ({
   getDocument: vi.fn(),
@@ -138,17 +138,14 @@ async function mountReady(options: {
   return { container, geometry }
 }
 
-let matchMediaSpy: ReturnType<typeof stubMatchMedia>
-
 beforeEach(() => {
   vi.clearAllMocks()
   frames = installFakeAnimationFrames({ queue: 'map' })
-  matchMediaSpy = stubMatchMedia(false)
+  stubMatchMedia(false)
   usePdfSearchStore.setState({ isOpen: true })
 })
 
 afterEach(() => {
-  matchMediaSpy.mockRestore()
   vi.unstubAllGlobals()
   usePdfSearchStore.setState({ isOpen: false })
 })
@@ -190,19 +187,15 @@ describe('search UI on the native viewer', () => {
     const { container, geometry } = await mountReady({ textItems: { 1: ['lupus nephritis'] } })
 
     vi.useFakeTimers()
-    try {
-      const input = screen.getByPlaceholderText('search_placeholder')
-      fireEvent.change(input, { target: { value: 'nephritis' } })
-      expect(highlightsIn(searchLayerOf(container))).toHaveLength(0)
+    const input = screen.getByPlaceholderText('search_placeholder')
+    fireEvent.change(input, { target: { value: 'nephritis' } })
+    expect(highlightsIn(searchLayerOf(container))).toHaveLength(0)
 
-      act(() => {
-        vi.advanceTimersByTime(300)
-      })
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
 
-      expect(highlightsIn(searchLayerOf(container))).toHaveLength(1)
-    } finally {
-      vi.useRealTimers()
-    }
+    expect(highlightsIn(searchLayerOf(container))).toHaveLength(1)
     geometry.restore()
   })
 })

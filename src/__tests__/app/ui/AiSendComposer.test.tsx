@@ -516,23 +516,19 @@ describe('AiSendComposer (compact draft)', () => {
 
   describe('close lifecycle', () => {
     it('unmounts the panel synchronously on close', () => {
-      try {
-        renderComposer(
-          <AiSendComposer
-            items={[textItem('t1', 'hello')]}
-            onClearAll={vi.fn()}
-            onSend={vi.fn()}
-            autoSend
-          />
-        )
-        fireEvent.click(screen.getByTestId('ai-draft-badge'))
-        fireEvent.click(screen.getByRole('button', { name: 'ai_draft_close' }))
+      renderComposer(
+        <AiSendComposer
+          items={[textItem('t1', 'hello')]}
+          onClearAll={vi.fn()}
+          onSend={vi.fn()}
+          autoSend
+        />
+      )
+      fireEvent.click(screen.getByTestId('ai-draft-badge'))
+      fireEvent.click(screen.getByRole('button', { name: 'ai_draft_close' }))
 
-        expect(screen.queryByTestId('ai-draft-panel')).not.toBeInTheDocument()
-        expect(screen.getByTestId('ai-draft-badge')).toBeInTheDocument()
-      } finally {
-        vi.useRealTimers()
-      }
+      expect(screen.queryByTestId('ai-draft-panel')).not.toBeInTheDocument()
+      expect(screen.getByTestId('ai-draft-badge')).toBeInTheDocument()
     })
 
     it('reopens the panel after a failed send that happened while it was closed', async () => {

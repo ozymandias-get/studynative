@@ -12,7 +12,7 @@ import { readReadingHistory } from '@features/pdf/hooks/readingHistoryRepository
 import { resetReadingProgressStore } from '@features/pdf/hooks/useReadingProgressPersistence'
 
 import { act, render } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 interface HostProps {
   path: string | null
@@ -46,10 +46,6 @@ beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
   resetReadingProgressStore()
-})
-
-afterEach(() => {
-  vi.useRealTimers()
 })
 
 describe('reading progress inside the debounce window', () => {

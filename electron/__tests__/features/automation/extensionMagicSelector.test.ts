@@ -478,61 +478,57 @@ describe('chrome magic selector content script', () => {
 
   it('supports Master-parity 3-stage guided setup with safe typing, draft preservation and pair transfer', async () => {
     vi.useFakeTimers()
-    try {
-      const harness = createHarness()
-      const composer = document.createElement('div')
-      composer.setAttribute('contenteditable', 'true')
-      composer.setAttribute('role', 'textbox')
-      composer.className = 'ProseMirror'
-      composer.textContent = 'existing draft '
-      const sendBtn = document.createElement('button')
-      sendBtn.setAttribute('aria-label', 'Mesaj gönder')
-      const pageSendClick = vi.fn()
-      sendBtn.addEventListener('click', pageSendClick)
-      const shell = document.createElement('div')
-      shell.setAttribute('data-composer-body', '')
-      shell.append(composer, sendBtn)
-      document.body.append(shell)
+    const harness = createHarness()
+    const composer = document.createElement('div')
+    composer.setAttribute('contenteditable', 'true')
+    composer.setAttribute('role', 'textbox')
+    composer.className = 'ProseMirror'
+    composer.textContent = 'existing draft '
+    const sendBtn = document.createElement('button')
+    sendBtn.setAttribute('aria-label', 'Mesaj gönder')
+    const pageSendClick = vi.fn()
+    sendBtn.addEventListener('click', pageSendClick)
+    const shell = document.createElement('div')
+    shell.setAttribute('data-composer-body', '')
+    shell.append(composer, sendBtn)
+    document.body.append(shell)
 
-      harness.init({ field: 'pair', mode: 'guided' })
+    harness.init({ field: 'pair', mode: 'guided' })
 
-      // Stage 1: select message input area
-      pointerDown(composer)
-      expect(composer.textContent).toBe('existing draft ')
+    // Stage 1: select message input area
+    pointerDown(composer)
+    expect(composer.textContent).toBe('existing draft ')
 
-      // Stage 2: type inside selected composer without Enter submitting
-      const enterEvent = new window.KeyboardEvent('keydown', {
-        key: 'Enter',
-        bubbles: true,
-        cancelable: true
-      })
-      trustedEvent(enterEvent)
-      composer.dispatchEvent(enterEvent)
-      expect(enterEvent.defaultPrevented).toBe(true)
-      expect(pageSendClick).not.toHaveBeenCalled()
+    // Stage 2: type inside selected composer without Enter submitting
+    const enterEvent = new window.KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true
+    })
+    trustedEvent(enterEvent)
+    composer.dispatchEvent(enterEvent)
+    expect(enterEvent.defaultPrevented).toBe(true)
+    expect(pageSendClick).not.toHaveBeenCalled()
 
-      // Advance cleanly or click send button in Stage 3
-      vi.advanceTimersByTime(200)
-      pointerDown(sendBtn)
+    // Advance cleanly or click send button in Stage 3
+    vi.advanceTimersByTime(200)
+    pointerDown(sendBtn)
 
-      // Review panel appears with StudyNative'e Aktar
-      const ui = (
-        globalThis as {
-          __studynativePickerTestUi?: { panel?: HTMLElement; panelTitle?: HTMLElement }
-        }
-      ).__studynativePickerTestUi
-      expect(ui?.panel?.style.display).toBe('block')
-      expect(ui?.panelTitle?.textContent).toContain('hazır')
+    // Review panel appears with StudyNative'e Aktar
+    const ui = (
+      globalThis as {
+        __studynativePickerTestUi?: { panel?: HTMLElement; panelTitle?: HTMLElement }
+      }
+    ).__studynativePickerTestUi
+    expect(ui?.panel?.style.display).toBe('block')
+    expect(ui?.panelTitle?.textContent).toContain('hazır')
 
-      clickButton(shadowActionButton('confirm'))
-      const result = harness.sent.find((message) => message.type === 'selector_pick_result')
-      expect(result?.field).toBe('pair')
-      expect(result?.payload?.input?.selector).toBeTruthy()
-      expect(result?.payload?.button?.selector).toBe('button[aria-label="Mesaj gönder"]')
-      expect(pageSendClick).not.toHaveBeenCalled()
-    } finally {
-      vi.useRealTimers()
-    }
+    clickButton(shadowActionButton('confirm'))
+    const result = harness.sent.find((message) => message.type === 'selector_pick_result')
+    expect(result?.field).toBe('pair')
+    expect(result?.payload?.input?.selector).toBeTruthy()
+    expect(result?.payload?.button?.selector).toBe('button[aria-label="Mesaj gönder"]')
+    expect(pageSendClick).not.toHaveBeenCalled()
   })
 
   it('accepts a visible editor even when a hidden responsive duplicate shares the selector', () => {
@@ -583,69 +579,61 @@ describe('chrome magic selector content script', () => {
 
   it('refuses a manual pair whose button belongs to another form', () => {
     vi.useFakeTimers()
-    try {
-      const harness = createHarness()
-      const firstForm = document.createElement('form')
-      const composer = document.createElement('textarea')
-      composer.setAttribute('data-testid', 'prompt')
-      firstForm.appendChild(composer)
-      const secondForm = document.createElement('form')
-      const sendBtn = document.createElement('button')
-      sendBtn.setAttribute('data-testid', 'send-button')
-      secondForm.appendChild(sendBtn)
-      document.body.append(firstForm, secondForm)
+    const harness = createHarness()
+    const firstForm = document.createElement('form')
+    const composer = document.createElement('textarea')
+    composer.setAttribute('data-testid', 'prompt')
+    firstForm.appendChild(composer)
+    const secondForm = document.createElement('form')
+    const sendBtn = document.createElement('button')
+    sendBtn.setAttribute('data-testid', 'send-button')
+    secondForm.appendChild(sendBtn)
+    document.body.append(firstForm, secondForm)
 
-      harness.init({ field: 'pair', mode: 'guided' })
-      pointerDown(composer)
-      vi.advanceTimersByTime(200)
-      pointerDown(sendBtn)
-      clickButton(shadowActionButton('confirm'))
+    harness.init({ field: 'pair', mode: 'guided' })
+    pointerDown(composer)
+    vi.advanceTimersByTime(200)
+    pointerDown(sendBtn)
+    clickButton(shadowActionButton('confirm'))
 
-      const ui = (globalThis as { __studynativePickerTestUi?: { panelMessage?: HTMLElement } })
-        .__studynativePickerTestUi
-      expect(ui?.panelMessage?.textContent).toContain('aynı mesaj alanına ait değil')
-      expect(harness.sent.some((message) => message.type === 'selector_pick_result')).toBe(false)
-    } finally {
-      vi.useRealTimers()
-    }
+    const ui = (globalThis as { __studynativePickerTestUi?: { panelMessage?: HTMLElement } })
+      .__studynativePickerTestUi
+    expect(ui?.panelMessage?.textContent).toContain('aynı mesaj alanına ait değil')
+    expect(harness.sent.some((message) => message.type === 'selector_pick_result')).toBe(false)
   })
 
   it('refuses a same-form pair whose button belongs to a second composer', () => {
     vi.useFakeTimers()
-    try {
-      const harness = createHarness()
-      const form = document.createElement('form')
-      const firstShell = document.createElement('div')
-      firstShell.setAttribute('data-composer-body', '')
-      const composer = document.createElement('textarea')
-      composer.setAttribute('data-testid', 'prompt')
-      firstShell.appendChild(composer)
-      const secondShell = document.createElement('div')
-      secondShell.setAttribute('data-composer-body', '')
-      const otherComposer = document.createElement('textarea')
-      otherComposer.setAttribute('data-testid', 'other-prompt')
-      const sendBtn = document.createElement('button')
-      sendBtn.setAttribute('data-testid', 'send-button')
-      secondShell.append(otherComposer, sendBtn)
-      form.append(firstShell, secondShell)
-      document.body.appendChild(form)
-      stubRect(composer, 700, 20, 600, 48)
-      stubRect(otherComposer, 800, 20, 600, 48)
-      stubRect(sendBtn, 802, 650, 40, 40)
+    const harness = createHarness()
+    const form = document.createElement('form')
+    const firstShell = document.createElement('div')
+    firstShell.setAttribute('data-composer-body', '')
+    const composer = document.createElement('textarea')
+    composer.setAttribute('data-testid', 'prompt')
+    firstShell.appendChild(composer)
+    const secondShell = document.createElement('div')
+    secondShell.setAttribute('data-composer-body', '')
+    const otherComposer = document.createElement('textarea')
+    otherComposer.setAttribute('data-testid', 'other-prompt')
+    const sendBtn = document.createElement('button')
+    sendBtn.setAttribute('data-testid', 'send-button')
+    secondShell.append(otherComposer, sendBtn)
+    form.append(firstShell, secondShell)
+    document.body.appendChild(form)
+    stubRect(composer, 700, 20, 600, 48)
+    stubRect(otherComposer, 800, 20, 600, 48)
+    stubRect(sendBtn, 802, 650, 40, 40)
 
-      harness.init({ field: 'pair', mode: 'guided' })
-      pointerDown(composer)
-      vi.advanceTimersByTime(200)
-      pointerDown(sendBtn)
-      clickButton(shadowActionButton('confirm'))
+    harness.init({ field: 'pair', mode: 'guided' })
+    pointerDown(composer)
+    vi.advanceTimersByTime(200)
+    pointerDown(sendBtn)
+    clickButton(shadowActionButton('confirm'))
 
-      const ui = (globalThis as { __studynativePickerTestUi?: { panelMessage?: HTMLElement } })
-        .__studynativePickerTestUi
-      expect(ui?.panelMessage?.textContent).toContain('aynı mesaj alanına ait değil')
-      expect(harness.sent.some((message) => message.type === 'selector_pick_result')).toBe(false)
-    } finally {
-      vi.useRealTimers()
-    }
+    const ui = (globalThis as { __studynativePickerTestUi?: { panelMessage?: HTMLElement } })
+      .__studynativePickerTestUi
+    expect(ui?.panelMessage?.textContent).toContain('aynı mesaj alanına ait değil')
+    expect(harness.sent.some((message) => message.type === 'selector_pick_result')).toBe(false)
   })
 })
 

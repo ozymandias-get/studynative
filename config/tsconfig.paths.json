@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "baseUrl": "..",
+    "ignoreDeprecations": "6.0",
+    "paths": {
+      "@app/*": ["./src/app/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@shared-core/*": ["./shared/*"],
+      "@electron/*": ["./electron/*"],
+      "@ui/*": ["./src/shared/ui/*"],
+      "@features/*": ["./src/features/*"],
+      "@platform/*": ["./src/platform/*"]
+    }
+  }
+}

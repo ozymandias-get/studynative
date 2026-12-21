@@ -1,7 +1,9 @@
 import { useSettingsSidebarLayout } from '@features/settings/ui/modal/useSettingsSidebarLayout'
 
 import { act, render } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+import { stubResizeObserver } from '../../resizeObserverTestUtils'
 
 const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')
 
@@ -25,28 +27,15 @@ afterAll(() => {
   }
 })
 
-let resizeCallback: (() => void) | null = null
-let observers: MockResizeObserver[] = []
-
-class MockResizeObserver {
-  observe = vi.fn()
-  unobserve = vi.fn()
-  disconnect = vi.fn()
-
-  constructor(callback: ResizeObserverCallback) {
-    resizeCallback = () => callback([], this as unknown as ResizeObserver)
-    observers.push(this)
-  }
-}
+let resizeObserver: ReturnType<typeof stubResizeObserver>
 
 beforeEach(() => {
-  resizeCallback = null
-  observers = []
-  vi.stubGlobal('ResizeObserver', MockResizeObserver)
+  resizeObserver = stubResizeObserver()
+  resizeObserver.install()
 })
 
 afterEach(() => {
-  vi.unstubAllGlobals()
+  resizeObserver.restore()
 })
 
 function Harness({ width }: { width: number }) {
@@ -66,7 +55,7 @@ function renderLayout(width: number) {
     isCompact: () => view.getByTestId('compact').textContent === 'true',
     resizeTo: (nextWidth: number) => {
       view.rerender(<Harness width={nextWidth} />)
-      act(() => resizeCallback?.())
+      act(() => resizeObserver.notify())
     }
   }
 }
@@ -101,8 +90,8 @@ describe('useSettingsSidebarLayout', () => {
 
     layout.view.unmount()
 
-    expect(observers).toHaveLength(1)
-    expect(observers[0]!.disconnect).toHaveBeenCalledTimes(1)
+    expect(resizeObserver.instances).toHaveLength(1)
+    expect(resizeObserver.instances[0]!.disconnect).toHaveBeenCalledTimes(1)
   })
 
   it('starts a fresh observation when the modal reopens', () => {
@@ -112,6 +101,6 @@ describe('useSettingsSidebarLayout', () => {
 
     const second = renderLayout(800)
     expect(second.isCompact()).toBe(false)
-    expect(observers).toHaveLength(2)
+    expect(resizeObserver.instances).toHaveLength(2)
   })
 })

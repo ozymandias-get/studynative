@@ -330,7 +330,7 @@ Alan özelinde mock'lar testin kendi yanında tutulur; örnekler için
 ## 15. Dosya / Modül Organizasyonu
 
 - Bir dosya 700 satırı aştığında bölünür. Hook (`use*.ts`) ve component (`*.tsx`) dosyaları için denetim sınırı 650 satırdır; bu ikisi "rahat" sınır olarak 250–400 satır bandında tutulmalı, denetim sınırına dayanmadan bölünmelidir.
-- Bu kural `npm run analyze:file-sizes` ile denetlenir; CI'da `scripts/check-file-sizes.mjs` çalışır ancak `continue-on-error: true` ile engelleyici değildir. Sabitler: `GENERAL_LIMIT = 700`, `COMPONENT_HOOK_LIMIT = 650`.
+- Bu kural `npm run analyze:file-sizes` ile yerel olarak denetlenir; `scripts/check-file-sizes.mjs` sabitleri: `GENERAL_LIMIT = 700`, `COMPONENT_HOOK_LIMIT = 650`. CI'daki diğer kapılar bu kontrolü bloklayıcı hâle getirmeden önce sınır aşımları temizlenmelidir.
 - Bir modül **tek bir sorumluluğa** sahip olur; "util-collection" modülleri (`utils.ts`, `helpers.ts`, `common.ts`) yasak.
 - Re-export amaçlı `types.ts` veya `public.ts` gibi ince barrel'lar kabul edilir; ancak ana barrel her zaman tek gerçek kaynaktır.
 - `index.ts` barrel'ları sadece export içerir; default export re-export etmez, yorum/JSdoc dışında başka şey barındırmaz.

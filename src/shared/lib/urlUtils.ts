@@ -65,8 +65,3 @@ export function parseUrlWithAllowedProtocols(
 ): URL | null {
   return validateAndParseUrl(rawUrl, allowedProtocols).url
 }
-
-/** Parses an HTTP(S) URL; returns null for malformed or non-HTTP(S) input. */
-export function parseHttpUrl(rawUrl: string): URL | null {
-  return parseUrlWithAllowedProtocols(rawUrl, HTTP_PROTOCOLS)
-}

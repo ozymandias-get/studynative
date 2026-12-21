@@ -107,7 +107,6 @@ function moduleDependencyText(list) {
 }
 
 function renderReadme(manifest) {
-  const stats = manifest.stats
   return `# StudyNative Agent Context
 
 Bu dizin, agentlarin StudyNative kaynak kodunu minimum gereksiz okumayla anlamasi icin uretilmis
@@ -171,20 +170,11 @@ ${mdTable(
 
 ## Sayilar
 
-${mdTable(
-  ['Kayit', 'Adet'],
-  [
-    ['Indekslenen dosya', String(stats.files)],
-    ['Sembol (public / internal)', `${stats.publicSymbols} / ${stats.internalSymbols}`],
-    ['Modul', String(stats.modules)],
-    ['Bagimlilik kenari (iliski)', `${stats.dependencies} (${stats.dependencyRelations})`],
-    ['Test dosyasi', String(stats.tests)],
-    ['IPC kanali', String(stats.ipcChannels)],
-    ['Cozulemeyen internal import', String(stats.unresolvedImports)],
-    ['Calisma zamaninda uretilen dinamik import', String(stats.dynamicRuntimeImports || 0)],
-    ['Desteklenmeyen sembol/bicim', String(stats.unsupportedSymbols)]
-  ]
-)}
+Guncel sayimlari sabit bir tablodan okumak yerine manifest uzerinden sorgulayin:
+
+\`\`\`bash
+npm run agent:query -- stats
+\`\`\`
 
 ## Komutlar ve modlar
 

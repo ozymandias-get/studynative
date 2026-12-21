@@ -34,7 +34,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { highlightsIn, installNativeSearchGeometry, searchLayerOf } from './nativeSearchGeometry'
 import { installFakeAnimationFrames, settle, type FakeAnimationFrames } from './frameTestUtils'
-import { stubMatchMedia } from './matchMediaTestUtils'
+import { stubMatchMedia } from '../../../matchMediaTestUtils'
 
 const mocks = vi.hoisted(() => ({
   getDocument: vi.fn(),
@@ -131,16 +131,13 @@ function runClear(controller: NativePdfController): void {
   act(() => controller.clearHighlights())
 }
 
-let matchMediaSpy: ReturnType<typeof stubMatchMedia>
-
 beforeEach(() => {
   vi.clearAllMocks()
   frames = installFakeAnimationFrames({ queue: 'map' })
-  matchMediaSpy = stubMatchMedia(false)
+  stubMatchMedia(false)
 })
 
 afterEach(() => {
-  matchMediaSpy.mockRestore()
   vi.unstubAllGlobals()
 })
 

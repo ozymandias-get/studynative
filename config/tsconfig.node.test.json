@@ -9,12 +9,6 @@
     "allowImportingTsExtensions": true,
     "tsBuildInfoFile": "../.cache/tsconfig.node.test.tsbuildinfo"
   },
-  "include": [
-    "../electron/**/*",
-    "../shared/**/*",
-    "../src/shared/lib/logger.ts",
-    "../src/shared/lib/formatUtils.ts"
-  ],
   "exclude": [
     "../dist/**/*",
     "../release/**/*",

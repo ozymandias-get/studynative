@@ -701,28 +701,24 @@ describe('selector bridge routes', () => {
 
   it('times out and cleans up a selector body that never finishes', async () => {
     vi.useFakeTimers()
-    try {
-      const request = createRequest({
-        method: 'POST',
-        url: SELECTOR_TRANSFER_PATH,
-        headers: { [SELECTOR_REQUEST_ID_HEADER]: REQUEST_ID }
-      })
-      const response = createResponse()
-      expect(
-        handleSelectorBridgeRequest(request as never, response as never, MANAGER, PROFILE)
-      ).toBe(true)
-      expect(request.listenerCount('data')).toBe(1)
+    const request = createRequest({
+      method: 'POST',
+      url: SELECTOR_TRANSFER_PATH,
+      headers: { [SELECTOR_REQUEST_ID_HEADER]: REQUEST_ID }
+    })
+    const response = createResponse()
+    expect(handleSelectorBridgeRequest(request as never, response as never, MANAGER, PROFILE)).toBe(
+      true
+    )
+    expect(request.listenerCount('data')).toBe(1)
 
-      vi.advanceTimersByTime(10_001)
+    vi.advanceTimersByTime(10_001)
 
-      expect(response.status).toBe(408)
-      expect(response.body).toMatchObject({ error: 'request_timeout' })
-      expect(request.listenerCount('data')).toBe(0)
-      expect(request.listenerCount('aborted')).toBe(0)
-      expect(request.listenerCount('error')).toBe(0)
-      expect(request.listenerCount('end')).toBe(0)
-    } finally {
-      vi.useRealTimers()
-    }
+    expect(response.status).toBe(408)
+    expect(response.body).toMatchObject({ error: 'request_timeout' })
+    expect(request.listenerCount('data')).toBe(0)
+    expect(request.listenerCount('aborted')).toBe(0)
+    expect(request.listenerCount('error')).toBe(0)
+    expect(request.listenerCount('end')).toBe(0)
   })
 })

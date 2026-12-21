@@ -38,7 +38,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { useNativePdfController } from '@features/pdf/native/useNativePdfController'
 import { resetNativeViewerTestDoubles, settle, type FakeAnimationFrames } from './frameTestUtils'
 import { installAnimateRecorder } from './animateTestUtils'
-import { stubMatchMedia } from './matchMediaTestUtils'
+import { stubMatchMedia } from '../../../matchMediaTestUtils'
 
 const mocks = vi.hoisted(() => ({
   getDocument: vi.fn(),

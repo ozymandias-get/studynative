@@ -6,9 +6,9 @@ export const EPSILON = 0.5
 /** Two runs belong to the same visual row when their tops are this close. */
 export const ROW_TOLERANCE_FACTOR = 0.55
 /** Vertical overlap accepted for raised/lowered runs on the same line. */
-export const ROW_OVERLAP_FACTOR = 0.3
+const ROW_OVERLAP_FACTOR = 0.3
 /** Centre-distance tolerance for vertically overlapping runs on one line. */
-export const ROW_CENTRE_TOLERANCE_FACTOR = 0.7
+const ROW_CENTRE_TOLERANCE_FACTOR = 0.7
 /** Two runs this different in size are different visual rows when separated. */
 export const ROW_FONT_COMPATIBILITY_RATIO = 1.5
 /** Superscript and subscript characters from Unicode's dedicated blocks. */

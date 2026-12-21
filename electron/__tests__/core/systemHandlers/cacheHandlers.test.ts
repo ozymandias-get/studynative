@@ -92,10 +92,21 @@ const { resetLivePartitionsForTest } = await import('../../../core/livePartition
 const CLEAR_CACHE = 'clear-cache'
 const CLEAR_AI_MODEL_DATA = 'clear-ai-model-data'
 
-function handlerFor(channel: string) {
+type RegisteredHandler = (...args: unknown[]) => Promise<unknown>
+const capturedHandlers = new Map<string, RegisteredHandler>()
+
+function captureRegisteredHandlers(): void {
+  for (const [channel, handler] of ipcHandle.mock.calls) {
+    if (typeof channel === 'string' && typeof handler === 'function') {
+      capturedHandlers.set(channel, handler as RegisteredHandler)
+    }
+  }
+}
+
+function handlerFor(channel: string): RegisteredHandler | undefined {
   registerCacheHandlers()
-  return ipcHandle.mock.calls.find(([registered]) => registered === channel)?.[1] as
-    ((...args: unknown[]) => Promise<unknown>) | undefined
+  captureRegisteredHandlers()
+  return capturedHandlers.get(channel)
 }
 
 async function makeProfile(): Promise<string> {
@@ -135,8 +146,7 @@ describe('cacheHandlers', () => {
     const cacheModule = await import('../../../core/systemHandlers/cache.js')
     const discoverSpy = vi.spyOn(cacheModule, 'getStoredPartitions')
 
-    registerCacheHandlers()
-    const clearHandler = ipcHandle.mock.calls.find(([channel]) => channel === CLEAR_CACHE)?.[1]
+    const clearHandler = handlerFor(CLEAR_CACHE)
     const idle = runIdleCleanup()
     await entered
 
@@ -178,8 +188,7 @@ describe('cacheHandlers', () => {
     })
     const { registerLivePartition } = await import('../../../core/livePartitionRegistry.js')
 
-    registerCacheHandlers()
-    const clearHandler = ipcHandle.mock.calls.find(([channel]) => channel === CLEAR_CACHE)?.[1]
+    const clearHandler = handlerFor(CLEAR_CACHE)
     const idle = runIdleCleanup()
     await entered
 

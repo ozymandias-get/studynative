@@ -215,126 +215,106 @@ describe('usePdfCtrlWheelZoom', () => {
   describe('throttle', () => {
     it('applies one zoom per throttle window and swallows the rest', () => {
       vi.useFakeTimers()
-      try {
-        mount(harness.ref, zoomTo, { scaleFactor: 1 })
+      mount(harness.ref, zoomTo, { scaleFactor: 1 })
 
-        act(() => {
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-        })
-        expect(zoomTo).toHaveBeenCalledTimes(1)
+      act(() => {
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+      })
+      expect(zoomTo).toHaveBeenCalledTimes(1)
 
-        // Suppressed events are still consumed, so the panel cannot scroll.
-        const suppressed = new WheelEvent('wheel', {
-          bubbles: true,
-          cancelable: true,
-          ctrlKey: true,
-          deltaY: -1
-        })
-        act(() => {
-          vi.advanceTimersByTime(THROTTLE_MS - 1)
-          harness.el.dispatchEvent(suppressed)
-        })
-        expect(zoomTo).toHaveBeenCalledTimes(1)
-        expect(suppressed.defaultPrevented).toBe(true)
-      } finally {
-        vi.useRealTimers()
-      }
+      // Suppressed events are still consumed, so the panel cannot scroll.
+      const suppressed = new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+        deltaY: -1
+      })
+      act(() => {
+        vi.advanceTimersByTime(THROTTLE_MS - 1)
+        harness.el.dispatchEvent(suppressed)
+      })
+      expect(zoomTo).toHaveBeenCalledTimes(1)
+      expect(suppressed.defaultPrevented).toBe(true)
     })
 
     it('accepts a new zoom once the throttle window has elapsed', () => {
       vi.useFakeTimers()
-      try {
-        mount(harness.ref, zoomTo, { scaleFactor: 1 })
+      mount(harness.ref, zoomTo, { scaleFactor: 1 })
 
-        act(() => {
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-        })
-        expect(zoomTo).toHaveBeenCalledTimes(1)
+      act(() => {
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+      })
+      expect(zoomTo).toHaveBeenCalledTimes(1)
 
-        act(() => {
-          vi.advanceTimersByTime(THROTTLE_MS)
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-        })
+      act(() => {
+        vi.advanceTimersByTime(THROTTLE_MS)
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+      })
 
-        expect(zoomTo).toHaveBeenCalledTimes(2)
-      } finally {
-        vi.useRealTimers()
-      }
+      expect(zoomTo).toHaveBeenCalledTimes(2)
     })
 
     it('applies the accumulated tail of a fast gesture', () => {
       vi.useFakeTimers()
-      try {
-        mount(harness.ref, zoomTo, { scaleFactor: 1 })
+      mount(harness.ref, zoomTo, { scaleFactor: 1 })
 
-        act(() => {
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-        })
-        expect(zoomTo).toHaveBeenCalledTimes(1)
+      act(() => {
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+      })
+      expect(zoomTo).toHaveBeenCalledTimes(1)
 
-        act(() => {
-          vi.advanceTimersByTime(THROTTLE_MS)
-        })
+      act(() => {
+        vi.advanceTimersByTime(THROTTLE_MS)
+      })
 
-        // The suppressed events were not lost: one trailing step lands.
-        expect(zoomTo).toHaveBeenCalledTimes(2)
-      } finally {
-        vi.useRealTimers()
-      }
+      // The suppressed events were not lost: one trailing step lands.
+      expect(zoomTo).toHaveBeenCalledTimes(2)
     })
 
     it('does not lose an accumulated tail when the next event arrives late', () => {
       vi.useFakeTimers()
-      try {
-        mount(harness.ref, zoomTo, { scaleFactor: 1 })
+      mount(harness.ref, zoomTo, { scaleFactor: 1 })
 
-        act(() => {
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-          vi.advanceTimersByTime(10)
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-        })
-        expect(zoomTo).toHaveBeenCalledTimes(1)
+      act(() => {
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+        vi.advanceTimersByTime(10)
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+      })
+      expect(zoomTo).toHaveBeenCalledTimes(1)
 
-        act(() => {
-          // Jump past the throttle without letting the trailing timer run.
-          vi.setSystemTime(Date.now() + 45)
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-        })
+      act(() => {
+        // Jump past the throttle without letting the trailing timer run.
+        vi.setSystemTime(Date.now() + 45)
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+      })
 
-        // The stored tail and the new event become one step, not zero.
-        expect(zoomTo).toHaveBeenCalledTimes(2)
+      // The stored tail and the new event become one step, not zero.
+      expect(zoomTo).toHaveBeenCalledTimes(2)
 
-        act(() => {
-          vi.advanceTimersByTime(THROTTLE_MS)
-        })
-        expect(zoomTo).toHaveBeenCalledTimes(2)
-      } finally {
-        vi.useRealTimers()
-      }
+      act(() => {
+        vi.advanceTimersByTime(THROTTLE_MS)
+      })
+      expect(zoomTo).toHaveBeenCalledTimes(2)
     })
 
     it('bases each throttled step on the mounted scale, not an accumulated one', () => {
       vi.useFakeTimers()
-      try {
-        mount(harness.ref, zoomTo, { scaleFactor: 1 })
+      mount(harness.ref, zoomTo, { scaleFactor: 1 })
 
-        act(() => {
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
-          vi.advanceTimersByTime(THROTTLE_MS)
-          harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: 1 }))
-        })
+      act(() => {
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: -1 }))
+        vi.advanceTimersByTime(THROTTLE_MS)
+        harness.el.dispatchEvent(wheel({ modifiers: 1, deltaY: 1 }))
+      })
 
-        // The hook is driven by the scale the viewer reports back, so the second
-        // call still reads the scale it was mounted with unless it changes.
-        expect(zoomTo).toHaveBeenNthCalledWith(1, 1 + PDF_ZOOM_STEP)
-        expect(zoomTo).toHaveBeenNthCalledWith(2, 1 - PDF_ZOOM_STEP)
-      } finally {
-        vi.useRealTimers()
-      }
+      // The hook is driven by the scale the viewer reports back, so the second
+      // call still reads the scale it was mounted with unless it changes.
+      expect(zoomTo).toHaveBeenNthCalledWith(1, 1 + PDF_ZOOM_STEP)
+      expect(zoomTo).toHaveBeenNthCalledWith(2, 1 - PDF_ZOOM_STEP)
     })
   })
 })

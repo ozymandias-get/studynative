@@ -228,10 +228,11 @@ describe('npm scripts: no argument is single-quoted', () => {
     expect(offenders).toEqual([])
   })
 
-  it('still excludes the test globs, with double quotes that survive cmd.exe', () => {
-    const command = scripts['analyze:types']
+  it('still excludes the test globs through the type-coverage gate script', () => {
+    expect(scripts['analyze:types']).toBe('node scripts/check-type-coverage.mjs --detail')
+    const gate = read('scripts', 'check-type-coverage.mjs')
     for (const pattern of ['**/*.test.*', '**/*.spec.*', '**/__tests__/**']) {
-      expect(command).toContain(`--ignore-files "${pattern}"`)
+      expect(gate).toContain(`'${pattern}'`)
     }
   })
 })

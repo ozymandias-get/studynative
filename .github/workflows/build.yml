@@ -79,10 +79,6 @@ jobs:
       - name: CSS Lint
         run: npm run analyze:css
 
-      - name: File Size Check
-        continue-on-error: true
-        run: npm run analyze:file-sizes
-
       # Blocking gate: knip exits non-zero on any unused export, type, file or
       # dependency. The command carries no --max-issues ceiling, so a red step
       # here means dead code exists, not that a budget was overspent.
@@ -98,11 +94,12 @@ jobs:
       - name: Duplicate Code Detection
         run: npm run analyze:duplicates
 
-      # This job already runs on every release tag, so compile the same target
-      # the packaging job uses before it starts. A failure here stops the release
-      # at the quality gate instead of after the artifact build.
-      - name: Build (renderer + backend)
-        run: npm run build
+      # `typecheck` above already ran `tsc -b` and emitted the Electron main
+      # output; this step builds the renderer bundle and preload bundle that
+      # the packaging job consumes. A failure here stops the release at the
+      # quality gate instead of after the artifact build.
+      - name: Build artifacts (renderer + preload)
+        run: npm run build:artifacts
 
       - name: Setup Python (Semgrep)
         uses: actions/setup-python@v7

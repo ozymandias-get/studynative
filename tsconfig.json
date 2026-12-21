@@ -1,16 +1,5 @@
 {
-  "compilerOptions": {
-    // Path aliases (renderer + shared-core)
-    "paths": {
-      "@app/*": ["./src/app/*"],
-      "@shared/*": ["./src/shared/*"],
-      "@shared-core/*": ["./shared/*"],
-      "@electron/*": ["./electron/*"],
-      "@ui/*": ["./src/shared/ui/*"],
-      "@features/*": ["./src/features/*"],
-      "@platform/*": ["./src/platform/*"]
-    }
-  },
+  "extends": "./config/tsconfig.paths.json",
   "files": [],
   "references": [
     {

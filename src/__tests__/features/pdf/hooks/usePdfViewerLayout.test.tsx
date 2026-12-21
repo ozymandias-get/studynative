@@ -5,15 +5,11 @@ import {
 } from '@features/pdf/ui/components/usePdfViewerLayout'
 
 import { renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 describe('useLastNavigationTime', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('records the time of the last page change, and only on a change', () => {

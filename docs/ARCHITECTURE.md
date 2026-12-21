@@ -71,18 +71,19 @@ edges are not policed.
 
 ### B.2 Alias and path policy
 
-The aliases are declared in the configs that consume them and must stay in sync:
+The TypeScript aliases are declared once in `config/tsconfig.paths.json` and inherited by the
+app/node tsconfigs and the root `tsconfig.json`; `config/vite.aliases.mts` mirrors them for Vite.
 
-| Alias            | Path              | Declared in                                                                                                                    |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `@app/*`         | `src/app/*`       | `tsconfig.json:5`, `config/tsconfig.app.json:38`, `config/vite.aliases.mts:7`                                                  |
-| `@shared/*`      | `src/shared/*`    | `tsconfig.json:6`, `config/tsconfig.app.json:39`, `config/vite.aliases.mts:8`                                                  |
-| `@shared-core/*` | `shared/*`        | `tsconfig.json:7`, `config/tsconfig.app.json:40`, `config/tsconfig.node.json:19`, `config/vite.aliases.mts:9`                  |
-| `@electron/*`    | `electron/*`      | `tsconfig.json:8`, `config/tsconfig.node.json:20`, `config/vite.aliases.mts:10` (currently used only by `electron/__tests__/`) |
-| `@ui/*`          | `src/shared/ui/*` | `tsconfig.json:9`, `config/tsconfig.app.json:41`, `config/vite.aliases.mts:11`                                                 |
-| `@features/*`    | `src/features/*`  | `tsconfig.json:10`, `config/tsconfig.app.json:42`, `config/vite.aliases.mts:12`                                                |
-| `@platform/*`    | `src/platform/*`  | `tsconfig.json:11`, `config/tsconfig.app.json:43`, `config/vite.aliases.mts:13`                                                |
-| `@src/*`         | —                 | **forbidden**: `legacySrcAliasPattern`, `eslint.config.mjs:13`, applied at `eslint.config.mjs:170`                             |
+| Alias            | Path              | Declared in                                                                                                 |
+| ---------------- | ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| `@app/*`         | `src/app/*`       | `config/tsconfig.paths.json:5`, `config/vite.aliases.mts:7`                                                 |
+| `@shared/*`      | `src/shared/*`    | `config/tsconfig.paths.json:6`, `config/vite.aliases.mts:8`                                                 |
+| `@shared-core/*` | `shared/*`        | `config/tsconfig.paths.json:7`, `config/vite.aliases.mts:9`                                                 |
+| `@electron/*`    | `electron/*`      | `config/tsconfig.paths.json:8`, `config/vite.aliases.mts:10` (currently used only by `electron/__tests__/`) |
+| `@ui/*`          | `src/shared/ui/*` | `config/tsconfig.paths.json:9`, `config/vite.aliases.mts:11`                                                |
+| `@features/*`    | `src/features/*`  | `config/tsconfig.paths.json:10`, `config/vite.aliases.mts:12`                                               |
+| `@platform/*`    | `src/platform/*`  | `config/tsconfig.paths.json:11`, `config/vite.aliases.mts:13`                                               |
+| `@src/*`         | -                 | **forbidden**: `legacySrcAliasPattern`, `eslint.config.mjs:13`, applied at `eslint.config.mjs:170`          |
 
 > Write aliases in backticks (`` `@features/*` ``) so GitHub does not render
 > them as user mentions.
@@ -302,9 +303,10 @@ main ──► webContents.send(channel, …) ──► onEvent(channel, cb) ─
 | `dist/electron/electron/preload/index.js`                     | esbuild bundle over the tsc output (`package.json:42`)                                                               |
 | `dist/electron/electron/preload/displayMediaPickerPreload.js` | tsc output only (esbuild bundles `index.ts` exclusively)                                                             |
 
-`npm run build` = `tsc -b` (all three projects) + `build:renderer`
-(`vite build`) +
-`build:backend` (`package.json:46`). The packaged app loads
+`npm run build` = `tsc -b` (all three projects) + `build:artifacts`
+(`build:renderer` = `vite build`, then `build:preload` = esbuild bundle).
+`build:backend` remains the standalone main+preload build for dev startup.
+The packaged app loads
 `dist/index.html` over `file://` (`rendererLoader.ts:82`); in dev it waits for
 the Vite server and loads that instead (`rendererLoader.ts:96`). The URL comes
 from `DEV_SERVER_URL` in `electron/app/window/environment.ts:4`, which reads the
@@ -846,8 +848,8 @@ The `pdfjsAssets()` plugin serves/stages the PDF.js assets (§E.11).
   `tsconfig.json:15`: `config/tsconfig.app.json` (renderer, `noEmit`, includes
   `src` + `shared`), `config/tsconfig.node.json` (main, emits to `dist/electron`),
   `config/tsconfig.node.test.json` (`noEmit`, `Bundler` resolution for tests).
-- `build:backend` (`package.json:42`) = `tsc -b config/tsconfig.node.json --force`
-  **and** an esbuild bundle of `electron/preload/index.ts` to
+- `build:backend` (`package.json`) = `tsc -b config/tsconfig.node.json --force`
+  **and** `build:preload`, an esbuild bundle of `electron/preload/index.ts` to
   `dist/electron/electron/preload/index.js` (`--platform=node --format=cjs
 --external:electron`), so the preload ships as one CJS file with `shared/`
   inlined.
@@ -877,7 +879,7 @@ context-menu entry and signing, is [windows-installer.md](windows-installer.md).
 | `check-electron-security.mjs`            | Electronegativity CSV parsed for HIGH/CRITICAL (`check:electron-security`)                                           |
 | `check-semgrep.mjs`                      | Semgrep on production sources, `--error` (`analyze:semgrep`)                                                         |
 | `check-type-coverage.mjs`                | type-coverage ≥ 98% for `tsconfig.app` and `tsconfig.node` (`analyze:types:ci`)                                      |
-| `check-file-sizes.mjs`                   | 700 lines general / 650 for hooks and components (advisory in CI)                                                    |
+| `check-file-sizes.mjs`                   | 700 lines general / 650 for hooks and components (local advisory check)                                              |
 
 ### G.5 CI — `.github/workflows/build.yml`
 
@@ -886,14 +888,13 @@ The workflow is release-only: it starts for `v*` tag pushes and manual
 
 Four jobs:
 
-1. **`quality`** (job `quality`) — `ubuntu-latest`, on `v*` tag pushes and manual
-   dispatch, Node 24, blocking except where noted: `ci:check-hygiene`,
+1. **`quality`** (job `quality`) - `ubuntu-latest`, on `v*` tag pushes and manual
+   dispatch, Node 24, all steps blocking: `ci:check-hygiene`,
    `ci:check-version`, `ci:check-declarations`, `ci:check-extension-engine`,
    `lint`, `format:check`, `typecheck`, `analyze:architecture`, `analyze:css`,
    `analyze:knip`, `test:coverage`, `analyze:types:ci`, `analyze:duplicates`,
-   `build`, `analyze:semgrep`, `check:audit`, `check:electron-security`.
-   **Advisory** (`continue-on-error: true`): `analyze:file-sizes` (step
-   `File Size Check`).
+   `build:artifacts`, `analyze:semgrep`, `check:audit`, `check:electron-security`.
+   `analyze:file-sizes` is a local advisory check.
 
    Two of these are blocking by design rather than by accident, and the
    workflow tests pin both:
@@ -902,9 +903,9 @@ Four jobs:
      unused export, type, file or dependency fails the build rather than
      merely being reported. `knip-dead-code-gate.test.ts` asserts the command
      carries no tolerance and that no _other_ script reintroduces one.
-   - **`build`** is in this job, not only in the tag-driven `build` job: a
-     release tag reaches the packaging job only after this gate has compiled the
-     renderer and the Electron backend successfully.
+   - **`build:artifacts`** is in this job, not only in the tag-driven `build`
+     job: `typecheck` has already emitted the Electron main output, and this
+     gate then builds the renderer and preload bundles before packaging can run.
 
    Shell portability is not implicit here. npm runs scripts through `cmd.exe`
    on Windows and `bash` on Linux, so a single-quoted npm argument arrives at

@@ -29,7 +29,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 33   |
-| import             | 1691 |
+| import             | 1690 |
 | mixed              | 101  |
 | mixed-reexport     | 5    |
 | re-export          | 95   |
@@ -195,7 +195,6 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `pdfjs-dist`                       | 9     |
 | `@vitejs/plugin-react`             | 2     |
 | `@hugeicons/react`                 | 1     |
-| `@react-aria/utils`                | 1     |
 | `@tailwindcss/vite`                | 1     |
 | `@typescript-eslint/eslint-plugin` | 1     |
 | `@typescript-eslint/parser`        | 1     |
@@ -203,6 +202,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `esbuild`                          | 1     |
 | `eslint-config-prettier`           | 1     |
 | `eslint-plugin-jsx-a11y`           | 1     |
+| `eslint-plugin-no-secrets`         | 1     |
 
 ## IPC uzerinden kurulan iliskiler
 

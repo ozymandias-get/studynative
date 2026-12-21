@@ -19,10 +19,8 @@ export const SELECTOR_PRIORITY = {
   fallback: 0
 } as const
 
-export type SelectorPriorityCategory = keyof typeof SELECTOR_PRIORITY
-
 export interface SelectorPriorityRule {
-  category: Exclude<SelectorPriorityCategory, 'fallback'>
+  category: Exclude<keyof typeof SELECTOR_PRIORITY, 'fallback'>
   pattern: string
 }
 
@@ -47,7 +45,7 @@ const compiledRules = SELECTOR_PRIORITY_RULES.map((rule) => ({
   regex: new RegExp(rule.pattern)
 }))
 
-export function classifySelectorPriority(selector: string): SelectorPriorityCategory {
+function classifySelectorPriority(selector: string): keyof typeof SELECTOR_PRIORITY {
   const normalized = selector.trim()
   if (!normalized) return 'fallback'
   for (const rule of compiledRules) {

@@ -414,13 +414,9 @@ describe('automatic discovery trigger', () => {
 
     const now = Date.now()
     vi.useFakeTimers()
-    try {
-      vi.setSystemTime(now + 31_000)
-      await getCachedAiConfig(options)
-      expect(discoverSelectors).toHaveBeenCalledTimes(2)
-    } finally {
-      vi.useRealTimers()
-    }
+    vi.setSystemTime(now + 31_000)
+    await getCachedAiConfig(options)
+    expect(discoverSelectors).toHaveBeenCalledTimes(2)
   })
 
   it('caches a config once a later fetch supplies staged repairs', async () => {
@@ -452,17 +448,13 @@ describe('automatic discovery trigger', () => {
 
     const now = Date.now()
     vi.useFakeTimers()
-    try {
-      vi.setSystemTime(now + 31_000)
-      await getCachedAiConfig(options)
-      // The fetched config now covers both fields, so discovery is not retried
-      // and the complete config is cached.
-      expect(discoverSelectors).toHaveBeenCalledTimes(1)
-      expect(queryClient.fetchQuery).toHaveBeenCalledTimes(2)
-      expect(cache.cache).not.toBeNull()
-    } finally {
-      vi.useRealTimers()
-    }
+    vi.setSystemTime(now + 31_000)
+    await getCachedAiConfig(options)
+    // The fetched config now covers both fields, so discovery is not retried
+    // and the complete config is cached.
+    expect(discoverSelectors).toHaveBeenCalledTimes(1)
+    expect(queryClient.fetchQuery).toHaveBeenCalledTimes(2)
+    expect(cache.cache).not.toBeNull()
   })
 
   it('does not cache an incomplete config while discovery is cooling down', async () => {

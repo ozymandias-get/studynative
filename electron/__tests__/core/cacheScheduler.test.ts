@@ -89,7 +89,6 @@ beforeEach(() => {
 
 afterEach(() => {
   stopCacheScheduler()
-  vi.useRealTimers()
 })
 
 describe('cacheScheduler', () => {

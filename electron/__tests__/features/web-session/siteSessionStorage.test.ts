@@ -257,7 +257,6 @@ describe('site session storage import', () => {
     const result = await pending
 
     loadSpy.mockRestore()
-    vi.useRealTimers()
     expect(result.written).toBe(0)
     expect(result.failed).toBe(1)
     expect(result.error).toBe('load_timeout')
@@ -278,7 +277,6 @@ describe('site session storage import', () => {
     const result = await pending
 
     executeSpy.mockRestore()
-    vi.useRealTimers()
     expect(result).toMatchObject({
       written: 0,
       failed: 1,

@@ -473,136 +473,120 @@ describe('usePdfCaptureActions', () => {
     describe('rung 3 — progressive retry for an unrasterized page', () => {
       it('retries the canvas lookup and succeeds on a later attempt', async () => {
         vi.useFakeTimers()
-        try {
-          mocks.renderPageToImageFallback.mockResolvedValue(null)
-          mocks.findPageCanvas
-            .mockReturnValueOnce(null)
-            .mockReturnValueOnce(null)
-            .mockReturnValue(makeCanvas())
-          const { result } = mountHook()
+        mocks.renderPageToImageFallback.mockResolvedValue(null)
+        mocks.findPageCanvas
+          .mockReturnValueOnce(null)
+          .mockReturnValueOnce(null)
+          .mockReturnValue(makeCanvas())
+        const { result } = mountHook()
 
-          let capture: Promise<void> | undefined
-          act(() => {
-            capture = result.current.handleFullPageScreenshot()
-          })
-          await act(async () => {
-            await vi.advanceTimersByTimeAsync(200)
-          })
-          await act(async () => {
-            await capture
-          })
+        let capture: Promise<void> | undefined
+        act(() => {
+          capture = result.current.handleFullPageScreenshot()
+        })
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(200)
+        })
+        await act(async () => {
+          await capture
+        })
 
-          // One initial lookup plus two retry misses before the canvas appeared.
-          expect(mocks.findPageCanvas).toHaveBeenCalledTimes(3)
-          expect(onFullPageCapture).toHaveBeenCalledWith(
-            expect.stringMatching(/^data:image\//),
-            expect.objectContaining({
-              page: 4,
-              captureKind: 'full-page'
-            }),
-            null
-          )
-        } finally {
-          vi.useRealTimers()
-        }
+        // One initial lookup plus two retry misses before the canvas appeared.
+        expect(mocks.findPageCanvas).toHaveBeenCalledTimes(3)
+        expect(onFullPageCapture).toHaveBeenCalledWith(
+          expect.stringMatching(/^data:image\//),
+          expect.objectContaining({
+            page: 4,
+            captureKind: 'full-page'
+          }),
+          null
+        )
       })
 
       it('gives up after the whole ladder instead of retrying forever', async () => {
         vi.useFakeTimers()
-        try {
-          mocks.renderPageToImageFallback.mockResolvedValue(null)
-          mocks.findPageCanvas.mockReturnValue(null)
-          const { result } = mountHook(null)
+        mocks.renderPageToImageFallback.mockResolvedValue(null)
+        mocks.findPageCanvas.mockReturnValue(null)
+        const { result } = mountHook(null)
 
-          let capture: Promise<void> | undefined
-          act(() => {
-            capture = result.current.handleFullPageScreenshot()
-          })
-          await act(async () => {
-            await vi.advanceTimersByTimeAsync(2000)
-          })
-          await act(async () => {
-            await capture
-          })
+        let capture: Promise<void> | undefined
+        act(() => {
+          capture = result.current.handleFullPageScreenshot()
+        })
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2000)
+        })
+        await act(async () => {
+          await capture
+        })
 
-          // 1 initial lookup + 10 retries.
-          expect(mocks.findPageCanvas).toHaveBeenCalledTimes(11)
-          expect(onFullPageCapture).not.toHaveBeenCalled()
-          expect(mocks.showError).toHaveBeenCalledWith('toast_capture_failed')
-        } finally {
-          vi.useRealTimers()
-        }
+        // 1 initial lookup + 10 retries.
+        expect(mocks.findPageCanvas).toHaveBeenCalledTimes(11)
+        expect(onFullPageCapture).not.toHaveBeenCalled()
+        expect(mocks.showError).toHaveBeenCalledWith('toast_capture_failed')
       })
     })
 
     describe('rung 4 — last-resort low-resolution render', () => {
       it('renders again at scale 2 when no canvas ever appeared', async () => {
         vi.useFakeTimers()
-        try {
-          mocks.renderPageToImageFallback
-            .mockResolvedValueOnce(null) // rung 1, high DPI
-            .mockResolvedValueOnce(rendered({ blobUrl: 'blob:last-resort' })) // rung 4
-          mocks.findPageCanvas.mockReturnValue(null)
-          const { result } = mountHook()
+        mocks.renderPageToImageFallback
+          .mockResolvedValueOnce(null) // rung 1, high DPI
+          .mockResolvedValueOnce(rendered({ blobUrl: 'blob:last-resort' })) // rung 4
+        mocks.findPageCanvas.mockReturnValue(null)
+        const { result } = mountHook()
 
-          let capture: Promise<void> | undefined
-          act(() => {
-            capture = result.current.handleFullPageScreenshot()
-          })
-          await act(async () => {
-            await vi.advanceTimersByTimeAsync(2000)
-          })
-          await act(async () => {
-            await capture
-          })
+        let capture: Promise<void> | undefined
+        act(() => {
+          capture = result.current.handleFullPageScreenshot()
+        })
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2000)
+        })
+        await act(async () => {
+          await capture
+        })
 
-          expect(mocks.renderPageToImageFallback).toHaveBeenNthCalledWith(1, PDF_URL, 4, {
-            scale: 4.0,
-            maxPixels: 20_000_000,
-            signal: expect.any(AbortSignal)
-          })
-          expect(mocks.renderPageToImageFallback).toHaveBeenNthCalledWith(2, PDF_URL, 4, {
-            scale: 2,
-            signal: expect.any(AbortSignal)
-          })
-          expect(onFullPageCapture).toHaveBeenCalledWith(
-            expect.stringMatching(/^data:image\//),
-            expect.objectContaining({
-              page: 4,
-              captureKind: 'full-page'
-            }),
-            null
-          )
-          expect(revokeObjectURL).toHaveBeenCalledWith('blob:last-resort')
-          expect(mocks.showError).not.toHaveBeenCalled()
-        } finally {
-          vi.useRealTimers()
-        }
+        expect(mocks.renderPageToImageFallback).toHaveBeenNthCalledWith(1, PDF_URL, 4, {
+          scale: 4.0,
+          maxPixels: 20_000_000,
+          signal: expect.any(AbortSignal)
+        })
+        expect(mocks.renderPageToImageFallback).toHaveBeenNthCalledWith(2, PDF_URL, 4, {
+          scale: 2,
+          signal: expect.any(AbortSignal)
+        })
+        expect(onFullPageCapture).toHaveBeenCalledWith(
+          expect.stringMatching(/^data:image\//),
+          expect.objectContaining({
+            page: 4,
+            captureKind: 'full-page'
+          }),
+          null
+        )
+        expect(revokeObjectURL).toHaveBeenCalledWith('blob:last-resort')
+        expect(mocks.showError).not.toHaveBeenCalled()
       })
 
       it('shows the toast when the last-resort render also fails', async () => {
         vi.useFakeTimers()
-        try {
-          mocks.renderPageToImageFallback.mockResolvedValue(null)
-          mocks.findPageCanvas.mockReturnValue(null)
-          const { result } = mountHook()
+        mocks.renderPageToImageFallback.mockResolvedValue(null)
+        mocks.findPageCanvas.mockReturnValue(null)
+        const { result } = mountHook()
 
-          let capture: Promise<void> | undefined
-          act(() => {
-            capture = result.current.handleFullPageScreenshot()
-          })
-          await act(async () => {
-            await vi.advanceTimersByTimeAsync(2000)
-          })
-          await act(async () => {
-            await capture
-          })
+        let capture: Promise<void> | undefined
+        act(() => {
+          capture = result.current.handleFullPageScreenshot()
+        })
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2000)
+        })
+        await act(async () => {
+          await capture
+        })
 
-          expect(onFullPageCapture).not.toHaveBeenCalled()
-          expect(mocks.showError).toHaveBeenCalledWith('toast_capture_failed')
-        } finally {
-          vi.useRealTimers()
-        }
+        expect(onFullPageCapture).not.toHaveBeenCalled()
+        expect(mocks.showError).toHaveBeenCalledWith('toast_capture_failed')
       })
     })
 

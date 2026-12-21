@@ -49,7 +49,6 @@ beforeEach(() => {
 afterEach(() => {
   restoreLayout?.()
   restoreLayout = null
-  vi.useRealTimers()
 })
 
 describe('clickSend composer continuity', () => {

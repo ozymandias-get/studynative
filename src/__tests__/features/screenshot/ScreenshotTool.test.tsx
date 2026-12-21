@@ -1,7 +1,7 @@
 import ScreenshotTool from '@features/screenshot/ui/ScreenshotTool'
 
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockCaptureScreen = vi.fn()
 const mockShowError = vi.fn()
@@ -32,10 +32,6 @@ describe('ScreenshotTool', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.useFakeTimers()
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('ignores in-flight capture completion when Escape cancels the screenshot session', async () => {

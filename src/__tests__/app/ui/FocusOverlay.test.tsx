@@ -107,7 +107,6 @@ describe('FocusOverlay', () => {
   })
 
   afterEach(() => {
-    vi.useRealTimers()
     useAppearance.setState({ focusMode: null })
   })
 

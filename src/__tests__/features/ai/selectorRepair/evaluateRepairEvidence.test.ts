@@ -13,7 +13,7 @@ import type {
 } from '@shared-core/types'
 import { SELF_HEAL_PROMOTION_SUCCESS_THRESHOLD } from '@shared-core/selectorRepair'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { evaluateSelectorRepairEvidence } from '@features/ai/lib/selectorRepair/evaluateRepairEvidence'
 
@@ -79,10 +79,6 @@ const BASE_CONFIG: AiSelectorConfig = {
 }
 
 describe('evaluateSelectorRepairEvidence', () => {
-  beforeEach(() => {
-    vi.useRealTimers()
-  })
-
   it('returns null when the saved selector still works', () => {
     const result = evaluateSelectorRepairEvidence({
       config: BASE_CONFIG,

@@ -27,7 +27,7 @@ interface RenderChildProps {
   scale?: number
 }
 
-export type PdfZoomFitMode = 'fitWidth' | 'fitPage'
+type PdfZoomFitMode = 'fitWidth' | 'fitPage'
 
 interface ZoomPresetActions {
   zoomTo?: (scale: number) => void

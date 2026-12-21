@@ -158,7 +158,7 @@ export function signingPayload(profileId: string, payload: string): string {
  * The manager holds it, so that the settings page can tell an extension that
  * is too old from one that is not there at all.
  */
-export function recordProtocolVersion(
+function recordProtocolVersion(
   manager: BridgeRequestManager,
   req: IncomingMessage,
   profileId: string | undefined

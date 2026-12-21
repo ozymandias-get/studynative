@@ -38,7 +38,7 @@ import { prefersReducedMotion } from '@features/pdf/native/nativePdfReducedMotio
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { installAnimateRecorder } from './animateTestUtils'
-import { stubMatchMedia } from './matchMediaTestUtils'
+import { stubMatchMedia } from '../../../matchMediaTestUtils'
 
 interface AnimateCall {
   element: Element

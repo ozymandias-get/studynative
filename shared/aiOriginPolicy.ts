@@ -5,7 +5,7 @@
  * local AI servers (Open WebUI, Ollama, LM Studio) work without opening the
  * policy to arbitrary cleartext origins.
  */
-export function isLoopbackHostname(hostname: unknown): boolean {
+function isLoopbackHostname(hostname: unknown): boolean {
   if (typeof hostname !== 'string') return false
   const normalized = hostname
     .trim()

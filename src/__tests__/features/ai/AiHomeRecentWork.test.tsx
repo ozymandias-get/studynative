@@ -6,7 +6,7 @@ import { formatLastUsed } from '@features/ai/ui/home/AiHomeRecentWork'
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 import { WEB_AI_REGISTRY } from '@platform/electron/webAiRegistry'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@app/providers/ai-context', () => ({
   useAiModelsCatalog: () => ({
@@ -31,10 +31,6 @@ describe('AI Home recent work', () => {
   beforeEach(() => {
     window.localStorage.removeItem(STORAGE_KEYS.RECENT_AI_WORK)
     window.localStorage.removeItem(STORAGE_KEYS.AI_HOME_EXPANDED_SECTIONS)
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('shows the AI site and the PDF used, and resumes that exact chat URL', () => {

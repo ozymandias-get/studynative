@@ -469,23 +469,19 @@ describe('the bridge of the site session', () => {
 
   it('times out and cleans up a cookie body that never finishes', () => {
     vi.useFakeTimers()
-    try {
-      const request = createRequestDouble('a'.repeat(64))
-      const response = createResponseDouble()
-      createBridgeRequestHandler(createManager())(request as never, response as never)
-      expect(request.listenerCount('data')).toBe(1)
+    const request = createRequestDouble('a'.repeat(64))
+    const response = createResponseDouble()
+    createBridgeRequestHandler(createManager())(request as never, response as never)
+    expect(request.listenerCount('data')).toBe(1)
 
-      vi.advanceTimersByTime(10_001)
+    vi.advanceTimersByTime(10_001)
 
-      expect(response.writeHead).toHaveBeenCalledWith(408, expect.anything())
-      expect(response.end).toHaveBeenCalled()
-      expect(request.listenerCount('data')).toBe(0)
-      expect(request.listenerCount('aborted')).toBe(0)
-      expect(request.listenerCount('error')).toBe(0)
-      expect(request.listenerCount('end')).toBe(0)
-    } finally {
-      vi.useRealTimers()
-    }
+    expect(response.writeHead).toHaveBeenCalledWith(408, expect.anything())
+    expect(response.end).toHaveBeenCalled()
+    expect(request.listenerCount('data')).toBe(0)
+    expect(request.listenerCount('aborted')).toBe(0)
+    expect(request.listenerCount('error')).toBe(0)
+    expect(request.listenerCount('end')).toBe(0)
   })
 
   it('answers a body of huge chunks once and closes the socket after it', async () => {

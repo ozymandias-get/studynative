@@ -1,5 +1,1 @@
-export {
-  ensureErrorMessage,
-  getErrorMessage,
-  getErrorOnlyMessage
-} from '@shared-core/lib/errorUtils'
+export { ensureErrorMessage, getErrorOnlyMessage } from '@shared-core/lib/errorUtils'

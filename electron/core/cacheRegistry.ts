@@ -72,35 +72,9 @@ export function getActivityCategory(partitionKey: string): ActivityCategory {
 }
 
 /** Partition için geçerli TTL'yi döndürür (aktiviteye göre) */
-export function getEffectiveTtl(partitionKey: string): number {
+function getEffectiveTtl(partitionKey: string): number {
   const category = getActivityCategory(partitionKey)
   return ACTIVITY_TTL[category]
-}
-
-/** Partition'un son aktivite zamanını döndürür (ms) */
-export function getPartitionLastActive(partitionKey: string): number | null {
-  const normalized = normalizePartitionKey(partitionKey)
-  return partitionActivity.get(normalized) ?? null
-}
-
-/** Tüm partition aktivitelerini döndürür */
-export function getAllPartitionActivities(): Record<
-  string,
-  { lastActive: number | null; category: ActivityCategory; ttlMs: number }
-> {
-  const keys = collectAllPartitionKeys()
-  const result: Record<
-    string,
-    { lastActive: number | null; category: ActivityCategory; ttlMs: number }
-  > = {}
-  for (const key of keys) {
-    result[key] = {
-      lastActive: getPartitionLastActive(key),
-      category: getActivityCategory(key),
-      ttlMs: getEffectiveTtl(key)
-    }
-  }
-  return result
 }
 
 const { SAFE_CACHE_DIRS, CACHE_FILE_TTL_MS } = APP_CONFIG.CLEANUP
@@ -205,7 +179,7 @@ export function getCacheRules(): CacheRule[] {
   return rules
 }
 
-export function normalizePathForComparison(filePath: string): string {
+function normalizePathForComparison(filePath: string): string {
   const resolved = path.resolve(filePath)
   return process.platform === 'win32' ? resolved.toLowerCase() : resolved
 }

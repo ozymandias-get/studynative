@@ -267,7 +267,6 @@ describe('ToastContainer native overlay bridge', () => {
     // pending here and the queue would not be resumed until 3000ms.
     expect(resume).toHaveBeenCalled()
     expect(screen.getByRole('region', { name: 'notifications' })).not.toHaveClass('toast-underlay')
-    vi.useRealTimers()
   })
 
   it('tries one controlled recovery on a new toast after an overlay crash', async () => {

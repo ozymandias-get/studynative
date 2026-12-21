@@ -1,7 +1,7 @@
 import type { AiContentController } from '@shared-core/types/aiContent'
 
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createHostElement, flushMicrotasks } from './aiContent.test-helpers'
 
@@ -287,10 +287,6 @@ describe('useManagedContentView - controller exposure', () => {
  */
 describe('useManagedContentView - a replacement WebContents', () => {
   beforeEach(resetAiViewClientMocks)
-
-  afterEach(() => {
-    vi.useRealTimers()
-  })
 
   type ManagedOptions = Parameters<typeof useManagedContentView>[0]
 

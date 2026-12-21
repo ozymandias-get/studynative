@@ -156,7 +156,7 @@ describe('loadTemporaryCaptureDocument', () => {
 })
 
 describe('createNativeCaptureHandle', () => {
-  it('reuses the manager page cache rather than a second decode', async () => {
+  it('rides PDF.js page memoisation rather than keeping a second app-side cache', async () => {
     const manager = createPdfDocumentManager()
     const document = await manager.load('local-pdf://book')
     const handle = createNativeCaptureHandle(manager, document!)
@@ -164,10 +164,11 @@ describe('createNativeCaptureHandle', () => {
     await handle.getPage(2)
     await handle.getPage(2)
 
-    // `PDFDocumentProxy.getPage` is memoised by PDF.js and the engine caches it on
-    // top; capture must ride that cache, not open its own.
-    expect(document!.getPage).toHaveBeenCalledTimes(1)
-    expect(document!.getPage).toHaveBeenCalledWith(2)
+    // The manager forwards every lookup to `PDFDocumentProxy.getPage`, whose
+    // own memoisation returns the same decoded page proxy both times.
+    expect(document!.getPage).toHaveBeenCalledTimes(2)
+    expect(document!.getPage).toHaveBeenNthCalledWith(1, 2)
+    expect(document!.getPage).toHaveBeenNthCalledWith(2, 2)
   })
 
   it('narrows a page to the two calls capture makes', async () => {

@@ -187,8 +187,8 @@ describe('architecture gate: dependency-cruiser rules', () => {
     // Madge used to have a dedicated test for this: an alias it could not
     // resolve landed in `skipped`, and the gate still reported success. The
     // dependency-cruiser equivalent is a rule, so the guarantee survives the
-    // tool removal. The regex must cover every alias declared in tsconfig.json
-    // without matching third-party scopes or asset imports.
+    // tool removal. The regex must cover every alias declared in
+    // config/tsconfig.paths.json without matching third-party scopes or asset imports.
     const rule = depcruiseConfig.forbidden.find((r) => r.name === 'no-unresolved-first-party')
     expect(rule?.severity).toBe('error')
     expect(rule?.to?.couldNotResolve).toBe(true)

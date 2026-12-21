@@ -3,24 +3,15 @@ import { usePdfResizeRefit } from '@features/pdf/viewport/usePdfResizeRefit'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { stubResizeObserver } from '../../../resizeObserverTestUtils'
+
 describe('usePdfResizeRefit', () => {
-  let resizeObserverCallback: ((entries?: ResizeObserverEntry[]) => void) | null = null
-  let originalResizeObserver: typeof ResizeObserver
+  let resizeObserver: ReturnType<typeof stubResizeObserver>
 
   beforeEach(() => {
     vi.useFakeTimers()
-    resizeObserverCallback = null
-    originalResizeObserver = global.ResizeObserver
-
-    global.ResizeObserver = class ResizeObserver {
-      constructor(callback: ResizeObserverCallback) {
-        resizeObserverCallback = callback as (entries?: ResizeObserverEntry[]) => void
-      }
-
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    } as unknown as typeof ResizeObserver
+    resizeObserver = stubResizeObserver()
+    resizeObserver.install()
 
     // The production hook wraps the refit in requestAnimationFrame so the
     // browser has time to compute layout after the debounce. In jsdom there
@@ -33,8 +24,7 @@ describe('usePdfResizeRefit', () => {
   })
 
   afterEach(() => {
-    global.ResizeObserver = originalResizeObserver
-    vi.unstubAllGlobals()
+    resizeObserver.restore()
   })
 
   // Three triggers, one policy: nothing refits until 150ms have passed with no
@@ -65,9 +55,9 @@ describe('usePdfResizeRefit', () => {
     } else {
       // A still-active panel resize holds the refit back until the drag ends.
       act(() => {
-        resizeObserverCallback?.()
-        resizeObserverCallback?.()
-        resizeObserverCallback?.()
+        resizeObserver.notify()
+        resizeObserver.notify()
+        resizeObserver.notify()
       })
       rerender({ enabled: true, isPanelResizing: false })
     }
@@ -94,7 +84,7 @@ describe('usePdfResizeRefit', () => {
     renderHook(() => usePdfResizeRefit(containerRef, zoomTo, true, false, null, undefined, 1))
 
     act(() => {
-      resizeObserverCallback?.()
+      resizeObserver.notify()
       vi.advanceTimersByTime(150)
     })
 
@@ -109,7 +99,7 @@ describe('usePdfResizeRefit', () => {
     renderHook(() => usePdfResizeRefit(containerRef, zoomTo, true, false, 1.67, undefined, 1))
 
     act(() => {
-      resizeObserverCallback?.()
+      resizeObserver.notify()
       vi.advanceTimersByTime(150)
     })
 
@@ -120,7 +110,7 @@ describe('usePdfResizeRefit', () => {
     const zoomTo = vi.fn<(scale: unknown) => void>()
     const containerRef = { current: document.createElement('div') }
     const fireResize = (width: number, height: number) => {
-      resizeObserverCallback?.([{ contentRect: { width, height } } as ResizeObserverEntry])
+      resizeObserver.notify([{ contentRect: { width, height } } as ResizeObserverEntry])
     }
 
     renderHook(() => usePdfResizeRefit(containerRef, zoomTo, true, false, 1))
@@ -154,9 +144,7 @@ describe('usePdfResizeRefit', () => {
     renderHook(() => usePdfResizeRefit(containerRef, zoomTo, true, false, 1.67, undefined, 1, 1.67))
 
     act(() => {
-      resizeObserverCallback?.([
-        { contentRect: { width: 800, height: 600 } } as ResizeObserverEntry
-      ])
+      resizeObserver.notify([{ contentRect: { width: 800, height: 600 } } as ResizeObserverEntry])
       vi.advanceTimersByTime(150)
     })
 

@@ -170,38 +170,34 @@ describe('pdfProtocol handlers', () => {
     const HOUR = 60 * 60 * 1000
     const CLEANUP_TICK = 10 * 60 * 1000
     vi.useFakeTimers()
-    try {
-      vi.setSystemTime(new Date(0))
-      const { registerPdfProtocolHandlers, startPdfCleanupInterval } =
-        await import('../../../features/pdf/pdfProtocol.js')
-      registerPdfProtocolHandlers()
-      const select = getHandler(APP_CONFIG.IPC_CHANNELS.SELECT_PDF)
-      const stream = getHandler(APP_CONFIG.IPC_CHANNELS.GET_PDF_STREAM_URL)
+    vi.setSystemTime(new Date(0))
+    const { registerPdfProtocolHandlers, startPdfCleanupInterval } =
+      await import('../../../features/pdf/pdfProtocol.js')
+    registerPdfProtocolHandlers()
+    const select = getHandler(APP_CONFIG.IPC_CHANNELS.SELECT_PDF)
+    const stream = getHandler(APP_CONFIG.IPC_CHANNELS.GET_PDF_STREAM_URL)
 
-      showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/Outside/Stale.pdf'] })
-      await select?.({ sender: {} }, {})
+    showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/Outside/Stale.pdf'] })
+    await select?.({ sender: {} }, {})
 
-      // A day later: the first document is idle past the 24 h ceiling, the
-      // second one was just opened.
-      vi.setSystemTime(new Date(23 * HOUR))
-      showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/Outside/Live.PDF'] })
-      await select?.({ sender: {} }, {})
+    // A day later: the first document is idle past the 24 h ceiling, the
+    // second one was just opened.
+    vi.setSystemTime(new Date(23 * HOUR))
+    showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/Outside/Live.PDF'] })
+    await select?.({ sender: {} }, {})
 
-      vi.setSystemTime(new Date(25 * HOUR))
-      startPdfCleanupInterval()
-      await vi.advanceTimersByTimeAsync(CLEANUP_TICK)
+    vi.setSystemTime(new Date(25 * HOUR))
+    startPdfCleanupInterval()
+    await vi.advanceTimersByTimeAsync(CLEANUP_TICK)
 
-      const live = await stream?.({ sender: {} }, '/Outside/Live.PDF')
-      expect(live?.ok).toBe(true)
+    const live = await stream?.({ sender: {} }, '/Outside/Live.PDF')
+    expect(live?.ok).toBe(true)
 
-      const stale = await stream?.({ sender: {} }, '/Outside/Stale.pdf')
-      expect(stale).toEqual({
-        ok: false,
-        error: { code: 'unauthorized', message: 'Pdf not in allowlist' }
-      })
-    } finally {
-      vi.useRealTimers()
-    }
+    const stale = await stream?.({ sender: {} }, '/Outside/Stale.pdf')
+    expect(stale).toEqual({
+      ok: false,
+      error: { code: 'unauthorized', message: 'Pdf not in allowlist' }
+    })
   })
 
   it('accepts a valid PDF with a UTF-8 BOM before the header', async () => {

@@ -11,8 +11,6 @@ import {
 } from './selectorPickEvidence.js'
 import { locatorPrimary } from './selectorStagedCandidate.js'
 
-export { locatorPrimary } from './selectorStagedCandidate.js'
-
 function locatorSelectors(
   config: AiSelectorConfig | null | undefined,
   field: 'input' | 'button'

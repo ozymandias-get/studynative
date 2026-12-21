@@ -28,14 +28,13 @@
  * missing one means the tree is wrong, and a gate that skipped it would scan
  * almost nothing and report a clean bill of health.
  *
- * Every problem is reported before exiting, unlike `check-version-consistency.mjs`
- * beside it, which stops at the first. That gate's inputs are one version
- * string and two badges, so one problem is the normal case. Here a floor bump
- * desynchronises every statement at once, and an `npm update` re-opens the
- * gap for every package it moved — a first-failure exit would print one of a
- * dozen and send the reader straight back to this command for the rest. The
- * cost of aggregating is that the first line of output is not always the most
- * important one, which is why every line names the file and the two values.
+ * Every problem is reported before exiting, matching `check-version-consistency.mjs`
+ * beside it. A floor bump desynchronises every statement at once, and an
+ * `npm update` re-opens the gap for every package it moved - a first-failure
+ * exit would print one of a dozen and send the reader straight back to this
+ * command for the rest. The cost of aggregating is that the first line of
+ * output is not always the most important one, which is why every line names
+ * the file and the two values.
  *
  * Usage: node scripts/check-declaration-consistency.mjs
  */

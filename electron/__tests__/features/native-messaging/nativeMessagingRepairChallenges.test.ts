@@ -1,12 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { NativeMessagingRepairChallenges } from '../../../features/native-messaging/nativeMessagingRepairChallenges.js'
 
 describe('NativeMessagingRepairChallenges', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
   it('consumes a valid nonce after successful verification', () => {
     const challenges = new NativeMessagingRepairChallenges()
     const nonce = challenges.issue('profile-a-1234', true)

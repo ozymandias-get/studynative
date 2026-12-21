@@ -1,16 +1,3 @@
-diff --git a/node_modules/eslint-plugin-react/lib/rules/jsx-filename-extension.js b/node_modules/eslint-plugin-react/lib/rules/jsx-filename-extension.js
-index 4a2cfee..c07be81 100644
---- a/node_modules/eslint-plugin-react/lib/rules/jsx-filename-extension.js
-+++ b/node_modules/eslint-plugin-react/lib/rules/jsx-filename-extension.js
-@@ -61,7 +61,7 @@ module.exports = {
-   },
- 
-   create(context) {
--    const filename = context.getFilename();
-+    const filename = context.filename ?? context.getFilename();
- 
-     let jsxNode;
- 
 diff --git a/node_modules/eslint-plugin-react/lib/util/version.js b/node_modules/eslint-plugin-react/lib/util/version.js
 index c9dc683..56b17c0 100644
 --- a/node_modules/eslint-plugin-react/lib/util/version.js

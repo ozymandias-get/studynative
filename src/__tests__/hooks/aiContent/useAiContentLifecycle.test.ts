@@ -2,7 +2,7 @@ import type { AiContentController } from '@shared-core/types/aiContent'
 import type { AiViewEventKind, AiViewEventOf } from '@shared-core/types/aiView'
 
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 const { useAiContentLifecycle } = await import('@shared/hooks/aiContent/useAiContentLifecycle')
 
@@ -296,10 +296,6 @@ describe('useAiContentLifecycle - error state', () => {
 })
 
 describe('useAiContentLifecycle - crash recovery', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
   it('retries a crash a bounded number of times, then gives up with a warning', () => {
     vi.useFakeTimers()
     const controller = createController()

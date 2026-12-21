@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { stubResizeObserver } from '../../resizeObserverTestUtils'
+
 const syncHost = vi.hoisted(() => vi.fn())
 const electronApi = vi.hoisted(() => ({ aiView: { syncHost } }))
 
@@ -12,7 +14,6 @@ const { useAiViewHost } = await import('@shared/hooks/aiContent/useAiViewHost')
 
 /** Drives `getBoundingClientRect` on a fake host element. */
 function createHost(rect: { x: number; y: number; width: number; height: number }) {
-  const targets = new Set<() => void>()
   const element = {
     getBoundingClientRect: () => ({
       left: rect.x,
@@ -27,28 +28,13 @@ function createHost(rect: { x: number; y: number; width: number; height: number 
     })
   } as unknown as HTMLDivElement
 
-  class StubResizeObserver {
-    private readonly notify: () => void
-    constructor(callback: () => void) {
-      this.notify = callback
-    }
-    observe() {
-      targets.add(this.notify)
-    }
-    unobserve() {
-      targets.delete(this.notify)
-    }
-    disconnect() {
-      targets.clear()
-    }
-  }
-
-  vi.stubGlobal('ResizeObserver', StubResizeObserver)
+  const resizeObserver = stubResizeObserver()
+  resizeObserver.install()
 
   return {
     element,
-    resize: () => targets.forEach((listener) => listener()),
-    observerCount: () => targets.size,
+    resize: () => resizeObserver.notify(),
+    observerCount: () => resizeObserver.observedCount(),
     setRect: (next: typeof rect) => {
       Object.assign(rect, next)
     }

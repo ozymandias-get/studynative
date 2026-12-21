@@ -485,7 +485,6 @@ describe('the extension worker', () => {
 
   afterEach(() => {
     vi.clearAllTimers()
-    vi.useRealTimers()
   })
 
   it('enters scan mode after a failed scan even while it believes it is connected', async () => {

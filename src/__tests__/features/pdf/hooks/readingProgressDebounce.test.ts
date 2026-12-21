@@ -5,17 +5,13 @@ import {
 import { useToastStore } from '@shared/stores/toastStore'
 
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 describe('reading progress debounce', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     window.localStorage.clear()
     resetReadingProgressStore()
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('keeps the pending page of two different PDFs', () => {

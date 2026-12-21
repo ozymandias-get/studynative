@@ -45,7 +45,6 @@ describe('settingsSync', () => {
   })
 
   afterEach(() => {
-    vi.useRealTimers()
     uninstallSync?.()
     uninstallSync = null
     delete (window as unknown as Record<string, unknown>).electronAPI
@@ -190,7 +189,6 @@ describe('settingsSync', () => {
     expect(useAppearance.getState().isLayoutSwapped).toBe(true)
     vi.advanceTimersByTime(350)
     expect(saveAppSetting).not.toHaveBeenCalled()
-    vi.useRealTimers()
   })
 
   it('restores language and completed onboarding into preinitialized state', async () => {

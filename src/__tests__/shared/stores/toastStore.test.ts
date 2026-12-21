@@ -103,23 +103,19 @@ describe('toastStore', () => {
 
     it('does not suppress a repeated toast when the clock moves backward', () => {
       vi.useFakeTimers()
-      try {
-        vi.setSystemTime(10_000)
-        const msg = uniqueMessage('clock-rollback')
-        const { actions, list } = renderToastHooks()
+      vi.setSystemTime(10_000)
+      const msg = uniqueMessage('clock-rollback')
+      const { actions, list } = renderToastHooks()
 
-        act(() => {
-          actions.current.addToast({ message: msg, type: 'info' })
-        })
-        vi.setSystemTime(9_000)
-        act(() => {
-          actions.current.addToast({ message: msg, type: 'info' })
-        })
+      act(() => {
+        actions.current.addToast({ message: msg, type: 'info' })
+      })
+      vi.setSystemTime(9_000)
+      act(() => {
+        actions.current.addToast({ message: msg, type: 'info' })
+      })
 
-        expect(list.current.toasts.filter((t) => t.message === msg)).toHaveLength(2)
-      } finally {
-        vi.useRealTimers()
-      }
+      expect(list.current.toasts.filter((t) => t.message === msg)).toHaveLength(2)
     })
 
     // A toast whose text never changes and never goes away is worse than one
@@ -127,24 +123,20 @@ describe('toastStore', () => {
     // new failure surface after the first one.
     it('allows the same message again once the dedup window has passed', () => {
       vi.useFakeTimers()
-      try {
-        const msg = uniqueMessage('after-window')
-        const { actions, list } = renderToastHooks()
+      const msg = uniqueMessage('after-window')
+      const { actions, list } = renderToastHooks()
 
-        act(() => {
-          actions.current.addToast({ message: msg, type: 'warning' })
-        })
-        act(() => {
-          vi.advanceTimersByTime(1100)
-        })
-        act(() => {
-          actions.current.addToast({ message: msg, type: 'warning' })
-        })
+      act(() => {
+        actions.current.addToast({ message: msg, type: 'warning' })
+      })
+      act(() => {
+        vi.advanceTimersByTime(1100)
+      })
+      act(() => {
+        actions.current.addToast({ message: msg, type: 'warning' })
+      })
 
-        expect(list.current.toasts.filter((t) => t.message === msg)).toHaveLength(2)
-      } finally {
-        vi.useRealTimers()
-      }
+      expect(list.current.toasts.filter((t) => t.message === msg)).toHaveLength(2)
     })
   })
 

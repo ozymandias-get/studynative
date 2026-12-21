@@ -52,17 +52,11 @@ dogrudan ve dolayli iliskileri ayri gosterir; dongusel grafiklerde guvenlidir.
 
 ## Sayilar
 
-| Kayit                                     | Adet        |
-| ----------------------------------------- | ----------- |
-| Indekslenen dosya                         | 1318        |
-| Sembol (public / internal)                | 2260 / 989  |
-| Modul                                     | 28          |
-| Bagimlilik kenari (iliski)                | 2397 (2443) |
-| Test dosyasi                              | 411         |
-| IPC kanali                                | 65          |
-| Cozulemeyen internal import               | 0           |
-| Calisma zamaninda uretilen dinamik import | 1           |
-| Desteklenmeyen sembol/bicim               | 0           |
+Guncel sayimlari sabit bir tablodan okumak yerine manifest uzerinden sorgulayin:
+
+```bash
+npm run agent:query -- stats
+```
 
 ## Komutlar ve modlar
 

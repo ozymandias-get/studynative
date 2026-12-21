@@ -1,8 +1,64 @@
 import { cn } from '@shared/lib/uiUtils'
 
 import { Kbd as HeroKbd, Tooltip as HeroTooltip } from '@heroui/react'
-import { mergeProps, mergeRefs } from '@react-aria/utils'
 import * as React from 'react'
+
+type PropBag = Record<string, unknown>
+
+/** Calls chained event handlers in registration order with the same event. */
+function chainEventHandlers(first: unknown, second: unknown): (...args: unknown[]) => void {
+  return (...args: unknown[]) => {
+    if (typeof first === 'function') (first as (...values: unknown[]) => void)(...args)
+    if (typeof second === 'function') (second as (...values: unknown[]) => void)(...args)
+  }
+}
+
+/** Assigns a ref value to every callback/object ref it is given. */
+function mergeRefs<T>(...refs: Array<React.Ref<T> | undefined>): React.RefCallback<T> {
+  return (value: T | null) => {
+    for (const ref of refs) {
+      if (typeof ref === 'function') ref(value)
+      else if (ref) (ref as React.MutableRefObject<T | null>).current = value
+    }
+  }
+}
+
+/**
+ * Merges trigger props from React Aria with the child's own props. Event
+ * handlers and class names compose; later plain values win, like React Aria's
+ * `mergeProps`, without pulling in a second bundle entry for two helpers.
+ */
+function mergeProps(...sources: PropBag[]): PropBag {
+  const result: PropBag = { ...sources[0] }
+  for (const props of sources.slice(1)) {
+    for (const key in props) {
+      const first = result[key]
+      const second = props[key]
+      const isEventHandler =
+        typeof first === 'function' &&
+        typeof second === 'function' &&
+        key.startsWith('on') &&
+        key.charCodeAt(2) >= 65 &&
+        key.charCodeAt(2) <= 90
+      if (isEventHandler) {
+        result[key] = chainEventHandlers(first, second)
+      } else if (
+        (key === 'className' || key === 'UNSAFE_className') &&
+        typeof first === 'string' &&
+        typeof second === 'string'
+      ) {
+        result[key] = cn(first, second)
+      } else if (key === 'id' && first && second) {
+        result[key] = second
+      } else if (key === 'ref' && first && second) {
+        result[key] = mergeRefs(first as React.Ref<unknown>, second as React.Ref<unknown>)
+      } else {
+        result[key] = second !== undefined ? second : first
+      }
+    }
+  }
+  return result
+}
 
 /**
  * Tooltip layer.

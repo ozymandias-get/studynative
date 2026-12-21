@@ -1,9 +1,42 @@
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import typeCoveragePackage from 'type-coverage/package.json' with { type: 'json' }
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const THRESHOLDS = { app: 98.0, node: 98.0 }
+const TYPE_COVERAGE_BIN = resolve(
+  ROOT,
+  'node_modules',
+  'type-coverage',
+  typeCoveragePackage.bin['type-coverage']
+)
+const IGNORED_TEST_GLOBS = ['**/*.test.*', '**/*.spec.*', '**/__tests__/**']
+
+function typeCoverageArgs(projectPath) {
+  return [
+    TYPE_COVERAGE_BIN,
+    '--strict',
+    '--project',
+    projectPath,
+    ...IGNORED_TEST_GLOBS.flatMap((pattern) => ['--ignore-files', pattern])
+  ]
+}
+
+const isDetailMode = process.argv.includes('--detail')
+
+if (isDetailMode) {
+  try {
+    execFileSync(process.execPath, [...typeCoverageArgs('config/tsconfig.app.json'), '--detail'], {
+      stdio: 'inherit',
+      cwd: ROOT
+    })
+    process.exit(0)
+  } catch (error) {
+    process.exit(typeof error.status === 'number' ? error.status : 1)
+  }
+}
 
 let hasErrors = false
 
@@ -12,19 +45,10 @@ for (const [project, threshold] of Object.entries(THRESHOLDS)) {
   const label = projectPath
   const msg = `Type coverage (${label} >= ${threshold}%) ...`
   try {
-    const output = execSync(
-      [
-        'npx type-coverage --strict',
-        `--project ${projectPath}`,
-        '--ignore-files "**/*.test.*"',
-        '--ignore-files "**/*.spec.*"',
-        '--ignore-files "**/__tests__/**"'
-      ].join(' '),
-      {
-        encoding: 'utf-8',
-        cwd: ROOT
-      }
-    )
+    const output = execFileSync(process.execPath, typeCoverageArgs(projectPath), {
+      encoding: 'utf-8',
+      cwd: ROOT
+    })
     const m = output.match(/\((\d+)\s*\/\s*(\d+)\)\s*([\d.]+)%/)
     if (m) {
       const pct = Number(m[3])

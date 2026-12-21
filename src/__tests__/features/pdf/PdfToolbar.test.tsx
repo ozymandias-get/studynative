@@ -8,6 +8,8 @@ import { TooltipProvider } from '@shared/ui/components/primitives'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { stubResizeObserver } from '../../resizeObserverTestUtils'
+
 beforeEach(() => {
   usePdfSearchStore.setState(usePdfSearchStore.getInitialState(), true)
   usePdfSearchStore.setState({ isOpen: true })
@@ -268,38 +270,22 @@ describe('PdfToolbar', () => {
   })
 
   describe('narrow toolbar zoom hand-off', () => {
-    class MockResizeObserver {
-      static instances: MockResizeObserver[] = []
-      callback: ResizeObserverCallback
-
-      constructor(callback: ResizeObserverCallback) {
-        this.callback = callback
-        MockResizeObserver.instances.push(this)
-      }
-
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
+    let resizeObserver: ReturnType<typeof stubResizeObserver> | undefined
 
     afterEach(() => {
-      vi.unstubAllGlobals()
-      MockResizeObserver.instances = []
+      resizeObserver?.restore()
+      resizeObserver = undefined
     })
 
     function emitWidth(width: number) {
       act(() => {
-        for (const observer of MockResizeObserver.instances) {
-          observer.callback(
-            [{ contentRect: { width } } as ResizeObserverEntry],
-            observer as unknown as ResizeObserver
-          )
-        }
+        resizeObserver?.notify([{ contentRect: { width } } as ResizeObserverEntry])
       })
     }
 
     function installResizeObserver() {
-      vi.stubGlobal('ResizeObserver', MockResizeObserver)
+      resizeObserver = stubResizeObserver()
+      resizeObserver.install()
     }
 
     it.each([

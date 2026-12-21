@@ -147,7 +147,6 @@ beforeEach(() => {
 afterEach(() => {
   aiViews.clear()
   manager.disposeToastOverlay()
-  vi.useRealTimers()
 })
 
 describe('toast overlay view', () => {

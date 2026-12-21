@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createExtensionVmContext } from '../../extensionVmHarness.js'
 
@@ -236,10 +236,6 @@ describe('extension selector transfer lifecycle', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-11-27T18:00:00Z'))
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('rejects a delayed result after the session was cancelled', async () => {

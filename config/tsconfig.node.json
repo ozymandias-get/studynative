@@ -1,4 +1,5 @@
 {
+  "extends": "./tsconfig.paths.json",
   "compilerOptions": {
     "composite": true,
     "target": "ES2022",
@@ -14,11 +15,6 @@
     "noFallthroughCasesInSwitch": true,
     "tsBuildInfoFile": "../.cache/tsconfig.node.tsbuildinfo",
     "types": ["node"],
-    // Node/Electron path aliases
-    "paths": {
-      "@shared-core/*": ["../shared/*"],
-      "@electron/*": ["../electron/*"]
-    },
     "outDir": "../dist/electron",
     "rootDir": "..",
     "lib": ["ES2022", "DOM", "DOM.Iterable"]

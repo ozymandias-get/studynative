@@ -2,8 +2,6 @@
   "threshold": 2,
   "minLines": 5,
   "minTokens": 30,
-  "reporters": ["html", "console"],
-  "output": "reports/duplicates/jscpd",
   "format": ["typescript", "javascript", "tsx", "jsx"],
   "ignore": [
     "**/node_modules/**",

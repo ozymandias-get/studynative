@@ -60,10 +60,6 @@ function sentPayloadKeys(onSend: ReturnType<typeof vi.fn>): string[] {
 }
 
 describe('useComposerSendAction', () => {
-  beforeEach(() => {
-    vi.useRealTimers()
-  })
-
   // Regression: an earlier change made the send affordances force a send, which
   // overrode a setting the user had deliberately turned off. With auto-send off the
   // composer must only stage the content and let the user submit on the site.

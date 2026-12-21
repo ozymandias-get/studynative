@@ -1,4 +1,5 @@
 import { reactI18nextMockFactory } from '../../../reactI18nextMock'
+import { stubMatchMedia } from '../../../matchMediaTestUtils'
 
 import ToastContainer from '@app/components/Toast/ToastContainer'
 import { type Toast, useToastStore } from '@shared/stores/toastStore'
@@ -43,16 +44,7 @@ function setStoreToasts(...toasts: Toast[]) {
 }
 
 function mockReducedMotion(matches: boolean) {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
-    matches: query === '(prefers-reduced-motion: reduce)' && matches,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn()
-  }))
+  stubMatchMedia((query) => query === '(prefers-reduced-motion: reduce)' && matches)
 }
 
 beforeEach(() => {
@@ -62,7 +54,6 @@ beforeEach(() => {
 
 afterEach(() => {
   useToastStore.setState({ toasts: [] })
-  vi.useRealTimers()
 })
 
 describe('ToastContainer', () => {

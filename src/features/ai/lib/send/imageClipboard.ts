@@ -45,7 +45,7 @@ export const RESTORE_SETTLE_MS = 700
 let clipboardLeaseTail: Promise<void> = Promise.resolve()
 let clipboardLeaseGeneration = 0
 
-export function getClipboardLeaseGeneration(): number {
+function getClipboardLeaseGeneration(): number {
   return clipboardLeaseGeneration
 }
 

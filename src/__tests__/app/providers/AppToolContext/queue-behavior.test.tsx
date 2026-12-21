@@ -52,7 +52,7 @@ import AppToolProvider, {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 /** These tests exercise the draft queue, so they compose the two slices they read. */
 const useQueueAndActions = () => ({ ...useAppToolQueueState(), ...useAppToolActions() })
@@ -98,10 +98,6 @@ describe('AppToolContext - queue behavior', () => {
         removeAllRanges: mockRemoveAllRanges
       }))
     })
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('queues multiple text and image items', () => {

@@ -14,7 +14,7 @@
 import { usePdfWheelNavigation } from '@features/pdf/viewport/usePdfWheelNavigation'
 
 import { act, renderHook } from '@testing-library/react'
-import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest'
 
 function wheel(init: WheelEventInit & { deltaY: number }): WheelEvent {
   return new WheelEvent('wheel', { cancelable: true, ...init })
@@ -37,10 +37,6 @@ describe('usePdfWheelNavigation', () => {
     container = document.createElement('div')
     goToNextPage = vi.fn()
     goToPreviousPage = vi.fn()
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('turns one page per gesture, not per wheel event', () => {

@@ -63,8 +63,8 @@ module.exports = {
       from: {},
       to: {
         couldNotResolve: true,
-        // Keep in sync with compilerOptions.paths in tsconfig.json. Third-party
-        // scopes, CSS, fonts and assets are deliberately not matched.
+        // Keep in sync with compilerOptions.paths in config/tsconfig.paths.json.
+        // Third-party scopes, CSS, fonts and assets are deliberately not matched.
         path: '^@(?:app|shared-core|shared|electron|ui|features|platform)(?:/|$)'
       }
     },
@@ -155,7 +155,7 @@ module.exports = {
     // to 1138 modules / 3548 to 4200 edges and keeps it green.
     tsPreCompilationDeps: true,
     tsConfig: {
-      fileName: 'tsconfig.json'
+      fileName: 'config/tsconfig.paths.json'
     },
     enhancedResolveOptions: {
       exportsFields: ['exports'],

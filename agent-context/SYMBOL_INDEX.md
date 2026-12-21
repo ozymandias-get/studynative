@@ -2,19 +2,19 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3249** (public: **2260**, internal: **989**)
+Toplam sembol: **3243** (public: **2243**, internal: **1000**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1797 |
+| Function      | 1799 |
 | Component     | 254  |
 | Interface     | 252  |
-| Constant      | 247  |
+| Constant      | 242  |
 | ReExport      | 182  |
 | Hook          | 152  |
-| Type          | 127  |
+| Type          | 124  |
 | Method        | 71   |
 | TypeReExport  | 67   |
 | DefaultExport | 55   |
@@ -29,7 +29,7 @@ Toplam sembol: **3249** (public: **2260**, internal: **989**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3249   |
+| `undefined` | 3243   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -174,12 +174,12 @@ Toplam sembol: **3249** (public: **2260**, internal: **989**)
 - `TabPillLabel` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:72`
 - `TabStripHomeButton` — ReExport (line 14) -> `src/shared/ui/components/primitives/TabStripHomeButton.tsx:17`
 - `ToolbarButton` — ReExport (line 15) -> `src/shared/ui/components/primitives/ToolbarButton.tsx:41`
-- `Kbd` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:492`
-- `Tooltip` — ReExport (line 18) -> `src/shared/ui/components/primitives/tooltip.tsx:350`
-- `TooltipContent` — ReExport (line 19) -> `src/shared/ui/components/primitives/tooltip.tsx:285`
-- `TooltipProvider` — ReExport (line 20) -> `src/shared/ui/components/primitives/tooltip.tsx:127`
-- `TooltipTrigger` — ReExport (line 21) -> `src/shared/ui/components/primitives/tooltip.tsx:155`
-- `WithTooltip` — ReExport (line 22) -> `src/shared/ui/components/primitives/tooltip.tsx:434`
+- `Kbd` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:548`
+- `Tooltip` — ReExport (line 18) -> `src/shared/ui/components/primitives/tooltip.tsx:406`
+- `TooltipContent` — ReExport (line 19) -> `src/shared/ui/components/primitives/tooltip.tsx:341`
+- `TooltipProvider` — ReExport (line 20) -> `src/shared/ui/components/primitives/tooltip.tsx:183`
+- `TooltipTrigger` — ReExport (line 21) -> `src/shared/ui/components/primitives/tooltip.tsx:211`
+- `WithTooltip` — ReExport (line 22) -> `src/shared/ui/components/primitives/tooltip.tsx:490`
 
 ### `shared/types/index.ts`
 

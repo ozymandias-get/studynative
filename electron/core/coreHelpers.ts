@@ -1,6 +1,4 @@
-import { getErrorMessage, getErrorOnlyMessage } from '../../shared/lib/errorUtils.js'
-
-export { getErrorMessage, getErrorOnlyMessage }
+export { getErrorMessage, getErrorOnlyMessage } from '../../shared/lib/errorUtils.js'
 
 type UnrefableTimer = { unref?: () => void }
 
