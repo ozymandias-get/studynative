@@ -27,6 +27,7 @@ import { BrowserWindow, session as electronSession } from 'electron'
 
 import { applyRemoteContentSecurity } from '../../app/window/remoteContentSecurity.js'
 import { setupAiSession } from '../../app/window/sessions.js'
+import { getErrorOnlyMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 import { CHROME_USER_AGENT } from '../ai/aiManager.js'
 
@@ -138,7 +139,7 @@ function safeLoadErrorCode(error: unknown): string {
     const code = (error as { code?: unknown }).code
     if (typeof code === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(code)) return code
   }
-  const message = error instanceof Error ? error.message : ''
+  const message = getErrorOnlyMessage(error)
   const match = /\b(ERR_[A-Z0-9_]+)\b/.exec(message)
   return match ? match[1] : 'unknown'
 }
@@ -339,7 +340,7 @@ function storageWriteScript(entries: readonly SiteSessionStorageEntry[]): string
 
 /** Reduces an internal failure to a safe code that carries no page data. */
 function safeErrorCode(error: unknown): string {
-  const message = error instanceof Error ? error.message : ''
+  const message = getErrorOnlyMessage(error)
   switch (message) {
     case 'origin_changed':
     case 'invalid_origin':

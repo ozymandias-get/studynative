@@ -3,7 +3,7 @@ import {
   resetReadingProgressStore,
   useReadingProgressPersistence
 } from '@features/pdf/hooks/useReadingProgressPersistence'
-import { resetPdfTabStore, usePdfTabStore } from '@features/pdf/store/usePdfTabStore'
+import { usePdfTabStore } from '@features/pdf/store/usePdfTabStore'
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -45,7 +45,7 @@ describe('useShellOpenPdf', () => {
     vi.clearAllMocks()
     window.localStorage.clear()
     capturedCallback = null
-    resetPdfTabStore()
+    usePdfTabStore.setState(usePdfTabStore.getInitialState(), true)
     resetReadingProgressStore()
     installElectronApi()
   })

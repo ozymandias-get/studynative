@@ -1,7 +1,8 @@
+import { toAutomationConfig } from '@shared-core/selectorConfig'
 import type { AiContentController } from '@shared-core/types/aiContent'
 
 import type { AiSendDiagnostics, SendImageResult } from '../../model/types'
-import { IMAGE_SUBMIT_READY_SETTLE_DELAY, toAutomationConfig } from '../aiSenderSupport'
+import { IMAGE_SUBMIT_READY_SETTLE_DELAY } from '../aiSenderSupport'
 import { isPasteIgnoredByPage, reportSubmitReadyFailure } from './imageSendSubmitDiagnosis'
 import { executePipelineStep, resolveSubmitOutcome } from './pipelineUtils'
 import type { ResolvedSendContext } from './resolveSendContext'

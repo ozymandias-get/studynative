@@ -4,14 +4,12 @@ import { type Context, useContext, useMemo } from 'react'
 
 import type {
   AiContentHostActions,
-  AiContentPresenceState,
   AiContentState,
   AiModelActions,
   AiSessionActions,
-  AiSessionUiPrefsSliceState,
   AiTabActions,
-  AiTabsListSliceState,
-  AiTabsSliceState
+  AiTabsSliceState,
+  Tab
 } from '../ai/types'
 import {
   AiActionsContext,
@@ -38,9 +36,7 @@ function createRequiredContextHook<T>(context: Context<T | null>, hookName: stri
   }
 }
 
-export const useAiTabsList = (): AiTabsListSliceState => ({
-  tabs: useRequiredContext(AiTabsListContext, 'useAiTabsList')
-})
+export const useAiTabsList = (): Tab[] => useRequiredContext(AiTabsListContext, 'useAiTabsList')
 
 export const useAiSites = (): Record<string, AiPlatform> =>
   useRequiredContext(AiModelsCatalogSliceContext, 'useAiSites').aiSites
@@ -66,38 +62,50 @@ export const useAiModelsCatalog = createRequiredContextHook(
   'useAiModelsCatalog'
 )
 
-export const useAiSessionUiPrefsState = (): AiSessionUiPrefsSliceState => ({
-  autoSend: useRequiredContext(AiSessionUiPrefsSliceContext, 'useAiSessionUiPrefsState')
-})
+export const useAiSessionUiPrefsState = (): boolean =>
+  useRequiredContext(AiSessionUiPrefsSliceContext, 'useAiSessionUiPrefsState')
 
 export const useAiTabActions = (): AiTabActions => {
-  const { addTab, closeTab, setActiveTab, openAiWorkspace, moveTab } = useRequiredContext(
-    AiActionsContext,
-    'useAiTabActions'
+  const actions = useRequiredContext(AiActionsContext, 'useAiTabActions')
+  return useMemo(
+    () => ({
+      addTab: actions.addTab,
+      closeTab: actions.closeTab,
+      setActiveTab: actions.setActiveTab,
+      openAiWorkspace: actions.openAiWorkspace,
+      moveTab: actions.moveTab
+    }),
+    [actions]
   )
-  return { addTab, closeTab, setActiveTab, openAiWorkspace, moveTab }
 }
 
 export const useAiModelActions = (): AiModelActions => {
-  const { setEnabledModels, setDefaultAiModel, setFavoriteModels, toggleFavoriteModel } =
-    useRequiredContext(AiActionsContext, 'useAiModelActions')
-  return { setEnabledModels, setDefaultAiModel, setFavoriteModels, toggleFavoriteModel }
+  const actions = useRequiredContext(AiActionsContext, 'useAiModelActions')
+  return useMemo(
+    () => ({
+      setEnabledModels: actions.setEnabledModels,
+      setDefaultAiModel: actions.setDefaultAiModel,
+      setFavoriteModels: actions.setFavoriteModels,
+      toggleFavoriteModel: actions.toggleFavoriteModel
+    }),
+    [actions]
+  )
 }
 
 export const useAiSessionActions = (): AiSessionActions => {
-  const { setAutoSend, toggleAutoSend } = useRequiredContext(
-    AiActionsContext,
-    'useAiSessionActions'
-  )
-  return { setAutoSend, toggleAutoSend }
+  const actions = useRequiredContext(AiActionsContext, 'useAiSessionActions')
+  return useMemo(() => ({ toggleAutoSend: actions.toggleAutoSend }), [actions])
 }
 
 export const useAiContentHostActions = (): AiContentHostActions => {
-  const { registerContent, reloadActiveContent } = useRequiredContext(
-    AiActionsContext,
-    'useAiContentHostActions'
+  const actions = useRequiredContext(AiActionsContext, 'useAiContentHostActions')
+  return useMemo(
+    () => ({
+      registerContent: actions.registerContent,
+      reloadActiveContent: actions.reloadActiveContent
+    }),
+    [actions]
   )
-  return { registerContent, reloadActiveContent }
 }
 
 export const useAiMessagingActions = createRequiredContextHook(
@@ -105,10 +113,10 @@ export const useAiMessagingActions = createRequiredContextHook(
   'useAiMessagingActions'
 )
 
-export const useAiContent = (): AiContentState => ({
-  getContentController: useRequiredContext(AiActionsContext, 'useAiContent').getContentController
-})
+export const useAiContent = (): AiContentState => {
+  const actions = useRequiredContext(AiActionsContext, 'useAiContent')
+  return useMemo(() => ({ getContentController: actions.getContentController }), [actions])
+}
 
-export const useAiContentPresence = (): AiContentPresenceState => ({
-  hasActiveContent: useRequiredContext(AiContentPresenceContext, 'useAiContentPresence')
-})
+export const useAiContentPresence = (): boolean =>
+  useRequiredContext(AiContentPresenceContext, 'useAiContentPresence')

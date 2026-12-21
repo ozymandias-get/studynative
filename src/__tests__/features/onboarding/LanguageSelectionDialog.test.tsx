@@ -21,6 +21,10 @@ const languageState = {
 }
 
 vi.mock('@shared/stores/languageStore', () => ({
+  LANGUAGES: {
+    en: { code: 'en', name: 'English', nativeName: 'English', dir: 'ltr' },
+    tr: { code: 'tr', name: 'Turkish', nativeName: 'Türkçe', dir: 'ltr' }
+  },
   useLanguage: Object.assign(
     (selector?: (state: typeof languageState) => unknown) =>
       selector ? selector(languageState) : languageState,

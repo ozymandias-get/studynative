@@ -46,15 +46,11 @@ export function useAiModelPreferences({
   const toggleFavoriteModel = useCallback(
     (id: string) => {
       if (!Object.hasOwn(aiRegistry, id)) return
-      const currentFavorites = favoriteModelsRef.current
-      const isAddingFavorite = !currentFavorites.includes(id)
-      const nextFavorites = isAddingFavorite
-        ? [...new Set([...currentFavorites, id])]
-        : currentFavorites.filter((key) => key !== id)
-      favoriteModelsRef.current = nextFavorites
-      setFavoriteModels((current) =>
+      const isAddingFavorite = !favoriteModelsRef.current.includes(id)
+      const updateFavorites = (current: string[]) =>
         isAddingFavorite ? [...new Set([...current, id])] : current.filter((key) => key !== id)
-      )
+      favoriteModelsRef.current = updateFavorites(favoriteModelsRef.current)
+      setFavoriteModels(updateFavorites)
       if (isAddingFavorite)
         setEnabledModels((current) => (current.includes(id) ? current : [...current, id]))
     },
@@ -73,7 +69,7 @@ export function useAiModelPreferences({
     defaultAiId,
     allAiIds
   )
-  const [isAutoSend, setAutoSend, toggleAutoSend] = useLocalStorageBoolean(
+  const [isAutoSend, , toggleAutoSend] = useLocalStorageBoolean(
     STORAGE_KEYS.AUTO_SEND_ENABLED,
     false
   )
@@ -153,7 +149,6 @@ export function useAiModelPreferences({
     defaultAiModel,
     setDefaultAiModel,
     autoSend: isAutoSend,
-    setAutoSend,
     toggleAutoSend,
     storedTabs,
     setStoredTabs

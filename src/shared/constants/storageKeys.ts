@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
   DEFAULT_AI_MODEL: APP_SETTINGS_SYNC_KEY.DEFAULT_AI_MODEL,
   // Legacy key name: this used to hold only pinned tabs. It now stores every
   // open AI tab in strip order so a drag-reordered strip survives a restart.
+  // Compatibility target: keep the physical key until a read-migrate-write
+  // rename can preserve every existing profile.
   AI_TABS: APP_SETTINGS_SYNC_KEY.AI_TABS,
   APP_LANGUAGE: APP_SETTINGS_SYNC_KEY.APP_LANGUAGE,
   APP_LANGUAGE_ONBOARDING_DONE: APP_SETTINGS_SYNC_KEY.APP_LANGUAGE_ONBOARDING_DONE,

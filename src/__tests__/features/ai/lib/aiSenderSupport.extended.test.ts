@@ -2,6 +2,7 @@
  * Extended AI sender support tests covering resolveAutoSend, getCachedAiConfig,
  * and additional edge cases for the merge/normalize utilities.
  */
+import { toAutomationConfig } from '@shared-core/selectorConfig'
 import type { AiContentController } from '@shared-core/types/aiContent'
 
 import { getElectronApi } from '@shared/lib/electronApi'
@@ -13,8 +14,7 @@ import {
   getCachedAiConfig,
   mergeAiConfigs,
   normalizeSendErrorCode,
-  resolveAutoSend,
-  toAutomationConfig
+  resolveAutoSend
 } from '@features/ai/lib/aiSenderSupport'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'

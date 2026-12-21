@@ -4,6 +4,8 @@
  * and electron-specific code into the main chunk.
  */
 
+import { normalizeErrorCode } from '@shared-core/lib/errorNormalization'
+
 /**
  * Resolves the effective auto-send flag for a single send request.
  *
@@ -26,11 +28,5 @@ export function resolveAutoSend(
  * Maps browser/runtime messages to stable error codes.
  */
 export function normalizeSendErrorCode(raw: unknown, fallback: string): string {
-  if (typeof raw === 'string') {
-    const trimmed = raw.trim()
-    if (!trimmed || trimmed === 'Illegal invocation') return fallback
-    return trimmed
-  }
-  if (typeof raw === 'number') return String(raw)
-  return fallback
+  return normalizeErrorCode(raw, fallback)
 }

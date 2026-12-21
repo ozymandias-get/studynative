@@ -7,7 +7,6 @@ import { type DragEvent, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface UsePdfWorkspaceStateParams {
-  isInteractionBlocked: boolean
   /**
    * Asks the user whether a relink target with a different name should open.
    *
@@ -18,10 +17,7 @@ interface UsePdfWorkspaceStateParams {
   confirmFileMismatch: (message: string) => Promise<boolean>
 }
 
-export function usePdfWorkspaceState({
-  isInteractionBlocked,
-  confirmFileMismatch
-}: UsePdfWorkspaceStateParams) {
+export function usePdfWorkspaceState({ confirmFileMismatch }: UsePdfWorkspaceStateParams) {
   const { t } = useTranslation()
   const {
     pdfFile,
@@ -124,7 +120,13 @@ export function usePdfWorkspaceState({
       onClosePdfTab: closePdfTab,
       onMovePdfTab: movePdfTab,
       onAddEmptyPdfTab: addEmptyPdfTab,
-      onPdfHome: goToPdfHome
+      onPdfHome: goToPdfHome,
+      onReadingProgressChange: updateReadingProgress,
+      onResumePdf: resumeLastPdf,
+      onClearResumePdf: clearLastReading,
+      onRestoreResumePdf: restoreRecentReading,
+      onRelinkPdf: handleRelinkPdf,
+      initialPage: activeTabInitialPage
     }),
     [
       handlePdfDrop,
@@ -137,20 +139,7 @@ export function usePdfWorkspaceState({
       closePdfTab,
       movePdfTab,
       addEmptyPdfTab,
-      goToPdfHome
-    ]
-  )
-
-  const readingProps = useMemo(
-    () => ({
-      onReadingProgressChange: updateReadingProgress,
-      onResumePdf: resumeLastPdf,
-      onClearResumePdf: clearLastReading,
-      onRestoreResumePdf: restoreRecentReading,
-      onRelinkPdf: handleRelinkPdf,
-      initialPage: activeTabInitialPage
-    }),
-    [
+      goToPdfHome,
       updateReadingProgress,
       resumeLastPdf,
       clearLastReading,
@@ -182,14 +171,8 @@ export function usePdfWorkspaceState({
     [handleRootDragOver, handleRootDrop]
   )
 
-  return useMemo(
-    () => ({
-      t,
-      leftPanelProps,
-      readingProps,
-      rootDragHandlers,
-      isInteractionBlocked
-    }),
-    [t, leftPanelProps, readingProps, rootDragHandlers, isInteractionBlocked]
-  )
+  return {
+    leftPanelProps,
+    rootDragHandlers
+  }
 }

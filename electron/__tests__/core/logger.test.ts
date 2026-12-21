@@ -81,16 +81,7 @@ describe('electron/core/logger', () => {
     })
   })
 
-  describe('Logger.trace and Logger.debug', () => {
-    it('does not forward trace to console in development (below default threshold)', async () => {
-      process.env.NODE_ENV = 'development'
-      const { Logger, getRecentElectronLogs } = await loadLogger()
-      Logger.trace('trace-msg')
-      expect(console.debug).not.toHaveBeenCalled()
-      const logs = getRecentElectronLogs()
-      expect(logs[logs.length - 1].message).toContain('trace-msg')
-    })
-
+  describe('Logger.debug', () => {
     it('forwards debug to console.debug in development', async () => {
       process.env.NODE_ENV = 'development'
       const { Logger } = await loadLogger()
@@ -98,13 +89,10 @@ describe('electron/core/logger', () => {
       expect(console.debug).toHaveBeenCalledWith('debug-msg')
     })
 
-    it.each([
-      ['trace', 'silent-trace'],
-      ['debug', 'silent-debug']
-    ] as const)('suppresses %s in production', async (method, message) => {
+    it('suppresses debug in production', async () => {
       process.env.NODE_ENV = 'production'
       const { Logger } = await loadLogger()
-      Logger[method](message)
+      Logger.debug('silent-debug')
       expect(console.debug).not.toHaveBeenCalled()
     })
   })
@@ -299,7 +287,7 @@ describe('electron/core/logger', () => {
       expect(mockLog).toHaveBeenCalledWith('warn', 'prod-warn', expect.any(String))
     })
 
-    it('does not forward info/debug/trace to electronAPI.log in production', async () => {
+    it('does not forward info/debug to electronAPI.log in production', async () => {
       process.env.NODE_ENV = 'production'
       const mockLog = vi.fn()
       ;(globalThis as any).window = { electronAPI: { log: mockLog } } as any

@@ -1,10 +1,11 @@
 import { useLanguage } from '@app/providers'
+import { LANGUAGES } from '@shared/stores/languageStore'
 import { SettingsRowIcon, SettingsSection } from '@shared/ui/components/primitives'
 import { AppIcon, LanguageFlag } from '@ui/components/Icons'
 
 import { Radio, RadioGroup } from '@heroui/react'
 import { LanguageCircleIcon } from '@hugeicons/core-free-icons'
-import { memo, useMemo } from 'react'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -15,14 +16,14 @@ import { useTranslation } from 'react-i18next'
 const normalizeLanguageCode = (value: string | undefined) =>
   (value ?? '').trim().toLowerCase().split(/[-_]/)[0]
 
+const LANGUAGE_LIST = Object.values(LANGUAGES)
+
 const LanguageSettings = memo(() => {
   const { t, i18n } = useTranslation()
   const rawLanguage = i18n.language
   const language = normalizeLanguageCode(rawLanguage)
   const setLanguage = useLanguage((s) => s.setLanguage)
-  const languages = useLanguage((s) => s.languages)
-  const languageList = useMemo(() => Object.values(languages), [languages])
-  const currentLanguage = languages[language] ?? languages[rawLanguage]
+  const currentLanguage = LANGUAGES[language] ?? LANGUAGES[rawLanguage]
 
   return (
     <SettingsSection
@@ -35,7 +36,7 @@ const LanguageSettings = memo(() => {
         aria-label={t('language')}
         className="flex flex-col gap-2"
       >
-        {languageList.map((lang) => (
+        {LANGUAGE_LIST.map((lang) => (
           <Radio
             key={lang.code}
             value={lang.code}

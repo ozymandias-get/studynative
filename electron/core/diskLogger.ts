@@ -42,9 +42,7 @@ export function initLogger(options?: { userDataPath?: string; logToDisk?: boolea
 function startFlushInterval(): void {
   stopFlushInterval()
   flushIntervalTimer = setInterval(() => {
-    flushToDisk().catch((error) => {
-      console.warn('[DiskLogger] Scheduled log flush failed:', error)
-    })
+    void flushToDisk()
   }, FLUSH_INTERVAL_MS)
   unrefTimer(flushIntervalTimer)
 }

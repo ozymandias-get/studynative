@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useState } from 'react'
 
 interface AiHomeLayoutState {
   isCompact: boolean
@@ -29,13 +29,13 @@ const didLayoutChange = (previous: AiHomeLayoutState, next: AiHomeLayoutState) =
 
 export function useAiHomeLayout(pageRef: RefObject<HTMLDivElement | null>) {
   const [layout, setLayout] = useState<AiHomeLayoutState>(DEFAULT_LAYOUT)
-  const frameRef = useRef<number | null>(null)
 
   useEffect(() => {
     const node = pageRef.current
     if (!node) {
       return
     }
+    let frameId: number | null = null
 
     const measure = () => {
       const width = Math.round(node.getBoundingClientRect().width)
@@ -45,12 +45,12 @@ export function useAiHomeLayout(pageRef: RefObject<HTMLDivElement | null>) {
     }
 
     const scheduleMeasure = () => {
-      if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current)
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId)
       }
 
-      frameRef.current = window.requestAnimationFrame(() => {
-        frameRef.current = null
+      frameId = window.requestAnimationFrame(() => {
+        frameId = null
         measure()
       })
     }
@@ -62,8 +62,8 @@ export function useAiHomeLayout(pageRef: RefObject<HTMLDivElement | null>) {
 
     return () => {
       observer.disconnect()
-      if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current)
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId)
       }
     }
   }, [pageRef])

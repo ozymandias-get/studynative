@@ -4,15 +4,21 @@ import { retireManagedView } from '@shared/hooks/aiContent/managedViewLifecycle'
 import { useToastActions } from '@shared/stores/toastStore'
 import { Button } from '@shared/ui/components/primitives'
 
-import { type ReactNode, useCallback, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { OpenAiWorkspaceOptions } from '../ai/types'
+import type {
+  AiMessagingActions,
+  AiModelsCatalogSliceState,
+  AiTabFocusSliceState,
+  OpenAiWorkspaceOptions
+} from '../ai/types'
 import { useAiContentRegistry } from '../ai/useAiContentRegistry'
 import { useAiMessaging } from '../ai/useAiMessaging'
 import { useAiModelPreferences } from '../ai/useAiModelPreferences'
 import { useAiTabs } from '../ai/useAiTabs'
 import {
+  type AiActions,
   AiActionsContext,
   AiContentPresenceContext,
   AiMessagingActionsContext,
@@ -22,7 +28,6 @@ import {
   AiTabsListContext,
   AiViewRequestNonceContext
 } from './contexts'
-import { useAiProviderContexts } from './useAiProviderContexts'
 
 function AiProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
@@ -45,7 +50,6 @@ function AiProvider({ children }: { children: ReactNode }) {
     defaultAiModel,
     setDefaultAiModel,
     autoSend: isAutoSend,
-    setAutoSend,
     toggleAutoSend,
     storedTabs,
     setStoredTabs
@@ -63,7 +67,9 @@ function AiProvider({ children }: { children: ReactNode }) {
     addTab,
     closeTab,
     setActiveTab,
-    moveTab
+    moveTab,
+    getTabs,
+    getActiveTab
   } = useAiTabs({
     isRegistryLoaded,
     allAiIds,
@@ -78,52 +84,26 @@ function AiProvider({ children }: { children: ReactNode }) {
   const { registerContent, getContentController, hasActiveContent } =
     useAiContentRegistry(activeTabId)
 
-  const tabsRef = useRef(tabs)
-  tabsRef.current = tabs
-  // `getActiveTab` is called from async send paths that outlive the render that
-  // opened a tab. Reading the id through a ref keeps those calls from polling
-  // the tab that used to be active.
-  const activeTabIdRef = useRef(activeTabId)
-  activeTabIdRef.current = activeTabId
-  // Read through a ref so `openAiWorkspace` keeps a stable identity when only
-  // the selected model changes; the merged actions context stays stable then.
-  const lastSelectedAIRef = useRef(lastSelectedAI)
-  lastSelectedAIRef.current = lastSelectedAI
-
   const openAiWorkspace = useCallback(
     (modelId: string, options?: OpenAiWorkspaceOptions) => {
+      const currentTabs = getTabs()
       const requested = options?.tabId
-        ? tabsRef.current.find((tab) => tab.id === options.tabId)
+        ? currentTabs.find((tab) => tab.id === options.tabId)
         : undefined
       const existing =
         requested ??
-        (options?.forceNew ? undefined : tabsRef.current.find((tab) => tab.modelId === modelId))
+        (options?.forceNew ? undefined : currentTabs.find((tab) => tab.modelId === modelId))
       let tabId: string
       if (existing) {
         tabId = existing.id
         setActiveTab(existing.id)
       } else {
         tabId = addTab(modelId)
-        // Keep this provider's refs in step with the tab that was just created
-        // so getActiveTab() called right after openAiWorkspace sees it instead
-        // of the previous render's list.
-        const resolvedModel = allAiIds.includes(modelId)
-          ? modelId
-          : allAiIds.includes(defaultAiModel)
-            ? defaultAiModel
-            : lastSelectedAIRef.current
-        tabsRef.current = [...tabsRef.current, { id: tabId, modelId: resolvedModel }]
       }
-      activeTabIdRef.current = tabId
       setAiViewRequestNonce((current) => current + 1)
       return tabId
     },
-    [addTab, setActiveTab, allAiIds, defaultAiModel]
-  )
-
-  const getActiveTab = useCallback(
-    () => tabsRef.current.find((tab) => tab.id === activeTabIdRef.current),
-    []
+    [addTab, setActiveTab, getTabs]
   )
 
   const { sendTextToAI, sendImageToAI, sendBulkToAI, cancelOngoing } = useAiMessaging({
@@ -152,55 +132,76 @@ function AiProvider({ children }: { children: ReactNode }) {
 
   const handleCloseTab = useCallback(
     (tabId: string) => {
-      if (!tabsRef.current.some((tab) => tab.id === tabId)) return
+      if (!getTabs().some((tab) => tab.id === tabId)) return
       closeTab(tabId)
       // Closing a tab is immediate and final: there is no undo toast, so the
       // cleanup does not wait for a window nobody can use.
       runClosedTabTeardown(tabId)
     },
-    [closeTab, runClosedTabTeardown]
+    [closeTab, getTabs, runClosedTabTeardown]
   )
 
   const reloadActiveContent = useCallback(() => {
     getContentController()?.reload?.()
   }, [getContentController])
 
-  const contextValues = useAiProviderContexts({
-    activeTabId,
-    currentAI,
-    aiSites: aiRegistry,
-    enabledModels,
-    defaultAiModel,
-    getContentController,
-    addTab,
-    handleCloseTab,
-    setActiveTab,
-    openAiWorkspace,
-    moveTab,
-    setEnabledModels,
-    favoriteModels,
-    setFavoriteModels,
-    toggleFavoriteModel,
-    setDefaultAiModel,
-    setAutoSend,
-    toggleAutoSend,
-    registerContent,
-    reloadActiveContent,
-    sendTextToAI,
-    sendImageToAI,
-    sendBulkToAI,
-    cancelOngoing
-  })
+  const tabFocusValue = useMemo<AiTabFocusSliceState>(
+    () => ({ activeTabId, currentAI }),
+    [activeTabId, currentAI]
+  )
+
+  const modelsCatalogValue = useMemo<AiModelsCatalogSliceState>(
+    () => ({ enabledModels, favoriteModels, defaultAiModel, aiSites: aiRegistry }),
+    [enabledModels, favoriteModels, defaultAiModel, aiRegistry]
+  )
+
+  const actionsValue = useMemo<AiActions>(
+    () => ({
+      addTab,
+      closeTab: handleCloseTab,
+      setActiveTab,
+      openAiWorkspace,
+      moveTab,
+      setEnabledModels,
+      setDefaultAiModel,
+      setFavoriteModels,
+      toggleFavoriteModel,
+      toggleAutoSend,
+      registerContent,
+      reloadActiveContent,
+      getContentController
+    }),
+    [
+      addTab,
+      handleCloseTab,
+      setActiveTab,
+      openAiWorkspace,
+      moveTab,
+      setEnabledModels,
+      setDefaultAiModel,
+      setFavoriteModels,
+      toggleFavoriteModel,
+      toggleAutoSend,
+      registerContent,
+      reloadActiveContent,
+      getContentController
+    ]
+  )
+
+  const messagingActionsValue = useMemo<AiMessagingActions>(
+    () => ({ sendTextToAI, sendImageToAI, sendBulkToAI, cancelOngoing }),
+    [sendTextToAI, sendImageToAI, sendBulkToAI, cancelOngoing]
+  )
 
   return (
-    <AiModelsCatalogSliceContext.Provider value={contextValues.modelsCatalogValue}>
+    <AiModelsCatalogSliceContext.Provider value={modelsCatalogValue}>
       <AiTabsListContext.Provider value={tabs}>
-        <AiTabFocusContext.Provider value={contextValues.tabFocusValue}>
+        <AiTabFocusContext.Provider value={tabFocusValue}>
           <AiViewRequestNonceContext.Provider value={aiViewRequestNonce}>
             <AiSessionUiPrefsSliceContext.Provider value={isAutoSend}>
               <AiContentPresenceContext.Provider value={hasActiveContent}>
-                <AiActionsContext.Provider value={contextValues.actionsValue}>
-                  <AiMessagingActionsContext.Provider value={contextValues.messagingActionsValue}>
+                <AiActionsContext.Provider value={actionsValue}>
+                  <AiMessagingActionsContext.Provider value={messagingActionsValue}>
                     {isError ? (
                       <div
                         role="alert"

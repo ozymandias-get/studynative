@@ -19,7 +19,7 @@ import { registerClipboardHandlers } from './clipboardHandlers.js'
 import { resolveExternalLink } from './externalLinkPolicy.js'
 
 const { IPC_CHANNELS } = APP_CONFIG
-const LOG_LEVELS = new Set(['trace', 'debug', 'info', 'warn', 'error'])
+const LOG_LEVELS = new Set(['debug', 'info', 'warn', 'error'])
 const MAX_LOGGER_MESSAGE_CHARS = 8_192
 const MAX_LOGGER_TIMESTAMP_CHARS = 64
 
@@ -66,11 +66,7 @@ export function registerSystemHandlers() {
       if (timestamp !== undefined && typeof timestamp !== 'string') return
       if (timestamp !== undefined && timestamp.length > MAX_LOGGER_TIMESTAMP_CHARS) return
       const safeMessage = message.slice(0, MAX_LOGGER_MESSAGE_CHARS)
-      pushToLoggerBuffer(
-        level as 'trace' | 'debug' | 'info' | 'warn' | 'error',
-        safeMessage,
-        timestamp
-      )
+      pushToLoggerBuffer(level as 'debug' | 'info' | 'warn' | 'error', safeMessage, timestamp)
     } catch {
       // A malformed log entry must never reach the app's uncaught-exception
       // handler or poison the shared buffer with a non-string level.

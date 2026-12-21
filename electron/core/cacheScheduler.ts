@@ -55,6 +55,21 @@ function markAutoCleanExecuted(): void {
   lastAutoCleanAt = Date.now()
 }
 
+async function runLockedQuickCheck(precomputedTotal?: number): Promise<void> {
+  if (isAutoCleaning) return
+  if (isAutoCleanCooldownActive(getAutoCleanConfig())) return
+  isAutoCleaning = true
+  try {
+    const quickResult =
+      precomputedTotal === undefined ? await runQuickCheck() : await runQuickCheck(precomputedTotal)
+    if (quickResult && (quickResult.filesDeleted > 0 || quickResult.bytesFreed > 0)) {
+      markAutoCleanExecuted()
+    }
+  } finally {
+    isAutoCleaning = false
+  }
+}
+
 /**
  * Akıllı foreground kontrol: boyut + TTL + baskı seviyesi
  * Baskı yüksekse otomatik temizlik tetikler (throttled)
@@ -89,29 +104,17 @@ async function runSmartForegroundCheck(): Promise<void> {
     // Normal akış: toplam boyut zaten yukarıda ölçüldü, aynı ağacı ikinci kez
     // taramadan yalnızca limit kontrolü + gerekiyorsa temizlik yapılır.
     // The quick check can invoke enforceSizeLimits when the hard cap is
-    // exceeded, so it must honour the same cooldown as the idle sweep.
-    if (isAutoCleanCooldownActive(autoConfig)) return
-    const quickResult = await runQuickCheck(breakdown.total)
-    if (quickResult && (quickResult.filesDeleted > 0 || quickResult.bytesFreed > 0)) {
-      markAutoCleanExecuted()
-    }
+    // exceeded, so it must honour the same cooldown and cleanup lock.
+    await runLockedQuickCheck(breakdown.total)
   } catch (error) {
     Logger.error('[CacheScheduler] Smart foreground check failed:', error)
     // Fallback to legacy quick check under the same cleanup lock, respecting
     // the automatic-cleanup cooldown so a transient measurement failure cannot
     // bypass the throttle.
-    if (isAutoCleaning) return
-    if (isAutoCleanCooldownActive(getAutoCleanConfig())) return
-    isAutoCleaning = true
     try {
-      const fallbackResult = await runQuickCheck()
-      if (fallbackResult && (fallbackResult.filesDeleted > 0 || fallbackResult.bytesFreed > 0)) {
-        markAutoCleanExecuted()
-      }
+      await runLockedQuickCheck()
     } catch (fallbackError) {
       Logger.error('[CacheScheduler] Fallback quick check failed:', fallbackError)
-    } finally {
-      isAutoCleaning = false
     }
   }
 }

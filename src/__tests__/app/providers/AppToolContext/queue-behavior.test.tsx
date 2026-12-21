@@ -11,16 +11,14 @@ vi.mock('@app/providers/ai-context', () => ({
     sendBulkToAI: (...args: any[]) => (mockState.sendBulkToAI as any)(...args),
     cancelOngoing: vi.fn()
   }),
-  useAiSessionActions: () => ({ setAutoSend: vi.fn() }),
+  useAiSessionActions: () => ({ toggleAutoSend: vi.fn() }),
   useAiState: () => ({ autoSend: mockState.autoSend }),
-  useAiSessionUiPrefsState: () => ({
-    autoSend: mockState.autoSend
-  }),
+  useAiSessionUiPrefsState: () => mockState.autoSend,
   useAiTabFocus: () => ({ activeTabId: 'tab-1', currentAI: 'chatgpt' }),
   useAiContent: () => ({
     getContentController: () => mockState.contentController
   }),
-  useAiContentPresence: () => ({ hasActiveContent: true })
+  useAiContentPresence: () => true
 }))
 
 vi.mock('@shared/stores/toastStore', () => ({

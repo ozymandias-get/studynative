@@ -13,22 +13,21 @@ interface MenuPosition {
  * menu's measured size. Fixed guesses about menu width/height used to let
  * translated or scaled menus run past the right/bottom edge.
  */
-export function fitMenuToViewport(
+function fitMenuToViewport(
   x: number,
   y: number,
   menuWidth: number,
-  menuHeight: number,
-  margin = MENU_VIEWPORT_MARGIN
+  menuHeight: number
 ): MenuPosition {
   const viewportWidth = typeof window === 'undefined' ? 0 : window.innerWidth
   const viewportHeight = typeof window === 'undefined' ? 0 : window.innerHeight
 
-  const maxLeft = Math.max(margin, viewportWidth - menuWidth - margin)
-  const maxTop = Math.max(margin, viewportHeight - menuHeight - margin)
+  const maxLeft = Math.max(MENU_VIEWPORT_MARGIN, viewportWidth - menuWidth - MENU_VIEWPORT_MARGIN)
+  const maxTop = Math.max(MENU_VIEWPORT_MARGIN, viewportHeight - menuHeight - MENU_VIEWPORT_MARGIN)
 
   return {
-    left: Math.max(margin, Math.min(x, maxLeft)),
-    top: Math.max(margin, Math.min(y, maxTop))
+    left: Math.max(MENU_VIEWPORT_MARGIN, Math.min(x, maxLeft)),
+    top: Math.max(MENU_VIEWPORT_MARGIN, Math.min(y, maxTop))
   }
 }
 

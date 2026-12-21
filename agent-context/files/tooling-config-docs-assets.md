@@ -1,6 +1,6 @@
 # FILE INDEX — Scripts, configuration, documentation and assets
 
-71 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+72 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
 - `.editorconfig` — `project-config` — Editor formatting defaults shared by contributors (verified) — exports: — — tests: — — 22 lines
 - `.env.example` — `project-config` — Example environment variable placeholders (content intentionally not indexed) (structural) — exports: — — tests: — — 0 lines
@@ -30,6 +30,7 @@
 - `config/vite.aliases.mts` — `project-config` — Shared Vite path alias map (verified) — exports: `viteAliases` — tests: — — 15 lines
 - `docs/ARCHITECTURE.md` — `documentation` — Authoritative architecture, process boundaries and import rules (verified) — exports: — — tests: — — 1030 lines
 - `docs/CODING_STANDARD.md` — `documentation` — Authoritative coding standard and quality gates (verified) — exports: — — tests: — — 417 lines
+- `docs/LEGACY_COMPATIBILITY.md` — `documentation` — Documentation: Legacy Compatibility Inventory (source-documentation) — exports: — — tests: — — 16 lines
 - `docs/ROADMAP.md` — `documentation` — Maintainer roadmap of active work areas (verified) — exports: — — tests: — — 37 lines
 - `docs/TERMINOLOGY.md` — `documentation` — Terminology standard for UI, code and translations (verified) — exports: — — tests: — — 150 lines
 - `docs/screenshots/ai-draft.png` — `documentation` — Binary asset (png, metadata only) (structural) — exports: (binary) — tests: — — 0 lines

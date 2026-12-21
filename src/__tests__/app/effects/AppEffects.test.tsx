@@ -1,10 +1,20 @@
 import AppEffects from '@app/effects/AppEffects'
 import { useAppearance } from '@shared/stores/appearanceStore'
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 const root = document.documentElement
+
+function renderEffects() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <AppEffects />
+    </QueryClientProvider>
+  )
+}
 
 describe('AppEffects legacy storage cleanup', () => {
   beforeEach(() => {
@@ -16,7 +26,7 @@ describe('AppEffects legacy storage cleanup', () => {
     window.localStorage.setItem('useCustomPdfEngine', 'true')
     window.localStorage.setItem('unrelated-key', 'keep-me')
 
-    render(<AppEffects />)
+    renderEffects()
 
     expect(window.localStorage.getItem('ocr-storage')).toBeNull()
     expect(window.localStorage.getItem('useCustomPdfEngine')).toBeNull()
@@ -32,12 +42,24 @@ describe('AppEffects legacy storage cleanup', () => {
     window.localStorage.setItem('appLanguage', '"tr"')
     window.localStorage.setItem('appearance-storage', '{}')
 
-    render(<AppEffects />)
+    renderEffects()
 
     expect(window.localStorage.getItem('has_seen_tour_v1')).toBeNull()
     expect(window.localStorage.getItem('tutorial-storage')).toBeNull()
     expect(window.localStorage.getItem('appLanguage')).toBe('"tr"')
     expect(window.localStorage.getItem('appearance-storage')).toBe('{}')
+  })
+
+  it('runs the legacy cleanup only once per profile', () => {
+    window.localStorage.setItem('ocr-storage', 'old')
+    const { unmount } = renderEffects()
+    expect(window.localStorage.getItem('ocr-storage')).toBeNull()
+    unmount()
+
+    window.localStorage.setItem('ocr-storage', 'recreated-later')
+    renderEffects()
+
+    expect(window.localStorage.getItem('ocr-storage')).toBe('recreated-later')
   })
 })
 
@@ -64,7 +86,7 @@ describe('AppEffects theme color variables', () => {
       accentColor: '#000080'
     })
 
-    render(<AppEffects />)
+    renderEffects()
 
     expect(root.style.getPropertyValue('--accent')).toBe('#000080')
     expect(root.style.getPropertyValue('--accent-foreground')).toBe('#f4f4f5')
@@ -79,7 +101,7 @@ describe('AppEffects theme color variables', () => {
       selectionColor: '#ff00ff',
       accentColor: '#000080'
     })
-    render(<AppEffects />)
+    renderEffects()
 
     act(() => {
       useAppearance.setState({ accentColor: '#ffff00' })

@@ -4,16 +4,11 @@ import type { AiSendOptions } from '@features/ai'
 
 import { useToastActions } from '@shared/stores/toastStore'
 
-import { createContext, type ReactNode, useContext, useMemo } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useMemo } from 'react'
 
 import type { PdfSourceMeta } from './ai/pdfSource'
 import type { AiDraftItem, AiSendResult } from './ai/types'
-import {
-  useAiMessagingActions,
-  useAiSessionActions,
-  useAiSessionUiPrefsState,
-  useAiTabFocus
-} from './ai-context'
+import { useAiMessagingActions, useAiSessionUiPrefsState, useAiTabFocus } from './ai-context'
 import {
   type QueuedImageMeta,
   type QueuedTextMeta,
@@ -31,7 +26,6 @@ interface AppToolQueueState {
   pendingAiItems: AiDraftItem[]
   /** Synchronous mirror of the queue for rollback/atomic decision paths. */
   pendingAiItemsRef: { current: AiDraftItem[] }
-  autoSend: boolean
   /**
    * Kısmen gönderilmiş öğe kimlikleri. Composer unmount olsa da kuyrukla
    * birlikte yaşar; composer bunları yalnızca okur.
@@ -118,8 +112,6 @@ interface AppToolActionsType {
   /** Doğrudan gönderim: taslak kuyruğuna dokunmadan mevcut AI pipeline'ına iletir. */
   sendTextDirectToAi: (text: string, options?: AiSendOptions) => Promise<AiSendResult>
   sendImageDirectToAi: (dataUrl: string, options?: AiSendOptions) => Promise<AiSendResult>
-  setAutoSend: (value: boolean) => void
-  toggleAutoSend: () => void
 }
 
 /**
@@ -138,8 +130,7 @@ const AppToolActionsContext = createContext<AppToolActionsType | null>(null)
 
 function AppToolProvider({ children }: { children: ReactNode }) {
   const { sendTextToAI, sendImageToAI, sendBulkToAI, cancelOngoing } = useAiMessagingActions()
-  const { setAutoSend, toggleAutoSend } = useAiSessionActions()
-  const { autoSend: isAutoSend } = useAiSessionUiPrefsState()
+  const isAutoSend = useAiSessionUiPrefsState()
   const { currentAI } = useAiTabFocus()
   const { showError } = useToastActions()
 
@@ -176,12 +167,10 @@ function AppToolProvider({ children }: { children: ReactNode }) {
     clearScreenshotMeta
   } = useScreenshotPipeline({ queueImageForAi, queueTextForAi })
 
-  const clearPendingAiItems = useMemo(() => {
-    return () => {
-      cancelOngoing()
-      clearScreenshotMeta()
-      clearPendingAiItemsRaw()
-    }
+  const clearPendingAiItems = useCallback(() => {
+    cancelOngoing()
+    clearScreenshotMeta()
+    clearPendingAiItemsRaw()
   }, [cancelOngoing, clearScreenshotMeta, clearPendingAiItemsRaw])
 
   const { sendPendingAiItems } = useDraftSendOrchestration({
@@ -194,8 +183,8 @@ function AppToolProvider({ children }: { children: ReactNode }) {
   })
 
   const queueValue = useMemo<AppToolQueueState>(
-    () => ({ pendingAiItems, pendingAiItemsRef, autoSend: isAutoSend, unsafeSendIdsRef }),
-    [pendingAiItems, pendingAiItemsRef, isAutoSend, unsafeSendIdsRef]
+    () => ({ pendingAiItems, pendingAiItemsRef, unsafeSendIdsRef }),
+    [pendingAiItems, pendingAiItemsRef, unsafeSendIdsRef]
   )
 
   const screenshotValue = useMemo<AppToolScreenshotState>(
@@ -231,9 +220,7 @@ function AppToolProvider({ children }: { children: ReactNode }) {
       markUnsafeSendIds,
       sendPendingAiItems,
       sendTextDirectToAi: sendTextToAI,
-      sendImageDirectToAi: sendImageToAI,
-      setAutoSend,
-      toggleAutoSend
+      sendImageDirectToAi: sendImageToAI
     }),
     [
       startScreenshot,
@@ -257,9 +244,7 @@ function AppToolProvider({ children }: { children: ReactNode }) {
       markUnsafeSendIds,
       sendPendingAiItems,
       sendTextToAI,
-      sendImageToAI,
-      setAutoSend,
-      toggleAutoSend
+      sendImageToAI
     ]
   )
 

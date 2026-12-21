@@ -5,9 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockCheckForUpdates = vi.fn()
 const mockUseUpdate = vi.fn()
-vi.mock('@app/providers/UpdateContext', () => ({
-  useUpdate: () => mockUseUpdate(),
-  UpdateProvider: ({ children }: any) => <>{children}</>
+vi.mock('@app/providers/useUpdate', () => ({
+  useUpdate: () => mockUseUpdate()
 }))
 
 const mockUseAppVersion = vi.fn()

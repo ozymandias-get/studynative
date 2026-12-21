@@ -111,13 +111,6 @@ export function useManagedContentView({
     return () => controller.dispose()
   }, [controller])
 
-  const onUrlChangeRef = useRef(onUrlChange)
-  const onPageSettledRef = useRef(onPageSettled)
-  useEffect(() => {
-    onUrlChangeRef.current = onUrlChange
-    onPageSettledRef.current = onPageSettled
-  })
-
   const handleCrashRecovery = useCallback(() => {
     // A replacement must resume where the user actually is, not at the entry URL
     // this host captured when it mounted. The controller mirrors every main-frame
@@ -136,8 +129,8 @@ export function useManagedContentView({
     registerContent: isEnabled ? registerContent : undefined,
     t,
     showWarning,
-    onUrlChange: (url) => onUrlChangeRef.current?.(url),
-    onPageSettled: (content) => onPageSettledRef.current?.(content),
+    onUrlChange,
+    onPageSettled,
     onCrashRecoveryRequested: handleCrashRecovery
   })
 

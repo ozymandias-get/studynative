@@ -7,7 +7,6 @@
 import {
   cn,
   getAccentForegroundColor,
-  getRelativeLuminance,
   hexToRgba,
   isValidHexColor,
   isValidHexColorWithAlpha
@@ -119,19 +118,6 @@ describe('hexToRgba', () => {
   })
 })
 
-describe('getRelativeLuminance', () => {
-  it('computes WCAG relative luminance', () => {
-    expect(getRelativeLuminance('#000000')).toBe(0)
-    expect(getRelativeLuminance('#ffffff')).toBe(1)
-    expect(getRelativeLuminance('#7b84ff')).toBe(0.27933482004305965)
-    expect(getRelativeLuminance('#123456')).toBe(0.03256466884775973)
-  })
-
-  it('falls back to black for invalid input', () => {
-    expect(getRelativeLuminance('not-a-color')).toBe(0)
-  })
-})
-
 describe('getAccentForegroundColor', () => {
   it('picks dark ink on light accents and light ink on dark accents', () => {
     expect(getAccentForegroundColor('#ffff00')).toBe('#0c0c0e')
@@ -139,5 +125,9 @@ describe('getAccentForegroundColor', () => {
     expect(getAccentForegroundColor('#000000')).toBe('#f4f4f5')
     expect(getAccentForegroundColor('#123456')).toBe('#f4f4f5')
     expect(getAccentForegroundColor('#ffffff')).toBe('#0c0c0e')
+  })
+
+  it('treats invalid input as black and keeps light ink', () => {
+    expect(getAccentForegroundColor('not-a-color')).toBe('#f4f4f5')
   })
 })

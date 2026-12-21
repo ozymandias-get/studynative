@@ -1,6 +1,6 @@
 import type { AiContentController } from '@shared-core/types/aiContent'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useReducer, useRef } from 'react'
 
 /**
  * Maps a tab id to the controller for its managed remote view.
@@ -11,12 +11,10 @@ import { useCallback, useRef, useState } from 'react'
 export function useAiContentRegistry(activeTabId: string) {
   const contentControllersRef = useRef<Record<string, AiContentController>>({})
   const activeTabIdRef = useRef(activeTabId)
-  // Monotonic revision, not the map size: replacing a controller or swapping
-  // one tab for another can keep the count the same and still change whether
-  // the active tab has content.
-  const [contentRegistryRevision, setContentRegistryRevision] = useState(0)
-
-  // Keep ref in sync with latest activeTabId without triggering callback recreation
+  // Only an active-tab presence change bumps this revision. The boolean is
+  // then derived synchronously from the map and the activeTabId prop, so
+  // switching tabs and background registrations stay render-safe.
+  const [, forceContentUpdate] = useReducer((revision: number) => revision + 1, 0)
   activeTabIdRef.current = activeTabId
 
   const registerContent = useCallback(
@@ -26,6 +24,7 @@ export function useAiContentRegistry(activeTabId: string) {
         return
       }
 
+      const hadContent = Boolean(prev[id])
       if (controller === null) {
         if (!(id in prev)) {
           return
@@ -37,7 +36,10 @@ export function useAiContentRegistry(activeTabId: string) {
       } else {
         prev[id] = controller
       }
-      setContentRegistryRevision((revision) => revision + 1)
+
+      if (id === activeTabIdRef.current && hadContent !== Boolean(prev[id])) {
+        forceContentUpdate()
+      }
     },
     []
   )
@@ -46,17 +48,14 @@ export function useAiContentRegistry(activeTabId: string) {
     return contentControllersRef.current[tabId || activeTabIdRef.current] || null
   }, [])
 
-  // The revision is read below so recomputation tracks every registration
-  // change, including a replacement that keeps the map size unchanged.
-  const hasActiveContent =
-    contentRegistryRevision >= 0 && Boolean(contentControllersRef.current[activeTabId])
+  // The answer is scoped to the active tab, so an alive background tab cannot
+  // enable actions that would address a different tab. Sleeping hosts do not
+  // register a controller at all (see `useManagedContentView`).
+  const hasActiveContent = Boolean(contentControllersRef.current[activeTabId])
 
   return {
     registerContent,
     getContentController,
-    // The answer is scoped to the active tab, so an alive background tab cannot
-    // enable actions that would address a different tab. Sleeping hosts do not
-    // register a controller at all (see `useManagedContentView`).
     hasActiveContent
   }
 }

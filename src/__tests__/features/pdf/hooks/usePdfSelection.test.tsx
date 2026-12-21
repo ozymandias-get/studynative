@@ -1,6 +1,6 @@
 import { usePdfSelection } from '@features/pdf/hooks/usePdfSelection'
-import { resetPdfTabStore } from '@features/pdf/store/usePdfTabStore'
 import { resetReadingProgressStore } from '@features/pdf/hooks/useReadingProgressPersistence'
+import { usePdfTabStore } from '@features/pdf/store/usePdfTabStore'
 
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 
@@ -64,7 +64,7 @@ describe('usePdfSelection', () => {
     removeItemSpy = vi.spyOn(Storage.prototype, 'removeItem')
     // The PDF state is now backed by zustand singleton stores. Reset them
     // so each test starts from a clean slate.
-    resetPdfTabStore()
+    usePdfTabStore.setState(usePdfTabStore.getInitialState(), true)
     resetReadingProgressStore()
   })
 

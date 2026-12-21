@@ -1,3 +1,4 @@
+import { toAutomationConfig } from '@shared-core/selectorConfig'
 import type { AiContentController } from '@shared-core/types/aiContent'
 
 import { safeContentPaste } from '@shared/lib/aiContentUtils'
@@ -13,8 +14,7 @@ import {
   IMAGE_SUBMIT_READY_TIMEOUT_BUFFER,
   IMAGE_UPLOAD_WAIT_DELAY,
   POST_PASTE_PROMPT_DELAY,
-  sleep,
-  toAutomationConfig
+  sleep
 } from '../aiSenderSupport'
 import {
   classifyAiSendError,

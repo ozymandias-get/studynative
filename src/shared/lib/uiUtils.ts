@@ -57,7 +57,7 @@ function parseHexChannels(hex: string): [number, number, number] {
  * values fall back to black so contrast helpers still return a deterministic
  * result instead of NaN.
  */
-export function getRelativeLuminance(hex: string): number {
+function getRelativeLuminance(hex: string): number {
   const normalized = hex.startsWith('#') ? hex.slice(1) : hex
   if (!HEX_CHANNELS_REGEX.test(normalized)) return 0
   const [r, g, b] = parseHexChannels(normalized).map((channel) => {
@@ -88,18 +88,6 @@ export function getAccentForegroundColor(hex: string): string {
   const darkContrast = contrastRatio(luminance, DARK_ACCENT_FOREGROUND_LUMINANCE)
   const lightContrast = contrastRatio(luminance, LIGHT_ACCENT_FOREGROUND_LUMINANCE)
   return darkContrast >= lightContrast ? DARK_ACCENT_FOREGROUND : LIGHT_ACCENT_FOREGROUND
-}
-
-/**
- * Expose a native `title` attribute only when an element is actually truncated
- * so non-truncated labels do not trigger jarring OS tooltips on hover.
- */
-export function syncTruncatedTitle(element: HTMLElement, fullText: string) {
-  if (element.scrollWidth > element.clientWidth) {
-    element.title = fullText
-  } else {
-    element.removeAttribute('title')
-  }
 }
 
 /**

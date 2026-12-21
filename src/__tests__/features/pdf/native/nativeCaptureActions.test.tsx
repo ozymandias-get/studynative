@@ -54,6 +54,11 @@ vi.mock('@features/pdf/engine/pdfWorker', async () => {
 
 vi.mock('react-i18next', () => reactI18nextMockFactory())
 
+vi.mock('@app/providers/ai-context', () => ({
+  useAiSessionUiPrefsState: () => false,
+  useAiSessionActions: () => ({ toggleAutoSend: vi.fn() })
+}))
+
 vi.mock('@app/providers/AppToolContext', () => ({
   useAppToolActions: () => ({
     startScreenshot: mocks.startScreenshot,

@@ -1,7 +1,5 @@
 import { useManagedViewRetirement } from '@shared/hooks/aiContent/managedViewLifecycle'
 
-import { useMemo } from 'react'
-
 import { usePdfTabStore } from '../store/usePdfTabStore'
 
 /**
@@ -19,10 +17,7 @@ import { usePdfTabStore } from '../store/usePdfTabStore'
 export function useDriveViewRetirement(): void {
   const pdfTabs = usePdfTabStore((state) => state.pdfTabs)
 
-  const liveViewIds = useMemo(
-    () => pdfTabs.filter((tab) => tab.kind === 'drive').map((tab) => `gdrive:${tab.id}`),
-    [pdfTabs]
-  )
+  const liveViewIds = pdfTabs.filter((tab) => tab.kind === 'drive').map((tab) => `gdrive:${tab.id}`)
 
   useManagedViewRetirement(liveViewIds)
 }

@@ -83,32 +83,7 @@ export const SETTINGS_MODAL_MAIN_PANEL_ID = 'settings-modal-main-panel'
 export const getSettingsTabTriggerId = (tabId: string) => `settings-tab-trigger-${tabId}`
 export const getSettingsTabPanelId = (tabId: string) => `settings-tab-panel-${tabId}`
 
-/**
- * Tab ids that used to be separate screens.
- *
- * Selectors and session import now live inside AI Platforms, appearance and
- * language inside General, and storage inside About. A persisted id or an
- * external deep link from an older build still has to land somewhere useful
- * instead of opening an empty panel.
- */
-const LEGACY_SETTINGS_TAB_IDS: Readonly<Record<string, SettingsTabId>> = {
-  selectors: 'models',
-  'site-sessions': 'models',
-  appearance: 'general',
-  language: 'general',
-  storage: 'about',
-  // The old Hub tab was removed with the floating dock; its persisted id or a
-  // deep link from an older build lands on the general settings that replaced
-  // its appearance controls.
-  'bottom-bar': 'general'
-}
-
 export function toSettingsTabId(value?: string): SettingsTabId | null {
   if (!value) return null
-  const matchedTab = SETTINGS_TABS.find((tab) => tab.id === value)
-  if (matchedTab) return matchedTab.id
-  // `in` and plain indexing would also answer for Object.prototype keys
-  // (`constructor`, `toString`, `__proto__`). A persisted value is untrusted,
-  // so only an own key may map to a tab.
-  return Object.hasOwn(LEGACY_SETTINGS_TAB_IDS, value) ? LEGACY_SETTINGS_TAB_IDS[value] : null
+  return SETTINGS_TABS.find((tab) => tab.id === value)?.id ?? null
 }

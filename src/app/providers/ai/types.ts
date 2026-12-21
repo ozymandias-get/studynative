@@ -38,15 +38,12 @@ export const NO_SEND_RESULT: AiSendResult = {
  * The storage key predates the removal of pinning (`pinnedAiTabs`); it now
  * holds every open tab in order so a drag-reordered strip survives a restart.
  */
-export interface StoredAiTab {
-  id: string
-  modelId: string
-}
-
 export interface Tab {
   id: string
   modelId: string
 }
+
+export type StoredAiTab = Tab
 
 interface AiDraftTextItem {
   id: string
@@ -131,7 +128,6 @@ interface AiContextActions {
   setFavoriteModels: (models: string[]) => void
   toggleFavoriteModel: (model: string) => void
   setDefaultAiModel: (model: string) => void
-  setAutoSend: (value: boolean) => void
   toggleAutoSend: () => void
   registerContent: (
     id: string,
@@ -142,7 +138,7 @@ interface AiContextActions {
   reloadActiveContent: () => void
   sendTextToAI: (text: string, options?: AiSendOptions) => Promise<AiSendResult>
   sendImageToAI: (imageData: string, options?: AiSendOptions) => Promise<AiSendResult>
-  sendBulkToAI?: (imageDataUrls: string[], options?: AiSendOptions) => Promise<AiSendResult>
+  sendBulkToAI: (imageDataUrls: string[], options?: AiSendOptions) => Promise<AiSendResult>
   cancelOngoing: () => void
 }
 
@@ -152,14 +148,8 @@ export type AiMessagingActions = Pick<
   'sendTextToAI' | 'sendImageToAI' | 'sendBulkToAI' | 'cancelOngoing'
 >
 
-/** Sekme, model ve content kayıt aksiyonları (gönderimden bağımsız). */
-type AiWorkspaceActions = Omit<AiContextActions, 'sendTextToAI' | 'sendImageToAI' | 'sendBulkToAI'>
-
 /** Content örneğine bağlı kayıt / yenileme (dar abonelik: useAiContentHostActions). */
-export type AiContentHostActions = Pick<
-  AiWorkspaceActions,
-  'registerContent' | 'reloadActiveContent'
->
+export type AiContentHostActions = Pick<AiContextActions, 'registerContent' | 'reloadActiveContent'>
 
 export type AiTabActions = Pick<
   AiContextActions,
@@ -171,6 +161,6 @@ export type AiModelActions = Pick<
   'setEnabledModels' | 'setDefaultAiModel' | 'setFavoriteModels' | 'toggleFavoriteModel'
 >
 
-export type AiSessionActions = Pick<AiContextActions, 'setAutoSend' | 'toggleAutoSend'>
+export type AiSessionActions = Pick<AiContextActions, 'toggleAutoSend'>
 
 export type SetStoredValue<T> = Dispatch<SetStateAction<T>>

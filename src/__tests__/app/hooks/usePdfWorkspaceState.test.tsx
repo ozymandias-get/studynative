@@ -69,7 +69,6 @@ const { usePdfWorkspaceState } = await import('@app/hooks/usePdfWorkspaceState')
 
 describe('usePdfWorkspaceState', () => {
   const defaultParams = {
-    isInteractionBlocked: false,
     confirmFileMismatch: vi.fn(async () => true)
   }
 
@@ -89,7 +88,7 @@ describe('usePdfWorkspaceState', () => {
       } as never)
       const { result } = renderHook(() => usePdfWorkspaceState(defaultParams))
       await act(async () => {
-        expect(await result.current.readingProps.onRelinkPdf('/notes.pdf')).toBe(true)
+        expect(await result.current.leftPanelProps.onRelinkPdf('/notes.pdf')).toBe(true)
       })
       expect(mockUpsertLastReadingInfo).toHaveBeenCalledWith(
         expect.objectContaining({ path: '/moved/notes.pdf', page: 8 })
@@ -104,7 +103,7 @@ describe('usePdfWorkspaceState', () => {
       } as never)
       const { result } = renderHook(() => usePdfWorkspaceState(defaultParams))
       await act(async () => {
-        expect(await result.current.readingProps.onRelinkPdf('/notes.pdf')).toBe(true)
+        expect(await result.current.leftPanelProps.onRelinkPdf('/notes.pdf')).toBe(true)
       })
       expect(mockUpsertLastReadingInfo).toHaveBeenCalledWith(
         expect.objectContaining({ path: '/notes.pdf', page: 8 })
@@ -121,7 +120,7 @@ describe('usePdfWorkspaceState', () => {
 
       act(() => {
         result.current.leftPanelProps.onSetActivePdfTab('tab-1')
-        result.current.readingProps.onClearResumePdf()
+        result.current.leftPanelProps.onClearResumePdf()
         result.current.rootDragHandlers.onDragOver(dragOver as any)
       })
 

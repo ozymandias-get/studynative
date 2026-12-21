@@ -5,6 +5,7 @@
 import {
   isStoredTabsEqual,
   isStringArraysEqual,
+  resolveTabModelId,
   sanitizeStoredTabs
 } from '@app/providers/ai/tabUtils'
 
@@ -105,6 +106,19 @@ describe('isStoredTabsEqual', () => {
     ['a different order', [tab(), tab({ id: 'b' })], [tab({ id: 'b' }), tab()], false]
   ] as const)('compares %s', (_label, a, b, expected) => {
     expect(isStoredTabsEqual(a as never, b as never)).toBe(expected)
+  })
+})
+
+describe('resolveTabModelId', () => {
+  const ids = ['gpt', 'claude', 'gemini']
+
+  it('keeps a requested model that is in the catalogue', () => {
+    expect(resolveTabModelId('claude', ids, 'gpt', 'gpt')).toBe('claude')
+  })
+
+  it('falls back to the default model, then the last selected model', () => {
+    expect(resolveTabModelId('missing', ids, 'gemini', 'claude')).toBe('gemini')
+    expect(resolveTabModelId('missing', ids, 'gone', 'claude')).toBe('claude')
   })
 })
 

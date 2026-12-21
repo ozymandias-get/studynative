@@ -4,7 +4,7 @@ import { MagicCard } from '@app/components/ui/magic-card'
 import { useDialogBehavior } from '@shared/hooks'
 import { Logger } from '@shared/lib/logger'
 import { cn } from '@shared/lib/uiUtils'
-import { useLanguage } from '@shared/stores/languageStore'
+import { LANGUAGES, useLanguage } from '@shared/stores/languageStore'
 import { useToastActions } from '@shared/stores/toastStore'
 import { Button, InlineSpinner, SettingsRowIcon } from '@shared/ui/components/primitives'
 import { AppIcon, LanguageFlag } from '@ui/components/Icons'
@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 export function LanguageSelectionDialog() {
-  const { isOnboardingDone, languages, language, setLanguage, completeOnboarding } = useLanguage()
+  const { isOnboardingDone, language, setLanguage, completeOnboarding } = useLanguage()
   const { t, i18n } = useTranslation()
   const { showError } = useToastActions()
   const [selectedLang, setSelectedLang] = useState<string | null>(null)
@@ -28,7 +28,7 @@ export function LanguageSelectionDialog() {
 
   useEffect(() => {
     if (typeof i18n?.loadLanguages !== 'function') return
-    const codes = Object.values(languages).map((lang) => lang.code)
+    const codes = Object.values(LANGUAGES).map((lang) => lang.code)
     let isCancelled = false
     void Promise.all(
       codes.map((code) =>
@@ -50,7 +50,7 @@ export function LanguageSelectionDialog() {
     return () => {
       isCancelled = true
     }
-  }, [i18n, languages])
+  }, [i18n])
 
   const isLanguageReady = (code: string) =>
     loadedLanguages[code] === true ||
@@ -127,7 +127,7 @@ export function LanguageSelectionDialog() {
                   aria-label={onboardingTitle}
                   className="mt-6 flex flex-col gap-2.5"
                 >
-                  {Object.values(languages).map((lang, index) => {
+                  {Object.values(LANGUAGES).map((lang, index) => {
                     const isSelected = selectedLang === lang.code
                     return (
                       <BlurFade key={lang.code} delay={index * 0.06} className="w-full">

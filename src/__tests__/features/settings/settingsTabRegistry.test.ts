@@ -24,6 +24,12 @@ describe('settings tab registry', () => {
     ['the removed tutorial tab', 'tutorial'],
     ['the removed Sites tab', 'sites'],
     ['the removed Notifications tab', 'notifications'],
+    ['the retired Selectors tab', 'selectors'],
+    ['the retired Session Import tab', 'site-sessions'],
+    ['the retired Appearance tab', 'appearance'],
+    ['the retired Language tab', 'language'],
+    ['the retired Storage tab', 'storage'],
+    ['the retired Hub tab', 'bottom-bar'],
     ['an unknown tab id', 'not-a-real-tab'],
     ['an empty string', ''],
     ['undefined', undefined],
@@ -48,16 +54,5 @@ describe('settings tab registry', () => {
       'general',
       'about'
     ])
-  })
-
-  it.each([
-    ['Selectors', 'selectors', 'models'],
-    ['Session Import', 'site-sessions', 'models'],
-    ['Appearance', 'appearance', 'general'],
-    ['Language', 'language', 'general'],
-    ['Storage', 'storage', 'about'],
-    ['the removed Hub tab', 'bottom-bar', 'general']
-  ])('routes %s to its consolidated tab', (_label, legacyId, expectedId) => {
-    expect(toSettingsTabId(legacyId)).toBe(expectedId)
   })
 })

@@ -15,7 +15,7 @@ interface UseDraftSendOrchestrationProps {
   /** Etkin sağlayıcı (model kimliği) — toplu görsel yetkisi burada sorulur. */
   providerId?: string
   sendTextToAI: (payload: string, options?: AiSendOptions) => Promise<AiSendResult>
-  sendBulkToAI?: (imageDataUrls: string[], options?: AiSendOptions) => Promise<AiSendResult>
+  sendBulkToAI: (imageDataUrls: string[], options?: AiSendOptions) => Promise<AiSendResult>
   pendingAiItemsRef: { current: AiDraftItem[] }
   setPendingAiItems: Dispatch<SetStateAction<AiDraftItem[]>>
 }
@@ -167,7 +167,7 @@ export function useDraftSendOrchestration({
       // Görsel(ler) var: tek mesaj + N ek + tek prompt + tek submit.
       // Sağlayıcı yetkisi gerçek uyumluluk modelinden sorulur; bilinmeyen
       // sağlayıcı asla destekleniyor sayılmaz.
-      if (!canSupportSingleMessageBulk(providerId ?? '', plan.images.length) || !sendBulkToAI) {
+      if (!canSupportSingleMessageBulk(providerId ?? '', plan.images.length)) {
         // Sessiz bölme YAPILMAZ: taslak korunur, kullanıcıya açık bilgi verilir.
         // Onaylı alternatif, kullanıcı öğeleri tek tek çıkarmaya karar verdiğinde
         // tek görsel yoluyla (yukarıdaki metin yolu gibi) sunulur.

@@ -1,8 +1,6 @@
 import { Logger } from '@shared/lib/logger'
-import { invalidateQueriesForStorageKey } from '@shared/lib/storageQueryInvalidation'
 
-import { QueryClientContext } from '@tanstack/react-query'
-import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { SetValue } from './localStorageUtils'
 import {
@@ -91,46 +89,26 @@ function useBaseStorage<T>({
     setStoredValue(nextValue)
   }, [key, readFromStorage])
 
-  // QueryClient for single-source-of-truth invalidation, taken from React Query's
-  // own context. `AppProviders` mounts the app's singleton there, so every
-  // consumer inside the app has a client; a component rendered without a provider
-  // (an isolated test) simply has nothing to invalidate.
-  //
-  // The client used to be imported from `@app/providers/queryClient` as a
-  // fallback. That made a lower-layer hook depend on the composition root, and the
-  // fallback could never win inside the app anyway — the provider hands out that
-  // very same singleton.
-  //
-  // Uses QueryClientContext directly to avoid the "rules-of-hooks" violation that
-  // `try { useQueryClient() }` would trigger.
-  const queryClientFromContext = useContext(QueryClientContext)
-  const effectiveQueryClient = queryClientFromContext ?? null
-
   useEffect(() => {
     storedValueRef.current = storedValue
     serializedValueRef.current = serializeRef.current(storedValue)
   }, [storedValue])
 
-  const syncState = useCallback(
-    (rawValue: string | null) => {
-      if (rawValue === null) {
-        setStoredValue(initialValueRef.current)
-        invalidateQueriesForStorageKey(effectiveQueryClient, key)
-        return
-      }
+  const syncState = useCallback((rawValue: string | null) => {
+    if (rawValue === null) {
+      setStoredValue(initialValueRef.current)
+      return
+    }
 
-      if (rawValue === serializedValueRef.current) return
+    if (rawValue === serializedValueRef.current) return
 
-      const parsed = deserializeRef.current(rawValue)
-      const validate = validateRef.current
-      if (parsed === INVALID_STORED_VALUE || (validate && !validate(parsed))) {
-        return
-      }
-      setStoredValue(parsed)
-      invalidateQueriesForStorageKey(effectiveQueryClient, key)
-    },
-    [key, effectiveQueryClient]
-  )
+    const parsed = deserializeRef.current(rawValue)
+    const validate = validateRef.current
+    if (parsed === INVALID_STORED_VALUE || (validate && !validate(parsed))) {
+      return
+    }
+    setStoredValue(parsed)
+  }, [])
 
   useEffect(() => {
     if (!isClient) return
@@ -227,13 +205,10 @@ export function useLocalStorageString(
   initialValue: string,
   validValues: string[] | null = null
 ): [string, SetValue<string>] {
-  const validate = useCallback(
-    (val: string) => {
-      if (!validValues || validValues.length === 0) return true
-      return validValues.includes(val)
-    },
-    [validValues]
-  )
+  const validate = (val: string) => {
+    if (!validValues || validValues.length === 0) return true
+    return validValues.includes(val)
+  }
 
   const [storedValue, setValue] = useBaseStorage<string>({
     key,

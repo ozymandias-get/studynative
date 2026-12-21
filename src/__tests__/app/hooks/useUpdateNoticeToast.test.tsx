@@ -38,19 +38,28 @@ describe('useUpdateNoticeToast', () => {
       duration: 0,
       actionLabel: 'download_from_github'
     })
-    expect(toasts[0].onDismiss).toBe(onDismiss)
+    toasts[0].onDismiss?.()
+    expect(onDismiss).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps a single notice on re-render with the same version', () => {
+  it('keeps the same notice on re-render and uses the latest dismiss callback', () => {
+    const firstOnDismiss = vi.fn()
+    const nextOnDismiss = vi.fn()
     const { rerender } = renderNotice({
       shouldShow: true,
       version: '7.6.0',
-      onDismiss: vi.fn()
+      onDismiss: firstOnDismiss
     })
+    const firstId = useToastStore.getState().toasts[0]?.id
 
-    rerender({ shouldShow: true, version: '7.6.0', onDismiss: vi.fn() })
+    rerender({ shouldShow: true, version: '7.6.0', onDismiss: nextOnDismiss })
 
-    expect(useToastStore.getState().toasts).toHaveLength(1)
+    const toasts = useToastStore.getState().toasts
+    expect(toasts).toHaveLength(1)
+    expect(toasts[0]?.id).toBe(firstId)
+    toasts[0].onDismiss?.()
+    expect(firstOnDismiss).not.toHaveBeenCalled()
+    expect(nextOnDismiss).toHaveBeenCalledTimes(1)
   })
 
   it('removes the notice while it should not show and restores it afterwards', () => {

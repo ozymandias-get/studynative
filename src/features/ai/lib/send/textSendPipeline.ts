@@ -1,3 +1,4 @@
+import { toAutomationConfig } from '@shared-core/selectorConfig'
 import type { AiContentController } from '@shared-core/types/aiContent'
 
 import type { AiSendDiagnostics, SendStage, SendTextResult } from '../../model/types'
@@ -6,8 +7,7 @@ import {
   classifyAiSendError,
   isContentCancelled,
   isSameDocumentUrl,
-  mergePromptText,
-  toAutomationConfig
+  mergePromptText
 } from '../aiSenderSupport'
 import { reportSelectorRepair } from '../selectorRepair/reportSelectorRepair'
 import {

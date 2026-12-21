@@ -282,6 +282,7 @@ export function useAiContentLifecycle({
     setHasLoadedOnce(false)
     setIsLoading(true)
     setError(null)
+    return () => clearCrashTimer()
   }, [clearCrashTimer, controller, currentAI])
 
   useEffect(() => {
@@ -289,10 +290,6 @@ export function useAiContentLifecycle({
     registerContent(controller)
     return () => registerContent(null, controller)
   }, [controller, registerContent])
-
-  useEffect(() => {
-    return () => clearCrashTimer()
-  }, [clearCrashTimer])
 
   const handleRetry = useCallback(() => {
     clearCrashTimer()

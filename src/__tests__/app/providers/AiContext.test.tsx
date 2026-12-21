@@ -66,7 +66,7 @@ vi.mock('@shared/lib/logger', () => ({
  * code actually consumes.
  */
 const useAiHarness = () => {
-  const tabsList = useAiTabsList()
+  const tabs = useAiTabsList()
   const tabFocus = useAiTabFocus()
   const viewRequestNonce = useAiViewRequestNonce()
   const modelsCatalog = useAiModelsCatalog()
@@ -76,7 +76,7 @@ const useAiHarness = () => {
   const messagingActions = useAiMessagingActions()
   const content = useAiContent()
   return {
-    ...tabsList,
+    tabs,
     ...tabFocus,
     aiViewRequestNonce: viewRequestNonce, // <- the narrow hook returns the NUMBER
     ...modelsCatalog,

@@ -8,24 +8,21 @@ import type { ReactNode } from 'react'
 import { AiProvider } from './ai-context'
 import AppToolProvider from './AppToolContext'
 import { queryClient } from './queryClient'
-import UpdateProvider from './UpdateContext'
 
 function AppProviders({ children }: { children: ReactNode }) {
   useLanguageInit()
 
   return (
     <QueryClientProvider client={queryClient}>
-      <UpdateProvider>
-        <AppEffects />
-        <AiProvider>
-          <AppToolProvider>
-            {/* Every animation in the app is CSS keyframes/transitions now, so the
-                global `prefers-reduced-motion` rule in `_animations.css` is the
-                single place that collapses them. */}
-            <TooltipProvider>{children}</TooltipProvider>
-          </AppToolProvider>
-        </AiProvider>
-      </UpdateProvider>
+      <AppEffects />
+      <AiProvider>
+        <AppToolProvider>
+          {/* Every animation in the app is CSS keyframes/transitions now, so the
+              global `prefers-reduced-motion` rule in `_animations.css` is the
+              single place that collapses them. */}
+          <TooltipProvider>{children}</TooltipProvider>
+        </AppToolProvider>
+      </AiProvider>
     </QueryClientProvider>
   )
 }

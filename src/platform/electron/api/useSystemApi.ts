@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next'
 
 import { useElectronMutation, useElectronQuery } from '../useElectron'
 
-const SYSTEM_UPDATE_KEY = ['system', 'update']
+export const SYSTEM_UPDATE_KEY = ['system', 'update'] as const
+export const UPDATE_CHECK_STALE_TIME_MS = 1000 * 60 * 30
 
 export function useCheckForUpdates(enabled: boolean = false) {
   return useElectronQuery<UpdateCheckResult>({
@@ -14,7 +15,7 @@ export function useCheckForUpdates(enabled: boolean = false) {
     queryFn: (api) => api.checkForUpdates(),
     options: {
       enabled,
-      staleTime: 1000 * 60 * 30
+      staleTime: UPDATE_CHECK_STALE_TIME_MS
     }
   })
 }

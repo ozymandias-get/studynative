@@ -23,7 +23,7 @@ vi.mock('@app/providers', () => ({
 vi.mock('@app/providers/ai-context', () => ({
   useAiTabsSliceState: () => ({ tabs: [], activeTabId: '' }),
   useAiSites: () => ({}),
-  useAiContentPresence: () => ({ hasActiveContent: false }),
+  useAiContentPresence: () => false,
   useAiTabActions: () => ({
     setActiveTab: vi.fn(),
     closeTab: vi.fn(),

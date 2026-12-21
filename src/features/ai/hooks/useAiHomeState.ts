@@ -92,45 +92,22 @@ export function useAiHomeState() {
     [aiSites, setEnabledModels]
   )
 
-  // Memoize the entire return to prevent consumers (AiHomePage) from
-  // re-rendering when AiContext values change but the derived state
-  // hasn't actually changed. Without this, every aiViewRequestNonce
-  // change at the context level propagates through useAiTabsSliceState
-  // into useAiHomeState and creates a new return object.
-  return useMemo(
-    () => ({
-      activeModelIds,
-      activeTabId,
-      aiSites,
-      enableModel,
-      enabledModelOrder,
-      favoriteModelIds,
-      favoriteOrder,
-      favoriteDrag,
-      cardColumns: layout.cardColumns,
-      contentRef,
-      isCompact: layout.isCompact,
-      modelDrag,
-      modelOrder: resolvedModelOrder,
-      pageRef,
-      tabs,
-      toggleFavoriteModel
-    }),
-    [
-      activeModelIds,
-      activeTabId,
-      aiSites,
-      enableModel,
-      enabledModelOrder,
-      favoriteModelIds,
-      favoriteOrder,
-      favoriteDrag,
-      layout.cardColumns,
-      layout.isCompact,
-      modelDrag,
-      resolvedModelOrder,
-      tabs,
-      toggleFavoriteModel
-    ]
-  )
+  return {
+    activeModelIds,
+    activeTabId,
+    aiSites,
+    enableModel,
+    enabledModelOrder,
+    favoriteModelIds,
+    favoriteOrder,
+    favoriteDrag,
+    cardColumns: layout.cardColumns,
+    contentRef,
+    isCompact: layout.isCompact,
+    modelDrag,
+    modelOrder: resolvedModelOrder,
+    pageRef,
+    tabs,
+    toggleFavoriteModel
+  }
 }

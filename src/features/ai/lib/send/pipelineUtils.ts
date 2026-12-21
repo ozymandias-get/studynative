@@ -1,15 +1,11 @@
+import type { toAutomationConfig } from '@shared-core/selectorConfig'
 import type { AutomationExecutionResult } from '@shared-core/types'
 import type { AiContentController } from '@shared-core/types/aiContent'
 
 import { ensureErrorMessage } from '@shared/lib/errorUtils'
 
 import type { AiSendDiagnostics, SendSubmitOutcome } from '../../model/types'
-import {
-  classifyAiSendError,
-  isContentCancelled,
-  normalizeSendErrorCode,
-  type toAutomationConfig
-} from '../aiSenderSupport'
+import { classifyAiSendError, isContentCancelled, normalizeSendErrorCode } from '../aiSenderSupport'
 import { executeContentScript, normalizeExecutionResult } from './scriptExecution'
 import { attachDiagnostics, nowMs, roundMs } from './sendDiagnostics'
 

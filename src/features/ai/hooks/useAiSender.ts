@@ -6,7 +6,7 @@ import {
   generateClickSendScript as generateClickSendScriptRequest,
   generateFocusScript as generateFocusScriptRequest,
   generateWaitForSubmitReadyScript
-} from '@platform/electron/api/useAutomationApi'
+} from '@platform/electron/api/automationApi'
 import { useCopyImageToClipboard } from '@platform/electron/api/useSystemApi'
 
 import { useQueryClient } from '@tanstack/react-query'

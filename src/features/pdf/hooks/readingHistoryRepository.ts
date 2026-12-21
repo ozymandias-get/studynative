@@ -86,6 +86,8 @@ function parseReadingHistory(stored: string | null): LastReadingInfo[] {
       return history.slice(0, MAX_RECENT_PDFS)
     }
 
+    // Compatibility target: legacy single-entry format is migrated on the next
+    // write; keep the reader until v8+ upgrade window closes.
     const legacySingle = sanitizeReadingInfo(parsed)
     return legacySingle ? [legacySingle] : []
   } catch (err) {

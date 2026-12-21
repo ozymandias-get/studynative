@@ -76,8 +76,3 @@ export const usePdfSearchStore = create<PdfSearchUiState>((set) => ({
       return { ...initialPdfSearchUiState }
     })
 }))
-
-/** Resets the PDF search UI store to its initial state. Test-only helper. */
-export function resetPdfSearchStore(): void {
-  usePdfSearchStore.setState({ ...initialPdfSearchUiState })
-}

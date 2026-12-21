@@ -6,38 +6,38 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
-| direct-import           | 661  | Statik import/export-from; relationKind type-only/mixed olabilir |
+| direct-import           | 664  | Statik import/export-from; relationKind type-only/mixed olabilir |
 | dynamic-import          | 95   | Kod icindeki import()/require/vi.importActual                    |
-| mock-reference          | 426  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
+| mock-reference          | 429  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
 | filename-candidate      | 18   | Yalnizca dosya adi benzerligi; dogrulanmamis aday                |
 | measured-coverage       | 0    | Gercek coverage ciktisi olmadan uretilmez                        |
 
 ## Durum
 
-- Test dosyasi: **411**
+- Test dosyasi: **413**
 - Statik hedefi olmayan test: **0**
 - Aday eslesmesi olan test: **18**
-- Iliskili testi olan kaynak dosya (direct/dynamic): **398**
+- Iliskili testi olan kaynak dosya (direct/dynamic): **400**
 
 ## Vitest proje ve ortamlari
 
 | Proje (ortam)    | Test |
 | ---------------- | ---- |
 | main (node)      | 85   |
-| renderer (jsdom) | 326  |
+| renderer (jsdom) | 328  |
 
 ## Test turleri
 
 | Tur          | Adet |
 | ------------ | ---- |
 | architecture | 8    |
-| component    | 177  |
+| component    | 178  |
 | extension    | 22   |
 | integration  | 72   |
 | ipc          | 3    |
 | security     | 5    |
-| unit         | 124  |
+| unit         | 125  |
 
 ## Dogrulama komutlari
 
@@ -107,9 +107,9 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Module                              | Dosya | Direct/dynamic test |
 | ----------------------------------- | ----- | ------------------- |
-| `app-shell`                         | 84    | 54                  |
+| `app-shell`                         | 83    | 55                  |
 | `chrome-extension`                  | 25    | 0                   |
-| `documentation`                     | 23    | 0                   |
+| `documentation`                     | 24    | 0                   |
 | `electron-app`                      | 18    | 24                  |
 | `electron-core`                     | 28    | 32                  |
 | `electron-feature-ai`               | 17    | 15                  |
@@ -130,8 +130,8 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `feature-settings`                  | 75    | 37                  |
 | `platform-bridge`                   | 13    | 20                  |
 | `project-config`                    | 34    | 5                   |
-| `renderer-shared`                   | 192   | 101                 |
-| `shared-contracts`                  | 47    | 75                  |
+| `renderer-shared`                   | 192   | 102                 |
+| `shared-contracts`                  | 49    | 75                  |
 | `tooling-scripts`                   | 14    | 3                   |
 
 ## Bir dosya icin test bulma

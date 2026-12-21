@@ -8,15 +8,7 @@
 
 const LOG_BUFFER_LIMIT = 400
 
-type LogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error'
-
-const LOG_LEVEL_VALUES: Record<LogLevel, number> = {
-  trace: 0,
-  debug: 1,
-  info: 2,
-  warn: 3,
-  error: 4
-}
+type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 
 interface LogEntry {
   timestamp: string
@@ -87,13 +79,6 @@ declare const __STUDYNATIVE_DEV__: boolean | undefined
 function isDev(): boolean {
   if (typeof __STUDYNATIVE_DEV__ === 'boolean') return __STUDYNATIVE_DEV__
   return typeof process !== 'undefined' && process.env?.NODE_ENV === 'development'
-}
-
-const DEFAULT_LOG_LEVEL: LogLevel = isDev() ? 'debug' : 'info'
-const currentLevel: LogLevel = DEFAULT_LOG_LEVEL
-
-function shouldLog(level: LogLevel): boolean {
-  return LOG_LEVEL_VALUES[level] >= LOG_LEVEL_VALUES[currentLevel]
 }
 
 /**
@@ -265,8 +250,8 @@ interface ElectronLogBridge {
 
 function forwardToMain(level: LogLevel, message: string) {
   // SECURITY/PERFORMANCE: In production, only forward warn and error logs
-  // to the main process. Trace/debug/info logs generate unnecessary IPC
-  // traffic that can impact performance on high-frequency operations.
+  // to the main process. Debug/info logs generate unnecessary IPC traffic
+  // that can impact performance on high-frequency operations.
   if (!isDev() && level !== 'warn' && level !== 'error') return
 
   // Silently check for Electron API — avoids the console.warn side-effect in getElectronApi().
@@ -283,10 +268,8 @@ function forwardToMain(level: LogLevel, message: string) {
 
 function devConsole(level: LogLevel, args: unknown[]) {
   if (!isDev()) return
-  if (!shouldLog(level)) return
 
   switch (level) {
-    case 'trace':
     case 'debug':
       console.debug(...args)
       break
@@ -325,7 +308,6 @@ function createLogMethod(level: LogLevel): (...args: unknown[]) => void {
 }
 
 export const Logger = {
-  trace: createLogMethod('trace'),
   debug: createLogMethod('debug'),
   info: createLogMethod('info'),
   warn: createLogMethod('warn'),

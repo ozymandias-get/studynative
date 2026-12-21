@@ -19,6 +19,10 @@
  * için buradaki saf fonksiyonlardan türetilir).
  */
 
+import { normalizeErrorCode } from './errorNormalization.js'
+
+export { normalizeErrorCode }
+
 export type AutomationErrorCategory =
   | 'selector'
   | 'submit'
@@ -226,13 +230,6 @@ const ERROR_TABLE: ReadonlyArray<{
     description: 'Network failure during automation request.'
   },
   {
-    match: /^timed_out$/,
-    category: 'timeout',
-    retry: 'same-strategy',
-    toastKey: 'toast_automation_timed_out',
-    description: 'Automation step exceeded its time budget.'
-  },
-  {
     match: /(timeout|timed_out)/i,
     category: 'timeout',
     retry: 'same-strategy',
@@ -353,28 +350,4 @@ export function classifyAutomationError(raw: unknown): ClassifiedError {
     triggerFallback: false,
     isUserActionable: false
   }
-}
-
-/**
- * Kod normalize edici — `normalizeSendErrorCode` ile aynı mantık.
- * Burada bir kopyası tutularak bağımsız test edilebilir hale getirildi.
- */
-export function normalizeErrorCode(raw: unknown): string {
-  if (typeof raw === 'number') return String(raw)
-
-  let candidate: unknown = raw
-  if (raw instanceof Error) {
-    const errorCode = (raw as Error & { code?: unknown }).code
-    candidate = typeof errorCode === 'string' && errorCode.trim() ? errorCode : raw.message
-  } else if (typeof raw === 'object' && raw !== null) {
-    const objectCode = (raw as { code?: unknown }).code
-    candidate = typeof objectCode === 'string' ? objectCode : raw
-  }
-
-  if (typeof candidate === 'string') {
-    const normalized = candidate.trim().toLowerCase()
-    if (!normalized || normalized === 'illegal invocation') return 'unknown'
-    return normalized
-  }
-  return 'unknown'
 }

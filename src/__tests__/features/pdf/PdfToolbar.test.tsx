@@ -1,7 +1,7 @@
 import { reactI18nextMockFactory } from '../../reactI18nextMock'
 
 import PdfToolbar from '@features/pdf/ui/components/PdfToolbar'
-import { resetPdfSearchStore, usePdfSearchStore } from '@features/pdf/ui/hooks/usePdfSearchStore'
+import { usePdfSearchStore } from '@features/pdf/ui/hooks/usePdfSearchStore'
 
 import { TooltipProvider } from '@shared/ui/components/primitives'
 
@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 beforeEach(() => {
-  resetPdfSearchStore()
+  usePdfSearchStore.setState(usePdfSearchStore.getInitialState(), true)
   usePdfSearchStore.setState({ isOpen: true })
 })
 

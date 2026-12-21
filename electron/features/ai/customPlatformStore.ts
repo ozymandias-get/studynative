@@ -11,6 +11,9 @@ export type CustomPlatformsMap = Record<string, AiPlatform>
  * The field is gone from `AiPlatform`, but the stored records are not rewritten:
  * a legacy entry is hidden from every catalogue instead, so the user's file
  * stays untouched.
+ *
+ * Compatibility target: keep this data-protection reader until v8+ and only
+ * remove it together with a user-file migration that preserves entries.
  */
 type LegacySiteFlag = { isSite?: unknown }
 

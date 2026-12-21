@@ -15,6 +15,7 @@ const { languageState } = vi.hoisted(() => ({
 }))
 
 vi.mock('@shared/stores/languageStore', () => ({
+  LANGUAGES: languageState.languages,
   useLanguage: Object.assign(
     (selector?: (s: typeof languageState) => unknown) =>
       selector ? selector(languageState) : languageState,
@@ -28,6 +29,7 @@ vi.mock('@shared/stores/appearanceStore', () => ({
 
 vi.mock('@app/ui/FocusOverlay', () => ({ default: () => null }))
 vi.mock('@app/providers/ai-context', () => ({
+  useAiSessionUiPrefsState: () => false,
   useAiTabsSliceState: () => ({ tabs: [], activeTabId: null, currentAI: null }),
   useAiViewRequestNonce: () => 0
 }))

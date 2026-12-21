@@ -28,9 +28,7 @@ vi.mock('@app/providers/ai-context', () => ({
   useAiState: () => ({
     autoSend: false
   }),
-  useAiSessionUiPrefsState: () => ({
-    autoSend: false
-  }),
+  useAiSessionUiPrefsState: () => false,
   useAiSessionActions: () => ({
     toggleAutoSend: vi.fn()
   })

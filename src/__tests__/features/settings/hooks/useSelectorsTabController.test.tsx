@@ -33,10 +33,10 @@ vi.mock('@app/providers/ai-context', () => ({
   useAiTabActions: () => ({
     openAiWorkspace: mocked.openAiWorkspace
   }),
-  useAiTabsList: () => ({ tabs: mocked.tabs }),
+  useAiTabsList: () => mocked.tabs,
   useAiTabFocus: () => ({ activeTabId: mocked.activeTabId, currentAI: mocked.currentAI }),
   useAiContent: () => ({ getContentController: () => mocked.contentController }),
-  useAiContentPresence: () => ({ hasActiveContent: true })
+  useAiContentPresence: () => true
 }))
 
 vi.mock('@platform/electron/api/useAiApi', () => ({
@@ -48,7 +48,7 @@ vi.mock('@platform/electron/api/useSettingsAiApi', () => ({
   useDeleteAiConfig: () => ({ mutateAsync: mocked.deleteConfig, isPending: false })
 }))
 
-vi.mock('@platform/electron/api/useAutomationApi', () => ({
+vi.mock('@platform/electron/api/automationApi', () => ({
   generateValidateSelectorsScript: mocked.generateValidateSelectorsScript
 }))
 

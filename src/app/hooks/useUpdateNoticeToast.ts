@@ -34,40 +34,34 @@ export function useUpdateNoticeToast({
 }: UseUpdateNoticeToastInput): void {
   const { addToast, removeToast } = useToastActions()
   const currentRef = useRef<{ id: string; version: string } | null>(null)
+  const addToastRef = useRef(addToast)
+  const removeToastRef = useRef(removeToast)
+  const onDismissRef = useRef(onDismiss)
+  addToastRef.current = addToast
+  removeToastRef.current = removeToast
+  onDismissRef.current = onDismiss
 
-  // The toast has `duration: 0`, so nothing removes it unless we do. Unmounting
-  // (e.g. leaving the shell or switching workspaces) must take it down instead
-  // of leaving a permanent notice calling into a dead component.
-  useEffect(() => {
-    return () => {
-      const current = currentRef.current
-      if (current) {
-        removeToast(current.id)
-        currentRef.current = null
-      }
-    }
-  }, [removeToast])
-
+  // The toast has `duration: 0`, so nothing removes it unless we do. The
+  // effect owns the whole lifecycle and reruns only when visibility or the
+  // announced version changes; callbacks are read through refs so an inline
+  // handler identity cannot replace the live toast.
   useEffect(() => {
     const current = currentRef.current
 
     if (!shouldShow || !version) {
       if (current) {
-        removeToast(current.id)
+        removeToastRef.current(current.id)
         currentRef.current = null
       }
       return
     }
 
-    if (current?.version === version) return
-
-    // A newer release arrived while the previous notice was still up.
     if (current) {
-      removeToast(current.id)
+      removeToastRef.current(current.id)
       currentRef.current = null
     }
 
-    const id = addToast({
+    const id = addToastRef.current({
       type: 'info',
       title: 'update_available',
       message: 'toast_update_available',
@@ -76,9 +70,17 @@ export function useUpdateNoticeToast({
       duration: 0,
       actionLabel: 'download_from_github',
       onAction: () => void getElectronApi()?.openExternal(APP_CONSTANTS.GITHUB_RELEASES_URL),
-      onDismiss
+      onDismiss: () => onDismissRef.current()
     })
 
     if (id) currentRef.current = { id, version }
-  }, [addToast, removeToast, shouldShow, version, onDismiss])
+
+    return () => {
+      const active = currentRef.current
+      if (active) {
+        removeToastRef.current(active.id)
+        currentRef.current = null
+      }
+    }
+  }, [shouldShow, version])
 }

@@ -4,7 +4,7 @@ import path from 'path'
 
 import { runStartupCleanup } from '../core/cacheCleanup/index.js'
 import { startCacheScheduler, stopCacheScheduler } from '../core/cacheScheduler.js'
-import { getErrnoCode, getErrorMessage } from '../core/coreHelpers.js'
+import { getErrnoCode, getErrorMessage, getErrorOnlyMessage } from '../core/coreHelpers.js'
 import { hasTrustedIpcSender } from '../core/ipcSecurity.js'
 import {
   flushToDisk,
@@ -442,7 +442,7 @@ function isRemoteNavigationError(error: unknown): boolean {
   if (code === 'ERR_ABORTED') return true
   const errno = 'errno' in error ? (error as NodeJS.ErrnoException).errno : undefined
   if (errno === -3) return true
-  const message = error instanceof Error ? error.message : ''
+  const message = getErrorOnlyMessage(error)
   return (
     message.includes('GUEST_VIEW_MANAGER_CALL') ||
     message.includes('Render frame was disposed before WebFrameMain could be accessed')

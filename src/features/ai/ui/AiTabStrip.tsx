@@ -62,7 +62,7 @@ function AiTabStrip({
   const focusMode = useAppearance((s) => s.focusMode)
   const toggleFocusMode = useAppearance((s) => s.toggleFocusMode)
   const aiSites = useAiSites()
-  const { hasActiveContent } = useAiContentPresence()
+  const hasActiveContent = useAiContentPresence()
   const { setActiveTab, closeTab, moveTab } = useAiTabActions()
   const { reloadActiveContent } = useAiContentHostActions()
   const { t } = useTranslation()

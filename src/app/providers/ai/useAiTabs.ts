@@ -2,7 +2,7 @@ import { moveItemWithinList } from '@shared/lib/reorderList'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { isStoredTabsEqual, sanitizeStoredTabs } from './tabUtils'
+import { isStoredTabsEqual, resolveTabModelId, sanitizeStoredTabs } from './tabUtils'
 import type { SetStoredValue, StoredAiTab, Tab } from './types'
 
 interface UseAiTabsParams {
@@ -34,6 +34,12 @@ export function useAiTabs({
   const activeTabIdRef = useRef(activeTabId)
   tabsRef.current = tabs
   activeTabIdRef.current = activeTabId
+
+  const getTabs = useCallback(() => tabsRef.current, [])
+  const getActiveTab = useCallback(
+    () => tabsRef.current.find((tab) => tab.id === activeTabIdRef.current),
+    []
+  )
 
   useEffect(() => {
     if (!isRegistryLoaded || hasInitializedTabsRef.current) return
@@ -103,11 +109,12 @@ export function useAiTabs({
 
   const addTab = useCallback(
     (modelId: string) => {
-      const selectedModel = allAiIds.includes(modelId)
-        ? modelId
-        : allAiIds.includes(defaultAiModel)
-          ? defaultAiModel
-          : lastSelectedAIRef.current
+      const selectedModel = resolveTabModelId(
+        modelId,
+        allAiIds,
+        defaultAiModel,
+        lastSelectedAIRef.current
+      )
       const newTabId = crypto.randomUUID()
       const nextTab = { id: newTabId, modelId: selectedModel }
       tabsRef.current = [...tabsRef.current, nextTab]
@@ -195,6 +202,8 @@ export function useAiTabs({
     addTab,
     closeTab,
     setActiveTab,
-    moveTab
+    moveTab,
+    getTabs,
+    getActiveTab
   }
 }

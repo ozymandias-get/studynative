@@ -30,7 +30,11 @@ import { useChromeSelectorSync } from '@app/hooks/useChromeSelectorSync'
 import { usePdfWorkspaceState } from '@app/hooks/usePdfWorkspaceState'
 import { useUpdateNoticeToast } from '@app/hooks/useUpdateNoticeToast'
 import { useAppToolActions, useAppToolQueueState, useAppToolScreenshotState } from '@app/providers'
-import { useAiTabsSliceState, useAiViewRequestNonce } from '@app/providers/ai-context'
+import {
+  useAiSessionUiPrefsState,
+  useAiTabsSliceState,
+  useAiViewRequestNonce
+} from '@app/providers/ai-context'
 import { resolveSendOutcome } from '@app/ui/aiSendComposer/sendOutcome'
 import { useManagedViewRetirement } from '@shared/hooks/aiContent/managedViewLifecycle'
 import { useConfirmDialog } from '@shared/hooks/useConfirmDialog'
@@ -75,19 +79,13 @@ function App() {
     [confirm, t]
   )
 
-  const { leftPanelProps, readingProps, rootDragHandlers, isInteractionBlocked } =
-    usePdfWorkspaceState({
-      isInteractionBlocked: panelResize.isResizing,
-      confirmFileMismatch
-    })
+  const { leftPanelProps, rootDragHandlers } = usePdfWorkspaceState({
+    confirmFileMismatch
+  })
 
   // Windows Explorer sağ-tık "StudyNative ile Aç" ile gelen PDF'leri karşıla.
   useShellOpenPdf()
 
-  const combinedLeftPanelProps = useMemo(
-    () => ({ ...(leftPanelProps ?? {}), ...(readingProps ?? {}) }),
-    [leftPanelProps, readingProps]
-  )
   const {
     leftPanelWidth,
     leftPanelRef,
@@ -175,8 +173,8 @@ function App() {
           isResizeReversed={isLayoutSwapped}
           isAiSurfaceMounted={isAiSurfaceMounted}
           isResizing={isResizing}
-          leftPanelProps={combinedLeftPanelProps}
-          isInteractionBlocked={isInteractionBlocked}
+          leftPanelProps={leftPanelProps}
+          isInteractionBlocked={isResizing}
           aiViewSurfaceState={aiViewSurfaceState}
           onOpenSettings={handleOpenSettings}
         />
@@ -198,7 +196,7 @@ function App() {
           <FocusOverlay
             mode={focusMode}
             onClose={focus.close}
-            onRelinkPdf={readingProps?.onRelinkPdf}
+            onRelinkPdf={leftPanelProps.onRelinkPdf}
             isAiSurfaceMounted={isAiSurfaceMounted}
             isResizing={false}
             isAiSurfaceActive={isAiFocusSurface}
@@ -236,7 +234,8 @@ function App() {
 }
 
 const PendingAiSendLayer = memo(function PendingAiSendLayer() {
-  const { pendingAiItems, autoSend: isAutoSend, unsafeSendIdsRef } = useAppToolQueueState()
+  const { pendingAiItems, unsafeSendIdsRef } = useAppToolQueueState()
+  const isAutoSend = useAiSessionUiPrefsState()
   const { clearPendingAiItems, removePendingAiItem, sendPendingAiItems, markUnsafeSendIds } =
     useAppToolActions()
 

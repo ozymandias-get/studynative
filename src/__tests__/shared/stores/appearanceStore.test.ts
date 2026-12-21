@@ -140,6 +140,13 @@ describe('appearanceStore', () => {
       expect(state.selectionColor).toBe('#EAB308')
     })
 
+    it('rejects an invalid accent color at runtime', () => {
+      useAppearance.getState().setAccentColor('#00aaff')
+      useAppearance.getState().setAccentColor('not-a-hex-color')
+
+      expect(useAppearance.getState().accentColor).toBe('#00aaff')
+    })
+
     it('re-hydrates a persisted accentColor and keeps selectionColor separate', async () => {
       await rehydrateWith({
         selectionColor: '#00ff00',

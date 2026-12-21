@@ -1,6 +1,6 @@
 import type { AiContentController, AiContentInputEvent } from '@shared-core/types/aiContent'
 
-import { getElectronApi, hasElectronApi } from './electronApi'
+import { getElectronApi } from './electronApi'
 import { Logger } from './logger'
 
 /**
@@ -24,7 +24,7 @@ export const safeContentPaste = async (
 
   let hasInputStarted = false
   try {
-    const isMac = hasElectronApi() && getElectronApi()?.platform === 'darwin'
+    const isMac = getElectronApi()?.platform === 'darwin'
     const modifier = isMac ? 'meta' : 'control'
 
     if (typeof content.sendInputEvent === 'function') {

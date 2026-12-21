@@ -28,6 +28,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('react-i18next', () => reactI18nextMockFactory())
 
+vi.mock('@app/providers/ai-context', () => ({
+  useAiSessionUiPrefsState: () => false,
+  useAiSessionActions: () => ({ toggleAutoSend: mocks.toggleAutoSend })
+}))
+
 vi.mock('@app/providers/AppToolContext', () => ({
   useAppToolActions: () => ({
     startScreenshot: vi.fn(),

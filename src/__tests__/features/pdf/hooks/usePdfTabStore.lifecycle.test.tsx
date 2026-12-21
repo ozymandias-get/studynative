@@ -13,7 +13,7 @@
  */
 import type { PdfFile } from '@shared-core/types'
 
-import { resetPdfTabStore, usePdfTabStore } from '@features/pdf/store/usePdfTabStore'
+import { usePdfTabStore } from '@features/pdf/store/usePdfTabStore'
 import { useToastStore } from '@shared/stores/toastStore'
 
 import { act, renderHook } from '@testing-library/react'
@@ -26,7 +26,9 @@ const makeFile = (name: string, path: string, streamUrl = `blob:${name}`): PdfFi
   size: 100
 })
 
-const resetStore = (): void => resetPdfTabStore()
+const resetStore = (): void => {
+  usePdfTabStore.setState(usePdfTabStore.getInitialState(), true)
+}
 
 // Every suite below works against the same singleton store and the same crypto
 // stub. Hoisting the pair into one place removes seven copies of the same block;

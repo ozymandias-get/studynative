@@ -176,7 +176,7 @@ describe('useAiMessaging — web content sends', () => {
     const { result } = renderMessaging()
 
     await act(async () => {
-      await result.current.sendBulkToAI?.([PNG, PNG])
+      await result.current.sendBulkToAI([PNG, PNG])
     })
 
     expect(mockSendBulk).toHaveBeenCalledWith([PNG, PNG], undefined)

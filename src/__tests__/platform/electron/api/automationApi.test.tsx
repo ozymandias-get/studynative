@@ -1,14 +1,11 @@
 /**
- * Tests for src/platform/electron/api/useAutomationApi.ts
+ * Tests for src/platform/electron/api/automationApi.ts
  *
  * Covers script generation helpers for automation.
  */
 import { electronApiMockFactory } from '../electronApiMock'
 
-import {
-  generateAutoSendScript,
-  generateFocusScript
-} from '@platform/electron/api/useAutomationApi'
+import { generateAutoSendScript, generateFocusScript } from '@platform/electron/api/automationApi'
 
 import { getElectronApi } from '@shared/lib/electronApi'
 
@@ -16,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@shared/lib/electronApi', () => electronApiMockFactory())
 
-describe('useAutomationApi', () => {
+describe('automationApi', () => {
   let mockAutomation: any
 
   beforeEach(() => {

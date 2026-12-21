@@ -119,7 +119,7 @@ export class ConfigManager<T extends object> {
         await this.ensureFile()
         const loaded = await this.readRawConfigUnlocked()
         if (loaded.ok) {
-          this.cache = cloneConfig(loaded.value)
+          this.cache = loaded.value
           return cloneConfig(this.cache)
         }
         this.cache = (this.cache || {}) as T

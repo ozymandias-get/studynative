@@ -239,11 +239,15 @@ describe('cacheScheduler', () => {
       // A 15-minute foreground timer used to call the exact same function as
       // the 5-minute smart timer, so every 15-minute boundary paid for a second
       // full tree walk. One hour must now produce exactly 12 ticks, not 12 + 4.
+      // Move past any cooldown left by an earlier test in this shared module.
+      vi.setSystemTime(Date.now() + 11 * 60 * 1000)
       startCacheScheduler()
 
-      vi.advanceTimersByTime(60 * 60 * 1000)
-      await vi.advanceTimersByTimeAsync(0)
-      await Promise.resolve()
+      for (let tick = 0; tick < 12; tick += 1) {
+        vi.advanceTimersByTime(SMART_TICK_MS)
+        await vi.advanceTimersByTimeAsync(0)
+        await Promise.resolve()
+      }
 
       expect(mockRunQuickCheck).toHaveBeenCalledTimes(12)
     })

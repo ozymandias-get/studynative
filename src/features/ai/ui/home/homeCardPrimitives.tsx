@@ -1,8 +1,6 @@
-import { cn, syncTruncatedTitle } from '@shared/lib/uiUtils'
+import { cn } from '@shared/lib/uiUtils'
 
 import { type CSSProperties, type ReactNode, Suspense } from 'react'
-
-export { syncTruncatedTitle }
 
 /**
  * Grid recipe for the pinned and recent-work sections inside the accordion.

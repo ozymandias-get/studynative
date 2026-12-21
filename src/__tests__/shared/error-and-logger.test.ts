@@ -8,7 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ensureErrorMessage } from '../../shared/lib/errorUtils'
+import { ensureErrorMessage, getErrorOnlyMessage } from '../../shared/lib/errorUtils'
 import { createIssueLogReport, Logger, reportSuppressedError } from '../../shared/lib/logger'
 
 describe('ensureErrorMessage', () => {
@@ -56,6 +56,16 @@ describe('ensureErrorMessage', () => {
     // BigInt can't be JSON.stringified, so it falls back to "default"
     const result = ensureErrorMessage(BigInt(1), 'FALLBACK')
     expect(result).toBe('FALLBACK')
+  })
+})
+
+describe('getErrorOnlyMessage', () => {
+  it('returns only Error instance messages', () => {
+    expect(getErrorOnlyMessage(new Error('boom'))).toBe('boom')
+    expect(getErrorOnlyMessage('plain string')).toBe('')
+    expect(getErrorOnlyMessage({ message: 'not an Error' })).toBe('')
+    expect(getErrorOnlyMessage(null)).toBe('')
+    expect(getErrorOnlyMessage(42)).toBe('')
   })
 })
 

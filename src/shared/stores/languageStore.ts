@@ -34,12 +34,12 @@ const VALID_LANGUAGES = Object.keys(LANGUAGES)
 interface LanguageState {
   language: string
   setLanguage: (lang: string) => Promise<void>
-  languages: typeof LANGUAGES
-  _requestSeq: number
   isOnboardingDone: boolean
   completeOnboarding: () => void
 }
 
+/** Monotonic sequence for concurrent `setLanguage` requests. */
+let requestSeq = 0
 /** Number of `setLanguage` calls whose i18next switch is still in flight. */
 let pendingLanguageRequests = 0
 /** The language requested by the most recent non-reset `setLanguage` call. */
@@ -54,20 +54,18 @@ export function getInitialOnboardingDone(): boolean {
   return getStorageItem(STORAGE_KEYS.APP_LANGUAGE_ONBOARDING_DONE) === 'true'
 }
 
-export const useLanguage = create<LanguageState>((set, get) => ({
+export const useLanguage = create<LanguageState>((set) => ({
   language: getInitialLanguage(),
-  languages: LANGUAGES,
-  _requestSeq: 0,
   isOnboardingDone: getInitialOnboardingDone(),
   setLanguage: async (newLang: string): Promise<void> => {
     if (!VALID_LANGUAGES.includes(newLang)) return
-    const seq = get()._requestSeq + 1
-    set({ _requestSeq: seq })
+    requestSeq += 1
+    const seq = requestSeq
     pendingLanguageRequests += 1
     lastRequestedLanguage = newLang
     try {
       await i18next.changeLanguage(newLang)
-      if (get()._requestSeq !== seq) return
+      if (requestSeq !== seq) return
 
       const isPersisted = setStorageItem(STORAGE_KEYS.APP_LANGUAGE, newLang)
       if (!isPersisted) {
@@ -76,7 +74,7 @@ export const useLanguage = create<LanguageState>((set, get) => ({
       set({ language: newLang })
     } catch (error) {
       Logger.warn('Language change failed:', error)
-      if (get()._requestSeq === seq) {
+      if (requestSeq === seq) {
         // A failed switch must not leave this language pinned as the only
         // accepted `languageChanged` value; external changes would be ignored
         // for the rest of the session.
@@ -113,12 +111,8 @@ export function useLanguageInit() {
       // While setLanguage requests are in flight, the sequence-guarded write
       // in setLanguage owns the store update. After they settle, reject stale
       // languageChanged events from an older changeLanguage response.
-      if (pendingLanguageRequests > 0 && state._requestSeq > 0) return
-      if (
-        state._requestSeq > 0 &&
-        lastRequestedLanguage !== null &&
-        lng !== lastRequestedLanguage
-      ) {
+      if (pendingLanguageRequests > 0 && requestSeq > 0) return
+      if (requestSeq > 0 && lastRequestedLanguage !== null && lng !== lastRequestedLanguage) {
         return
       }
       const nextLanguage = VALID_LANGUAGES.includes(lng) ? lng : DEFAULT_LANGUAGE

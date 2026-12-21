@@ -28,7 +28,6 @@ beforeEach(() => {
   window.localStorage.clear()
   useLanguage.setState({
     language: DEFAULT_LANGUAGE,
-    _requestSeq: 0,
     isOnboardingDone: false
   })
   i18next.language = 'en'

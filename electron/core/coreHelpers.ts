@@ -1,6 +1,10 @@
 import { app } from 'electron'
 import path from 'path'
 
+import { getErrorMessage, getErrorOnlyMessage } from '../../shared/lib/errorUtils.js'
+
+export { getErrorMessage, getErrorOnlyMessage }
+
 export const getCustomPlatformsPath = () =>
   path.join(app.getPath('userData'), 'ai_custom_platforms.json')
 export const getAiConfigPath = () => path.join(app.getPath('userData'), 'ai_custom_selectors.json')
@@ -20,9 +24,4 @@ export function getErrnoCode(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null || !('code' in error)) return undefined
   const code = (error as NodeJS.ErrnoException).code
   return typeof code === 'string' ? code : undefined
-}
-
-/** Reads the message of an unknown thrown value, for a failure report. */
-export function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }

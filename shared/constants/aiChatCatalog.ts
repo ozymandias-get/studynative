@@ -5,12 +5,14 @@ import { GOOGLE_AI_WEB_SESSION_PARTITION } from './googleAiWebApps.js'
  * Existing specialised providers keep their selectors and session partitions.
  * Additional providers are opt-in; opening one never changes the enabled set.
  */
-const CHAT_SERVICES = [
+const CHAT_SERVICES: ReadonlyArray<
+  readonly [id: string, name: string, url: string, metaDisplayName?: string]
+> = [
   ['copilot', 'Copilot', 'https://copilot.microsoft.com'],
   ['grok', 'Grok', 'https://grok.com'],
   ['huggingchat', 'HuggingChat', 'https://huggingface.co/chat/'],
   ['manus', 'Manus', 'https://manus.im'],
-  ['mistral', 'Le Chat', 'https://chat.mistral.ai'],
+  ['mistral', 'Le Chat', 'https://chat.mistral.ai', 'Mistral'],
   ['perplexity', 'Perplexity', 'https://www.perplexity.ai'],
   ['poe', 'Poe', 'https://poe.com'],
   ['you', 'You.com', 'https://you.com/search'],
@@ -47,7 +49,7 @@ const CHAT_SERVICES = [
   ['felo', 'Felo', 'https://felo.ai/search'],
   ['scira', 'Scira', 'https://scira.ai'],
   ['t3chat', 'T3 Chat', 'https://t3.chat']
-] as const
+]
 
 /** Brand accents keep every service icon visually distinct and colourful. */
 const AI_SERVICE_COLORS: Record<string, string> = {
@@ -119,13 +121,8 @@ const AI_SERVICE_DOMAIN_REGEXES: Record<string, string> = {
   perplexity: '^https://(www\\.)?perplexity\\.ai(/search(/[a-zA-Z0-9-]+)?)?/?$'
 }
 
-/** Legacy display names that differed from the catalogue label. */
-const AI_SERVICE_META_NAMES: Record<string, string> = {
-  mistral: 'Mistral'
-}
-
 export const ADDITIONAL_AI_CHAT_PLATFORMS: Record<string, AiPlatform> = Object.fromEntries(
-  CHAT_SERVICES.map(([id, name, url]) => {
+  CHAT_SERVICES.map(([id, name, url, metaDisplayName]) => {
     const domainRegex = AI_SERVICE_DOMAIN_REGEXES[id]
     return [
       id,
@@ -141,9 +138,7 @@ export const ADDITIONAL_AI_CHAT_PLATFORMS: Record<string, AiPlatform> = Object.f
         // No provider-specific automation is claimed for catalogue entries.
         selectors: { input: null, button: null, waitFor: null },
         submitMode: 'mixed',
-        ...(domainRegex
-          ? { meta: { displayName: AI_SERVICE_META_NAMES[id] ?? name, domainRegex } }
-          : {})
+        ...(domainRegex ? { meta: { displayName: metaDisplayName ?? name, domainRegex } } : {})
       }
     ]
   })
@@ -163,6 +158,7 @@ type BuiltinPlatformDefinition = {
 function definePlatform(platform: BuiltinPlatformDefinition): AiPlatform {
   return {
     ...platform,
+    color: platform.color ?? AI_SERVICE_COLORS[platform.id] ?? '#64748b',
     selectors: { input: null, button: null, waitFor: null, ...platform.selectors },
     meta: { displayName: platform.name, ...platform.meta }
   }
@@ -179,7 +175,6 @@ export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
     url: 'https://chatgpt.com',
     partition: 'persist:ai_chatgpt',
     icon: 'chatgpt',
-    color: '#10a37f',
     meta: {
       submitMode: 'mixed',
       domainRegex: '^https://(chat\\.)?chatgpt\\.com(/.*)?$'
@@ -191,7 +186,6 @@ export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
     url: 'https://gemini.google.com/app',
     partition: GOOGLE_AI_WEB_SESSION_PARTITION,
     icon: 'gemini',
-    color: '#f9ab00',
     selectors: {
       input:
         'div.ql-editor[role=\"textbox\"], rich-textarea textarea, rich-textarea div[contenteditable=\"true\"][role=\"textbox\"], div[contenteditable=\"true\"][role=\"textbox\"], div[role=\"textbox\"], textarea[placeholder*=\"Message\" i], textarea[placeholder*=\"Ask\" i], textarea, [contenteditable=\"true\"], [role=\"textbox\"], textarea:not([disabled])',
@@ -211,7 +205,6 @@ export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
     url: 'https://aistudio.google.com/welcome',
     partition: GOOGLE_AI_WEB_SESSION_PARTITION,
     icon: 'aistudio',
-    color: '#4285f4',
     selectors: {
       input:
         'textarea, ms-autosize-textarea textarea, div[contenteditable=\"true\"][role=\"textbox\"], div[role=\"textbox\"]',
@@ -230,7 +223,6 @@ export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
     url: 'https://notebook.google.com',
     partition: GOOGLE_AI_WEB_SESSION_PARTITION,
     icon: 'notebooklm',
-    color: '#4285f4',
     selectors: {
       input:
         'textarea.query-box-input, textarea[aria-label="Query box"], textarea[aria-label="Sorgu kutusu"], textarea[placeholder*="Ask a question or" i], textarea[placeholder*="Soru sorun veya" i]',
@@ -249,7 +241,6 @@ export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
     url: 'https://chat.deepseek.com',
     partition: 'persist:ai_deepseek',
     icon: 'deepseek',
-    color: '#4285f4',
     selectors: {
       button: 'div[role="button"].ds-button--primary.ds-button--filled.ds-button--circle'
     },
@@ -265,7 +256,6 @@ export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
     url: 'https://chat.qwen.ai',
     partition: 'persist:ai_qwen',
     icon: 'qwen',
-    color: '#6366f1',
     meta: {
       submitMode: 'click',
       domainRegex: '^https://chat\\.(qwenlm|qwen)\\.ai(/.*)?$'
@@ -277,7 +267,6 @@ export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
     url: 'https://claude.ai',
     partition: 'persist:ai_claude',
     icon: 'claude',
-    color: '#d97757',
     meta: {
       submitMode: 'click',
       domainRegex: '^https://claude\\.ai(/.*)?$'
@@ -289,7 +278,6 @@ export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
     url: 'https://kimi.com',
     partition: 'persist:ai_kimi',
     icon: 'kimi',
-    color: '#ff6b6b',
     selectors: {
       input:
         'textarea[placeholder*="Message"], textarea[placeholder*="message"], div[contenteditable="true"]',
@@ -308,7 +296,6 @@ export const BUILTIN_AI_PLATFORMS: Record<string, AiPlatform> = {
     url: 'https://m365.cloud.microsoft/chat',
     partition: 'persist:ai_m365',
     icon: 'copilot',
-    color: '#00a4ef',
     meta: {
       submitMode: 'mixed',
       domainRegex: '^https://m365\\.cloud\\.microsoft/chat(/.*)?(\\?.*)?$',

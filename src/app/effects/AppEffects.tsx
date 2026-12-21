@@ -1,10 +1,24 @@
-import { removeStorageItem } from '@shared/hooks/localStorageUtils'
+import { SYSTEM_UPDATE_KEY, UPDATE_CHECK_STALE_TIME_MS } from '@platform/electron/api/useSystemApi'
+
+import { getStorageItem, removeStorageItem, setStorageItem } from '@shared/hooks/localStorageUtils'
+import { getElectronApi } from '@shared/lib/electronApi'
 import { getAccentForegroundColor, hexToRgba } from '@shared/lib/uiUtils'
 import { useAppearance } from '@shared/stores/appearanceStore'
 import { DEFAULT_LANGUAGE, LANGUAGES, useLanguage } from '@shared/stores/languageStore'
 
-import i18next from 'i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+
+const UPDATE_CHECK_DELAY_MS = 5000
+const LEGACY_STORAGE_CLEANUP_KEY = 'studynative_legacy_storage_cleanup_v1'
+const LEGACY_STORAGE_KEYS = [
+  'useCustomPdfEngine',
+  'ocr-storage',
+  'has_seen_tour_v1',
+  'tutorial-storage',
+  'textInputMode',
+  'typingSpeed'
+] as const
 
 function applyLanguage(lng: string) {
   const langConfig = LANGUAGES[lng] || LANGUAGES[DEFAULT_LANGUAGE]
@@ -32,6 +46,7 @@ function applyAccentColorTheme(color: string) {
 }
 
 function AppEffects() {
+  const queryClient = useQueryClient()
   const language = useLanguage((state) => state.language)
   const selectionColor = useAppearance((state) => state.selectionColor)
   const accentColor = useAppearance((state) => state.accentColor)
@@ -39,15 +54,6 @@ function AppEffects() {
   useEffect(() => {
     applyLanguage(language)
   }, [language])
-
-  // Subscribe once; `i18next` keeps emitting for every language change and the
-  // handler reads the event's language instead of closing over React state.
-  useEffect(() => {
-    i18next.on('languageChanged', applyLanguage)
-    return () => {
-      i18next.off('languageChanged', applyLanguage)
-    }
-  }, [])
 
   useEffect(() => {
     applySelectionColorTheme(selectionColor)
@@ -57,21 +63,31 @@ function AppEffects() {
     applyAccentColorTheme(accentColor)
   }, [accentColor])
 
-  // Remove legacy keys from removed experiments/features. `ocr-storage` is
-  // left behind on disks that ran a version with the local OCR integration.
-  // The tutorial keys below belong to the removed usage-guide system
-  // (`tutorial-storage` zustand persist, `has_seen_tour_v1` auto-tour flag).
-  // `textInputMode` and `typingSpeed` belonged to the removed Human Typing
-  // setting; no code reads them anymore, so they are dropped here instead of
-  // adding a migration layer. Removing them is idempotent and touches nothing
-  // else the user has stored.
+  // Trigger the startup update check once, after the shell has settled. The
+  // update hook itself only observes this shared query cache.
   useEffect(() => {
-    removeStorageItem('useCustomPdfEngine')
-    removeStorageItem('ocr-storage')
-    removeStorageItem('has_seen_tour_v1')
-    removeStorageItem('tutorial-storage')
-    removeStorageItem('textInputMode')
-    removeStorageItem('typingSpeed')
+    const timer = setTimeout(() => {
+      const api = getElectronApi()
+      if (!api) return
+      void queryClient.prefetchQuery({
+        queryKey: SYSTEM_UPDATE_KEY,
+        queryFn: () => api.checkForUpdates(),
+        staleTime: UPDATE_CHECK_STALE_TIME_MS
+      })
+    }, UPDATE_CHECK_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [queryClient])
+
+  // Remove legacy keys from removed experiments/features once per profile.
+  // `ocr-storage` is left behind on disks that ran a version with the local
+  // OCR integration. The tutorial keys belong to the removed usage-guide
+  // system; `textInputMode` and `typingSpeed` belonged to the removed Human
+  // Typing setting. Removing them is idempotent and touches nothing else the
+  // user has stored.
+  useEffect(() => {
+    if (getStorageItem(LEGACY_STORAGE_CLEANUP_KEY) === 'true') return
+    for (const key of LEGACY_STORAGE_KEYS) removeStorageItem(key)
+    setStorageItem(LEGACY_STORAGE_CLEANUP_KEY, 'true')
   }, [])
 
   return null

@@ -37,3 +37,15 @@ export const isStoredTabsEqual = (a: StoredAiTab[], b: StoredAiTab[]): boolean =
 
 export const isStringArraysEqual = (a: string[], b: string[]): boolean =>
   isArraysEqual(a, b, (aItem, bItem) => aItem === bItem)
+
+export const resolveTabModelId = (
+  modelId: string,
+  allAiIds: string[],
+  defaultAiModel: string,
+  lastSelectedAI: string
+): string =>
+  allAiIds.includes(modelId)
+    ? modelId
+    : allAiIds.includes(defaultAiModel)
+      ? defaultAiModel
+      : lastSelectedAI

@@ -2,8 +2,8 @@ import { normalizeSubmitMode, toAutomationConfig } from '@shared-core/selectorCo
 import type { SubmitMode } from '@shared-core/types'
 import type { AiContentController } from '@shared-core/types/aiContent'
 
+import { generateValidateSelectorsScript } from '@platform/electron/api/automationApi'
 import { useSaveAiConfig } from '@platform/electron/api/useAiApi'
-import { generateValidateSelectorsScript } from '@platform/electron/api/useAutomationApi'
 import { useAiConfig, useDeleteAiConfig } from '@platform/electron/api/useSettingsAiApi'
 
 import { normalizeExecutionResult } from '@features/ai'
@@ -57,10 +57,10 @@ export function useSelectorsTabController({
   onCloseSettings,
   confirm
 }: UseSelectorsTabControllerOptions) {
-  const { tabs } = useAiTabsList()
+  const tabs = useAiTabsList()
   const { activeTabId, currentAI } = useAiTabFocus()
   const { getContentController } = useAiContent()
-  const { hasActiveContent } = useAiContentPresence()
+  const hasActiveContent = useAiContentPresence()
   const { openAiWorkspace } = useAiTabActions()
   const { showError, showSuccess, showWarning } = useToastActions()
   const { t } = useTranslation()

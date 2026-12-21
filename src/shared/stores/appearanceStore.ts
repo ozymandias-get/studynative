@@ -32,7 +32,10 @@ export const useAppearance = create<AppearanceState>()(
         set({ selectionColor: color })
       },
       accentColor: DEFAULT_ACCENT_COLOR,
-      setAccentColor: (color) => set({ accentColor: color }),
+      setAccentColor: (color) => {
+        if (!isValidHexColorWithAlpha(color)) return
+        set({ accentColor: color })
+      },
       isLayoutSwapped: false,
       setIsLayoutSwapped: (isLayoutSwapped) => set({ isLayoutSwapped }),
 

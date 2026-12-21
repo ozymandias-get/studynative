@@ -1,6 +1,10 @@
-import { resetPdfSearchStore, usePdfSearchStore } from '@features/pdf/ui/hooks/usePdfSearchStore'
+import { usePdfSearchStore } from '@features/pdf/ui/hooks/usePdfSearchStore'
 
 import { beforeEach, describe, expect, it } from 'vitest'
+
+const resetPdfSearchStore = (): void => {
+  usePdfSearchStore.setState(usePdfSearchStore.getInitialState(), true)
+}
 
 describe('usePdfSearchStore', () => {
   beforeEach(() => {

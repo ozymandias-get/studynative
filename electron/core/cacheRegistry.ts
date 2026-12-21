@@ -126,8 +126,11 @@ const protectedFiles = new Set([
   // Legacy API chat config: the feature is gone, but the file still holds a
   // user's encrypted API keys. It is never read or rewritten again; keeping
   // it protected means a cache sweep cannot destroy it without consent.
+  // Compatibility target: permanent data protection until an explicit export
+  // migration is shipped.
   'api_chat_config.json',
   // The per-site import switches, and the legacy file they are migrated from.
+  // Compatibility target: keep both until v8+ cleanup is verified on disk.
   'site-sessions.json',
   'gemini-web-session.json'
 ])

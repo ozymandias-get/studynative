@@ -16,13 +16,6 @@ import {
 } from './pdfTabStoreUtils'
 
 /**
- * Resets the PDF tab store to its initial empty state. Test-only helper.
- */
-export function resetPdfTabStore(): void {
-  usePdfTabStore.setState({ pdfTabs: [], activePdfTabId: '' })
-}
-
-/**
  * Singleton zustand store for PDF tab state.
  *
  * Why zustand instead of a useState-based hook:

@@ -2,10 +2,7 @@
 // names the cross-process tree by alias, and this was the one place that
 // reached it relatively.
 import type * as ErrorClassifier from '@shared-core/lib/errorClassifier'
-import {
-  normalizeSubmitMode,
-  toAutomationConfig as normalizeAutomationConfig
-} from '@shared-core/selectorConfig'
+import { normalizeSubmitMode } from '@shared-core/selectorConfig'
 import type { AiPlatform, AiSelectorConfig, SelectorHealth } from '@shared-core/types'
 import type { AiContentController } from '@shared-core/types/aiContent'
 
@@ -62,7 +59,7 @@ export interface UseAiSenderReturn {
    * Çoklu görseli tek mesaj olarak gönderir (web içerikleri).
    * Tüm ekler sırayla yapıştırılır, prompt bir kez eklenir, tek submit yapılır.
    */
-  sendBulkToAI?: (imageDataUrls: string[], options?: AiSendOptions) => Promise<SendImageResult>
+  sendBulkToAI: (imageDataUrls: string[], options?: AiSendOptions) => Promise<SendImageResult>
   /**
    * Bu hook'a bağlı content için bekleyen/işleyen tüm gönderimleri iptal
    * eder. Sıradaki `executePipelineStep` çağrısı `cancelled` hatasıyla
@@ -270,8 +267,6 @@ export function queueForContent<T>(
   )
   return next
 }
-
-export const toAutomationConfig = normalizeAutomationConfig
 
 /**
  * Drops the memoized per-content AI config.

@@ -402,10 +402,6 @@ export function useAiMessaging({
     async (imageDataUrls: string[], options?: AiSendOptions): Promise<AiSendResult> => {
       const context = await prepareContentSend('Content did not become ready in time for bulk send')
       if (!context) return { success: false, error: 'webview_not_ready' }
-      if (!rawSendBulk) {
-        releasePin(context.pinToken)
-        return { success: false, error: 'bulk_not_supported' }
-      }
       try {
         const result = await runWithPinnedTarget(context.pinToken, () =>
           rawSendBulk(imageDataUrls, options)

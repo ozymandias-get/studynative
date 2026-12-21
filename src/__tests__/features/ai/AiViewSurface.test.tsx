@@ -32,9 +32,7 @@ vi.mock('@app/providers/ai-context', () => ({
     activeTabId: mockAiState.activeTabId,
     currentAI: 'gpt-4'
   }),
-  useAiSessionUiPrefsState: () => ({
-    autoSend: false
-  }),
+  useAiSessionUiPrefsState: () => false,
   useAiTabActions: () => ({
     openAiWorkspace: mockAiState.openAiWorkspace
   })

@@ -2,26 +2,26 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3241** (public: **2236**, internal: **1005**)
+Toplam sembol: **3242** (public: **2236**, internal: **1006**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1806 |
+| Function      | 1805 |
 | Component     | 258  |
 | Interface     | 244  |
-| Constant      | 239  |
-| ReExport      | 181  |
-| Hook          | 153  |
-| Type          | 122  |
+| Constant      | 240  |
+| ReExport      | 184  |
+| Hook          | 152  |
+| Type          | 123  |
 | Method        | 70   |
 | TypeReExport  | 66   |
 | DefaultExport | 56   |
 | Class         | 14   |
 | Context       | 8    |
 | StarReExport  | 8    |
-| Provider      | 7    |
+| Provider      | 5    |
 | Store         | 5    |
 | Service       | 4    |
 
@@ -29,7 +29,7 @@ Toplam sembol: **3241** (public: **2236**, internal: **1005**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3241   |
+| `undefined` | 3242   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -55,7 +55,7 @@ Toplam sembol: **3241** (public: **2236**, internal: **1005**)
 - `SendResultLike` — TypeReExport (line 29, type-only) -> `src/features/ai/lib/send/sendResultSemantics.ts:13`
 - `nowMs` — ReExport (line 36) -> `src/features/ai/lib/send/sendDiagnostics.ts:15`
 - `roundMs` — ReExport (line 36) -> `src/features/ai/lib/send/sendDiagnostics.ts:21`
-- `resolveAutoSend` — ReExport (line 37) -> `src/features/ai/lib/sendUtils.ts:17`
+- `resolveAutoSend` — ReExport (line 37) -> `src/features/ai/lib/sendUtils.ts:19`
 - `AiSendOptions` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:219`
 - `AiSendResult` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:242`
 - `SendStage` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:185`
@@ -73,7 +73,7 @@ Toplam sembol: **3241** (public: **2236**, internal: **1005**)
 ### `src/features/pdf/index.ts`
 
 - `installPdfRenderErrorGuard` — ReExport (line 50) -> `src/features/pdf/errors/pdfRenderErrors.ts:58`
-- `useDriveViewRetirement` — ReExport (line 51) -> `src/features/pdf/hooks/useDriveViewRetirement.ts:19`
+- `useDriveViewRetirement` — ReExport (line 51) -> `src/features/pdf/hooks/useDriveViewRetirement.ts:17`
 - `usePdfOpenActions` — ReExport (line 52) -> `src/features/pdf/hooks/usePdfOpenActions.ts:29`
 - `usePdfSelection` — ReExport (line 53) -> `src/features/pdf/hooks/usePdfSelection.ts:10`
 - `resetReadingProgressStore` — ReExport (line 55) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:290`
@@ -82,7 +82,7 @@ Toplam sembol: **3241** (public: **2236**, internal: **1005**)
 - `jumpToActivePdfPage` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:24`
 - `registerPdfPageJump` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:15`
 - `isSamePdfPath` — ReExport (line 60) -> `src/features/pdf/lib/pdfPathIdentity.ts:15`
-- `usePdfTabStore` — ReExport (line 61) -> `src/features/pdf/store/usePdfTabStore.ts:36`
+- `usePdfTabStore` — ReExport (line 61) -> `src/features/pdf/store/usePdfTabStore.ts:29`
 - `computeSelectionMenuAnchor` — ReExport (line 63) -> `src/features/pdf/text/selectionPage.ts:155`
 - `DEFAULT_SELECTION_MENU_SIZE` — ReExport (line 64) -> `src/features/pdf/text/selectionPage.ts:133`
 - `findLastTextLineRect` — ReExport (line 65) -> `src/features/pdf/text/selectionPage.ts:67`
@@ -127,8 +127,8 @@ Toplam sembol: **3241** (public: **2236**, internal: **1005**)
 
 ### `src/app/providers/ai-context/index.ts`
 
-- `Tab` — TypeReExport (line 1, type-only) -> `src/app/providers/ai/types.ts:46`
-- `AiProvider` — ReExport (line 2) -> `src/app/providers/ai-context/AiProvider.tsx:235`
+- `Tab` — TypeReExport (line 1, type-only) -> `src/app/providers/ai/types.ts:41`
+- `AiProvider` — ReExport (line 2) -> `src/app/providers/ai-context/AiProvider.tsx:236`
 - `* from './contexts'` — StarReExport (line 3) -> `src/app/providers/ai-context/contexts.ts:?`
 - `* from './hooks'` — StarReExport (line 4) -> `src/app/providers/ai-context/hooks.ts:?`
 
@@ -143,9 +143,9 @@ Toplam sembol: **3241** (public: **2236**, internal: **1005**)
 - `useIsAnyDialogOpen` — ReExport (line 18) -> `src/shared/hooks/useDialogBehavior.ts:180`
 - `useIsAnyPdfViewOccluded` — ReExport (line 19) -> `src/shared/hooks/useDialogBehavior.ts:190`
 - `useNativeViewOcclusion` — ReExport (line 20) -> `src/shared/hooks/useDialogBehavior.ts:206`
-- `useLocalStorage` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:215`
-- `useLocalStorageBoolean` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:262`
-- `useLocalStorageString` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:225`
+- `useLocalStorage` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:193`
+- `useLocalStorageBoolean` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:237`
+- `useLocalStorageString` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:203`
 - `usePanelResize` — ReExport (line 23) -> `src/shared/hooks/usePanelResize.ts:151`
 - `useTabOverflowMenu` — ReExport (line 24) -> `src/shared/hooks/useTabOverflowMenu.ts:12`
 - `TAB_DRAG_ID_ATTR` — ReExport (line 25) -> `src/shared/hooks/useTabStripReorder.ts:15`
