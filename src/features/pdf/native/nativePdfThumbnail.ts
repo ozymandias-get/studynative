@@ -16,6 +16,9 @@
  */
 import type { NativePdfEngineHandle } from '@features/pdf/native/useNativePdfEngine'
 
+import { awaitRenderTask } from '../engine/awaitRenderTask'
+import { getOpaque2dContext } from '../engine/getOpaque2dContext'
+
 export async function renderNativePdfPageThumbnail(
   engine: NativePdfEngineHandle,
   pageNumber: number,
@@ -37,23 +40,12 @@ export async function renderNativePdfPageThumbnail(
   canvas.width = Math.max(1, Math.floor(viewport.width))
   canvas.height = Math.max(1, Math.floor(viewport.height))
 
-  let canvasContext: CanvasRenderingContext2D | null = null
-  try {
-    canvasContext = canvas.getContext('2d', { alpha: false })
-  } catch {
-    // Non-standard canvas environments render without a context hint.
-  }
+  const canvasContext = getOpaque2dContext(canvas)
 
   const task = page.render({
     canvas,
     ...(canvasContext ? { canvasContext } : {}),
     viewport
   })
-  const cancel = () => task.cancel()
-  signal?.addEventListener('abort', cancel, { once: true })
-  try {
-    await task.promise
-  } finally {
-    signal?.removeEventListener('abort', cancel)
-  }
+  await awaitRenderTask(task, signal)
 }

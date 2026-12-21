@@ -251,7 +251,7 @@ export function extractSelectedText(
   // string is the fallback when the text layer is unavailable or the ordering
   // produced nothing.
   const orderedText = extractOrderedSelectionText(range, container)
-  const text = orderedText ? normalizePdfText(orderedText) : normalizePdfText(rawText)
+  const text = orderedText ?? normalizePdfText(rawText)
 
   const clientRects = getRangeClientRects(range)
   const endRect = clientRects.length > 0 ? clientRects[clientRects.length - 1] : rect

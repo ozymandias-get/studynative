@@ -16,17 +16,12 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { CaptureRect } from '../types'
+
 const MIN_SELECTION_SIZE = 20
 
 /** Stable zero point: a fresh object here would re-render for nothing. */
 const SELECTION_ORIGIN: Point = { x: 0, y: 0 }
-
-interface SelectionRect {
-  left: number
-  top: number
-  width: number
-  height: number
-}
 
 interface Point {
   x: number
@@ -35,11 +30,11 @@ interface Point {
 
 interface ScreenshotToolProps {
   isActive: boolean
-  onCapture: (image: string, rect: SelectionRect) => void
+  onCapture: (image: string, rect: CaptureRect) => void
   onClose: () => void
 }
 
-function getSelectionRect(start: Point, end: Point): SelectionRect {
+function getSelectionRect(start: Point, end: Point): CaptureRect {
   return {
     left: Math.min(start.x, end.x),
     top: Math.min(start.y, end.y),
@@ -148,7 +143,7 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
   }
 
   const performCapture = useCallback(
-    async (rect: SelectionRect) => {
+    async (rect: CaptureRect) => {
       const captureEpoch = ++captureEpochRef.current
       setIsCapturing(true)
       if (overlayRef.current) {

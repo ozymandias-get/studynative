@@ -57,12 +57,14 @@
  *
  * ## Supersede, don't race
  *
- * The effect depends on `(isEnabled, engine, status, container, documentKey,
- * currentPage, scale)`. Any change, or unmount, destroys the live layer and empties
- * the container. Every DOM-touching call is guarded by `isCancelled` **before** it
- * happens — never after — because the layer div outlives the effect: a late append
- * from a superseded run would land in the *new* page's box, and clearing the div from
- * a stale run would erase the page that is currently on screen.
+ * The setup effect depends on `(isEnabled, engine, status, container, documentKey,
+ * currentPage)`. Any change, or unmount, destroys the live layer and empties the
+ * container. A zoom is handled separately by `AnnotationLayer#update({ viewport })`
+ * without rebuilding the layer or re-fetching annotations. Every DOM-touching call
+ * is guarded by `isCancelled` **before** it happens — never after — because the
+ * layer div outlives the effect: a late append from a superseded run would land in
+ * the *new* page's box, and clearing the div from a stale run would erase the page
+ * that is currently on screen.
  *
  * ## Degradation
  *
@@ -71,7 +73,7 @@
  * so a lost annotation layer costs links and annotation chrome, not the document. That
  * is the same trade `textLayerError` makes, and the error is still observable.
  */
-import { AnnotationLayer } from 'pdfjs-dist'
+import { AnnotationLayer, type PDFPageProxy } from 'pdfjs-dist'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 
 import { toNativePdfErrorMessage } from './nativePdfErrors'
@@ -134,6 +136,18 @@ function annotationLayerRenderOptions(
 }
 
 /**
+ * `AnnotationLayer#update` has the same declaration bug as `render()`: its public
+ * type is the whole render payload while PDF.js 6 reads only `{ viewport,
+ * optionalContentConfig }`. One narrow cast keeps the call site honest.
+ */
+function annotationLayerUpdate(
+  layer: AnnotationLayer,
+  viewport: ReturnType<PDFPageProxy['getViewport']>
+): void {
+  layer.update({ viewport } as unknown as Parameters<AnnotationLayer['update']>[0])
+}
+
+/**
  * The collaborators `AnnotationLayer` accepts but a headless viewer has no use for.
  *
  * PDF.js's generated declaration types *every* key its implementation destructures as
@@ -175,6 +189,15 @@ export function useNativePdfAnnotationLayer({
   // rebuild the layer — when the navigation callback identity changes.
   const jumpToPageRef = useRef(jumpToPage)
   jumpToPageRef.current = jumpToPage
+  // Read inside async work so a zoom that lands mid-render is not lost to the
+  // closure that started the setup effect.
+  const scaleRef = useRef(scale)
+  scaleRef.current = scale
+  const liveLayerRef = useRef<{
+    documentKey: string
+    pageNumber: number
+    layer: AnnotationLayer
+  } | null>(null)
 
   // The link service belongs to the layer that can actually emit a click, so it is
   // created and disposed with the layer rather than held in a longer-lived ref. It
@@ -201,8 +224,10 @@ export function useNativePdfAnnotationLayer({
         const page = await engineInstance.manager.getPage(currentPage)
         if (isCancelled) return
 
-        // One viewport, one scale: exactly what the canvas renderer used.
-        const viewport = page.getViewport({ scale })
+        // One viewport, one scale: exactly what the canvas renderer used. Read the
+        // scale after the awaits so a zoom during the lookup builds at the new one.
+        const scaleAtBuild = scaleRef.current
+        const viewport = page.getViewport({ scale: scaleAtBuild })
         // `display` is the intent this viewer means: it is what the canvas painted.
         // The print-only annotations are never seen here.
         const annotations = await page.getAnnotations({ intent: 'display' })
@@ -221,6 +246,7 @@ export function useNativePdfAnnotationLayer({
           linkService,
           ...ANNOTATION_LAYER_MANAGERS
         })
+        liveLayerRef.current = { documentKey, pageNumber: currentPage, layer }
         // Everything from here to the end of this function is synchronous in PDF.js
         // 6 apart from an empty aria pass, so the elements are in `container` before
         // `render()` resolves. Nothing after the await may touch `container`.
@@ -232,6 +258,10 @@ export function useNativePdfAnnotationLayer({
             hasJSActions: false
           })
         )
+        if (isCancelled || !layer) return
+        if (scaleRef.current !== scaleAtBuild) {
+          annotationLayerUpdate(layer, page.getViewport({ scale: scaleRef.current }))
+        }
       } catch (error) {
         // A superseded run is not a failure, and neither is a destroyed engine.
         if (isCancelled) return
@@ -241,6 +271,9 @@ export function useNativePdfAnnotationLayer({
 
     return () => {
       isCancelled = true
+      if (liveLayerRef.current?.layer === layer) {
+        liveLayerRef.current = null
+      }
       // `destroy()` empties the div and drops every element the layer built; the
       // explicit `replaceChildren()` covers the window before the layer was
       // constructed, and is harmless afterwards.
@@ -250,7 +283,40 @@ export function useNativePdfAnnotationLayer({
       linkService = null
       container.replaceChildren()
     }
-  }, [isEnabled, engine, status, annotationLayerRef, documentKey, currentPage, scale])
+  }, [isEnabled, engine, status, annotationLayerRef, documentKey, currentPage])
+
+  /**
+   * Zoom: update the live layer instead of rebuilding it.
+   *
+   * Annotation geometry is scale-independent (`--total-scale-factor` lives on the
+   * page box), so `AnnotationLayer#update({ viewport })` refreshes its rotation and
+   * dimensions without another `getAnnotations` round-trip or DOM rebuild.
+   */
+  useEffect(() => {
+    const live = liveLayerRef.current
+    if (!live) return
+
+    const engineInstance = engine()
+    if (!engineInstance) return
+
+    let isCancelled = false
+    void (async () => {
+      try {
+        const page = await engineInstance.manager.getPage(live.pageNumber)
+        if (isCancelled || liveLayerRef.current !== live || scaleRef.current !== scale) {
+          return
+        }
+        annotationLayerUpdate(live.layer, page.getViewport({ scale: scaleRef.current }))
+      } catch {
+        // A layer torn down between the lookup and the update is a normal
+        // supersession outcome; the rebuild path owns what comes next.
+      }
+    })()
+
+    return () => {
+      isCancelled = true
+    }
+  }, [scale, engine])
 
   return { annotationLayerError }
 }

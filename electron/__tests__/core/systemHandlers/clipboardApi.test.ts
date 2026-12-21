@@ -168,7 +168,6 @@ describe('systemHandlers/clipboardApi', () => {
 
       expect(result.ok).toBe(true)
       expect(result.data.image).toEqual({ mimeType: 'image/png', bytes: Buffer.from('img') })
-      expect(result.unsupportedTypes).toBeUndefined()
     })
 
     it('captures a format outside the parsed set verbatim and stays restorable', async () => {
@@ -182,7 +181,6 @@ describe('systemHandlers/clipboardApi', () => {
       const result = await readClipboardSnapshotWithStatus()
 
       expect(result.ok).toBe(true)
-      expect(result.unsupportedTypes).toEqual(['text/uri-list'])
       expect(result.data.text).toBe('C:\\file.txt')
       expect(result.data.extraFlavours).toEqual([
         { type: 'text/uri-list', bytes: Buffer.from('file:///C:/file.txt') }
@@ -210,7 +208,6 @@ describe('systemHandlers/clipboardApi', () => {
       const result = await readClipboardSnapshotWithStatus()
 
       expect(result.ok).toBe(false)
-      expect(result.ambiguousMultipleValues).toBe(true)
     })
 
     it('merges supported flavours across multiple clipboard items', async () => {
@@ -235,7 +232,6 @@ describe('systemHandlers/clipboardApi', () => {
       const result = await readClipboardSnapshotWithStatus()
 
       expect(result.ok).toBe(false)
-      expect(result.ambiguousMultipleValues).toBe(true)
     })
 
     it('rejects multiple independent text values collapsed into one snapshot', async () => {
@@ -247,7 +243,6 @@ describe('systemHandlers/clipboardApi', () => {
       const result = await readClipboardSnapshotWithStatus()
 
       expect(result.ok).toBe(false)
-      expect(result.ambiguousMultipleValues).toBe(true)
     })
   })
 

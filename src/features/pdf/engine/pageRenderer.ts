@@ -34,6 +34,8 @@
 import type { PDFPageProxy, RenderTask } from 'pdfjs-dist'
 import { RenderingCancelledException } from 'pdfjs-dist'
 
+import { getOpaque2dContext } from './getOpaque2dContext'
+
 interface RenderPageOptions {
   scale: number
   rotation?: number
@@ -109,12 +111,7 @@ export function createPageRenderer(): PdfPageRenderer {
       // with `{ alpha: false }` informs the browser and the GPU compositor that the
       // backing store is completely opaque, eliminating alpha blending calculations
       // on composited rasterization and scrolling passes.
-      let canvasContext: CanvasRenderingContext2D | null = null
-      try {
-        canvasContext = target.getContext('2d', { alpha: false })
-      } catch {
-        // Fall back gracefully in mock or non-standard environments
-      }
+      const canvasContext = getOpaque2dContext(target)
 
       const task = page.render({
         canvas: target,

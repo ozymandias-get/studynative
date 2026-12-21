@@ -310,7 +310,6 @@ export const FEATURE_GUIDES = [
     feature: 'pdf',
     primary: [
       'src/features/pdf/engine/pageRenderer.ts',
-      'src/features/pdf/engine/pageCache.ts',
       'src/features/pdf/engine/documentManager.ts',
       'src/features/pdf/native/useNativePdfRender.ts',
       'src/features/pdf/native/useNativePdfPageTransition.ts',

@@ -103,19 +103,31 @@ export interface SnapshotReservation {
  * yeni içeriği" demektir; bu durumda pano bizim değildir. Okuma
  * başarısızsa sahiplik kanıtlanamaz.
  */
+function holdsOnlyAppImage(data: ClipboardSnapshotData): boolean {
+  return (
+    lastAppClipboardImage !== null &&
+    data.image !== undefined &&
+    hasSameClipboardImage(lastAppClipboardImage, data.image) &&
+    data.text === undefined &&
+    data.html === undefined &&
+    (data.extraFlavours?.length ?? 0) === 0
+  )
+}
+
 export async function clipboardStillHoldsAppImage(): Promise<boolean> {
   if (!lastAppClipboardImage) return false
   const current = await readClipboardSnapshotWithStatus()
   if (!current.ok) return false
-  if (
-    current.data.text !== undefined ||
-    current.data.html !== undefined ||
-    (current.data.extraFlavours?.length ?? 0) > 0
-  )
-    return false
-  return Boolean(
-    current.data.image && hasSameClipboardImage(lastAppClipboardImage, current.data.image)
-  )
+  return holdsOnlyAppImage(current.data)
+}
+
+function copySnapshotData(snapshot: ClipboardSnapshotData): ClipboardSnapshotData {
+  return {
+    text: snapshot.text,
+    html: snapshot.html,
+    image: snapshot.image,
+    extraFlavours: snapshot.extraFlavours
+  }
 }
 
 /** Borrow cycle hiç görsel yazamadıysa pano hâlâ ilk snapshot'la aynı mı? */
@@ -178,12 +190,7 @@ export async function reserveClipboardSnapshot(scope?: string): Promise<Snapshot
 
     let snapshot: ClipboardSnapshotData
     if (source) {
-      snapshot = {
-        text: source.text,
-        html: source.html,
-        image: source.image,
-        extraFlavours: source.extraFlavours
-      }
+      snapshot = copySnapshotData(source)
     } else {
       const read = await readClipboardSnapshotWithStatus()
       // The read is asynchronous, so a concurrent handler may have pushed an
@@ -192,12 +199,7 @@ export async function reserveClipboardSnapshot(scope?: string): Promise<Snapshot
       // landed after that write and captured the temporary image instead.
       const raced = clipboardSnapshots[0]
       if (raced) {
-        snapshot = {
-          text: raced.text,
-          html: raced.html,
-          image: raced.image,
-          extraFlavours: raced.extraFlavours
-        }
+        snapshot = copySnapshotData(raced)
       } else if (!read.ok) {
         // Okunamayan/eksik pano "boş pano" değildir. Yedek alınamadan yazmak,
         // kullanıcının içeriğini geri dönüşsüz siler.
@@ -208,13 +210,7 @@ export async function reserveClipboardSnapshot(scope?: string): Promise<Snapshot
       }
     }
 
-    const entry: ClipboardSnapshot = {
-      text: snapshot.text,
-      html: snapshot.html,
-      image: snapshot.image,
-      extraFlavours: snapshot.extraFlavours,
-      scope
-    }
+    const entry: ClipboardSnapshot = { ...copySnapshotData(snapshot), scope }
     clipboardSnapshots.push(entry)
     return { pushed: true, entry }
   } catch (error) {
@@ -362,12 +358,7 @@ async function shouldRestoreSnapshot(entry: ClipboardSnapshot): Promise<boolean>
     // Pano bizim yazdığımız görseli taşıyorsa geri yazılabilir; ancak yanına
     // yeni metin/HTML ya da ham biçim eklendiyse bu kullanıcının yeni
     // içeriğidir, ezilmez.
-    return (
-      hasSameClipboardImage(lastAppClipboardImage, current.data.image) &&
-      current.data.text === undefined &&
-      current.data.html === undefined &&
-      (current.data.extraFlavours?.length ?? 0) === 0
-    )
+    return holdsOnlyAppImage(current.data)
   }
   // Pano artık görsel değil ve snapshot'la da aynı değil: kullanıcı içeriği.
   return false

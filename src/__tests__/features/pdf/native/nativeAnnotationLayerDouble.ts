@@ -80,6 +80,13 @@ interface FakeAnnotationLayerCall {
   linkService: FakeLinkServiceSurface
 }
 
+interface FakeAnnotationViewport {
+  scale: number
+  width: number
+  height: number
+  rotation: number
+}
+
 interface Deferred<T> {
   promise: Promise<T>
   resolve: (value: T) => void
@@ -110,6 +117,8 @@ export class FakeAnnotationLayer {
   private destroyed = false
   private readonly deferred = createDeferred<void>()
   private readonly call: FakeAnnotationLayerCall
+  /** Every `update({ viewport })` call, in order. */
+  readonly updateCalls: FakeAnnotationViewport[] = []
 
   constructor(params: {
     div: HTMLElement
@@ -197,6 +206,20 @@ export class FakeAnnotationLayer {
       container.append(link)
     }
     return container
+  }
+
+  update(params: { viewport: FakeAnnotationViewport }): void {
+    const { viewport } = params
+    this.call.scale = viewport.scale
+    this.call.width = viewport.width
+    this.call.height = viewport.height
+    this.call.rotation = viewport.rotation
+    this.updateCalls.push({
+      scale: viewport.scale,
+      width: viewport.width,
+      height: viewport.height,
+      rotation: viewport.rotation
+    })
   }
 
   destroy(): void {

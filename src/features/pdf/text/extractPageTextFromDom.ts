@@ -156,7 +156,7 @@ export function extractPageTextFromDom(pageNumber: number): string | null {
       // "nothing found"; the threshold still guards the text-less fallbacks
       // below, where a page number or a stray glyph is not a document.
       if (structuredText) {
-        return normalizePdfText(structuredText)
+        return structuredText
       }
     }
 

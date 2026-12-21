@@ -32,6 +32,18 @@ const CAPTURE_THROTTLE_MS = 500
 /** Maximum concurrent capture operations. */
 const MAX_CONCURRENT_CAPTURES = 1
 
+function isWithinPixelLimits(width: number, height: number): boolean {
+  return (
+    Number.isFinite(width) &&
+    Number.isFinite(height) &&
+    width > 0 &&
+    height > 0 &&
+    width <= MAX_CAPTURE_DIMENSION &&
+    height <= MAX_CAPTURE_DIMENSION &&
+    width * height <= MAX_CAPTURE_AREA
+  )
+}
+
 function isValidCropRect(rect: { x: number; y: number; width: number; height: number }): boolean {
   return (
     Number.isInteger(rect.x) &&
@@ -40,12 +52,34 @@ function isValidCropRect(rect: { x: number; y: number; width: number; height: nu
     Number.isInteger(rect.height) &&
     rect.x >= 0 &&
     rect.y >= 0 &&
-    rect.width > 0 &&
-    rect.height > 0 &&
-    rect.width <= MAX_CAPTURE_DIMENSION &&
-    rect.height <= MAX_CAPTURE_DIMENSION &&
-    rect.width * rect.height <= MAX_CAPTURE_AREA
+    isWithinPixelLimits(rect.width, rect.height)
   )
+}
+
+function isValidClipboardScope(scope: string | undefined): boolean {
+  return scope === undefined || (typeof scope === 'string' && CLIPBOARD_SCOPE_PATTERN.test(scope))
+}
+
+interface ClipboardWriteAttempt {
+  ok: boolean
+  reservation: SnapshotReservation
+  lastError?: unknown
+  ownershipLost?: boolean
+}
+
+async function writeClipboardImageAttempt(
+  png: Buffer,
+  reservation: SnapshotReservation
+): Promise<ClipboardWriteAttempt> {
+  try {
+    await writeClipboardImageUnlocked({ mimeType: 'image/png', bytes: png })
+    // State, yazımla aynı FIFO diliminde güncellenir; araya giren bir
+    // restore eski borrow state'ini göremez.
+    markBorrowCycleWroteImage(png)
+    return { ok: true, reservation }
+  } catch (err) {
+    return { ok: false, reservation, lastError: err }
+  }
 }
 
 let lastCaptureTime = 0
@@ -108,12 +142,10 @@ export function registerScreenshotHandlers() {
       // was taken for a write which never landed.
       let pushedEntry: ClipboardSnapshot | null = null
       let hasWriteSucceeded = false
-      const hasValidScope =
-        scope === undefined || (typeof scope === 'string' && CLIPBOARD_SCOPE_PATTERN.test(scope))
 
       try {
         if (!dataUrl?.startsWith('data:image/')) return success(false)
-        if (!hasValidScope) {
+        if (!isValidClipboardScope(scope)) {
           Logger.warn('[Clipboard] Copy rejected: invalid scope')
           return success(false)
         }
@@ -156,15 +188,7 @@ export function registerScreenshotHandlers() {
 
         if (typeof image.getSize === 'function') {
           const imgSize = image.getSize()
-          if (
-            !Number.isFinite(imgSize.width) ||
-            !Number.isFinite(imgSize.height) ||
-            imgSize.width <= 0 ||
-            imgSize.height <= 0 ||
-            imgSize.width > MAX_CAPTURE_DIMENSION ||
-            imgSize.height > MAX_CAPTURE_DIMENSION ||
-            imgSize.width * imgSize.height > MAX_CAPTURE_AREA
-          ) {
+          if (!isWithinPixelLimits(imgSize.width, imgSize.height)) {
             Logger.warn('[Clipboard] Copy rejected: decoded image exceeds pixel limits', {
               width: imgSize.width,
               height: imgSize.height
@@ -176,12 +200,6 @@ export function registerScreenshotHandlers() {
 
         // PNG dönüşümü pano sahipliğine bağlı değil; FIFO dışında hazırlanır.
         const png = image.toPNG()
-        type ClipboardWriteAttempt = {
-          ok: boolean
-          reservation: SnapshotReservation
-          lastError?: unknown
-          ownershipLost?: boolean
-        }
 
         // The reservation and first write attempt share one FIFO slice so no
         // other clipboard operation can land between reading the snapshot and
@@ -194,15 +212,7 @@ export function registerScreenshotHandlers() {
               pushedEntry = reservation.entry
             }
             if (!reservation.entry) return { ok: false, reservation }
-            try {
-              await writeClipboardImageUnlocked({ mimeType: 'image/png', bytes: png })
-              // State, yazımla aynı FIFO diliminde güncellenir; araya giren bir
-              // restore eski borrow state'ini göremez.
-              markBorrowCycleWroteImage(png)
-              return { ok: true, reservation }
-            } catch (err) {
-              return { ok: false, reservation, lastError: err }
-            }
+            return writeClipboardImageAttempt(png, reservation)
           }
         )
 
@@ -225,13 +235,7 @@ export function registerScreenshotHandlers() {
                     Logger.warn('[Clipboard] Copy retry stopped: clipboard ownership changed')
                     return { ok: false, reservation, ownershipLost: true }
                   }
-                  try {
-                    await writeClipboardImageUnlocked({ mimeType: 'image/png', bytes: png })
-                    markBorrowCycleWroteImage(png)
-                    return { ok: true, reservation }
-                  } catch (err) {
-                    return { ok: false, reservation, lastError: err }
-                  }
+                  return writeClipboardImageAttempt(png, reservation)
                 }
               )
               writeResult = retryResult
@@ -271,10 +275,7 @@ export function registerScreenshotHandlers() {
   registerIpcHandler(
     IPC_CHANNELS.RESTORE_CLIPBOARD,
     async (_event, scope?: string) => {
-      if (
-        scope !== undefined &&
-        (typeof scope !== 'string' || !CLIPBOARD_SCOPE_PATTERN.test(scope))
-      ) {
+      if (!isValidClipboardScope(scope)) {
         Logger.warn('[Clipboard] Restore rejected: invalid scope')
         return success(false)
       }

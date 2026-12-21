@@ -372,7 +372,6 @@ Gorevden koda yonlendirme. Bu rehber elle tutulur; validator yollarini dogrular,
 **1. Primary entry files**
 
 - `src/features/pdf/engine/pageRenderer.ts`
-- `src/features/pdf/engine/pageCache.ts`
 - `src/features/pdf/engine/documentManager.ts`
 - `src/features/pdf/native/useNativePdfRender.ts`
 - `src/features/pdf/native/useNativePdfPageTransition.ts`

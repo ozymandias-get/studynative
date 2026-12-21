@@ -26,7 +26,12 @@ import { useCallback, useEffect, useRef } from 'react'
 
 export type NumericZoomTo = (scale: number) => void
 
-export function useNativeCoalescedScale(zoomTo: NumericZoomTo): NumericZoomTo {
+export interface NativeCoalescedScale {
+  zoomTo: NumericZoomTo
+  getPendingScale: () => number | null
+}
+
+export function useNativeCoalescedScale(zoomTo: NumericZoomTo): NativeCoalescedScale {
   const zoomToRef = useRef(zoomTo)
   const pendingScaleRef = useRef<number | null>(null)
   const rafIdRef = useRef<number | null>(null)
@@ -52,6 +57,8 @@ export function useNativeCoalescedScale(zoomTo: NumericZoomTo): NumericZoomTo {
     [flush]
   )
 
+  const getPendingScale = useCallback(() => pendingScaleRef.current, [])
+
   useEffect(
     () => () => {
       if (rafIdRef.current !== null) {
@@ -60,8 +67,8 @@ export function useNativeCoalescedScale(zoomTo: NumericZoomTo): NumericZoomTo {
       }
       pendingScaleRef.current = null
     },
-    [flush]
+    []
   )
 
-  return schedule
+  return { zoomTo: schedule, getPendingScale }
 }

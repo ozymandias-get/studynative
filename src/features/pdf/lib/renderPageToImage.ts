@@ -1,7 +1,9 @@
 import { Logger } from '@shared/lib/logger'
 
+import { canvasToBlob } from '../capture/captureCanvasAsBlob'
 import { findPageCanvas } from '../capture/findPageCanvas'
 import { releaseCanvasGpuMemory } from '../capture/useCanvasGpuCleanup'
+import { awaitRenderTask } from '../engine/awaitRenderTask'
 import {
   loadTemporaryCaptureDocument,
   type TemporaryCaptureDocument
@@ -159,21 +161,9 @@ async function cloneCanvasAtScale(
     return null
   }
 
-  let targetW = Math.round(srcW * scale)
-  let targetH = Math.round(srcH * scale)
-  if (!Number.isFinite(targetW) || !Number.isFinite(targetH) || targetW < 1 || targetH < 1) {
-    return null
-  }
-  const area = targetW * targetH
-  if (!Number.isFinite(area)) return null
-  if (area > maxPixels) {
-    const ratio = Math.sqrt(maxPixels / area)
-    targetW = Math.max(1, Math.round(targetW * ratio))
-    targetH = Math.max(1, Math.round(targetH * ratio))
-    if (!Number.isFinite(targetW) || !Number.isFinite(targetH) || targetW < 1 || targetH < 1) {
-      return null
-    }
-  }
+  const target = clampDimensionsToMaxPixels(srcW * scale, srcH * scale, maxPixels)
+  if (!target) return null
+  const { width: targetW, height: targetH } = target
 
   const painted = createWhiteCanvas(targetW, targetH)
   if (!painted) return null
@@ -181,7 +171,7 @@ async function cloneCanvasAtScale(
   try {
     painted.ctx.drawImage(source, 0, 0, targetW, targetH)
 
-    const blob = await canvasToBlob(painted.canvas)
+    const blob = await canvasToBlob(painted.canvas, 'image/png')
     if (!blob) return null
 
     const blobUrl = URL.createObjectURL(blob)
@@ -226,14 +216,16 @@ async function renderWithPdfJs(
       return null
     }
     let renderViewport = page.getViewport({ scale })
-    let w = Math.round(renderViewport.width)
-    let h = Math.round(renderViewport.height)
-    if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1) return null
-    const area = w * h
-    if (!Number.isFinite(area)) return null
-    if (area > maxPixels) {
-      const ratio = Math.sqrt(maxPixels / area)
-      renderViewport = page.getViewport({ scale: scale * ratio })
+    const fitted = clampDimensionsToMaxPixels(
+      renderViewport.width,
+      renderViewport.height,
+      maxPixels
+    )
+    if (!fitted) return null
+    let w = fitted.width
+    let h = fitted.height
+    if (fitted.ratio !== 1) {
+      renderViewport = page.getViewport({ scale: scale * fitted.ratio })
       w = Math.round(renderViewport.width)
       h = Math.round(renderViewport.height)
       if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1) return null
@@ -276,7 +268,7 @@ async function renderWithPdfJs(
         options.signal
       )
       if (options.signal?.aborted) return null
-      const blob = await canvasToBlob(canvas)
+      const blob = await canvasToBlob(canvas, 'image/png')
       if (!blob) return null
       Logger.info(
         `[RenderPage] Rendered page ${pageNumber} PNG: ${w}x${h}, size: ${(blob.size / 1024).toFixed(1)} KB`
@@ -294,42 +286,26 @@ async function renderWithPdfJs(
   }
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
-  return new Promise((resolve) => {
-    canvas.toBlob((b) => resolve(b), 'image/png')
-  })
-}
-
-/**
- * Wait for a PDF.js render, cancelling the task itself when `signal` aborts.
- *
- * `RenderTask#cancel()` rejects the promise with `RenderingCancelledException`;
- * the caller recognises the abort and returns `null` instead of logging it as a
- * render failure.
- */
-function awaitRenderTask(
-  task: { promise: Promise<unknown>; cancel?: () => void },
-  signal?: AbortSignal
-): Promise<void> {
-  if (!signal) return task.promise.then(() => undefined)
-
-  return new Promise<void>((resolve, reject) => {
-    if (signal.aborted) {
-      task.cancel?.()
-    }
-
-    const onAbort = () => task.cancel?.()
-    signal.addEventListener('abort', onAbort, { once: true })
-
-    task.promise.then(
-      () => {
-        signal.removeEventListener('abort', onAbort)
-        resolve()
-      },
-      (error: unknown) => {
-        signal.removeEventListener('abort', onAbort)
-        reject(error)
-      }
-    )
-  })
+function clampDimensionsToMaxPixels(
+  width: number,
+  height: number,
+  maxPixels: number
+): { width: number; height: number; ratio: number } | null {
+  let targetW = Math.round(width)
+  let targetH = Math.round(height)
+  if (!Number.isFinite(targetW) || !Number.isFinite(targetH) || targetW < 1 || targetH < 1) {
+    return null
+  }
+  const area = targetW * targetH
+  if (!Number.isFinite(area)) return null
+  if (area <= maxPixels) {
+    return { width: targetW, height: targetH, ratio: 1 }
+  }
+  const ratio = Math.sqrt(maxPixels / area)
+  targetW = Math.max(1, Math.round(targetW * ratio))
+  targetH = Math.max(1, Math.round(targetH * ratio))
+  if (!Number.isFinite(targetW) || !Number.isFinite(targetH) || targetW < 1 || targetH < 1) {
+    return null
+  }
+  return { width: targetW, height: targetH, ratio }
 }

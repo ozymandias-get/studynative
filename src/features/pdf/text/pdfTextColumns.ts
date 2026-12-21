@@ -11,7 +11,18 @@
  * Tables are detected and removed by the caller before this pass, so a table
  * grid never looks like a page gutter.
  */
-import { EPSILON, median, type PdfTextBounds, verticalOverlapLength } from './pdfTextGeometry'
+import {
+  boundsOf,
+  EPSILON,
+  horizontalGapToBoxes,
+  median,
+  type PdfTextBounds,
+  ROW_FONT_COMPATIBILITY_RATIO,
+  ROW_TOLERANCE_FACTOR,
+  SUPER_SUBSCRIPT,
+  verticalBandsShareRow,
+  verticalOverlapLength
+} from './pdfTextGeometry'
 import type { PdfTextFragment, PdfTextItem } from './types'
 
 /** One merged visual fragment and the measured runs it contains. */
@@ -21,8 +32,6 @@ export interface SpatialFragmentEntry {
 }
 
 const SPATIAL_DEPTH_LIMIT = 8
-const SCRIPT_RUN = /[\u00B2\u00B3\u00B9\u2070-\u209F]/u
-const SAME_ROW_FONT_RATIO = 1.5
 
 function fragmentRight(entry: SpatialFragmentEntry): number {
   return entry.fragment.right
@@ -33,57 +42,40 @@ function fragmentHeight(entry: SpatialFragmentEntry): number {
 }
 
 function entriesBounds(entries: readonly SpatialFragmentEntry[]): PdfTextBounds {
-  let left = Number.POSITIVE_INFINITY
-  let right = Number.NEGATIVE_INFINITY
-  let top = Number.POSITIVE_INFINITY
-  let bottom = Number.NEGATIVE_INFINITY
-  for (const entry of entries) {
-    const fragment = entry.fragment
-    if (fragment.left < left) left = fragment.left
-    if (fragment.right > right) right = fragment.right
-    if (fragment.top < top) top = fragment.top
-    if (fragment.bottom > bottom) bottom = fragment.bottom
-  }
-  return { left, right, top, bottom }
+  return boundsOf(entries.map((entry) => entry.fragment))
 }
 
 function horizontalGapToRow(
   entry: SpatialFragmentEntry,
   row: readonly SpatialFragmentEntry[]
 ): number {
-  let rowLeft = Number.POSITIVE_INFINITY
-  let rowRight = Number.NEGATIVE_INFINITY
-  for (const member of row) {
-    const fragment = member.fragment
-    if (fragment.left < rowLeft) rowLeft = fragment.left
-    if (fragment.right > rowRight) rowRight = fragment.right
-  }
-  const fragment = entry.fragment
-  if (fragment.left > rowRight) return fragment.left - rowRight
-  if (fragment.right < rowLeft) return rowLeft - fragment.right
-  return 0
+  return horizontalGapToBoxes(
+    entry.fragment,
+    row.map((member) => member.fragment)
+  )
 }
 
 /** Whether two entries sit on the same visual line with compatible type size. */
 function sharesVisualRow(first: SpatialFragmentEntry, second: SpatialFragmentEntry): boolean {
   const a = first.fragment
   const b = second.fragment
-  const aHeight = fragmentHeight(first)
-  const bHeight = fragmentHeight(second)
-  const minHeight = Math.min(aHeight, bHeight)
   const maxFont = Math.max(a.fontSize, b.fontSize)
   const minFont = Math.min(a.fontSize, b.fontSize)
-  if (maxFont / Math.max(minFont, 0.001) > SAME_ROW_FONT_RATIO) return false
+  if (maxFont / Math.max(minFont, 0.001) > ROW_FONT_COMPATIBILITY_RATIO) return false
 
-  const tolerance = Math.max(2, minHeight * 0.55)
-  const overlapTolerance = Math.max(2, minHeight * 0.3)
-  const overlap = verticalOverlapLength(a.top, a.bottom, b.top, b.bottom)
-  const aCentre = (a.top + a.bottom) / 2
-  const bCentre = (b.top + b.bottom) / 2
-  const centreTolerance = Math.max(tolerance, minHeight * 0.7)
-  return (
-    Math.abs(a.top - b.top) <= tolerance ||
-    (overlap >= overlapTolerance && Math.abs(aCentre - bCentre) <= centreTolerance)
+  return verticalBandsShareRow(
+    {
+      top: a.top,
+      bottom: a.bottom,
+      height: fragmentHeight(first),
+      centre: (a.top + a.bottom) / 2
+    },
+    {
+      top: b.top,
+      bottom: b.bottom,
+      height: fragmentHeight(second),
+      centre: (b.top + b.bottom) / 2
+    }
   )
 }
 
@@ -101,15 +93,19 @@ function clusterSignatureRows(entries: readonly SpatialFragmentEntry[]): Spatial
     }
     const anchor = row[0].fragment
     const fragment = entry.fragment
-    const tolerance = Math.max(2, Math.min(fragmentHeight(row[0]), fragmentHeight(entry)) * 0.55)
+    const tolerance = Math.max(
+      2,
+      Math.min(fragmentHeight(row[0]), fragmentHeight(entry)) * ROW_TOLERANCE_FACTOR
+    )
     const fontRatio =
       Math.max(anchor.fontSize, fragment.fontSize) /
       Math.max(Math.min(anchor.fontSize, fragment.fontSize), 0.001)
     const gap = horizontalGapToRow(entry, row)
     const scriptException =
-      SCRIPT_RUN.test(fragment.text) || row.some((member) => SCRIPT_RUN.test(member.fragment.text))
+      SUPER_SUBSCRIPT.test(fragment.text) ||
+      row.some((member) => SUPER_SUBSCRIPT.test(member.fragment.text))
     const incompatibleFont =
-      fontRatio > SAME_ROW_FONT_RATIO &&
+      fontRatio > ROW_FONT_COMPATIBILITY_RATIO &&
       gap > Math.max(1, Math.min(fragmentHeight(row[0]), fragmentHeight(entry)) * 0.2) &&
       !scriptException
     if (Math.abs(fragment.top - anchor.top) <= tolerance && !incompatibleFont) {

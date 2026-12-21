@@ -1,6 +1,6 @@
 import type { PdfActionPoint } from '@shared-core/types'
 
-import { useScreenshot } from '@features/screenshot'
+import { type CaptureRect, useScreenshot } from '@features/screenshot'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -25,7 +25,7 @@ export interface PendingAreaCapture {
   id: CaptureId
   dataUrl: string
   meta: QueuedImageMeta | null
-  rect: { left: number; top: number; width: number; height: number } | null
+  rect: CaptureRect | null
 }
 
 export interface PendingFullPageCapture {
@@ -226,36 +226,39 @@ export function useScreenshotPipeline({
   }, [])
 
   /**
-   * Diğer türlerin bekleyen yakalamasını kaynaklarıyla birlikte düşürür.
+   * Üç türün bekleyen yakalamasını kaynaklarıyla birlikte düşürür.
    *
-   * Metin de bu kapsama girer: aynı anda tek bir bekleyen yakalama olabilir.
-   * Görsellerin `dataUrl`'i vardır ve blob ise geri alınır; **metinde kaynak
-   * yoktur**, düşürmek yalnızca durumu temizler.
+   * Metin için kaynak yoktur; görsellerin blob `dataUrl`'i ise üzerinde süren
+   * bir gönderim varsa `dropCaptureSource` tarafından ertelenir.
    */
-  const dropOtherPendingCapture = useCallback(() => {
-    const otherFull = pendingFullPageCaptureRef.current
-    if (otherFull) {
-      dropCaptureSource(otherFull.id, otherFull.dataUrl)
+  const dropAllPendingCaptures = useCallback(() => {
+    const area = pendingAreaCaptureRef.current
+    if (area) {
+      dropCaptureSource(area.id, area.dataUrl)
+      setPendingAreaCapture(null)
+    }
+    const full = pendingFullPageCaptureRef.current
+    if (full) {
+      dropCaptureSource(full.id, full.dataUrl)
       // Ref + state birlikte düşer; sahiplik kaydı tek yerden yürütülür
       // (doğrudan `setFullPageCapture` çağırmak ikinci bir yazma yoludur).
       setPendingFullPageCapture(null)
     }
     setPendingFullPageText(null)
-  }, [dropCaptureSource, setPendingFullPageCapture, setPendingFullPageText])
+  }, [dropCaptureSource, setPendingAreaCapture, setPendingFullPageCapture, setPendingFullPageText])
 
   const handleScreenshotCapture = useCallback(
-    async (dataUrl: string, rect?: PendingAreaCapture['rect']) => {
+    async (dataUrl: string, rect?: CaptureRect | null) => {
       // Alan seçimi tamamlandı: doğrudan kuyruğa yazma. İkili menü
       // (AI'ye Gönder / Taslağa Ekle) karar verene kadar beklet.
       const meta = screenshotMetaRef.current
       screenshotMetaRef.current = null
       // Yeni yakalama eskiyi **kimliğiyle** geçersiz kılar; kaynak, üzerinde
       // süren bir gönderim varsa ertelenir (bkz. `dropCaptureSource`).
-      dropPendingAreaSource()
-      dropOtherPendingCapture()
+      dropAllPendingCaptures()
       setPendingAreaCapture({ id: nextCaptureId('area'), dataUrl, meta, rect: rect ?? null })
     },
-    [dropOtherPendingCapture, dropPendingAreaSource, setPendingAreaCapture]
+    [dropAllPendingCaptures, setPendingAreaCapture]
   )
 
   const {
@@ -269,33 +272,17 @@ export function useScreenshotPipeline({
     (imageMeta?: QueuedImageMeta) => {
       // Yeni alan seçimi eski bekleyeni geçersiz kılar (hızlı arka arkaya seçim)
       // ve tam sayfa yakalaması da aynı anda bekleyemez.
-      dropPendingAreaSource()
-      setPendingAreaCapture(null)
-      dropOtherPendingCapture()
+      dropAllPendingCaptures()
       screenshotMetaRef.current = imageMeta ?? null
       beginScreenshot()
     },
-    [beginScreenshot, dropOtherPendingCapture, dropPendingAreaSource, setPendingAreaCapture]
+    [beginScreenshot, dropAllPendingCaptures]
   )
 
   const closeScreenshot = useCallback(() => {
     screenshotMetaRef.current = null
     closeRawScreenshot()
   }, [closeRawScreenshot])
-
-  const handleCapture = useCallback(
-    async (
-      dataUrl: string,
-      rect?: { left: number; top: number; width: number; height: number } | null
-    ) => {
-      try {
-        await captureScreenshot(dataUrl, rect as never)
-      } finally {
-        screenshotMetaRef.current = null
-      }
-    },
-    [captureScreenshot]
-  )
 
   const dismissPendingArea = useCallback(() => {
     dropPendingAreaSource()
@@ -374,15 +361,8 @@ export function useScreenshotPipeline({
    */
   const offerFullPageCapture = useCallback(
     (dataUrl: string, meta?: QueuedImageMeta | null, point?: PdfActionPoint | null) => {
-      const prev = pendingFullPageCaptureRef.current
-      if (prev) dropCaptureSource(prev.id, prev.dataUrl)
-      // Tek sahiplik: aynı anda bekleyen bir alan yakalaması varsa düşürülür.
-      dropPendingAreaSource()
-      setPendingAreaCapture(null)
-      // Bekleyen tam sayfa metni de düşer: aynı anda tek bekleyen yakalama
-      // olabilir. Aksi halde menü görseli gösterirken metin ekranda görünmeden
-      // yaşar ve kullanıcı onu ne gönderebilir ne iptal edebilir.
-      setPendingFullPageText(null)
+      // Tek sahiplik: eski alan/tam sayfa/metin yakalamaları kaynaklarıyla düşer.
+      dropAllPendingCaptures()
       setPendingFullPageCapture({
         id: nextCaptureId('full'),
         dataUrl,
@@ -390,13 +370,7 @@ export function useScreenshotPipeline({
         point: point ?? null
       })
     },
-    [
-      dropCaptureSource,
-      dropPendingAreaSource,
-      setPendingAreaCapture,
-      setPendingFullPageCapture,
-      setPendingFullPageText
-    ]
+    [dropAllPendingCaptures, setPendingFullPageCapture]
   )
 
   const confirmPendingFullPageAsDraft = useCallback(
@@ -426,9 +400,7 @@ export function useScreenshotPipeline({
       if (!text || !text.trim()) return
       // Tek sahiplik: yeni metin yakalaması geldiğinde bekleyen görseller
       // kaynaklarıyla birlikte düşürülür.
-      dropPendingAreaSource()
-      setPendingAreaCapture(null)
-      dropOtherPendingCapture()
+      dropAllPendingCaptures()
       setPendingFullPageText({
         id: nextCaptureId('text'),
         text,
@@ -436,7 +408,7 @@ export function useScreenshotPipeline({
         point: point ?? null
       })
     },
-    [dropOtherPendingCapture, dropPendingAreaSource, setPendingAreaCapture, setPendingFullPageText]
+    [dropAllPendingCaptures, setPendingFullPageText]
   )
 
   /**
@@ -468,7 +440,7 @@ export function useScreenshotPipeline({
     pendingFullPageTextCapture: fullPageTextCapture,
     startScreenshot,
     closeScreenshot,
-    handleCapture,
+    handleCapture: captureScreenshot,
     retainCaptureSource,
     releaseCaptureSource,
     confirmPendingAreaAsDraft,

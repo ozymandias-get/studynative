@@ -7,7 +7,6 @@
  * text for the same geometry.
  */
 import { buildPdfFlow } from './pdfTextLayout'
-import { analyzePdfTextLayoutQuality, type PdfLayoutQualityReport } from './pdfTextLayoutQuality'
 import { serializePdfFlow } from './pdfTextSerialization'
 import type { PdfTextItem } from './types'
 
@@ -61,24 +60,4 @@ export function extractStructuredPdfText(
     mode,
     pageNumber: resolvePageNumber(items, options.pageNumber)
   })
-}
-
-export interface StructuredPdfTextResult {
-  text: string
-  quality: PdfLayoutQualityReport
-}
-
-/**
- * Diagnostic counterpart of `extractStructuredPdfText`: returns the same text
- * plus a deterministic layout-quality report. Existing callers keep the plain
- * string return; a future UI can use the report to suggest visual capture.
- */
-export function extractStructuredPdfTextWithDiagnostics(
-  items: PdfTextItem[],
-  options: ExtractStructuredPdfTextOptions = {}
-): StructuredPdfTextResult {
-  return {
-    text: extractStructuredPdfText(items, options),
-    quality: analyzePdfTextLayoutQuality(items)
-  }
 }

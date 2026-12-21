@@ -213,10 +213,6 @@ export interface ClipboardReadResult {
    */
   ok: boolean
   data: ClipboardSnapshotData
-  /** Ayrıştırılmayan ama ham baytlarıyla `extraFlavours`'a alınan türler (dosya listesi, özel formatlar…). */
-  unsupportedTypes?: string[]
-  /** Aynı desteklenen format birden fazla item'da; tek snapshot'a indirgenemez. */
-  ambiguousMultipleValues?: boolean
 }
 
 export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadResult> {
@@ -231,7 +227,6 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
     let hasExtraFailed = false
     let totalBytesRead = 0
     const remainingBytes = () => MAX_CLIPBOARD_TOTAL_BYTES - totalBytesRead
-    const unsupportedTypes = new Set<string>()
     const extraFlavours: ClipboardExtraFlavour[] = []
     const extraTypeSources = new Map<string, number>()
     let textSources = 0
@@ -239,13 +234,13 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
     let imageSources = 0
 
     for (const item of items) {
-      for (const type of item.types) {
-        if (!isSupportedClipboardType(type)) unsupportedTypes.add(type)
-      }
-      if (item.types.includes(TEXT_PLAIN)) textSources += 1
-      if (item.types.includes(TEXT_HTML)) htmlSources += 1
-      if (item.types.some((type) => type.startsWith(IMAGE_PREFIX))) imageSources += 1
-      if (text === undefined && item.types.includes(TEXT_PLAIN)) {
+      const hasText = item.types.includes(TEXT_PLAIN)
+      const hasHtml = item.types.includes(TEXT_HTML)
+      const imageType = item.types.find((type) => type.startsWith(IMAGE_PREFIX))
+      if (hasText) textSources += 1
+      if (hasHtml) htmlSources += 1
+      if (imageType !== undefined) imageSources += 1
+      if (text === undefined && hasText) {
         const result = await readTextFlavour(item, TEXT_PLAIN, remainingBytes())
         if (result.ok) {
           text = result.value
@@ -254,7 +249,7 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
           hasTextFailed = true
         }
       }
-      if (html === undefined && item.types.includes(TEXT_HTML)) {
+      if (html === undefined && hasHtml) {
         const result = await readTextFlavour(item, TEXT_HTML, remainingBytes())
         if (result.ok) {
           html = result.value
@@ -263,7 +258,6 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
           hasHtmlFailed = true
         }
       }
-      const imageType = item.types.find((type) => type.startsWith(IMAGE_PREFIX))
       if (image === undefined && imageType !== undefined) {
         const result = await readImageFlavour(item, imageType, remainingBytes())
         if (result.ok) {
@@ -312,9 +306,7 @@ export async function readClipboardSnapshotWithStatus(): Promise<ClipboardReadRe
         html,
         image,
         ...(extraFlavours.length > 0 ? { extraFlavours } : {})
-      },
-      ...(unsupportedTypes.size > 0 ? { unsupportedTypes: [...unsupportedTypes] } : {}),
-      ...(hasMultipleValues ? { ambiguousMultipleValues: true } : {})
+      }
     }
   } catch (error) {
     Logger.warn('[Clipboard] Failed to read clipboard snapshot:', error)

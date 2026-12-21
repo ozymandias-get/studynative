@@ -566,13 +566,14 @@ describe('usePdfCaptureActions', () => {
             signal: expect.any(AbortSignal)
           })
           expect(onFullPageCapture).toHaveBeenCalledWith(
-            'blob:last-resort',
+            expect.stringMatching(/^data:image\//),
             expect.objectContaining({
               page: 4,
               captureKind: 'full-page'
             }),
             null
           )
+          expect(revokeObjectURL).toHaveBeenCalledWith('blob:last-resort')
           expect(mocks.showError).not.toHaveBeenCalled()
         } finally {
           vi.useRealTimers()

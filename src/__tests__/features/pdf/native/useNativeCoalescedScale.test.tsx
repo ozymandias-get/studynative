@@ -34,9 +34,9 @@ describe('useNativeCoalescedScale', () => {
     const { result } = renderHook(() => useNativeCoalescedScale(applyScale))
 
     act(() => {
-      result.current(1)
-      result.current(1.2)
-      result.current(1.5)
+      result.current.zoomTo(1)
+      result.current.zoomTo(1.2)
+      result.current.zoomTo(1.5)
     })
 
     expect(frames.pendingCount()).toBe(1)
@@ -53,9 +53,9 @@ describe('useNativeCoalescedScale', () => {
     const { result } = renderHook(() => useNativeCoalescedScale(applyScale))
 
     act(() => {
-      result.current(1)
+      result.current.zoomTo(1)
       flushRaf()
-      result.current(2)
+      result.current.zoomTo(2)
     })
 
     expect(frames.pendingCount()).toBe(1)
@@ -74,7 +74,7 @@ describe('useNativeCoalescedScale', () => {
 
     rerender({ fn: second })
     act(() => {
-      result.current(2)
+      result.current.zoomTo(2)
       flushRaf()
     })
 
@@ -87,7 +87,7 @@ describe('useNativeCoalescedScale', () => {
     const { result, unmount } = renderHook(() => useNativeCoalescedScale(applyScale))
 
     act(() => {
-      result.current(1)
+      result.current.zoomTo(1)
     })
     unmount()
 

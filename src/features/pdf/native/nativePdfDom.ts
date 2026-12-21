@@ -131,7 +131,8 @@ const NATIVE_TEXT_LAYER_SELECTOR = '[data-native-pdf-text-layer]'
  * See the module note: `role="presentation"` is what separates PDF.js's text
  * runs from the `markedContent` wrappers it nests them in.
  */
-export const NATIVE_TEXT_SPAN_SELECTOR = `${NATIVE_TEXT_LAYER_SELECTOR} span[role="presentation"]`
+export const NATIVE_TEXT_RUN_SELECTOR = 'span[role="presentation"]'
+export const NATIVE_TEXT_SPAN_SELECTOR = `${NATIVE_TEXT_LAYER_SELECTOR} ${NATIVE_TEXT_RUN_SELECTOR}`
 
 /*
  * The annotation layer and the search overlay have no selector constant here, and

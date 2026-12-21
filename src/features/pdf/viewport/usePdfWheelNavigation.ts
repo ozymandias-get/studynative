@@ -78,7 +78,7 @@ export function usePdfWheelNavigation(
 
       if (direction > 0) {
         goToNextRef.current()
-      } else if (e.deltaY < 0) {
+      } else {
         goToPrevRef.current()
       }
     }

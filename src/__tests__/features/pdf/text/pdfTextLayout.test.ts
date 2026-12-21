@@ -8,10 +8,7 @@
  */
 import type { PdfTextItem } from '@features/pdf/text/types'
 
-import {
-  extractStructuredPdfText,
-  extractStructuredPdfTextWithDiagnostics
-} from '@features/pdf/text/pdfTextPipeline'
+import { extractStructuredPdfText } from '@features/pdf/text/pdfTextPipeline'
 
 import { describe, expect, it } from 'vitest'
 
@@ -649,18 +646,6 @@ describe('pdfTextLayout', () => {
       ).toContain('34')
       // No page number known → an edge integer could be real content; keep it.
       expect(extractStructuredPdfText(ASYMMETRIC_SLIDE, { mode: 'page' })).toContain('34')
-    })
-
-    it('reports deterministic layout quality without changing the extracted text', () => {
-      const options = { mode: 'page' as const, pageNumber: 34 }
-      const detailed = extractStructuredPdfTextWithDiagnostics(ASYMMETRIC_SLIDE, options)
-
-      expect(detailed.text).toBe(extractStructuredPdfText(ASYMMETRIC_SLIDE, options))
-      expect(detailed.quality.warnings).toContain('extreme-font-variance')
-      expect(detailed.quality.metrics.fontSizeRatio).toBeGreaterThan(3)
-      expect(detailed.quality.score).toBeLessThanOrEqual(1)
-      expect(detailed.quality.score).toBeGreaterThanOrEqual(0)
-      expect(detailed.quality.suggestVisualSend).toBe(true)
     })
   })
 

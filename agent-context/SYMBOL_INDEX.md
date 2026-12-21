@@ -2,21 +2,21 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3237** (public: **2247**, internal: **990**)
+Toplam sembol: **3251** (public: **2256**, internal: **995**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1789 |
+| Function      | 1796 |
 | Component     | 258  |
 | Interface     | 248  |
-| Constant      | 241  |
+| Constant      | 247  |
 | ReExport      | 185  |
 | Hook          | 152  |
 | Type          | 126  |
 | Method        | 71   |
-| TypeReExport  | 66   |
+| TypeReExport  | 67   |
 | DefaultExport | 56   |
 | Class         | 14   |
 | Context       | 8    |
@@ -29,7 +29,7 @@ Toplam sembol: **3237** (public: **2247**, internal: **990**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3237   |
+| `undefined` | 3251   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -84,12 +84,12 @@ Toplam sembol: **3237** (public: **2247**, internal: **990**)
 - `registerPdfPageJump` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:15`
 - `isSamePdfPath` — ReExport (line 60) -> `src/features/pdf/lib/pdfPathIdentity.ts:15`
 - `usePdfTabStore` — ReExport (line 61) -> `src/features/pdf/store/usePdfTabStore.ts:29`
-- `computeSelectionMenuAnchor` — ReExport (line 63) -> `src/features/pdf/text/selectionPage.ts:155`
-- `DEFAULT_SELECTION_MENU_SIZE` — ReExport (line 64) -> `src/features/pdf/text/selectionPage.ts:133`
-- `findLastTextLineRect` — ReExport (line 65) -> `src/features/pdf/text/selectionPage.ts:67`
-- `hasUsableRect` — ReExport (line 66) -> `src/features/pdf/text/selectionPage.ts:232`
-- `toMenuBounds` — ReExport (line 67) -> `src/features/pdf/text/selectionPage.ts:222`
-- `viewportFallbackAnchor` — ReExport (line 68) -> `src/features/pdf/text/selectionPage.ts:212`
+- `computeSelectionMenuAnchor` — ReExport (line 63) -> `src/features/pdf/text/selectionPage.ts:156`
+- `DEFAULT_SELECTION_MENU_SIZE` — ReExport (line 64) -> `src/features/pdf/text/selectionPage.ts:134`
+- `findLastTextLineRect` — ReExport (line 65) -> `src/features/pdf/text/selectionPage.ts:68`
+- `hasUsableRect` — ReExport (line 66) -> `src/features/pdf/text/selectionPage.ts:233`
+- `toMenuBounds` — ReExport (line 67) -> `src/features/pdf/text/selectionPage.ts:223`
+- `viewportFallbackAnchor` — ReExport (line 68) -> `src/features/pdf/text/selectionPage.ts:213`
 - `ReadingProgressUpdate` — TypeReExport (line 70, type-only) -> `src/features/pdf/hooks/types.ts:13`
 - `ResumePdfResult` — TypeReExport (line 70, type-only) -> `src/features/pdf/hooks/types.ts:11`
 - `AI_DRAFT_DRIVE_SLOT_ID` — ReExport (line 72) -> `src/features/pdf/ui/components/PdfDraftSlot.tsx:16`
@@ -116,11 +116,12 @@ Toplam sembol: **3237** (public: **2247**, internal: **990**)
 
 ### `src/features/screenshot/index.ts`
 
-- `useScreenshot` — ReExport (line 18) -> `src/features/screenshot/hooks/useScreenshot.ts:?`
+- `useScreenshot` — ReExport (line 18) -> `src/features/screenshot/hooks/useScreenshot.ts:13`
+- `CaptureRect` — TypeReExport (line 19, type-only) -> `src/features/screenshot/types.ts:2`
 
 ### `src/features/screenshot/tool.ts`
 
-- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:410`
+- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:405`
 
 ### `src/features/onboarding/index.ts`
 

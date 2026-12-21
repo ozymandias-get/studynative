@@ -56,6 +56,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react'
 
 import { releaseCanvasGpuMemory } from '../capture/useCanvasGpuCleanup'
 import { isRenderCancelled } from '../engine'
+import { getOpaque2dContext } from '../engine/getOpaque2dContext'
 import { NATIVE_CANVAS_PAGE_ATTRIBUTE } from './nativePdfDom'
 import { toNativePdfErrorMessage } from './nativePdfErrors'
 import type { NativePdfDocumentStatus } from './useNativePdfDocument'
@@ -75,6 +76,13 @@ interface UseNativePdfRenderOptions {
    * Never called for a superseded render, and never called for a failure.
    */
   onRenderCommitted?: (pageNumber: number) => void
+}
+
+function releaseBufferCanvas(ref: RefObject<HTMLCanvasElement | null>): void {
+  if (ref.current) {
+    releaseCanvasGpuMemory(ref.current)
+    ref.current = null
+  }
 }
 
 interface NativePdfRenderHandle {
@@ -113,10 +121,7 @@ export function useNativePdfRender({
 
   useEffect(() => {
     return () => {
-      if (bufferRef.current) {
-        releaseCanvasGpuMemory(bufferRef.current)
-        bufferRef.current = null
-      }
+      releaseBufferCanvas(bufferRef)
     }
   }, [])
 
@@ -124,10 +129,7 @@ export function useNativePdfRender({
     // The error shell removes the canvas. Clear the old failure during a new
     // loading lifecycle so the ready frame can mount a canvas and render again.
     if (status !== 'ready') {
-      if (bufferRef.current) {
-        releaseCanvasGpuMemory(bufferRef.current)
-        bufferRef.current = null
-      }
+      releaseBufferCanvas(bufferRef)
       setRenderError(null)
       return
     }
@@ -166,7 +168,7 @@ export function useNativePdfRender({
         // A host without a 2D context cannot receive the buffer. Throw instead
         // of claiming the page is on the canvas: capture must fall through to
         // its renderer rather than read a blank canvas as valid pixels.
-        const blitContext = canvas.getContext('2d', { alpha: false })
+        const blitContext = getOpaque2dContext(canvas)
         if (!blitContext) throw new Error('2D canvas context unavailable')
         blitContext.drawImage(buffer, 0, 0)
         // The pixels are in the canvas, so it holds this page now. A superseded

@@ -6,7 +6,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
-| direct-import           | 662  | Statik import/export-from; relationKind type-only/mixed olabilir |
+| direct-import           | 661  | Statik import/export-from; relationKind type-only/mixed olabilir |
 | dynamic-import          | 94   | Kod icindeki import()/require/vi.importActual                    |
 | mock-reference          | 429  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
@@ -15,17 +15,17 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 ## Durum
 
-- Test dosyasi: **412**
+- Test dosyasi: **411**
 - Statik hedefi olmayan test: **0**
 - Aday eslesmesi olan test: **18**
-- Iliskili testi olan kaynak dosya (direct/dynamic): **400**
+- Iliskili testi olan kaynak dosya (direct/dynamic): **399**
 
 ## Vitest proje ve ortamlari
 
 | Proje (ortam)    | Test |
 | ---------------- | ---- |
 | main (node)      | 85   |
-| renderer (jsdom) | 327  |
+| renderer (jsdom) | 326  |
 
 ## Test turleri
 
@@ -37,7 +37,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | integration  | 72   |
 | ipc          | 3    |
 | security     | 5    |
-| unit         | 124  |
+| unit         | 123  |
 
 ## Dogrulama komutlari
 
@@ -125,8 +125,8 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `electron-preload`                  | 3     | 1                   |
 | `feature-ai`                        | 63    | 50                  |
 | `feature-onboarding`                | 2     | 1                   |
-| `feature-pdf`                       | 111   | 75                  |
-| `feature-screenshot`                | 4     | 3                   |
+| `feature-pdf`                       | 111   | 74                  |
+| `feature-screenshot`                | 5     | 3                   |
 | `feature-settings`                  | 75    | 37                  |
 | `platform-bridge`                   | 13    | 20                  |
 | `project-config`                    | 34    | 5                   |

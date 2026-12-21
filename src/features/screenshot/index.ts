@@ -16,3 +16,4 @@
  * ```
  */
 export { useScreenshot } from './hooks/useScreenshot'
+export type { CaptureRect } from './types'

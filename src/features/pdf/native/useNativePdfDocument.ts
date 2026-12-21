@@ -118,12 +118,12 @@ export function useNativePdfDocument({
           height: viewport.height,
           userUnit: viewport.userUnit
         })
-        setLoadedIdentity(identity)
+        setLoadedIdentity(`${pdfUrl}::${reloadKey}`)
         setStatus('ready')
       } catch (error) {
         if (isCancelled) return
         setLoadError(toNativePdfErrorMessage(error))
-        setLoadedIdentity(identity)
+        setLoadedIdentity(`${pdfUrl}::${reloadKey}`)
         setStatus('error')
       }
     })()
@@ -133,7 +133,7 @@ export function useNativePdfDocument({
     }
     // `reloadKey` is the reload signal: it is what makes the same URL start a
     // new document lifecycle even though nothing else in the closure changed.
-  }, [engine, pdfUrl, reloadKey, identity])
+  }, [engine, pdfUrl, reloadKey])
 
   // Hide the outgoing document's metadata during the identity-changing render,
   // before effects consume the new resume page and initial fit exactly once.

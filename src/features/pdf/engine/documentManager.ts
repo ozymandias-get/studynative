@@ -43,7 +43,6 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import { getDocument } from 'pdfjs-dist'
 
-import { createPageCache, type PdfPageCache } from './pageCache'
 import { createPdfDocumentOptions, type PdfDocumentSource } from './pdfDocumentOptions'
 import { initializeNativePdfWorker } from './pdfWorker'
 
@@ -59,7 +58,7 @@ export interface PdfDocumentManager {
   reload(): Promise<PDFDocumentProxy | null>
   /** The active document, or `null` before the first load / after teardown. */
   getDocument(): PDFDocumentProxy | null
-  /** Page proxy for `pageNumber` (1-based), served from the cache. */
+  /** Page proxy for `pageNumber` (1-based) from the active document. */
   getPage(pageNumber: number): Promise<PDFPageProxy>
   /** Tear everything down. Safe to call repeatedly. */
   destroy(): void
@@ -79,13 +78,10 @@ export function createPdfDocumentManager(): PdfDocumentManager {
   let generation = 0
   let loadingTask: PDFDocumentLoadingTask | null = null
   let activeDocument: PDFDocumentProxy | null = null
-  let pageCache: PdfPageCache | null = null
   let lastSource: PdfDocumentSource | null = null
   let isDestroyed = false
 
   function disposeActiveDocument(): void {
-    pageCache?.clear()
-    pageCache = null
     activeDocument = null
     const task = loadingTask
     loadingTask = null
@@ -140,7 +136,6 @@ export function createPdfDocumentManager(): PdfDocumentManager {
     }
 
     activeDocument = resolved
-    pageCache = createPageCache(resolved)
     return resolved
   }
 
@@ -159,10 +154,13 @@ export function createPdfDocumentManager(): PdfDocumentManager {
     },
 
     async getPage(pageNumber: number): Promise<PDFPageProxy> {
-      if (!pageCache) {
+      const document_ = activeDocument
+      if (!document_) {
         throw new Error('PdfDocumentManager: getPage() called with no active document')
       }
-      return pageCache.getPage(pageNumber)
+      // PDF.js memoises page proxies on the document itself; the manager only
+      // owns which document is active, so there is no second app-side cache.
+      return document_.getPage(pageNumber)
     },
 
     destroy(): void {

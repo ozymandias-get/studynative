@@ -1,6 +1,6 @@
 # FILE INDEX — Tests
 
-446 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+445 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
 - `electron/__tests__/app/displayMediaPicker.test.ts` — `electron-tests` — Test suite: display media picker listener lifecycle (3 evidence target(s)) (structural) — exports: — — tests: — — 98 lines
 - `electron/__tests__/app/reloadShortcut.test.ts` — `electron-tests` — Test suite: the keyboard reload shortcuts (1 evidence target(s)) (structural) — exports: — — tests: — — 27 lines
@@ -36,7 +36,7 @@
 - `electron/__tests__/core/systemHandlers/cache.test.ts` — `electron-tests` — Test suite: systemHandlers/cache (5 evidence target(s)) (structural) — exports: — — tests: — — 330 lines
 - `electron/__tests__/core/systemHandlers/cacheHandlers.test.ts` — `electron-tests` — Test suite: cacheHandlers (7 evidence target(s)) (structural) — exports: — — tests: — — 332 lines
 - `electron/__tests__/core/systemHandlers/clipboard.test.ts` — `electron-tests` — Test suite: sanitizeClipboardText (1 evidence target(s)) (structural) — exports: — — tests: — — 21 lines
-- `electron/__tests__/core/systemHandlers/clipboardApi.test.ts` — `electron-tests` — Test suite: systemHandlers/clipboardApi (1 evidence target(s)) (structural) — exports: — — tests: — — 411 lines
+- `electron/__tests__/core/systemHandlers/clipboardApi.test.ts` — `electron-tests` — Test suite: systemHandlers/clipboardApi (1 evidence target(s)) (structural) — exports: — — tests: — — 406 lines
 - `electron/__tests__/core/systemHandlers/externalLinkPolicy.test.ts` — `electron-tests` — Test suite: resolveExternalLink (1 evidence target(s)) (structural) — exports: — — tests: — — 90 lines
 - `electron/__tests__/core/typedIpcMain.test.ts` — `electron-tests` — Test suite: registerIpcHandler (1 evidence target(s)) (structural) — exports: — — tests: — — 142 lines
 - `electron/__tests__/core/updater.test.ts` — `electron-tests` — Test suite: updater handlers (3 evidence target(s)) (structural) — exports: — — tests: — — 227 lines
@@ -265,13 +265,12 @@
 - `src/__tests__/features/pdf/capture/captureCanvasAsBlob.test.ts` — `renderer-tests`/pdf — Test suite: captureCanvasAsBlob (1 evidence target(s)) (structural) — exports: — — tests: — — 168 lines
 - `src/__tests__/features/pdf/capture/findPageCanvas.test.ts` — `renderer-tests`/pdf — Test suite: findPageCanvas (2 evidence target(s)) (structural) — exports: — — tests: — — 186 lines
 - `src/__tests__/features/pdf/capture/useCanvasGpuCleanup.test.tsx` — `renderer-tests`/pdf — Test suite: releaseCanvasGpuMemory (1 evidence target(s)) (structural) — exports: — — tests: — — 93 lines
-- `src/__tests__/features/pdf/capture/usePdfCaptureActions.test.ts` — `renderer-tests`/pdf — Test suite: usePdfCaptureActions (4 evidence target(s)) (structural) — exports: — — tests: — — 880 lines
+- `src/__tests__/features/pdf/capture/usePdfCaptureActions.test.ts` — `renderer-tests`/pdf — Test suite: usePdfCaptureActions (4 evidence target(s)) (structural) — exports: — — tests: — — 881 lines
 - `src/__tests__/features/pdf/components/pdfPlaceholder/PdfRecentListItem.test.tsx` — `renderer-tests`/pdf — Test suite: PdfRecentListItem (3 evidence target(s)) (structural) — exports: — — tests: — — 167 lines
 - `src/__tests__/features/pdf/components/pdfPlaceholder/usePdfPlaceholderState.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfPlaceholderState (2 evidence target(s)) (structural) — exports: — — tests: — — 28 lines
 - `src/__tests__/features/pdf/components/pdfPlaceholder/utils.test.ts` — `renderer-tests`/pdf — Test suite: getProgressRatio (2 evidence target(s)) (structural) — exports: — — tests: — — 177 lines
 - `src/__tests__/features/pdf/engine/captureDocument.test.ts` — `renderer-tests`/pdf — Test suite: loadTemporaryCaptureDocument (3 evidence target(s)) (structural) — exports: — — tests: — — 221 lines
 - `src/__tests__/features/pdf/engine/documentManager.test.ts` — `renderer-tests`/pdf — Test suite: createPdfDocumentManager (2 evidence target(s)) (structural) — exports: — — tests: — — 349 lines
-- `src/__tests__/features/pdf/engine/pageCache.test.ts` — `renderer-tests`/pdf — Test suite: createPageCache (1 evidence target(s)) (structural) — exports: — — tests: — — 114 lines
 - `src/__tests__/features/pdf/engine/pageRenderer.test.ts` — `renderer-tests`/pdf — Test suite: createPageRenderer (1 evidence target(s)) (structural) — exports: — — tests: — — 259 lines
 - `src/__tests__/features/pdf/engine/pdfDocumentOptions.test.ts` — `renderer-tests`/pdf — Test suite: createPdfDocumentOptions (1 evidence target(s)) (structural) — exports: — — tests: — — 103 lines
 - `src/__tests__/features/pdf/engine/pdfWorker.test.ts` — `renderer-tests`/pdf — Test suite: pdf worker (1 evidence target(s)) (structural) — exports: — — tests: — — 75 lines
@@ -296,7 +295,7 @@
 - `src/__tests__/features/pdf/native/frameTestUtils.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 177 lines
 - `src/__tests__/features/pdf/native/matchMediaTestUtils.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 24 lines
 - `src/__tests__/features/pdf/native/nativeAiTextActions.test.tsx` — `renderer-tests`/pdf — Test suite: native viewer — AI text actions (6 evidence target(s)) (structural) — exports: — — tests: — — 259 lines
-- `src/__tests__/features/pdf/native/nativeAnnotationLayerDouble.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 212 lines
+- `src/__tests__/features/pdf/native/nativeAnnotationLayerDouble.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 235 lines
 - `src/__tests__/features/pdf/native/nativeCaptureActions.test.tsx` — `renderer-tests`/pdf — Test suite: native viewer — capture actions (6 evidence target(s)) (structural) — exports: — — tests: — — 338 lines
 - `src/__tests__/features/pdf/native/nativeCaptureRegistry.test.tsx` — `renderer-tests`/pdf — Test suite: useNativePdfCaptureDocument (2 evidence target(s)) (structural) — exports: — — tests: — — 258 lines
 - `src/__tests__/features/pdf/native/nativeInitialPageResume.test.tsx` — `renderer-tests`/pdf — Test suite: native viewer — reading-progress resume (2 evidence target(s)) (structural) — exports: — — tests: — — 205 lines
@@ -319,7 +318,7 @@
 - `src/__tests__/features/pdf/native/pdfJsMockFactories.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 69 lines
 - `src/__tests__/features/pdf/native/pdfViewerDocumentTestUtils.tsx` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 36 lines
 - `src/__tests__/features/pdf/native/useNativeCoalescedScale.test.tsx` — `renderer-tests`/pdf — Test suite: useNativeCoalescedScale (1 evidence target(s)) (structural) — exports: — — tests: — — 101 lines
-- `src/__tests__/features/pdf/native/useNativePdfAnnotationLayer.test.tsx` — `renderer-tests`/pdf — Test suite: useNativePdfAnnotationLayer (2 evidence target(s)) (structural) — exports: — — tests: — — 640 lines
+- `src/__tests__/features/pdf/native/useNativePdfAnnotationLayer.test.tsx` — `renderer-tests`/pdf — Test suite: useNativePdfAnnotationLayer (2 evidence target(s)) (structural) — exports: — — tests: — — 656 lines
 - `src/__tests__/features/pdf/native/useNativePdfSearch.test.tsx` — `renderer-tests`/pdf — Test suite: useNativePdfSearch (2 evidence target(s)) (structural) — exports: — — tests: — — 466 lines
 - `src/__tests__/features/pdf/native/useNativePdfTextLayer.test.tsx` — `renderer-tests`/pdf — Test suite: useNativePdfTextLayer (1 evidence target(s)) (structural) — exports: — — tests: — — 378 lines
 - `src/__tests__/features/pdf/native/useNativeZoomControls.test.tsx` — `renderer-tests`/pdf — Test suite: useNativeZoomControls (2 evidence target(s)) (structural) — exports: — — tests: — — 109 lines
@@ -330,7 +329,7 @@
 - `src/__tests__/features/pdf/text/extractPageTextFromDom.extended.test.ts` — `renderer-tests`/pdf — Test suite: extractPageTextFromDom - extended (1 evidence target(s)) (structural) — exports: — — tests: — — 246 lines
 - `src/__tests__/features/pdf/text/extractSelectedText.test.ts` — `renderer-tests`/pdf — Test suite: extractSelectedText (2 evidence target(s)) (structural) — exports: — — tests: — — 452 lines
 - `src/__tests__/features/pdf/text/normalizePdfText.extended.test.ts` — `renderer-tests`/pdf — Test suite: normalizePdfText (1 evidence target(s)) (structural) — exports: — — tests: — — 151 lines
-- `src/__tests__/features/pdf/text/pdfTextLayout.test.ts` — `renderer-tests`/pdf — Test suite: pdfTextLayout (2 evidence target(s)) (structural) — exports: — — tests: — — 698 lines
+- `src/__tests__/features/pdf/text/pdfTextLayout.test.ts` — `renderer-tests`/pdf — Test suite: pdfTextLayout (2 evidence target(s)) (structural) — exports: — — tests: — — 683 lines
 - `src/__tests__/features/pdf/text/pdfTextTables.extended.test.ts` — `renderer-tests`/pdf — Test suite: pdf tables — Adjuvan Analjezikler (real geometry) (2 evidence target(s)) (structural) — exports: — — tests: — — 691 lines
 - `src/__tests__/features/pdf/text/pdfTextTestUtils.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 23 lines
 - `src/__tests__/features/pdf/text/usePdfTextActions.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfTextActions (1 evidence target(s)) (structural) — exports: — — tests: — — 906 lines

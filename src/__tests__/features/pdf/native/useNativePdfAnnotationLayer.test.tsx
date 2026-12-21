@@ -13,8 +13,9 @@
  *  - one annotation layer for the current page, named in the DOM, inside the page box
  *  - the same viewport the canvas used, rotation included
  *  - `display` intent, and forms/scripting off
- *  - a page change, a zoom, a document switch, a reload and unmount each supersede the
- *    previous layer, and a superseded lookup cannot write into the live page
+ *  - a page change, a document switch, a reload and unmount each supersede the
+ *    previous layer; a zoom updates it in place without re-fetching annotations, and
+ *    a superseded lookup cannot write into the live page
  *  - one canvas, one text layer, one annotation layer, always
  *  - clicking an internal link moves `currentPage`; an external one opens through the
  *    app's pathway; an unsafe one cannot
@@ -254,13 +255,17 @@ describe('useNativePdfAnnotationLayer', () => {
       expect(annotationLayerOf(container)?.querySelector('[data-annotation-id="a"]')).toBeNull()
     })
 
-    it('rebuilds at the latest scale when a zoom burst supersedes itself', async () => {
-      serveDocument(
-        createFakeDocument({ numPages: 12, annotations: { 1: [internalLink('a', 0)] } })
-      )
+    it('updates the live layer at the latest scale when a zoom burst arrives', async () => {
+      const document = createFakeDocument({
+        numPages: 12,
+        annotations: { 1: [internalLink('a', 0)] }
+      })
+      serveDocument(document)
       const { control } = mountHarness()
       await waitForFrames(() => expect(FakeAnnotationLayer.calls.length).toBeGreaterThan(0))
-      const stale = FakeAnnotationLayer.instances.at(-1)
+      const live = FakeAnnotationLayer.instances.at(-1)
+      const layersBefore = FakeAnnotationLayer.instances.length
+      const annotationCallsBefore = document.page(1).getAnnotationsCalls.length
 
       act(() => {
         control.current?.zoomTo(2)
@@ -269,80 +274,91 @@ describe('useNativePdfAnnotationLayer', () => {
       })
       flushFrames()
 
-      await waitForFrames(() => expect(FakeAnnotationLayer.calls.at(-1)?.scale).toBe(4))
-      expect(stale?.isDestroyed()).toBe(true)
-      // Every hitbox belongs to the latest viewport; no stale layer survives.
-      expect(FakeAnnotationLayer.calls.every((call) => call.scale <= 4)).toBe(true)
+      await waitForFrames(() => expect(live?.updateCalls.at(-1)?.scale).toBe(4))
+      expect(live?.isDestroyed()).toBe(false)
+      // Zoom updates the existing layer instead of rebuilding it or re-fetching
+      // the page's annotation list.
+      expect(FakeAnnotationLayer.instances).toHaveLength(layersBefore)
+      expect(document.page(1).getAnnotationsCalls).toHaveLength(annotationCallsBefore)
       expect(FakeAnnotationLayer.calls.at(-1)?.scale).toBe(4)
     })
 
-    // A named destination needs a round-trip through the worker, and either a zoom or a
-    // reload can dispose the link service that click belonged to before the answer lands.
-    it.each(['zoom', 'reload'])(
-      'drops a destination that resolves after a %s superseded its layer',
-      async (action) => {
-        serveDocument(
-          createFakeDocument({
-            numPages: 12,
-            destinations: { chapterTwo: [2, { name: 'XYZ' }] },
-            annotations: { 1: [{ ...internalLink('a', 0), dest: 'chapterTwo' }] }
-          })
-        )
-        const control: Control = { current: null }
-
-        const { container, rerender } = render(
-          <NativeViewerHarness
-            reloadKey={0}
-            onController={(c) => {
-              control.current = c
-            }}
-          />
-        )
-        await waitForFrames(() => expect(linkAnchorsOf(container)).toHaveLength(1))
-        const layersBefore = FakeAnnotationLayer.instances.length
-
-        // The click starts the lookup. For the zoom case the supersede happens in the same
-        // synchronous block and the frames are flushed while the stack is still open, so
-        // the dispose really does come first rather than after the promise resolved. For
-        // the reload case a whole new document is served in its place.
-        act(() => {
-          linkAnchorsOf(container)[0].dispatchEvent(
-            new MouseEvent('click', { bubbles: true, cancelable: true })
-          )
-          if (action === 'zoom') {
-            control.current?.zoomTo(2)
-          }
+    // A named destination needs a round-trip through the worker, and a reload disposes
+    // the link service that click belonged to before the answer lands.
+    it('drops a destination that resolves after a reload superseded its layer', async () => {
+      serveDocument(
+        createFakeDocument({
+          numPages: 12,
+          destinations: { chapterTwo: [2, { name: 'XYZ' }] },
+          annotations: { 1: [{ ...internalLink('a', 0), dest: 'chapterTwo' }] }
         })
+      )
+      const control: Control = { current: null }
 
-        if (action === 'zoom') {
-          flushFrames()
-          await settle()
-        } else {
-          serveDocument(
-            createFakeDocument({ numPages: 3, annotations: { 1: [internalLink('z', 0)] } })
-          )
-          rerender(
-            <NativeViewerHarness
-              reloadKey={1}
-              onController={(c) => {
-                control.current = c
-              }}
-            />
-          )
-          await settle()
-        }
+      const { container, rerender } = render(
+        <NativeViewerHarness
+          reloadKey={0}
+          onController={(c) => {
+            control.current = c
+          }}
+        />
+      )
+      await waitForFrames(() => expect(linkAnchorsOf(container)).toHaveLength(1))
+      const layersBefore = FakeAnnotationLayer.instances.length
 
-        // A new layer exists and every layer from before it is destroyed, so the previous
-        // document's link service went with them — the in-flight destination cannot move
-        // the page the reader is on now.
-        expect(FakeAnnotationLayer.instances.length).toBeGreaterThan(layersBefore)
-        expect(
-          FakeAnnotationLayer.instances.slice(0, layersBefore).every((l) => l.isDestroyed())
-        ).toBe(true)
-        expect(control.current?.currentPage).toBe(1)
-        expect(control.current?.annotationLayerError).toBe(null)
-      }
-    )
+      // The click starts the lookup; a whole new document is served in its place
+      // before the destination resolves.
+      act(() => {
+        linkAnchorsOf(container)[0].dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true })
+        )
+      })
+
+      serveDocument(createFakeDocument({ numPages: 3, annotations: { 1: [internalLink('z', 0)] } }))
+      rerender(
+        <NativeViewerHarness
+          reloadKey={1}
+          onController={(c) => {
+            control.current = c
+          }}
+        />
+      )
+      await settle()
+
+      // A new layer exists and every layer from before it is destroyed, so the previous
+      // document's link service went with them — the in-flight destination cannot move
+      // the page the reader is on now.
+      expect(FakeAnnotationLayer.instances.length).toBeGreaterThan(layersBefore)
+      expect(
+        FakeAnnotationLayer.instances.slice(0, layersBefore).every((l) => l.isDestroyed())
+      ).toBe(true)
+      expect(control.current?.currentPage).toBe(1)
+      expect(control.current?.annotationLayerError).toBe(null)
+    })
+
+    it('keeps the link service alive across a zoom', async () => {
+      serveDocument(
+        createFakeDocument({
+          numPages: 12,
+          destinations: { chapterTwo: [2, { name: 'XYZ' }] },
+          annotations: { 1: [{ ...internalLink('a', 0), dest: 'chapterTwo' }] }
+        })
+      )
+      const { container, control } = mountHarness()
+      await waitForFrames(() => expect(linkAnchorsOf(container)).toHaveLength(1))
+
+      act(() => {
+        linkAnchorsOf(container)[0].dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true })
+        )
+        control.current?.zoomTo(2)
+      })
+      flushFrames()
+      await settle()
+
+      expect(control.current?.currentPage).toBe(3)
+      expect(control.current?.annotationLayerError).toBe(null)
+    })
 
     it('clears the DOM and destroys the layer on unmount', async () => {
       const document = createFakeDocument({

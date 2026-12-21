@@ -20,30 +20,21 @@
 import { segmentTextItemsIntoBlocks, type SpatialFragmentEntry } from './pdfTextColumns'
 import {
   boundsOf,
+  horizontalGapToBoxes,
   itemFontSize,
   median,
+  ROW_FONT_COMPATIBILITY_RATIO,
   sortedRowEntries,
-  verticalOverlapLength
+  SUPER_SUBSCRIPT,
+  verticalBandsShareRow
 } from './pdfTextGeometry'
 import { type DetectedTable, detectTables } from './pdfTextTableDetection'
 import type { PdfFlowBlock, PdfTextFragment, PdfTextItem, PdfTextLine } from './types'
 
-/** Two runs belong to the same visual row when their tops are this close. */
-const ROW_TOLERANCE_FACTOR = 0.55
-/**
- * A raised/lowered run (superscript, subscript, footnote marker) can sit well
- * above or below the body line while its box still overlaps it. Comparing tops
- * alone would split `Na⁺` into two lines, so vertical overlap is accepted too.
- */
-const ROW_OVERLAP_FACTOR = 0.3
 /** A horizontal gap wider than this many font sizes starts a new fragment. */
 const FRAGMENT_GAP_FACTOR = 0.8
 /** A font-size jump this large with a visible gap always starts a new fragment. */
 const FRAGMENT_FONT_JUMP_RATIO = 1.6
-/** Two runs this different in size are different visual rows when separated. */
-const ROW_FONT_COMPATIBILITY_RATIO = 1.5
-/** Superscript and subscript characters from Unicode's dedicated blocks. */
-const SUPER_SUBSCRIPT = /[\u00B2\u00B3\u00B9\u2070-\u209F]/u
 
 interface BuildPdfFlowOptions {
   /** Turn reliable row/cell geometry into table blocks. Defaults to true. */
@@ -116,16 +107,17 @@ function joinFragmentItems(items: PdfTextItem[]): string {
 }
 
 function makeFragment(items: PdfTextItem[], row: number): PdfTextFragment {
-  const left = Math.min(...items.map((item) => item.left))
-  const right = Math.max(...items.map((item) => item.left + item.width))
-  const top = Math.min(...items.map((item) => item.top))
-  const bottom = Math.max(...items.map((item) => item.top + item.height))
+  const bounds = boundsOf(
+    items.map((item) => ({
+      left: item.left,
+      right: item.left + item.width,
+      top: item.top,
+      bottom: item.top + item.height
+    }))
+  )
   return {
     text: joinFragmentItems(items),
-    left,
-    right,
-    top,
-    bottom,
+    ...bounds,
     fontSize: median(items.map(itemFontSize)),
     row
   }
@@ -143,17 +135,10 @@ function rowVerticalProfile(row: PdfTextItem[]) {
 }
 
 function horizontalGapToItems(item: PdfTextItem, row: readonly PdfTextItem[]): number {
-  let rowLeft = Number.POSITIVE_INFINITY
-  let rowRight = Number.NEGATIVE_INFINITY
-  for (const member of row) {
-    if (member.left < rowLeft) rowLeft = member.left
-    const memberRight = member.left + member.width
-    if (memberRight > rowRight) rowRight = memberRight
-  }
-  const itemRight = item.left + item.width
-  if (item.left > rowRight) return item.left - rowRight
-  if (itemRight < rowLeft) return rowLeft - itemRight
-  return 0
+  return horizontalGapToBoxes(
+    { left: item.left, right: item.left + item.width },
+    row.map((member) => ({ left: member.left, right: member.left + member.width }))
+  )
 }
 
 /**
@@ -192,21 +177,15 @@ function belongsToSameRow(item: PdfTextItem, row: PdfTextItem[]): boolean {
   // envelope: the envelope grows every time an item joins and a tall display
   // line would otherwise swallow every smaller line below it.
   const itemHeight = Math.max(item.height, 1)
-  const minHeight = Math.min(profile.height, itemHeight)
-  const tolerance = Math.max(2, minHeight * ROW_TOLERANCE_FACTOR)
-  const overlapTolerance = Math.max(2, minHeight * ROW_OVERLAP_FACTOR)
   const itemCentre = item.top + itemHeight / 2
-  const verticalOverlap = verticalOverlapLength(
-    profile.top,
-    profile.top + profile.height,
-    item.top,
-    item.top + itemHeight
-  )
-  const centreTolerance = Math.max(tolerance, minHeight * 0.7)
-  return (
-    Math.abs(item.top - profile.top) <= tolerance ||
-    (verticalOverlap >= overlapTolerance &&
-      Math.abs(itemCentre - profile.centre) <= centreTolerance)
+  return verticalBandsShareRow(
+    {
+      top: profile.top,
+      bottom: profile.top + profile.height,
+      height: profile.height,
+      centre: profile.centre
+    },
+    { top: item.top, bottom: item.top + itemHeight, height: itemHeight, centre: itemCentre }
   )
 }
 

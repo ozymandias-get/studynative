@@ -242,7 +242,7 @@ describe('createPdfDocumentManager', () => {
   })
 
   describe('pages', () => {
-    it('caches pages within one document', async () => {
+    it('delegates page lookups to the active document', async () => {
       const doc = makeDocument()
       mocks.getDocument.mockReturnValue(resolvedTask(doc))
       const manager = createPdfDocumentManager()
@@ -252,7 +252,7 @@ describe('createPdfDocumentManager', () => {
       await manager.getPage(2)
 
       expect(doc.getPage).toHaveBeenCalledWith(2)
-      expect(doc.getPage).toHaveBeenCalledTimes(1)
+      expect(doc.getPage).toHaveBeenCalledTimes(2)
     })
 
     it('does not serve pages from a document that has been replaced', async () => {

@@ -1,11 +1,6 @@
 import { useCallback, useState } from 'react'
 
-interface CaptureRect {
-  left: number
-  top: number
-  width: number
-  height: number
-}
+import type { CaptureRect } from '../types'
 
 interface UseScreenshotReturn {
   isScreenshotMode: boolean

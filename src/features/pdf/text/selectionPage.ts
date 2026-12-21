@@ -10,7 +10,8 @@ import {
   findNativeTextLayer,
   findNativeTextLayerForPage,
   NATIVE_PAGE_ATTRIBUTE,
-  NATIVE_PAGE_SELECTOR
+  NATIVE_PAGE_SELECTOR,
+  NATIVE_TEXT_RUN_SELECTOR
 } from '../native/nativePdfDom'
 
 interface SelectionPageRange {
@@ -70,7 +71,7 @@ export function findLastTextLineRect(pageNumber: number): DOMRect | null {
     if (!pageEl) return null
     const layer = findNativeTextLayer(pageEl) ?? findNativeTextLayerForPage(document, pageNumber)
     const scope = (layer ?? pageEl) as Element
-    const spans = scope.querySelectorAll('span[role="presentation"], span')
+    const spans = scope.querySelectorAll(NATIVE_TEXT_RUN_SELECTOR)
     let best: DOMRect | null = null
     let bestTop = -Infinity
     for (const span of spans) {

@@ -28,16 +28,16 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 
 | Iliski turu        | Adet |
 | ------------------ | ---- |
-| dynamic            | 34   |
-| import             | 1686 |
-| mixed              | 102  |
+| dynamic            | 33   |
+| import             | 1690 |
+| mixed              | 101  |
 | mixed-reexport     | 5    |
 | re-export          | 98   |
-| type-only          | 500  |
-| type-only-reexport | 19   |
+| type-only          | 501  |
+| type-only-reexport | 20   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.
-- External paket kenari: **623**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
+- External paket kenari: **622**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
 
 ## Moduller arasi kenarlar
 
@@ -164,7 +164,6 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `src/features/ai/ui/AiSession.tsx`                         | `src/features/ai/ui/AiErrorView.tsx`                    |
 | `src/features/ai/ui/AiViewSurface.tsx`                     | `src/features/ai/ui/AiHomePage.tsx`                     |
 | `src/features/pdf/capture/usePdfCaptureActions.ts`         | `src/features/pdf/lib/renderPageToImage.ts`             |
-| `src/features/pdf/capture/usePdfCaptureActions.ts`         | `src/features/pdf/lib/renderPageToImage.ts`             |
 | `src/features/settings/ui/modal/settingsTabComponents.tsx` | `src/features/settings/ui/AboutTab.tsx`                 |
 | `src/features/settings/ui/modal/settingsTabComponents.tsx` | `src/features/settings/ui/AiLifecycleTab.tsx`           |
 | `src/features/settings/ui/modal/settingsTabComponents.tsx` | `src/features/settings/ui/GeneralTab.tsx`               |
@@ -193,7 +192,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `@tanstack/react-query`            | 15    |
 | `zustand`                          | 14    |
 | `react-dom`                        | 12    |
-| `pdfjs-dist`                       | 10    |
+| `pdfjs-dist`                       | 9     |
 | `@vitejs/plugin-react`             | 2     |
 | `@hugeicons/react`                 | 1     |
 | `@react-aria/utils`                | 1     |

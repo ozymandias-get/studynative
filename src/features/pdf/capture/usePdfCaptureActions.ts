@@ -49,8 +49,12 @@ import { readBlobAsDataUrl } from '@shared/lib/readBlobAsDataUrl'
 
 import { useCallback, useEffect, useRef } from 'react'
 
-import { captureCanvasAsBlob, DEFAULT_MAX_CANVAS_AREA } from './captureCanvasAsBlob'
+import { canvasToBlob, captureCanvasAsBlob, DEFAULT_MAX_CANVAS_AREA } from './captureCanvasAsBlob'
 import { findPageCanvas } from './findPageCanvas'
+
+async function loadRenderPageToImage() {
+  return import('../lib/renderPageToImage')
+}
 
 type CaptureMeta = Pick<AiDraftImageItem, 'page' | 'captureKind'> & {
   source?: AiDraftImageItem['source']
@@ -71,13 +75,12 @@ async function encodeCanvasToDataUrl(
   quality: number | undefined
 ): Promise<string | null> {
   if (typeof canvas.toBlob === 'function') {
-    const blob = await new Promise<Blob | null>((resolve) => {
-      try {
-        canvas.toBlob((result) => resolve(result), mime, quality)
-      } catch {
-        resolve(null)
-      }
-    })
+    let blob: Blob | null
+    try {
+      blob = await canvasToBlob(canvas, mime, quality)
+    } catch {
+      return null
+    }
     if (!blob) return null
 
     const dataUrl = await readBlobAsDataUrl(blob)
@@ -201,6 +204,17 @@ export function usePdfCaptureActions({
       Logger.info(
         `[PdfCapture] handleFullPageScreenshot triggered for page ${pageAtCaptureTime}, hasPdfUrl=${!!pdfUrlAtCaptureTime}`
       )
+      const handoffBlobUrl = (blobUrl: string) => {
+        // Ownership of the blob URL passes to `onFullPageCapture`; the
+        // draft queue revokes it when the item is removed or replaced.
+        // If the hand-off itself throws, the URL stays ours to revoke.
+        try {
+          onFullPageCapture(blobUrl, buildFullPageMeta(pageAtCaptureTime), actionPoint)
+        } catch (handoffError) {
+          URL.revokeObjectURL(blobUrl)
+          throw handoffError
+        }
+      }
       const handoffRenderedPageImage = async (rendered: {
         blob: Blob
         blobUrl: string
@@ -222,15 +236,7 @@ export function usePdfCaptureActions({
           return
         }
         if (!dataUrl) Logger.warn('[PdfCapture] The rendered blob could not be read')
-        // Ownership of the blob URL passes to `onFullPageCapture`; the
-        // draft queue revokes it when the item is removed or replaced.
-        // If the hand-off itself throws, the URL stays ours to revoke.
-        try {
-          onFullPageCapture(rendered.blobUrl, buildFullPageMeta(pageAtCaptureTime), actionPoint)
-        } catch (handoffError) {
-          URL.revokeObjectURL(rendered.blobUrl)
-          throw handoffError
-        }
+        handoffBlobUrl(rendered.blobUrl)
       }
 
       try {
@@ -239,7 +245,7 @@ export function usePdfCaptureActions({
         // bağımsız olarak metin ve mikroskop fotoğraflarının kristal netliğinde çıkmasını sağlar.
         if (pdfUrlAtCaptureTime) {
           try {
-            const { renderPageToImageFallback } = await import('../lib/renderPageToImage')
+            const { renderPageToImageFallback } = await loadRenderPageToImage()
             const rendered = await renderPageToImageFallback(
               pdfUrlAtCaptureTime,
               pageAtCaptureTime,
@@ -302,7 +308,7 @@ export function usePdfCaptureActions({
           // fast navigation, large document, or hidden viewer).
           if (pdfUrlAtCaptureTime) {
             try {
-              const { renderPageToImageFallback } = await import('../lib/renderPageToImage')
+              const { renderPageToImageFallback } = await loadRenderPageToImage()
               const rendered = await renderPageToImageFallback(
                 pdfUrlAtCaptureTime,
                 pageAtCaptureTime,
@@ -316,17 +322,8 @@ export function usePdfCaptureActions({
                 notifyCancelled()
                 return
               }
-              if (rendered?.blobUrl) {
-                try {
-                  onFullPageCapture(
-                    rendered.blobUrl,
-                    buildFullPageMeta(pageAtCaptureTime),
-                    actionPoint
-                  )
-                } catch (handoffError) {
-                  URL.revokeObjectURL(rendered.blobUrl)
-                  throw handoffError
-                }
+              if (rendered?.blob && rendered?.blobUrl) {
+                await handoffRenderedPageImage(rendered)
                 return
               }
             } catch (error) {
@@ -410,12 +407,7 @@ export function usePdfCaptureActions({
           }
           // Ownership of the blob URL passes with the hand-off; if the queue
           // rejects the item the URL is still ours to revoke.
-          try {
-            onFullPageCapture(result.blobUrl, buildFullPageMeta(pageAtCaptureTime), actionPoint)
-          } catch (handoffError) {
-            URL.revokeObjectURL(result.blobUrl)
-            throw handoffError
-          }
+          handoffBlobUrl(result.blobUrl)
         }
       } catch {
         if (isCurrentCapture()) showError('toast_capture_failed')
