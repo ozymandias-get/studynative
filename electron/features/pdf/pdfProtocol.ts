@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { app, dialog, protocol } from 'electron'
+import { app, dialog, protocol, session } from 'electron'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -34,6 +34,21 @@ interface PdfFileIdentity {
 }
 
 const pdfRegistry = new Map<string, PDFData>()
+
+/**
+ * Marker injected by the default session's webRequest bridge for PDF requests
+ * made by the app's own renderer.
+ *
+ * PDF.js loads non-http(s) URLs with XMLHttpRequest, and Chromium sends no
+ * Origin or Referer for an XHR from a packaged `file://` document to a custom
+ * scheme. The main app window and toast overlay share the default session;
+ * remote AI pages live in their own partitions, so a request that passes
+ * through this session is app-owned. The random per-process token keeps the
+ * protocol handler's origin gate intact for every other caller.
+ */
+const PDF_CLIENT_HEADER = 'x-studynative-pdf-client'
+const PDF_CLIENT_TOKEN = crypto.randomBytes(32).toString('hex')
+let pdfClientHeaderInstalled = false
 
 /**
  * Paths opened this session via PDF_REGISTER_PATH (drop/resume) or the file
@@ -303,7 +318,19 @@ function isAllowedPdfOrigin(origin: string, referer: string | null = null): bool
  * by default: only a top-level navigation is accepted, and a declared
  * cross-site request is always refused.
  */
+function hasPdfClientToken(headers: Headers): boolean {
+  const provided = headers.get(PDF_CLIENT_HEADER)
+  if (!provided || provided.length !== PDF_CLIENT_TOKEN.length) return false
+  try {
+    return crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(PDF_CLIENT_TOKEN))
+  } catch {
+    return false
+  }
+}
+
 function isAllowedPdfRequest(headers: Headers, requestReferrer?: string): boolean {
+  if (hasPdfClientToken(headers)) return true
+
   const origin = headers.get('origin')
   const headerReferer = headers.get('referer')
   // Electron can omit the Referer header for custom schemes while still
@@ -355,7 +382,28 @@ function ifNoneMatchMatches(headerValue: string | null, etag: string): boolean {
   return false
 }
 
+function installPdfClientHeaderInjection(): void {
+  if (pdfClientHeaderInstalled) return
+  const webRequest = session.defaultSession?.webRequest
+  if (!webRequest?.onBeforeSendHeaders) return
+  pdfClientHeaderInstalled = true
+
+  webRequest.onBeforeSendHeaders((details, callback) => {
+    if (!details.url.startsWith('local-pdf://')) {
+      callback({ requestHeaders: details.requestHeaders })
+      return
+    }
+    const requestHeaders = { ...details.requestHeaders }
+    for (const key of Object.keys(requestHeaders)) {
+      if (key.toLowerCase() === PDF_CLIENT_HEADER) delete requestHeaders[key]
+    }
+    requestHeaders[PDF_CLIENT_HEADER] = PDF_CLIENT_TOKEN
+    callback({ requestHeaders })
+  })
+}
+
 export function registerPdfProtocol() {
+  installPdfClientHeaderInjection()
   protocol.handle('local-pdf', async (request) => {
     try {
       const url = new URL(request.url)

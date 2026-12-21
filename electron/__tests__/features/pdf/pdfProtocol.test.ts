@@ -29,6 +29,13 @@ vi.mock('electron', () => ({
   app: {
     getPath,
     getAppPath: () => '/app'
+  },
+  session: {
+    defaultSession: {
+      webRequest: {
+        onBeforeSendHeaders: vi.fn()
+      }
+    }
   }
 }))
 

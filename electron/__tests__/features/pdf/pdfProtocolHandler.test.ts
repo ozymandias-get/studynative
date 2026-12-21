@@ -10,6 +10,8 @@ const TEST_APP_REFERER = pathToFileURL(path.join(TEST_APP_PATH, 'dist', 'index.h
 
 const protocolHandleMock = vi.fn()
 const ipcHandleMock = vi.fn()
+const onBeforeSendHeadersMock = vi.fn()
+const PDF_CLIENT_HEADER = 'x-studynative-pdf-client'
 const showOpenDialogMock = vi.fn()
 const getPathMock = vi.fn()
 const setItemMock = vi.fn()
@@ -39,6 +41,13 @@ vi.mock('electron', () => ({
   app: {
     getPath: getPathMock,
     getAppPath: () => TEST_APP_PATH
+  },
+  session: {
+    defaultSession: {
+      webRequest: {
+        onBeforeSendHeaders: onBeforeSendHeadersMock
+      }
+    }
   }
 }))
 
@@ -123,11 +132,36 @@ async function loadAndRegister() {
   return mod
 }
 
+type BeforeSendHeadersListener = (
+  details: { url: string; requestHeaders: Record<string, string> },
+  callback: (result: { requestHeaders: Record<string, string> }) => void
+) => void
+
+function getBeforeSendHeadersListener(): BeforeSendHeadersListener {
+  const listener = onBeforeSendHeadersMock.mock.calls.at(-1)?.[0]
+  if (typeof listener !== 'function') {
+    throw new Error('PDF client header listener not installed')
+  }
+  return listener as BeforeSendHeadersListener
+}
+
+function getInjectedPdfClientToken(): string {
+  let token = ''
+  getBeforeSendHeadersListener()(
+    { url: 'local-pdf://pdf_test', requestHeaders: {} },
+    ({ requestHeaders }) => {
+      token = requestHeaders[PDF_CLIENT_HEADER] ?? ''
+    }
+  )
+  return token
+}
+
 describe('local-pdf:// protocol handler', () => {
   beforeEach(() => {
     vi.resetModules()
     protocolHandleMock.mockReset()
     ipcHandleMock.mockReset()
+    onBeforeSendHeadersMock.mockReset()
     showOpenDialogMock.mockReset()
     getPathMock
       .mockReset()
@@ -449,6 +483,56 @@ describe('local-pdf:// protocol handler', () => {
 
       expect(response.status).toBe(403)
       expect(createReadStreamMock).not.toHaveBeenCalled()
+    })
+
+    it('accepts the default-session header token when packaged XHR omits origin and referer', async () => {
+      await loadAndRegister()
+      const streamUrl = await registerTestPdf('/test/file.pdf', { size: 1000 })
+      const token = getInjectedPdfClientToken()
+
+      expect(token).toMatch(/^[a-f0-9]{64}$/)
+      const response = await getProtocolHandler()(
+        makeRequest(streamUrl, { [PDF_CLIENT_HEADER]: token }, { withOrigin: false })
+      )
+      expect(response.status).toBe(200)
+    })
+
+    it('rejects a wrong or spoofed client token', async () => {
+      await loadAndRegister()
+      const streamUrl = await registerTestPdf('/test/file.pdf', { size: 1000 })
+
+      const response = await getProtocolHandler()(
+        makeRequest(streamUrl, { [PDF_CLIENT_HEADER]: 'spoofed' }, { withOrigin: false })
+      )
+      expect(response.status).toBe(403)
+      expect(createReadStreamMock).not.toHaveBeenCalled()
+    })
+
+    it('injects the client token only for local-pdf requests and replaces spoofed spellings', async () => {
+      await loadAndRegister()
+      const listener = getBeforeSendHeadersListener()
+      const getHeaders = (
+        url: string,
+        requestHeaders: Record<string, string>
+      ): Record<string, string> => {
+        let result: Record<string, string> = {}
+        listener({ url, requestHeaders }, (outcome) => {
+          result = outcome.requestHeaders
+        })
+        return result
+      }
+
+      const pdfHeaders = getHeaders('local-pdf://pdf_test', {
+        'X-StudyNative-Pdf-Client': 'spoofed',
+        Accept: '*/*'
+      })
+      expect(pdfHeaders[PDF_CLIENT_HEADER]).toMatch(/^[a-f0-9]{64}$/)
+      expect(pdfHeaders['X-StudyNative-Pdf-Client']).toBeUndefined()
+      expect(pdfHeaders.Accept).toBe('*/*')
+
+      expect(getHeaders('https://example.com/file', { Accept: '*/*' })).toEqual({
+        Accept: '*/*'
+      })
     })
 
     it('accepts an opaque origin only with a local app referer', async () => {
