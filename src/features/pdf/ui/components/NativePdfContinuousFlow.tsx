@@ -702,7 +702,7 @@ function NativePdfContinuousFlow({
       ref={scrollRef}
       data-native-pdf-scroll
       data-native-pdf-continuous="true"
-      className="pdf-canvas-container bg-surface flex flex-col items-start gap-4 overflow-auto py-4"
+      className="pdf-canvas-container bg-surface custom-scrollbar flex flex-col items-start gap-4 overflow-auto py-4"
       onScroll={handleScroll}
     >
       {pageNumbers.map((pageNumber) => (

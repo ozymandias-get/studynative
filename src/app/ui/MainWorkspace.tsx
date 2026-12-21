@@ -28,7 +28,6 @@ interface MainWorkspaceProps {
   handleLostPointerCapture: (e: ReactPointerEvent) => void
   handleResizerDoubleClick?: () => void
   onKeyboardResize?: (deltaPx: number) => void
-  isResizeReversed?: boolean
   isAiSurfaceMounted: boolean
   isResizing: boolean
   leftPanelProps: ComponentProps<typeof LeftPanel>
@@ -56,7 +55,6 @@ function MainWorkspace({
   handleLostPointerCapture,
   handleResizerDoubleClick,
   onKeyboardResize,
-  isResizeReversed,
   isAiSurfaceMounted,
   isResizing,
   leftPanelProps,
@@ -88,7 +86,7 @@ function MainWorkspace({
       <PanelResizer
         ref={resizerRef}
         panelWidthPercent={leftPanelWidth}
-        isResizeReversed={isResizeReversed}
+        isResizeReversed={isLayoutSwapped}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

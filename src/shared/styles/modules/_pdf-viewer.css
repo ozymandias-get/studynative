@@ -28,31 +28,11 @@
   }
 }
 
+/* `.custom-scrollbar` owns the 5px scrollbar visuals; PDF scroll containers keep
+   their original auto gutter so the page stays horizontally centred. */
+
 .pdf-viewer-container [data-native-pdf-scroll] {
-  scrollbar-width: thin;
-  scrollbar-color: var(--app-scrollbar-thumb) transparent;
-}
-
-.pdf-viewer-container ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-
-.pdf-viewer-container ::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.pdf-viewer-container ::-webkit-scrollbar-thumb {
-  background: var(--app-scrollbar-thumb);
-  border-radius: 3px;
-}
-
-.pdf-viewer-container ::-webkit-scrollbar-thumb:hover {
-  background: var(--app-scrollbar-thumb-hover);
-}
-
-.pdf-viewer-container ::-webkit-scrollbar-corner {
-  background: transparent;
+  scrollbar-gutter: auto;
 }
 
 /* ── Pan mode owns the pointer ────────────────────────────────────────

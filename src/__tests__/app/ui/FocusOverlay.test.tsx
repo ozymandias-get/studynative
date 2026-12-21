@@ -117,7 +117,6 @@ describe('FocusOverlay', () => {
         mode="ai"
         onClose={vi.fn()}
         isAiSurfaceMounted
-        isResizing={false}
         isAiSurfaceActive
         aiViewSurfaceState={surfaceState}
       />
@@ -140,7 +139,6 @@ describe('FocusOverlay', () => {
         mode="ai"
         onClose={vi.fn()}
         isAiSurfaceMounted={false}
-        isResizing={false}
         isAiSurfaceActive
         aiViewSurfaceState={surfaceState}
       />
@@ -156,7 +154,6 @@ describe('FocusOverlay', () => {
         mode="pdf"
         onClose={vi.fn()}
         isAiSurfaceMounted
-        isResizing={false}
         isAiSurfaceActive
         aiViewSurfaceState={surfaceState}
       />
@@ -174,7 +171,6 @@ describe('FocusOverlay', () => {
         mode="ai"
         onClose={onClose}
         isAiSurfaceMounted
-        isResizing={false}
         isAiSurfaceActive
         aiViewSurfaceState={surfaceState}
       />
@@ -190,7 +186,6 @@ describe('FocusOverlay', () => {
         mode="ai"
         onClose={onClose}
         isAiSurfaceMounted
-        isResizing={false}
         isAiSurfaceActive
         aiViewSurfaceState={surfaceState}
       />
@@ -268,7 +263,6 @@ describe('FocusOverlay', () => {
         mode="ai"
         onClose={onClose}
         isAiSurfaceMounted
-        isResizing={false}
         isAiSurfaceActive
         aiViewSurfaceState={surfaceState}
       />
@@ -303,7 +297,6 @@ describe('FocusOverlay', () => {
           mode="ai"
           onClose={onClose}
           isAiSurfaceMounted
-          isResizing={false}
           isAiSurfaceActive
           aiViewSurfaceState={surfaceState}
         />
@@ -328,7 +321,6 @@ describe('FocusOverlay', () => {
           mode="ai"
           onClose={vi.fn()}
           isAiSurfaceMounted
-          isResizing={false}
           isAiSurfaceActive
           aiViewSurfaceState={surfaceState}
         />

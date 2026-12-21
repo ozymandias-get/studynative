@@ -1,3 +1,4 @@
+import { TabCloseContextMenu } from '@app/components/ui/tab-close-context-menu'
 import { useAppearance } from '@app/providers'
 import { useTabStripReorder, useTabStripRoving } from '@shared/hooks'
 import { TabStripHomeButton, ToolbarButton } from '@shared/ui/components/primitives'
@@ -32,7 +33,6 @@ import {
   getPdfTabStripChromeWidth,
   resolveVisiblePdfTabCount
 } from './pdfTabStripUtils'
-import TabContextMenu from './TabContextMenu'
 import { usePdfTabStripDerived } from './usePdfTabStripDerived'
 import { getResizeObserverInlineSize } from './usePdfViewerLayout'
 
@@ -76,6 +76,7 @@ function PdfTabStrip({
   const focusMode = useAppearance((s) => s.focusMode)
   const toggleFocusMode = useAppearance((s) => s.toggleFocusMode)
   const rowRef = useRef<HTMLDivElement>(null)
+  const contextMenuRef = useRef<HTMLDivElement | null>(null)
   const contextMenuTriggerRef = useRef<HTMLElement | null>(null)
   const tabsRef = useRef(tabs)
   tabsRef.current = tabs
@@ -303,12 +304,16 @@ function PdfTabStrip({
         </div>
       </div>
 
-      <TabContextMenu
+      <TabCloseContextMenu
         contextMenu={contextMenu}
-        tab={contextMenuTab}
+        tabId={contextMenuTab?.id}
+        contextMenuRef={contextMenuRef}
+        triggerRef={contextMenuTriggerRef}
+        closeLabel={t('tab_close', { defaultValue: 'Close' })}
+        occlusionTarget="pdf"
+        id="tab-context-menu"
         onCloseTab={onCloseTab}
         onDismiss={() => setContextMenu(null)}
-        triggerRef={contextMenuTriggerRef}
       />
     </div>
   )

@@ -1,7 +1,7 @@
-import { Kbd } from '@app/components/ui/kbd'
 import { cn } from '@shared/lib/uiUtils'
 import {
   IconButton,
+  Kbd,
   Tooltip,
   TooltipContent,
   TooltipTrigger

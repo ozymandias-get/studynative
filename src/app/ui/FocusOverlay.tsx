@@ -1,8 +1,7 @@
 import type { AiViewSurfaceState } from '@features/ai/viewState'
 
-import { Kbd } from '@app/components/ui/kbd'
 import { trapTabFocusInContainer, useIsAnyDialogOpen } from '@shared/hooks'
-import { InlineSpinner } from '@shared/ui/components/primitives'
+import { InlineSpinner, Kbd } from '@shared/ui/components/primitives'
 import ErrorBoundary from '@ui/components/ErrorBoundary'
 import PanelLoadingPlaceholder from '@ui/components/PanelLoadingPlaceholder'
 
@@ -36,7 +35,6 @@ interface FocusOverlayProps {
   onRelinkPdf?: (oldPath: string) => Promise<boolean>
   // AI mode wiring
   isAiSurfaceMounted: boolean
-  isResizing: boolean
   isAiSurfaceActive: boolean
   aiViewSurfaceState: AiViewSurfaceState
   onOpenSettings?: (tab?: string) => void
@@ -110,7 +108,6 @@ function FocusOverlay({
   onClose,
   onRelinkPdf,
   isAiSurfaceMounted,
-  isResizing,
   isAiSurfaceActive,
   aiViewSurfaceState,
   onOpenSettings
@@ -219,12 +216,15 @@ function FocusOverlay({
     }
   }, [])
 
-  const handleBackdropClick = useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (event.target === event.currentTarget) handleCloseRequest()
-    },
-    [handleCloseRequest]
-  )
+  useEffect(() => {
+    const node = overlayRef.current
+    if (!node) return
+    const handleBackdropClick = (event: MouseEvent) => {
+      if (event.target === node) handleCloseRequest()
+    }
+    node.addEventListener('click', handleBackdropClick)
+    return () => node.removeEventListener('click', handleBackdropClick)
+  }, [handleCloseRequest])
 
   const closeLabel = t('focus_close_aria')
   const focusTitle = mode === 'pdf' ? t('pdf_documents') : t('ai_chat')
@@ -237,13 +237,6 @@ function FocusOverlay({
       aria-modal="true"
       aria-labelledby={focusTitleId}
       tabIndex={-1}
-      onClick={handleBackdropClick}
-      onKeyDown={(event) => {
-        // The document-level handler owns Escape (it has to ignore inputs and
-        // nested menus first); this listener only satisfies the dialog element's
-        // keyboard contract.
-        if (event.key === 'Escape' && event.target === event.currentTarget) handleCloseRequest()
-      }}
       className="animate-app-enter z-modal"
       style={BACKDROP_STYLE}
     >
@@ -303,7 +296,7 @@ function FocusOverlay({
               ) : isAiSurfaceMounted ? (
                 <AiViewSurface
                   isFocusMode
-                  isResizing={isResizing}
+                  isResizing={false}
                   isSurfaceActive={isAiSurfaceActive}
                   isRevealInProgress={!isRevealSettled}
                   surfaceState={aiViewSurfaceState}

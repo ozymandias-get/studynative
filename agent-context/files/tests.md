@@ -170,7 +170,7 @@
 - `src/__tests__/app/ui/CaptureChoiceMenu.test.tsx` — `renderer-tests` — Test suite: CaptureChoiceMenu (5 evidence target(s)) (structural) — exports: — — tests: — — 522 lines
 - `src/__tests__/app/ui/DraftOverflowMenu.test.tsx` — `renderer-tests` — Test suite: DraftOverflowMenu (3 evidence target(s)) (structural) — exports: — — tests: — — 100 lines
 - `src/__tests__/app/ui/DraftSendControls.test.tsx` — `renderer-tests` — Test suite: DraftSendControls (2 evidence target(s)) (structural) — exports: — — tests: — — 79 lines
-- `src/__tests__/app/ui/FocusOverlay.test.tsx` — `renderer-tests` — Test suite: FocusOverlay (7 evidence target(s)) (structural) — exports: — — tests: — — 353 lines
+- `src/__tests__/app/ui/FocusOverlay.test.tsx` — `renderer-tests` — Test suite: FocusOverlay (7 evidence target(s)) (structural) — exports: — — tests: — — 345 lines
 - `src/__tests__/app/ui/MainWorkspace.test.tsx` — `renderer-tests` — Test suite: MainWorkspace (5 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
 - `src/__tests__/app/ui/PanelResizer.test.tsx` — `renderer-tests` — Test suite: PanelResizer (1 evidence target(s)) (structural) — exports: — — tests: — — 114 lines
 - `src/__tests__/app/ui/SettingsModalHost.test.tsx` — `renderer-tests` — Test suite: SettingsModalHost native view occlusion (4 evidence target(s)) (structural) — exports: — — tests: — — 159 lines

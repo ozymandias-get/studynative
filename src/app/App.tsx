@@ -170,7 +170,6 @@ function App() {
           handleLostPointerCapture={handleLostPointerCapture}
           handleResizerDoubleClick={handleResizerDoubleClick}
           onKeyboardResize={nudgeLeftPanelWidth}
-          isResizeReversed={isLayoutSwapped}
           isAiSurfaceMounted={isAiSurfaceMounted}
           isResizing={isResizing}
           leftPanelProps={leftPanelProps}
@@ -198,7 +197,6 @@ function App() {
             onClose={focus.close}
             onRelinkPdf={leftPanelProps.onRelinkPdf}
             isAiSurfaceMounted={isAiSurfaceMounted}
-            isResizing={false}
             isAiSurfaceActive={isAiFocusSurface}
             aiViewSurfaceState={aiViewSurfaceState}
             onOpenSettings={handleOpenSettings}

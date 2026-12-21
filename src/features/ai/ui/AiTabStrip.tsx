@@ -1,3 +1,4 @@
+import { TabCloseContextMenu } from '@app/components/ui/tab-close-context-menu'
 import { useAppearance } from '@app/providers'
 import {
   useAiContentHostActions,
@@ -22,8 +23,6 @@ import { useTranslation } from 'react-i18next'
 
 import { createPinnedAiProject, savePinnedAiProject } from '../lib/pinnedProjects'
 import AiOverflowMenu from './aiTabStrip/AiOverflowMenu'
-import AiTabContextMenu from './aiTabStrip/AiTabContextMenu'
-import AiTabStripIconButton from './aiTabStrip/AiTabStripIconButton'
 import AiVisibleTabButton from './aiTabStrip/AiVisibleTabButton'
 import PinAiProjectDialog from './aiTabStrip/PinAiProjectDialog'
 import { useAiTabStripState } from './aiTabStrip/useAiTabStripState'
@@ -170,18 +169,20 @@ function AiTabStrip({
           onClick={onShowHome}
         />
 
-        <AiTabStripIconButton
+        <ToolbarButton
           icon={RefreshIcon}
           disabled={Boolean(isShowingHome) || tabs.length === 0 || !hasActiveContent}
-          title={t('ai_home.refresh_page')}
+          size="compact"
+          tooltip={t('ai_home.refresh_page')}
           tooltipSide="top"
           onClick={reloadActiveContent}
         />
 
-        <AiTabStripIconButton
+        <ToolbarButton
           icon={PinIcon}
           disabled={tabs.length === 0}
-          title={t('ai_home.pin_project')}
+          size="compact"
+          tooltip={t('ai_home.pin_project')}
           tooltipSide="top"
           onClick={handleOpenPin}
         />
@@ -257,13 +258,13 @@ function AiTabStrip({
         )}
       </div>
 
-      <AiTabContextMenu
+      <TabCloseContextMenu
         contextMenu={state.contextMenu}
-        contextMenuTab={state.contextMenuTab}
-        tabsCount={tabs.length}
+        tabId={state.contextMenuTab?.id}
         contextMenuRef={refs.contextMenuRef}
         triggerRef={refs.contextMenuTriggerRef}
-        tr={helpers.tr}
+        closeLabel={helpers.tr('tab_close', 'Close')}
+        occlusionTarget="ai"
         onCloseTab={closeTab}
         onDismiss={handleDismissContextMenu}
       />

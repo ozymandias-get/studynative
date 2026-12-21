@@ -66,10 +66,6 @@ const SettingsModal = memo(function SettingsModal({
 
   const { containerRef, isCompact } = useSettingsSidebarLayout(isOpen)
 
-  if (!isOpen) {
-    return null
-  }
-
   return (
     <>
       <DialogBackdrop

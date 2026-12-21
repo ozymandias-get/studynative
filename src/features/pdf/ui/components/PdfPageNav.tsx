@@ -3,7 +3,6 @@ import { cn } from '@shared/lib/uiUtils'
 import {
   Button,
   IconButton,
-  ToolbarGroup,
   Tooltip,
   TooltipContent,
   TooltipTrigger
@@ -206,7 +205,7 @@ function PdfPageNav({
     currentPage >= totalPages ? `${t('next_page')} — ${t('last_page_reached')}` : t('next_page')
 
   return (
-    <ToolbarGroup className="border-border/80 bg-surface-secondary/70">
+    <div className="border-border/80 bg-surface-secondary/70 flex items-center gap-0.5 rounded-lg border p-0.5">
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="inline-flex items-center justify-center">
@@ -354,7 +353,7 @@ function PdfPageNav({
         </TooltipTrigger>
         <TooltipContent>{nextTooltip}</TooltipContent>
       </Tooltip>
-    </ToolbarGroup>
+    </div>
   )
 }
 

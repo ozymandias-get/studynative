@@ -13,7 +13,6 @@ export { TabOverflowMenuShell } from './TabOverflowMenuShell'
 export { TabPill, TabPillContainer, TabPillIcon, TabPillLabel } from './TabPill'
 export { TabStripHomeButton } from './TabStripHomeButton'
 export { ToolbarButton } from './ToolbarButton'
-export { ToolbarGroup } from './ToolbarGroup'
 export {
   Kbd,
   Tooltip,

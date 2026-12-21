@@ -46,7 +46,7 @@ function setBodyResizingState(isResizing: boolean) {
   }
 }
 
-function calculatePanelBounds(
+export function calculatePanelBounds(
   containerWidth: number,
   resizerWidth: number,
   minLeft: number,
@@ -77,7 +77,7 @@ function clampPanelPercentage(
   return containerWidth > 0 ? (clampedWidthPx / containerWidth) * 100 : currentPercentage
 }
 
-interface PanelContainerRect {
+export interface PanelContainerRect {
   left: number
   right: number
   width: number
@@ -97,8 +97,11 @@ interface PanelContainerRect {
  */
 const panelPaddingCache = new WeakMap<HTMLElement, { left: number; right: number }>()
 
-function measurePanelContainer(leftPanel: HTMLElement | null): PanelContainerRect | null {
-  const parent = leftPanel?.parentElement
+export function invalidatePanelContainerMeasurement(parent: HTMLElement | null): void {
+  if (parent) panelPaddingCache.delete(parent)
+}
+
+export function measurePanelContainer(parent: HTMLElement | null): PanelContainerRect | null {
   if (!parent || typeof window === 'undefined') return null
 
   const rect = parent.getBoundingClientRect()
@@ -120,8 +123,8 @@ function measurePanelContainer(leftPanel: HTMLElement | null): PanelContainerRec
   }
 }
 
-function getPanelContainerWidth(leftPanel: HTMLElement | null): number {
-  const measured = measurePanelContainer(leftPanel)
+function getPanelContainerWidth(parent: HTMLElement | null): number {
+  const measured = measurePanelContainer(parent)
   if (measured) return measured.width
   return typeof window !== 'undefined' ? window.innerWidth : 1200
 }
@@ -167,7 +170,7 @@ export function usePanelResize({
   const observedParentRef = useRef<HTMLElement | null>(null)
 
   const applyContainerWidth = useCallback(() => {
-    const nextWidth = getPanelContainerWidth(leftPanelRef.current)
+    const nextWidth = getPanelContainerWidth(leftPanelRef.current?.parentElement ?? null)
     setContainerWidth((previous) => (Math.abs(previous - nextWidth) < 0.5 ? previous : nextWidth))
   }, [])
 
@@ -254,7 +257,7 @@ export function usePanelResize({
     const node = leftPanelRef.current
     if (!isResizingRef.current || !node) return
 
-    const width = getPanelContainerWidth(node)
+    const width = getPanelContainerWidth(node.parentElement)
     const bounds = calculatePanelBounds(width, effectiveResizerWidth, minLeft, minRight)
     const nextWidth = clampPanelPercentage(
       pendingWidthRef.current,
@@ -330,7 +333,7 @@ export function usePanelResize({
       if (!isResizingRef.current) return
 
       const container =
-        measurePanelContainer(leftPanelRef.current) ??
+        measurePanelContainer(leftPanelRef.current?.parentElement ?? null) ??
         ({
           left: 0,
           right: window.innerWidth,
@@ -388,7 +391,9 @@ export function usePanelResize({
 
   const nudgeLeftPanelWidth = useCallback(
     (deltaPx: number) => {
-      const currentContainerWidth = getPanelContainerWidth(leftPanelRef.current)
+      const currentContainerWidth = getPanelContainerWidth(
+        leftPanelRef.current?.parentElement ?? null
+      )
       const bounds = calculatePanelBounds(
         currentContainerWidth,
         effectiveResizerWidth,

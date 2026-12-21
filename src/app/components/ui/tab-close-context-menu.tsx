@@ -1,6 +1,5 @@
 import { MenuItem, MenuSurface } from '@app/components/ui/menu'
 import { useMenuKeyboardNavigation } from '@app/components/ui/useMenuKeyboardNavigation'
-import type { Tab } from '@app/providers/ai-context'
 import { useContextMenuPosition, useNativeViewOcclusion } from '@shared/hooks'
 import { TabContextMenuShell } from '@shared/ui/components/primitives'
 import { AppIcon } from '@ui/components/Icons'
@@ -8,63 +7,59 @@ import { AppIcon } from '@ui/components/Icons'
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { memo, type RefObject } from 'react'
 
-import type { ContextMenuState } from './types'
-
-interface AiTabContextMenuProps {
-  contextMenu: ContextMenuState | null
-  contextMenuTab?: Tab
-  /** Kept for callers; the last remaining tab can be closed from the menu too. */
-  tabsCount?: number
+interface TabCloseContextMenuProps {
+  contextMenu: { tabId: string; x: number; y: number } | null
+  tabId?: string
   contextMenuRef: RefObject<HTMLDivElement | null>
   triggerRef?: RefObject<HTMLElement | null>
-  tr: (key: string, fallback: string) => string
+  closeLabel: string
+  occlusionTarget: 'pdf' | 'ai'
+  id?: string
   onCloseTab: (tabId: string) => void
   onDismiss: () => void
 }
 
-function AiTabContextMenu({
+const TabCloseContextMenu = memo(function TabCloseContextMenu({
   contextMenu,
-  contextMenuTab,
+  tabId,
   contextMenuRef,
   triggerRef,
-  tr,
+  closeLabel,
+  occlusionTarget,
+  id,
   onCloseTab,
   onDismiss
-}: AiTabContextMenuProps) {
-  const setContextMenuRef = useMenuKeyboardNavigation(contextMenuRef, {
+}: TabCloseContextMenuProps) {
+  const setMenuRef = useMenuKeyboardNavigation(contextMenuRef, {
     onClose: onDismiss,
     triggerRef
   })
-  // The strip is the topmost DOM row, but the menu may extend below it. Release
-  // the AI managed view while the menu is open so the native page cannot paint
-  // over the menu surface.
-  useNativeViewOcclusion(Boolean(contextMenu && contextMenuTab), 'ai')
+  useNativeViewOcclusion(Boolean(contextMenu && tabId), occlusionTarget)
   const position = useContextMenuPosition(contextMenu, contextMenuRef)
 
-  if (!contextMenu || !contextMenuTab) {
-    return null
-  }
+  if (!contextMenu || !tabId) return null
 
   return (
     <TabContextMenuShell
       contextMenu={contextMenu}
       position={position}
-      setMenuRef={setContextMenuRef}
+      setMenuRef={setMenuRef}
+      id={id}
     >
       <MenuSurface className="min-w-[160px]">
         <MenuItem
           danger
           icon={<AppIcon icon={Cancel01Icon} size={16} className="text-danger" />}
           onClick={() => {
-            onCloseTab(contextMenuTab.id)
+            onCloseTab(tabId)
             onDismiss()
           }}
         >
-          {tr('tab_close', 'Close')}
+          {closeLabel}
         </MenuItem>
       </MenuSurface>
     </TabContextMenuShell>
   )
-}
+})
 
-export default memo(AiTabContextMenu)
+export { TabCloseContextMenu }

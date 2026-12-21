@@ -2,22 +2,22 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3255** (public: **2262**, internal: **993**)
+Toplam sembol: **3249** (public: **2260**, internal: **989**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1796 |
-| Component     | 258  |
-| Interface     | 251  |
+| Function      | 1797 |
+| Component     | 254  |
+| Interface     | 252  |
 | Constant      | 247  |
-| ReExport      | 185  |
+| ReExport      | 182  |
 | Hook          | 152  |
 | Type          | 127  |
 | Method        | 71   |
 | TypeReExport  | 67   |
-| DefaultExport | 56   |
+| DefaultExport | 55   |
 | Class         | 14   |
 | Context       | 8    |
 | StarReExport  | 8    |
@@ -29,7 +29,7 @@ Toplam sembol: **3255** (public: **2262**, internal: **993**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3255   |
+| `undefined` | 3249   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -100,7 +100,7 @@ Toplam sembol: **3255** (public: **2262**, internal: **993**)
 
 ### `src/features/pdf/viewer.ts`
 
-- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:317`
+- `PdfTabStrip` — ReExport (line 8) -> `src/features/pdf/ui/components/PdfTabStrip.tsx:322`
 - `PdfViewer` — ReExport (line 9) -> `src/features/pdf/ui/components/PdfViewer.tsx:132`
 
 ### `src/features/pdf/types.ts`
@@ -112,7 +112,7 @@ Toplam sembol: **3255** (public: **2262**, internal: **993**)
 
 ### `src/features/settings/index.ts`
 
-- `SettingsModal` — ReExport (line 1) -> `src/features/settings/ui/SettingsModal.tsx:147`
+- `SettingsModal` — ReExport (line 1) -> `src/features/settings/ui/SettingsModal.tsx:143`
 
 ### `src/features/screenshot/index.ts`
 
@@ -148,7 +148,7 @@ Toplam sembol: **3255** (public: **2262**, internal: **993**)
 - `useLocalStorage` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:193`
 - `useLocalStorageBoolean` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:237`
 - `useLocalStorageString` — ReExport (line 22) -> `src/shared/hooks/useLocalStorage.ts:203`
-- `usePanelResize` — ReExport (line 23) -> `src/shared/hooks/usePanelResize.ts:151`
+- `usePanelResize` — ReExport (line 23) -> `src/shared/hooks/usePanelResize.ts:154`
 - `useTabOverflowMenu` — ReExport (line 24) -> `src/shared/hooks/useTabOverflowMenu.ts:12`
 - `TAB_DRAG_ID_ATTR` — ReExport (line 25) -> `src/shared/hooks/useTabStripReorder.ts:15`
 - `useTabStripReorder` — ReExport (line 25) -> `src/shared/hooks/useTabStripReorder.ts:35`
@@ -161,7 +161,7 @@ Toplam sembol: **3255** (public: **2262**, internal: **993**)
 - `IconButton` — ReExport (line 3) -> `src/shared/ui/components/primitives/icon-button.tsx:13`
 - `IconBadge` — ReExport (line 4) -> `src/shared/ui/components/primitives/IconBadge.tsx:40`
 - `InlineSpinner` — ReExport (line 5) -> `src/shared/ui/components/primitives/InlineSpinner.tsx:21`
-- `ListItemCard` — ReExport (line 6) -> `src/shared/ui/components/primitives/ListItemCard.tsx:74`
+- `ListItemCard` — ReExport (line 6) -> `src/shared/ui/components/primitives/ListItemCard.tsx:48`
 - `SettingsRowIcon` — ReExport (line 7) -> `src/shared/ui/components/primitives/SettingsRow.tsx:9`
 - `SettingsSection` — ReExport (line 8) -> `src/shared/ui/components/primitives/SettingsSection.tsx:100`
 - `SettingsTabIcon` — ReExport (line 9) -> `src/shared/ui/components/primitives/SettingsTabIcon.tsx:29`
@@ -174,13 +174,12 @@ Toplam sembol: **3255** (public: **2262**, internal: **993**)
 - `TabPillLabel` — ReExport (line 13) -> `src/shared/ui/components/primitives/TabPill.tsx:72`
 - `TabStripHomeButton` — ReExport (line 14) -> `src/shared/ui/components/primitives/TabStripHomeButton.tsx:17`
 - `ToolbarButton` — ReExport (line 15) -> `src/shared/ui/components/primitives/ToolbarButton.tsx:41`
-- `ToolbarGroup` — ReExport (line 16) -> `src/shared/ui/components/primitives/ToolbarGroup.tsx:9`
-- `Kbd` — ReExport (line 18) -> `src/shared/ui/components/primitives/tooltip.tsx:492`
-- `Tooltip` — ReExport (line 19) -> `src/shared/ui/components/primitives/tooltip.tsx:350`
-- `TooltipContent` — ReExport (line 20) -> `src/shared/ui/components/primitives/tooltip.tsx:285`
-- `TooltipProvider` — ReExport (line 21) -> `src/shared/ui/components/primitives/tooltip.tsx:127`
-- `TooltipTrigger` — ReExport (line 22) -> `src/shared/ui/components/primitives/tooltip.tsx:155`
-- `WithTooltip` — ReExport (line 23) -> `src/shared/ui/components/primitives/tooltip.tsx:434`
+- `Kbd` — ReExport (line 17) -> `src/shared/ui/components/primitives/tooltip.tsx:492`
+- `Tooltip` — ReExport (line 18) -> `src/shared/ui/components/primitives/tooltip.tsx:350`
+- `TooltipContent` — ReExport (line 19) -> `src/shared/ui/components/primitives/tooltip.tsx:285`
+- `TooltipProvider` — ReExport (line 20) -> `src/shared/ui/components/primitives/tooltip.tsx:127`
+- `TooltipTrigger` — ReExport (line 21) -> `src/shared/ui/components/primitives/tooltip.tsx:155`
+- `WithTooltip` — ReExport (line 22) -> `src/shared/ui/components/primitives/tooltip.tsx:434`
 
 ### `shared/types/index.ts`
 

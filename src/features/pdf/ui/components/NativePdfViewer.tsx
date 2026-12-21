@@ -291,7 +291,7 @@ function NativePdfViewer({
   return (
     <div
       data-native-pdf-scroll
-      className="pdf-canvas-container bg-surface flex items-start overflow-auto"
+      className="pdf-canvas-container bg-surface custom-scrollbar flex items-start overflow-auto"
     >
       {/*
         `m-auto` is the whole centering contract, and it lives on the page wrapper

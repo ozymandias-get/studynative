@@ -1,8 +1,8 @@
 # FILE INDEX — Renderer app shell, shared layer and platform bridge
 
-288 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+286 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
-- `src/app/App.tsx` — `app-shell` — Renderer composition root: providers, workspace/focus overlays and draft layers (verified) — exports: `default` — tests: `src/__tests__/app/App.onboarding.test.tsx` — 301 lines
+- `src/app/App.tsx` — `app-shell` — Renderer composition root: providers, workspace/focus overlays and draft layers (verified) — exports: `default` — tests: `src/__tests__/app/App.onboarding.test.tsx` — 299 lines
 - `src/app/components/BrowserFallback.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 59 lines
 - `src/app/components/Toast/ToastCard.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 36 lines
 - `src/app/components/Toast/ToastContainer.tsx` — `app-shell` — Structural summary — exports default export (default) (structural) — exports: `default` — tests: `src/__tests__/app/components/Toast/ToastContainer.overlay.test.tsx`, `src/__tests__/app/components/Toast/ToastContainer.test.tsx` — 267 lines
@@ -14,12 +14,12 @@
 - `src/app/components/ui/confirm-dialog.tsx` — `app-shell` — Structural summary — exports components (ConfirmDialog) (structural) — exports: `ConfirmDialog` — tests: `src/__tests__/app/components/ui/confirm-dialog.test.tsx` — 55 lines
 - `src/app/components/ui/dialog.tsx` — `app-shell` — Structural summary — exports components (Dialog, DialogBackdrop, DialogDescription, DialogFooter, …) (structural) — exports: `Dialog`, `DialogBackdrop`, `DialogDescription`, `DialogFooter`, `DialogTitle` — tests: `src/__tests__/app/components/ui/dialogEscapeOwnership.test.tsx` — 111 lines
 - `src/app/components/ui/input.tsx` — `app-shell` — Structural summary — exports components (Input) (structural) — exports: `Input` — tests: — — 31 lines
-- `src/app/components/ui/kbd.tsx` — `app-shell` — Module re-exporting 1 public symbol(s) from other modules (structural) — exports: `Kbd` — tests: — — 2 lines
 - `src/app/components/ui/label.tsx` — `app-shell` — Structural summary — exports components (Label) (structural) — exports: `Label` — tests: — — 19 lines
 - `src/app/components/ui/magic-card.tsx` — `app-shell` — Structural summary — exports components (MagicCard) (structural) — exports: `MagicCard` — tests: — — 33 lines
 - `src/app/components/ui/menu.tsx` — `app-shell` — Structural summary — exports components (MenuItem, MenuSeparator); constants (MenuSurface) (structural) — exports: `MenuItem`, `MenuSeparator`, `MenuSurface` — tests: `src/__tests__/app/components/ui/dialogEscapeOwnership.test.tsx`, `src/__tests__/app/components/ui/menu.test.tsx` — 103 lines
 - `src/app/components/ui/separator.tsx` — `app-shell` — Structural summary — exports components (Separator) (structural) — exports: `Separator` — tests: — — 27 lines
 - `src/app/components/ui/switch.tsx` — `app-shell` — Structural summary — exports constants (Switch) (structural) — exports: `Switch` — tests: `src/__tests__/app/components/ui/switch.test.tsx` — 87 lines
+- `src/app/components/ui/tab-close-context-menu.tsx` — `app-shell` — Structural summary — exports components (TabCloseContextMenu) (structural) — exports: `TabCloseContextMenu` — tests: — — 66 lines
 - `src/app/components/ui/textarea.tsx` — `app-shell` — Structural summary — exports constants (Textarea) (structural) — exports: `Textarea` — tests: — — 34 lines
 - `src/app/components/ui/useMenuKeyboardNavigation.ts` — `app-shell` — Structural summary — exports hooks (useMenuKeyboardNavigation) (structural) — exports: `useMenuKeyboardNavigation` — tests: `src/__tests__/app/components/ui/dialogEscapeOwnership.test.tsx`, `src/__tests__/app/components/ui/useMenuKeyboardNavigation.test.tsx` — 178 lines
 - `src/app/effects/AppEffects.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/effects/AppEffects.test.tsx` — 97 lines
@@ -62,9 +62,9 @@
 - `src/app/ui/AiSendComposer.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/AiSendComposer.test.tsx`, `src/__tests__/app/ui/draftPdfIntegration.test.tsx` — 542 lines
 - `src/app/ui/AutoSendTogglePill.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/DraftSendControls.test.tsx` — 67 lines
 - `src/app/ui/CaptureChoiceMenu.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/CaptureChoiceMenu.test.tsx`, `src/__tests__/app/ui/captureIdentity.test.tsx` — 432 lines
-- `src/app/ui/FocusOverlay.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/FocusOverlay.test.tsx` — 324 lines
-- `src/app/ui/MainWorkspace.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/MainWorkspace.test.tsx` — 122 lines
-- `src/app/ui/PanelResizer.tsx` — `app-shell` — Structural summary — exports default export (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/PanelResizer.test.tsx` — 189 lines
+- `src/app/ui/FocusOverlay.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/FocusOverlay.test.tsx` — 317 lines
+- `src/app/ui/MainWorkspace.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/MainWorkspace.test.tsx` — 120 lines
+- `src/app/ui/PanelResizer.tsx` — `app-shell` — Structural summary — exports default export (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/PanelResizer.test.tsx` — 190 lines
 - `src/app/ui/SettingsModalHost.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/app/ui/SettingsModalHost.test.tsx` — 97 lines
 - `src/app/ui/aiSendComposer/DraftComposerArea.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 88 lines
 - `src/app/ui/aiSendComposer/DraftDockBar.tsx` — `app-shell` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 285 lines
@@ -117,7 +117,7 @@
 - `src/shared/hooks/useDialogBehavior.ts` — `renderer-shared` — Structural summary — exports hooks (useDialogBehavior, useIsAnyAiViewOccluded, useIsAnyDialogOpen, useIsAnyPdfViewOccluded, …); functions (trapTabFocusInContainer) (structural) — exports: `trapTabFocusInContainer`, `useDialogBehavior`, `useIsAnyAiViewOccluded`, `useIsAnyDialogOpen`, `useIsAnyPdfViewOccluded` (+1 more) — tests: `src/__tests__/hooks/useDialogBehavior.test.tsx` — 290 lines
 - `src/shared/hooks/useGridDragReorder.ts` — `renderer-shared` — Structural summary — exports hooks (useGridDragReorder); types (GridDragReorderState) (structural) — exports: `GridDragReorderState`, `useGridDragReorder` — tests: `src/__tests__/features/ai/hooks/useGridDragReorder.test.ts` — 189 lines
 - `src/shared/hooks/useLocalStorage.ts` — `renderer-shared` — Structural summary — exports hooks (useLocalStorage, useLocalStorageBoolean, useLocalStorageString) (structural) — exports: `useLocalStorage`, `useLocalStorageBoolean`, `useLocalStorageString` — tests: `src/__tests__/hooks/useLocalStorage.extended.test.ts`, `src/__tests__/hooks/useLocalStorageListeners.test.tsx` — 257 lines
-- `src/shared/hooks/usePanelResize.ts` — `renderer-shared` — Structural summary — exports hooks (usePanelResize); constants (DEFAULT_MIN_LEFT_PX, DEFAULT_MIN_RIGHT_PX, DEFAULT_RESIZER_WIDTH) (structural) — exports: `DEFAULT_MIN_LEFT_PX`, `DEFAULT_MIN_RIGHT_PX`, `DEFAULT_RESIZER_WIDTH`, `usePanelResize` — tests: `src/__tests__/hooks/usePanelResize.test.ts` — 484 lines
+- `src/shared/hooks/usePanelResize.ts` — `renderer-shared` — Structural summary — exports hooks (usePanelResize); functions (calculatePanelBounds, invalidatePanelContainerMeasurement, measurePanelContainer); constants (DEFAULT_MIN_LEFT_PX, DEFAULT_MIN_RIGHT_PX, DEFAULT_RESIZER_WIDTH); types (PanelContainerRect) (structural) — exports: `DEFAULT_MIN_LEFT_PX`, `DEFAULT_MIN_RIGHT_PX`, `DEFAULT_RESIZER_WIDTH`, `PanelContainerRect`, `calculatePanelBounds` (+3 more) — tests: `src/__tests__/hooks/usePanelResize.test.ts` — 489 lines
 - `src/shared/hooks/useSharedDragDrop.ts` — `renderer-shared` — Structural summary — exports hooks (useSharedDragDrop) (structural) — exports: `useSharedDragDrop` — tests: `src/__tests__/shared/hooks/useSharedDragDrop.test.ts` — 105 lines
 - `src/shared/hooks/useTabOverflowMenu.ts` — `renderer-shared` — Structural summary — exports hooks (useTabOverflowMenu) (structural) — exports: `useTabOverflowMenu` — tests: — — 61 lines
 - `src/shared/hooks/useTabStripReorder.ts` — `renderer-shared` — Structural summary — exports hooks (useTabStripReorder); constants (TAB_DRAG_ID_ATTR) (structural) — exports: `TAB_DRAG_ID_ATTR`, `useTabStripReorder` — tests: — — 142 lines
@@ -180,9 +180,9 @@
 - `src/shared/styles/modules/_base.css` — `renderer-shared` — Stylesheet: _base.css (structural) — exports: — — tests: — — 36 lines
 - `src/shared/styles/modules/_error-boundary.css` — `renderer-shared` — Stylesheet: _error-boundary.css (structural) — exports: — — tests: — — 270 lines
 - `src/shared/styles/modules/_fonts.css` — `renderer-shared` — Stylesheet: _fonts.css (structural) — exports: — — tests: — — 34 lines
-- `src/shared/styles/modules/_pdf-viewer.css` — `renderer-shared` — Stylesheet: _pdf-viewer.css (structural) — exports: — — tests: — — 95 lines
+- `src/shared/styles/modules/_pdf-viewer.css` — `renderer-shared` — Stylesheet: _pdf-viewer.css (structural) — exports: — — tests: — — 75 lines
 - `src/shared/styles/modules/_resizer.css` — `renderer-shared` — Stylesheet: _resizer.css (structural) — exports: — — tests: — — 116 lines
-- `src/shared/styles/modules/_screenshot.css` — `renderer-shared` — Stylesheet: _screenshot.css (structural) — exports: — — tests: — — 102 lines
+- `src/shared/styles/modules/_screenshot.css` — `renderer-shared` — Stylesheet: _screenshot.css (structural) — exports: — — tests: — — 97 lines
 - `src/shared/styles/modules/_theme.css` — `renderer-shared` — Stylesheet: _theme.css (structural) — exports: — — tests: — — 188 lines
 - `src/shared/styles/modules/_toast-overlay.css` — `renderer-shared` — Stylesheet: _toast-overlay.css (structural) — exports: — — tests: — — 28 lines
 - `src/shared/styles/modules/_utilities.css` — `renderer-shared` — Stylesheet: _utilities.css (structural) — exports: — — tests: — — 101 lines
@@ -242,7 +242,6 @@
 - `src/shared/ui/components/icons/ai/kimi.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 11 lines
 - `src/shared/ui/components/icons/ai/longcat.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 16 lines
 - `src/shared/ui/components/icons/ai/lumo.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 91 lines
-- `src/shared/ui/components/icons/ai/m365.tsx` — `renderer-shared` — Module re-exporting 1 public symbol(s) from other modules (structural) — exports: `default` — tests: — — 2 lines
 - `src/shared/ui/components/icons/ai/manus.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 15 lines
 - `src/shared/ui/components/icons/ai/maxai.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 8 lines
 - `src/shared/ui/components/icons/ai/merlin.tsx` — `renderer-shared` — Structural summary — exports components (AiBrandIcon) (structural) — exports: `AiBrandIcon` — tests: — — 8 lines
@@ -269,7 +268,7 @@
 - `src/shared/ui/components/primitives/EmptyState.tsx` — `renderer-shared` — Structural summary — exports components (EmptyState) (structural) — exports: `EmptyState` — tests: — — 59 lines
 - `src/shared/ui/components/primitives/IconBadge.tsx` — `renderer-shared` — Structural summary — exports components (IconBadge) (structural) — exports: `IconBadge` — tests: — — 59 lines
 - `src/shared/ui/components/primitives/InlineSpinner.tsx` — `renderer-shared` — Structural summary — exports components (InlineSpinner) (structural) — exports: `InlineSpinner` — tests: — — 39 lines
-- `src/shared/ui/components/primitives/ListItemCard.tsx` — `renderer-shared` — Structural summary — exports constants (ListItemCard) (structural) — exports: `ListItemCard` — tests: — — 75 lines
+- `src/shared/ui/components/primitives/ListItemCard.tsx` — `renderer-shared` — Structural summary — exports constants (ListItemCard) (structural) — exports: `ListItemCard` — tests: — — 49 lines
 - `src/shared/ui/components/primitives/SettingsRow.tsx` — `renderer-shared` — Structural summary — exports components (SettingsRowIcon) (structural) — exports: `SettingsRowIcon` — tests: `src/__tests__/shared/ui/components/primitives/SettingsSection.test.tsx` — 28 lines
 - `src/shared/ui/components/primitives/SettingsSection.tsx` — `renderer-shared` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/shared/ui/components/primitives/SettingsSection.test.tsx` — 101 lines
 - `src/shared/ui/components/primitives/SettingsTabIcon.tsx` — `renderer-shared` — Structural summary — exports components (default) (structural) — exports: `default` — tests: — — 30 lines
@@ -277,12 +276,11 @@
 - `src/shared/ui/components/primitives/TabContextMenuShell.tsx` — `renderer-shared` — Structural summary — exports components (TabContextMenuShell) (structural) — exports: `TabContextMenuShell` — tests: — — 56 lines
 - `src/shared/ui/components/primitives/TabOverflowMenuShell.tsx` — `renderer-shared` — Structural summary — exports components (TabOverflowMenuShell) (structural) — exports: `TabOverflowMenuShell` — tests: — — 142 lines
 - `src/shared/ui/components/primitives/TabPill.tsx` — `renderer-shared` — Structural summary — exports components (TabPillContainer, TabPillIcon); constants (TabPill, TabPillLabel) (structural) — exports: `TabPill`, `TabPillContainer`, `TabPillIcon`, `TabPillLabel` — tests: — — 114 lines
-- `src/shared/ui/components/primitives/TabStripHomeButton.tsx` — `renderer-shared` — Structural summary — exports components (TabStripHomeButton) (structural) — exports: `TabStripHomeButton` — tests: `src/__tests__/shared/ui/components/primitives/TabStripHomeButton.test.tsx` — 41 lines
+- `src/shared/ui/components/primitives/TabStripHomeButton.tsx` — `renderer-shared` — Structural summary — exports components (TabStripHomeButton) (structural) — exports: `TabStripHomeButton` — tests: `src/__tests__/shared/ui/components/primitives/TabStripHomeButton.test.tsx` — 39 lines
 - `src/shared/ui/components/primitives/ToolbarButton.tsx` — `renderer-shared` — Structural summary — exports components (ToolbarButton) (structural) — exports: `ToolbarButton` — tests: — — 155 lines
-- `src/shared/ui/components/primitives/ToolbarGroup.tsx` — `renderer-shared` — Structural summary — exports components (ToolbarGroup) (structural) — exports: `ToolbarGroup` — tests: — — 20 lines
 - `src/shared/ui/components/primitives/button.tsx` — `renderer-shared` — Structural summary — exports components (Button); types (ButtonProps) (structural) — exports: `Button`, `ButtonProps` — tests: — — 183 lines
 - `src/shared/ui/components/primitives/icon-button.tsx` — `renderer-shared` — Structural summary — exports components (IconButton); types (IconButtonSize) (structural) — exports: `IconButton`, `IconButtonSize` — tests: — — 18 lines
-- `src/shared/ui/components/primitives/index.ts` — `renderer-shared` — Barrel/module entry re-exporting or exporting 25 symbol(s) (structural) — exports: `Button`, `EmptyState`, `IconBadge`, `IconButton`, `InlineSpinner` (+20 more) — tests: `src/__tests__/app/ui/AiSendComposer.test.tsx`, `src/__tests__/app/ui/draftPdfIntegration.test.tsx` (+15 more) — 25 lines
+- `src/shared/ui/components/primitives/index.ts` — `renderer-shared` — Barrel/module entry re-exporting or exporting 24 symbol(s) (structural) — exports: `Button`, `EmptyState`, `IconBadge`, `IconButton`, `InlineSpinner` (+19 more) — tests: `src/__tests__/app/ui/AiSendComposer.test.tsx`, `src/__tests__/app/ui/draftPdfIntegration.test.tsx` (+15 more) — 24 lines
 - `src/shared/ui/components/primitives/tooltip.tsx` — `renderer-shared` — Structural summary — exports components (Kbd, Tooltip, TooltipContent, TooltipProvider, …); constants (TooltipTrigger) (structural) — exports: `Kbd`, `Tooltip`, `TooltipContent`, `TooltipProvider`, `TooltipTrigger` (+1 more) — tests: — — 507 lines
 - `src/shared/ui/layout/LeftPanel.tsx` — `renderer-shared` — Structural summary — exports components (default) (structural) — exports: `default` — tests: `src/__tests__/components/layout/LeftPanel.test.tsx` — 158 lines
 - `src/shared/ui/panelChrome.ts` — `renderer-shared` — Structural summary — exports constants (WORKSPACE_PANEL_STYLE) (structural) — exports: `WORKSPACE_PANEL_STYLE` — tests: — — 16 lines

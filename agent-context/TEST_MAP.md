@@ -123,14 +123,14 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `electron-feature-toast-overlay`    | 3     | 2                   |
 | `electron-feature-web-session`      | 22    | 12                  |
 | `electron-preload`                  | 3     | 1                   |
-| `feature-ai`                        | 63    | 50                  |
+| `feature-ai`                        | 61    | 50                  |
 | `feature-onboarding`                | 2     | 1                   |
-| `feature-pdf`                       | 111   | 74                  |
+| `feature-pdf`                       | 110   | 74                  |
 | `feature-screenshot`                | 5     | 3                   |
 | `feature-settings`                  | 75    | 37                  |
 | `platform-bridge`                   | 13    | 20                  |
 | `project-config`                    | 34    | 5                   |
-| `renderer-shared`                   | 192   | 102                 |
+| `renderer-shared`                   | 190   | 102                 |
 | `shared-contracts`                  | 51    | 75                  |
 | `tooling-scripts`                   | 14    | 3                   |
 

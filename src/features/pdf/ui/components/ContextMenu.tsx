@@ -57,7 +57,7 @@ function ContextMenu({ x, y, items, onClose, triggerRef, boundsRef }: ContextMen
     return () => {
       menuNode?.removeEventListener('contextmenu', preventDefault)
     }
-  }, [onClose])
+  }, [])
 
   useLayoutEffect(() => {
     const menu = menuRef.current

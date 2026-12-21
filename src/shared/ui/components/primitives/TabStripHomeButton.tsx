@@ -24,17 +24,15 @@ export function TabStripHomeButton({
   tooltipAvoidCollisions: shouldTooltipAvoidCollisions = true
 }: TabStripHomeButtonProps) {
   return (
-    <div className="flex shrink-0">
-      <ToolbarButton
-        icon={Home01Icon}
-        isActive={isActive}
-        size={size}
-        tooltip={tooltip}
-        tooltipSide={tooltipSide}
-        tooltipAvoidCollisions={shouldTooltipAvoidCollisions}
-        onClick={onClick}
-        className={className}
-      />
-    </div>
+    <ToolbarButton
+      icon={Home01Icon}
+      isActive={isActive}
+      size={size}
+      tooltip={tooltip}
+      tooltipSide={tooltipSide}
+      tooltipAvoidCollisions={shouldTooltipAvoidCollisions}
+      onClick={onClick}
+      className={className}
+    />
   )
 }

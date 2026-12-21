@@ -1,7 +1,10 @@
 import {
+  calculatePanelBounds,
   DEFAULT_MIN_LEFT_PX,
   DEFAULT_MIN_RIGHT_PX,
-  DEFAULT_RESIZER_WIDTH
+  DEFAULT_RESIZER_WIDTH,
+  invalidatePanelContainerMeasurement,
+  measurePanelContainer
 } from '@shared/hooks/usePanelResize'
 
 import {
@@ -81,30 +84,28 @@ const PanelResizer = memo(
       if (typeof window === 'undefined') return
 
       const measureContainerWidth = () => {
-        const parent = nodeRef.current?.parentElement
-        if (!parent) {
-          return window.innerWidth > 0 ? window.innerWidth : 1200
-        }
-        const rect = parent.getBoundingClientRect()
-        const style = window.getComputedStyle(parent)
-        const paddingX =
-          (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0)
-        const contentWidth = rect.width - paddingX
+        const parent = nodeRef.current?.parentElement ?? null
+        const contentWidth = measurePanelContainer(parent)?.width ?? 0
         if (contentWidth > 0) return contentWidth
         return window.innerWidth > 0 ? window.innerWidth : 1200
       }
 
       const handleResize = () => {
+        const parent = nodeRef.current?.parentElement ?? null
+        invalidatePanelContainerMeasurement(parent)
         const nextWidth = measureContainerWidth()
         if (nextWidth > 0) setViewportWidth(nextWidth)
       }
       handleResize()
-      window.addEventListener('resize', handleResize)
 
       const parent = nodeRef.current?.parentElement
-      const observer =
-        parent && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null
-      if (parent && observer) observer.observe(parent)
+      let observer: ResizeObserver | null = null
+      if (parent && typeof ResizeObserver !== 'undefined') {
+        observer = new ResizeObserver(handleResize)
+        observer.observe(parent)
+      } else {
+        window.addEventListener('resize', handleResize)
+      }
 
       return () => {
         window.removeEventListener('resize', handleResize)
@@ -113,11 +114,11 @@ const PanelResizer = memo(
     }, [])
 
     const safeViewportWidth = Math.max(1, viewportWidth)
-    const effectiveResizerWidth = Math.max(0, resizerWidthPx)
-    const safeMinLeft = Math.min(minLeftPx, Math.max(0, safeViewportWidth - effectiveResizerWidth))
-    const safeMaxLeft = Math.max(
-      safeMinLeft,
-      safeViewportWidth - minRightPx - effectiveResizerWidth
+    const { safeMinLeft, safeMaxLeft } = calculatePanelBounds(
+      safeViewportWidth,
+      resizerWidthPx,
+      minLeftPx,
+      minRightPx
     )
     const minPercent = Math.round((safeMinLeft / safeViewportWidth) * 100)
     const maxPercent = Math.round((safeMaxLeft / safeViewportWidth) * 100)
