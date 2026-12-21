@@ -13,10 +13,8 @@
  *   - Yeniden deneme politikası (`never` | `after-repick` | `same-strategy` | `after-backoff`)
  *   - Kullanıcıya yönelik eylem (toast key) — yine aynı i18n sistemi
  *
- * Bu sınıf hem renderer (TypeScript) tarafında, hem de gömülü webview script'lerinde
- * (string template olarak) paylaşılabilir. Webview tarafında minimal bir varyantı
- * `errorClassifierRuntime` içinde bulunur (JSDOM tarafında test edilebilir olması
- * için buradaki saf fonksiyonlardan türetilir).
+ * Bu sınıf renderer (TypeScript) tarafında kullanılır; gömülü webview
+ * script'leri hata kararlarını ana süreçten gelen script sonuçlarıyla alır.
  */
 
 import { normalizeErrorCode } from './errorNormalization.js'

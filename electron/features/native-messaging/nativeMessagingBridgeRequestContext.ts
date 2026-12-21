@@ -8,7 +8,11 @@ import {
 } from '../../../shared/constants/siteSessionProtocol.js'
 import { DEV_SERVER_ORIGIN } from '../../app/window/environment.js'
 import { Logger } from '../../core/logger.js'
-import { sendJson } from './nativeMessagingBridgeIo.js'
+import {
+  type BridgeRequestManager,
+  readBoundedHttpBody,
+  sendJson
+} from './nativeMessagingBridgeIo.js'
 import type { BridgeOriginPolicy } from './nativeMessagingOrigin.js'
 import { isProfileId, normalizeProfileName } from './nativeMessagingProfiles.js'
 
@@ -29,12 +33,11 @@ export const PROFILE_NAME_HEADER = 'x-studynative-profile-name'
  */
 export const ENVIRONMENT_HEADER = 'x-studynative-environment'
 
-export function getOriginPolicy(manager: unknown): BridgeOriginPolicy {
+export function getOriginPolicy(manager: BridgeRequestManager): BridgeOriginPolicy {
   const environment = readManagerEnvironment(manager)
   const isDevEnvironment = environment === 'dev'
   return {
-    expectedExtensionOrigin: (manager as unknown as { _expectedExtensionOrigin: string | null })
-      ._expectedExtensionOrigin,
+    expectedExtensionOrigin: manager.expectedExtensionOrigin ?? null,
     // The Vite origin is only needed while the renderer runs from the dev
     // server, and it stays the exact configured origin: "any localhost port"
     // is never allowed.
@@ -49,10 +52,8 @@ export function getOriginPolicy(manager: unknown): BridgeOriginPolicy {
  * The manager resolves it from the process. A test double that does not carry
  * the field is the release bridge, which keeps the pinned-origin behaviour.
  */
-export function readManagerEnvironment(manager: unknown): StudyNativeEnvironment {
-  const value = (manager as unknown as { _environment?: unknown })._environment
-  if (value === 'dev') return 'dev'
-  return 'prod'
+export function readManagerEnvironment(manager: BridgeRequestManager): StudyNativeEnvironment {
+  return manager.environment === 'dev' ? 'dev' : 'prod'
 }
 
 /** The build the extension says it is, or null when it says nothing. */
@@ -67,8 +68,7 @@ export function readDeclaredEnvironment(req: IncomingMessage): string | null {
 export function rejectDisallowedOrigin(res: ServerResponse, origin: string | undefined): void {
   const safeOrigin = sanitizeLogText(origin || '(none)')
   Logger.warn(`[NativeMessaging] Rejected request from disallowed origin: ${safeOrigin}`)
-  res.writeHead(403, { 'Content-Type': 'application/json' })
-  res.end(JSON.stringify({ error: 'Forbidden' }))
+  sendJson(res, 403, { error: 'Forbidden' })
 }
 
 /** Removes control characters and line breaks from untrusted log values. */
@@ -159,46 +159,13 @@ export function signingPayload(profileId: string, payload: string): string {
  * is too old from one that is not there at all.
  */
 export function recordProtocolVersion(
-  manager: unknown,
+  manager: BridgeRequestManager,
   req: IncomingMessage,
   profileId: string | undefined
 ): void {
   const version = readProtocolVersion(req.headers['x-protocol-version' as never])
   if (version === null) return
-  const mgr = manager as unknown as {
-    _extensionProtocolVersion?: number | null
-    recordExtensionProtocolVersion?: (id: string | undefined, value: number) => void
-  }
-  if (typeof mgr.recordExtensionProtocolVersion === 'function') {
-    mgr.recordExtensionProtocolVersion(profileId, version)
-    return
-  }
-  mgr._extensionProtocolVersion = version
-}
-
-/**
- * Remembers that the extension is talking to the app.
- *
- * A request from the paired extension's origin is the proof that the
- * extension is alive. The old heartbeat that posted cookies every minute is
- * gone — the extension pushes only when something changed — so without this
- * the app would keep saying "the extension is not connected" to an extension
- * that is running perfectly, and the row of an outdated extension would say
- * "not connected" instead of "reload the extension".
- */
-function markExtensionSeen(manager: unknown, profile: RequestProfile): void {
-  const mgr = manager as unknown as {
-    markExtensionSeen(profileId?: string): void
-  }
-  mgr.markExtensionSeen(profile.id)
-}
-
-/** Remembers that the extension knows the pairing code. */
-async function markExtensionPaired(manager: unknown, profile: RequestProfile): Promise<void> {
-  const mgr = manager as unknown as {
-    markExtensionPaired(profileId?: string): void | Promise<void>
-  }
-  await mgr.markExtensionPaired(profile.id)
+  manager.recordExtensionProtocolVersion?.(profileId, version)
 }
 
 /**
@@ -206,17 +173,18 @@ async function markExtensionPaired(manager: unknown, profile: RequestProfile): P
  * and revoked checks have passed, in this fixed order: liveness, protocol
  * version, then paired. The order is the contract — paired is the proof the
  * caller holds the pairing code, so it is recorded last, after the profile
- * may register itself. Routes with their own manager interface (the selector
- * bridge) keep direct calls in the same order.
+ * may register itself.
  */
 export async function markSignedProfileSeen(
-  manager: unknown,
+  manager: BridgeRequestManager,
   req: IncomingMessage,
   profile: RequestProfile
 ): Promise<void> {
-  markExtensionSeen(manager, profile)
+  // A request from the paired extension is the proof that the extension is
+  // alive, so liveness is recorded before the protocol version and pairing.
+  manager.markExtensionSeen?.(profile.id)
   recordProtocolVersion(manager, req, profile.id)
-  await markExtensionPaired(manager, profile)
+  await manager.markExtensionPaired?.(profile.id)
 }
 
 /** How often one revoked profile may write a warning to the log. */
@@ -235,12 +203,11 @@ const revokedWarningAt = new Map<string, number>()
  * fill the log.
  */
 export function rejectRevokedProfile(
-  manager: unknown,
+  manager: BridgeRequestManager,
   profile: RequestProfile,
   res: ServerResponse
 ): boolean {
-  const mgr = manager as unknown as { isProfileRevoked?: (profileId?: string) => boolean }
-  if (!profile.id || mgr.isProfileRevoked?.(profile.id) !== true) return false
+  if (!profile.id || manager.isProfileRevoked?.(profile.id) !== true) return false
   const now = Date.now()
   const lastWarned = revokedWarningAt.get(profile.id) ?? 0
   if (now < lastWarned || now - lastWarned >= REVOKED_WARNING_INTERVAL_MS) {
@@ -285,134 +252,29 @@ const PROFILE_BODY_TIMEOUT_MS = 10_000
  * listeners are torn down on every path so a stalled or oversized request
  * cannot leak a socket listener or hang the handler.
  */
-export function readSmallBody(
+export async function readSmallBody(
   req: IncomingMessage,
   res: ServerResponse
 ): Promise<{ body: string } | { failed: true }> {
-  return new Promise((resolve) => {
-    const chunks: Buffer[] = []
-    let size = 0
-    let isSettled = false
-    let timer: ReturnType<typeof setTimeout> | null = null
-
-    const cleanup = () => {
-      if (timer) {
-        clearTimeout(timer)
-        timer = null
-      }
-      try {
-        const removeListener =
-          typeof req.off === 'function'
-            ? req.off.bind(req)
-            : typeof (
-                  req as unknown as {
-                    removeListener?: (event: string, fn: (...args: unknown[]) => void) => void
-                  }
-                ).removeListener === 'function'
-              ? (
-                  req as unknown as {
-                    removeListener: (event: string, fn: (...args: unknown[]) => void) => void
-                  }
-                ).removeListener.bind(req)
-              : null
-        if (removeListener) {
-          removeListener('data', onData as (...args: unknown[]) => void)
-          removeListener('aborted', onAborted)
-          removeListener('error', onError)
-          removeListener('end', onEnd)
-        }
-      } catch {
-        // A minimal request double may not implement listener removal.
-      }
-    }
-
-    const destroyRequest = () => {
-      try {
-        req.destroy?.()
-      } catch {
-        // The peer may already have closed the socket.
-      }
-    }
-
-    const finish = (value: { body: string } | { failed: true }, destroy = false) => {
-      if (isSettled) return
-      isSettled = true
-      cleanup()
-      if (destroy) {
-        try {
-          if (res && typeof res.once === 'function' && res.writableFinished === false) {
-            res.once('finish', destroyRequest)
-          } else {
-            destroyRequest()
-          }
-        } catch {
-          destroyRequest()
-        }
-      }
-      resolve(value)
-    }
-
-    const onData = (chunk: Buffer) => {
-      if (isSettled) return
-      size += chunk.length
-      if (size > MAX_PROFILE_BODY_SIZE) {
-        sendJson(res, 413, { error: 'packet_too_large' })
-        finish({ failed: true }, true)
-        return
-      }
-      chunks.push(chunk)
-    }
-    const onAborted = () => finish({ failed: true })
-    const onError = () => finish({ failed: true })
-    const onEnd = () => {
-      if (isSettled) return
-      finish({ body: Buffer.concat(chunks).toString('utf8') })
-    }
-
-    req.on('data', onData)
-    req.on('aborted', onAborted)
-    req.on('error', onError)
-    req.on('end', onEnd)
-
-    timer = setTimeout(() => {
-      if (isSettled) return
-      try {
-        sendJson(res, 408, { error: 'request_timeout' })
-      } catch {
-        // Response may already be closed.
-      }
-      finish({ failed: true }, true)
-    }, PROFILE_BODY_TIMEOUT_MS)
-    if (timer && typeof (timer as { unref?: () => void }).unref === 'function') {
-      ;(timer as { unref: () => void }).unref()
-    }
+  const result = await readBoundedHttpBody(req, res, {
+    maxBodySize: MAX_PROFILE_BODY_SIZE,
+    timeoutMs: PROFILE_BODY_TIMEOUT_MS,
+    destroyAfterOverflow: true
   })
+  return 'body' in result ? { body: result.body } : { failed: true }
 }
 
 /** The number and name the site list answers for the requesting profile. */
 export function readProfileIdentity(
-  manager: unknown,
+  manager: BridgeRequestManager,
   profile: RequestProfile
 ): { profileNumber: number | null; profileName: string | null } {
-  const mgr = manager as unknown as {
-    getProfileNumber?: (profileId: string) => number | null
-    getProfileCustomName?: (profileId: string) => string | null
-  }
   if (!profile.id) return { profileNumber: null, profileName: null }
   return {
-    profileNumber: mgr.getProfileNumber?.(profile.id) ?? null,
-    profileName: mgr.getProfileCustomName?.(profile.id) ?? null
+    profileNumber: manager.getProfileNumber?.(profile.id) ?? null,
+    profileName: manager.getProfileCustomName?.(profile.id) ?? null
   }
 }
 
 /** Exports the path constants, so the handler and the tests share one source. */
 export { PROFILE_NAME_PATH, PROFILE_REPAIR_PATH, PROFILE_REVOKED_ERROR }
-
-/**
- * Whether a signature matches a digest that was computed over a body.
- *
- * The digest is computed while the body comes in, so a body that is too large
- * to import can still be signed — the signature covers the whole body, not
- * only the part that was kept. A body past `MAX_COOKIE_READ_SIZE` is not read
- * to its end, so its signature is never checked and nothing is done with it.
- */

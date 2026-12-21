@@ -44,19 +44,8 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
         return [document];
     };
 
-    const __isVisibleCandidate = (el, minWidth, minHeight) => {
-        if (!el || !el.isConnected) return false;
-        let rect;
-        try { rect = el.getBoundingClientRect(); } catch (e) { return false; }
-        if (rect.width < minWidth || rect.height < minHeight) return false;
-        try {
-            const style = window.getComputedStyle(el);
-            if (style.visibility === 'hidden' || style.display === 'none') return false;
-        } catch (e) {
-            // computed style alınamıyorsa boyut kontrolü yeterli
-        }
-        return true;
-    };
+    const __isVisibleCandidate = (el, minWidth, minHeight) =>
+        __isElementVisible(el, minWidth, minHeight);
 
     /**
      * Ses/dikte düğmesi mi? Etiket dile bağlı olduğu için (ölçülen TR örnekleri:
@@ -165,15 +154,12 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
     };
 
     /**
-     * Composer kabuğunun kendisi mi, içindeki bir öğe mi? Ölçümde
-     * data-composer-submit YOK; kararlı kanca type="submit". İkisi de kabul
-     * edilir (ölü kanca ileride geri gelirse).
+     * Composer kabuğunun kendisi mi, içindeki bir öğe mi? Ölçülen eski
+     * composer kancası canlı sayfada yok; tek kararlı kanca type="submit".
      */
     const __isComposerSubmitControl = (el, container) => {
-        if (!el || typeof el.hasAttribute !== 'function') return false;
-        const isSubmitHook = el.hasAttribute('data-composer-submit')
-            || el.getAttribute('type') === 'submit';
-        if (!isSubmitHook) return false;
+        if (!el || typeof el.getAttribute !== 'function') return false;
+        if (el.getAttribute('type') !== 'submit') return false;
         if (!container) return false;
         if (container === el) return true;
         try {
@@ -281,24 +267,9 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
     const __ensureBuiltinSiteStrategiesRegistered = () => {
         if (__isBuiltinsRegistered) return;
         __isBuiltinsRegistered = true;
-        const specs = [
-            ['builtin:claude', ['claude.ai']],
-            ['builtin:deepseek', ['deepseek.com']],
-            ['builtin:qwen', ['qwen']],
-            ['builtin:kimi', ['kimi']],
-            ['builtin:chatgpt', ['chatgpt.com']],
-            ['builtin:gemini', ['gemini.google.com']],
-            ['builtin:aistudio', ['aistudio.google.com']],
-            ['builtin:notebooklm', ['notebooklm.google.com']],
-            ['builtin:m365', ['copilot.microsoft.com']]
-        ];
-        for (let i = 0; i < specs.length; i++) {
-            __registerSiteStrategy({
-                id: specs[i][0],
-                match: { hostPatterns: specs[i][1] },
-                produce: __tryGenericByKind
-            });
-        }
+        // Platformların hiçbiri artık özel produce mantığı taşımıyor; yalnızca
+        // generic kayıt kalsın. Gerçek bir platform istisnası gerekirse
+        // yalnızca o platform için ayrı kayıt eklenir.
         __registerSiteStrategy({
             id: 'builtin:generic',
             match: { hostPatterns: [''], priority: -100 },
@@ -324,26 +295,5 @@ export const siteStrategyRuntime = `    const __DICTATION_ATTRIBUTES = ['data-st
             return ((b.match && b.match.priority) || 0) - ((a.match && a.match.priority) || 0);
         });
         return matches;
-    };
-    const __runSiteStrategy = (hostname, kind) => {
-        const matches = __listApplicableStrategies(hostname);
-        let hasRunGenericProducer = false;
-        for (let i = 0; i < matches.length; i++) {
-            const strategy = matches[i];
-            const producer = strategy && strategy.produce;
-            if (producer === __tryGenericByKind) {
-                if (hasRunGenericProducer) continue;
-                hasRunGenericProducer = true;
-            }
-            try {
-                const result = producer(kind);
-                if (result && result.element) {
-                    return Object.assign({ strategyId: strategy.id }, result);
-                }
-            } catch (e) {
-                // strateji patlarsa sessizce sonrakine geç
-            }
-        }
-        return null;
     };
 `

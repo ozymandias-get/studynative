@@ -4,7 +4,8 @@ import {
   isUnsafeSendStage,
   isVerifiedSubmitOutcome,
   readSendResultError,
-  type SendResultLike
+  type SendResultLike,
+  STAGED_SEND_MODES
 } from '@features/ai'
 
 import type { SendFeedback } from './types'
@@ -48,13 +49,6 @@ import type { SendFeedback } from './types'
  * (yani mutasyon bilgisi vermeyen) eski sonuçlar için kod tablosu devreye
  * girer ve davranış değişmez.
  */
-
-/**
- * Otomatik gönderim kapalıyken içeriğin "hazır" sayıldığı modlar.
- * `submitUtils` içindeki allowlist ile aynı küme (`sendUtils` tek kaynaktır;
- * burada liste, tip bağımsız kullanılabilsin diye gömülü olarak tekrarlanır).
- */
-const STAGED_MODES = new Set(['staged', 'paste_only', 'paste_and_prompt'])
 
 type SendOutcomeKind = 'delivered' | 'staged' | 'failed' | 'incomplete' | 'busy'
 
@@ -129,13 +123,17 @@ function readStage(result: object): SendStage | null {
  * elle devam eder; tersi seçilseydi en kötü ihtimal hedefte mükerrer mesaj
  * olurdu. `NO_SEND_RESULT` da tam olarak bu gerekçeyle `uncertain` taşır.
  */
-function undecidableOutcome(): SendOutcome {
+function incompleteOutcome(errorCode: string): SendOutcome {
   return {
     kind: 'incomplete',
     feedback: 'incomplete',
-    errorCode: 'unknown_error',
+    errorCode,
     isResendSafe: false
   }
+}
+
+function undecidableOutcome(): SendOutcome {
+  return incompleteOutcome('unknown_error')
 }
 
 /** Ham gönderim sonucunu anlamlı bir gönderim durumuna çevirir. */
@@ -167,24 +165,14 @@ export function resolveSendOutcome(result: unknown): SendOutcome {
   // Bilinmeyen bir aşama, "aşama yok" sayılamaz. Gelecekte eklenecek güvensiz
   // bir değerin sessiz başarıya dönüşmemesi için güvenli taraf seçilir.
   if (rawStage !== null && stage === null) {
-    return {
-      kind: 'incomplete',
-      feedback: 'incomplete',
-      errorCode: errorCode || 'unknown_error',
-      isResendSafe: false
-    }
+    return incompleteOutcome(errorCode || 'unknown_error')
   }
 
   // Aşama, mutasyonun varlığını bildirdiği için submit sonucundan önce gelir:
   // `partial`/`uncertain` her koşulda otomatik tekrarı kapatır ve `observed`
   // gibi bir iddia bu güvensizliği geçersiz kılmaz.
   if (isUnsafeSendStage(stage)) {
-    return {
-      kind: 'incomplete',
-      feedback: 'incomplete',
-      errorCode: unverifiedErrorCode,
-      isResendSafe: false
-    }
+    return incompleteOutcome(unverifiedErrorCode)
   }
 
   // `not_started` hedefe hiç dokunulmadığının kanıtıdır. Bu kanıt, terminal
@@ -193,24 +181,14 @@ export function resolveSendOutcome(result: unknown): SendOutcome {
   // `delivery_unconfirmed`, bilinmeyen değer) çelişiyorsa güvenli taraf seçilir.
   if (stage === 'not_started') {
     if (isSuccess) {
-      return {
-        kind: 'incomplete',
-        feedback: 'incomplete',
-        errorCode: errorCode || 'unknown_error',
-        isResendSafe: false
-      }
+      return incompleteOutcome(errorCode || 'unknown_error')
     }
     if (
       submitOutcome !== null &&
       submitOutcome !== 'not_attempted' &&
       submitOutcome !== 'blocked'
     ) {
-      return {
-        kind: 'incomplete',
-        feedback: 'incomplete',
-        errorCode: unverifiedErrorCode,
-        isResendSafe: false
-      }
+      return incompleteOutcome(unverifiedErrorCode)
     }
   } else {
     // Teslimat doğrulanmadı ya da gönderim hiç denenmedi. `success: true`
@@ -221,23 +199,13 @@ export function resolveSendOutcome(result: unknown): SendOutcome {
       submitOutcome === 'blocked' ||
       submitOutcome === 'not_attempted'
     ) {
-      return {
-        kind: 'incomplete',
-        feedback: 'incomplete',
-        errorCode: unverifiedErrorCode,
-        isResendSafe: false
-      }
+      return incompleteOutcome(unverifiedErrorCode)
     }
 
     // Bilinmeyen/gelecekte eklenebilecek bir gönderim sonucu da "doğrulandı"
     // sayılamaz: sessiz başarı yerine güvenli taraf seçilir.
     if (submitOutcome !== null && !isVerifiedSubmitOutcome(submitOutcome)) {
-      return {
-        kind: 'incomplete',
-        feedback: 'incomplete',
-        errorCode: errorCode || 'submit_unverified',
-        isResendSafe: false
-      }
+      return incompleteOutcome(errorCode || 'submit_unverified')
     }
   }
 
@@ -245,23 +213,18 @@ export function resolveSendOutcome(result: unknown): SendOutcome {
   // Çelişkili sonuçta mükerrer gönderim riski "tekrar dene" kolaylığından
   // daha ağır basar.
   if (!isSuccess && isVerifiedSubmitOutcome(submitOutcome)) {
-    return {
-      kind: 'incomplete',
-      feedback: 'incomplete',
-      errorCode: errorCode || 'unknown_error',
-      isResendSafe: false
-    }
+    return incompleteOutcome(errorCode || 'unknown_error')
   }
 
   // Aşaması bildirilmemiş iptal: ne yapıldığı bilinmiyor. Bilinmeyen mutasyon
   // "mutasyon yok" sayılamaz, bu yüzden `cancelled` burada da `incomplete`'tir.
   if (!stage && errorCode && UNSTAGED_CANCEL_ERRORS.has(errorCode)) {
-    return { kind: 'incomplete', feedback: 'incomplete', errorCode, isResendSafe: false }
+    return incompleteOutcome(errorCode)
   }
 
   if (errorCode) {
     if (INCOMPLETE_ERRORS.has(errorCode)) {
-      return { kind: 'incomplete', feedback: 'incomplete', errorCode, isResendSafe: false }
+      return incompleteOutcome(errorCode)
     }
     // **Hata + hedefe dokunulmuş olması** = güvensiz tekrar.
     //
@@ -276,10 +239,10 @@ export function resolveSendOutcome(result: unknown): SendOutcome {
     // tekrarı açar. `success: true` ile birlikte gelen bir hata çelişkilidir;
     // bu durumda da güvenli taraf (tekrar kapalı) seçilir.
     if (stage && stage !== 'not_started') {
-      return { kind: 'incomplete', feedback: 'incomplete', errorCode, isResendSafe: false }
+      return incompleteOutcome(errorCode)
     }
     if (isSuccess) {
-      return { kind: 'incomplete', feedback: 'incomplete', errorCode, isResendSafe: false }
+      return incompleteOutcome(errorCode)
     }
     // Taslak her hata halinde korunur; kısmi uygulama içermeyen hatalar
     // güvenle tekrarlanabilir (veri kaybı olmaz, mükerrer hedef oluşmaz).
@@ -303,12 +266,7 @@ export function resolveSendOutcome(result: unknown): SendOutcome {
       if (stage === 'not_started') {
         return { kind: 'failed', feedback: 'error', errorCode: 'unknown_error', isResendSafe: true }
       }
-      return {
-        kind: 'incomplete',
-        feedback: 'incomplete',
-        errorCode: 'unknown_error',
-        isResendSafe: false
-      }
+      return incompleteOutcome('unknown_error')
     }
 
     // **Ne aşama ne hata bildiren sonuç.** Bu katmanın bir istisnayı yutmuş
@@ -321,12 +279,7 @@ export function resolveSendOutcome(result: unknown): SendOutcome {
   // sözleşmeden okunur. Böylece `success: true` olup kanıt taşımayan bir sonuç
   // bir katmanda başarı, diğerinde belirsiz olarak yorumlanamaz.
   if (!canConsumeDraftForSendResult(raw)) {
-    return {
-      kind: 'incomplete',
-      feedback: 'incomplete',
-      errorCode: 'unknown_error',
-      isResendSafe: false
-    }
+    return incompleteOutcome('unknown_error')
   }
 
   // `delivered` ve `staged` ikisi de **başarılı** teslimattır ve ikisi de
@@ -336,7 +289,7 @@ export function resolveSendOutcome(result: unknown): SendOutcome {
   // taşınmayan üreticilerde bile bu sonuç "hazırlandı" olarak okunur.
   const mode = readStringProp(result, 'mode')
   const kind: SendOutcomeKind =
-    submitOutcome === 'input_only' || (mode && STAGED_MODES.has(mode)) ? 'staged' : 'delivered'
+    submitOutcome === 'input_only' || (mode && STAGED_SEND_MODES.has(mode)) ? 'staged' : 'delivered'
   return { kind, feedback: 'idle', errorCode: null, isResendSafe: true }
 }
 

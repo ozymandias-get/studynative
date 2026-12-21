@@ -486,7 +486,6 @@ describe('chrome magic selector content script', () => {
       composer.className = 'ProseMirror'
       composer.textContent = 'existing draft '
       const sendBtn = document.createElement('button')
-      sendBtn.setAttribute('data-composer-submit', '')
       sendBtn.setAttribute('aria-label', 'Mesaj gönder')
       const pageSendClick = vi.fn()
       sendBtn.addEventListener('click', pageSendClick)
@@ -529,7 +528,7 @@ describe('chrome magic selector content script', () => {
       const result = harness.sent.find((message) => message.type === 'selector_pick_result')
       expect(result?.field).toBe('pair')
       expect(result?.payload?.input?.selector).toBeTruthy()
-      expect(result?.payload?.button?.selector).toBe('[data-composer-submit]')
+      expect(result?.payload?.button?.selector).toBe('button[aria-label="Mesaj gönder"]')
       expect(pageSendClick).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()

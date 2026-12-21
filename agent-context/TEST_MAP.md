@@ -6,8 +6,8 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
-| direct-import           | 664  | Statik import/export-from; relationKind type-only/mixed olabilir |
-| dynamic-import          | 95   | Kod icindeki import()/require/vi.importActual                    |
+| direct-import           | 662  | Statik import/export-from; relationKind type-only/mixed olabilir |
+| dynamic-import          | 94   | Kod icindeki import()/require/vi.importActual                    |
 | mock-reference          | 429  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
 | filename-candidate      | 18   | Yalnizca dosya adi benzerligi; dogrulanmamis aday                |
@@ -15,7 +15,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 ## Durum
 
-- Test dosyasi: **413**
+- Test dosyasi: **412**
 - Statik hedefi olmayan test: **0**
 - Aday eslesmesi olan test: **18**
 - Iliskili testi olan kaynak dosya (direct/dynamic): **400**
@@ -25,7 +25,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | Proje (ortam)    | Test |
 | ---------------- | ---- |
 | main (node)      | 85   |
-| renderer (jsdom) | 328  |
+| renderer (jsdom) | 327  |
 
 ## Test turleri
 
@@ -37,7 +37,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | integration  | 72   |
 | ipc          | 3    |
 | security     | 5    |
-| unit         | 125  |
+| unit         | 124  |
 
 ## Dogrulama komutlari
 
@@ -112,9 +112,9 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `documentation`                     | 24    | 0                   |
 | `electron-app`                      | 18    | 24                  |
 | `electron-core`                     | 28    | 32                  |
-| `electron-feature-ai`               | 17    | 15                  |
+| `electron-feature-ai`               | 18    | 14                  |
 | `electron-feature-ai-view`          | 18    | 12                  |
-| `electron-feature-automation`       | 41    | 19                  |
+| `electron-feature-automation`       | 40    | 18                  |
 | `electron-feature-native-messaging` | 25    | 13                  |
 | `electron-feature-pdf`              | 2     | 3                   |
 | `electron-feature-screenshot`       | 2     | 1                   |
@@ -131,7 +131,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `platform-bridge`                   | 13    | 20                  |
 | `project-config`                    | 34    | 5                   |
 | `renderer-shared`                   | 192   | 102                 |
-| `shared-contracts`                  | 49    | 75                  |
+| `shared-contracts`                  | 51    | 75                  |
 | `tooling-scripts`                   | 14    | 3                   |
 
 ## Bir dosya icin test bulma

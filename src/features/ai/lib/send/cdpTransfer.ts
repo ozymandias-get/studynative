@@ -18,6 +18,7 @@ import {
   buildClearComposerTagScript,
   buildComposerContinuityScript
 } from '@shared-core/constants/cdpScripts'
+import { attachmentFileStem } from '@shared-core/lib/attachmentNames'
 import type { AiContentController } from '@shared-core/types/aiContent'
 import type { AiViewCdpTransferResult } from '@shared-core/types/aiView'
 
@@ -155,14 +156,6 @@ export async function isComposerContinuityIntact(
  * Bu kontrol yüklemenin tamamlanmasını değil, ekin hâlâ orada olduğunu ölçer;
  * yükleme hazırlığı CDP aktarım sonucu ve submit-ready aşamasının işidir.
  */
-function attachmentFileStem(name: string): string {
-  const base = name.trim().replaceAll('\\', '/').split('/').at(-1) ?? ''
-  const match = /([^\s/\\]+?)\.([a-z0-9]{1,8})(?=[\s)\].,;:]|$)/i.exec(base)
-  if (!match) return ''
-  const stem = match[1].replace(/\(\d+\)$/, '').toLowerCase()
-  return stem.length >= 6 && /[a-z]/i.test(stem) ? stem : ''
-}
-
 export async function hasAttachmentsPersisted(
   content: AiContentController,
   composerNodeId: string | null,

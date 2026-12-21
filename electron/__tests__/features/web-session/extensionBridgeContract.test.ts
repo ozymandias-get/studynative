@@ -2178,8 +2178,8 @@ describe('extension magic selector', () => {
             fingerprint: { tag: 'textarea', text: 'secret draft' }
           },
           button: {
-            selector: '[data-composer-submit]',
-            candidates: ['[data-composer-submit]'],
+            selector: 'button[aria-label="Mesaj gönder"]',
+            candidates: ['button[aria-label="Mesaj gönder"]'],
             fingerprint: { tag: 'button' }
           },
           sourceUrl: 'https://chatgpt.com/c/1?token=secret'

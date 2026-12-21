@@ -50,8 +50,7 @@ async function collectTargetPacket(target, options = {}) {
   }
 
   const cookies = [...collected.values()]
-  const permitted = await hasPermission(target.cookieDomains)
-  if (!permitted) {
+  if (cookies.length === 0 && !(await hasPermission(target.cookieDomains))) {
     return { targetId: target.siteId, status: 'permission_missing', cookies: [] }
   }
 

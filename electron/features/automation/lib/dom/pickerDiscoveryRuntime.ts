@@ -574,13 +574,11 @@ export function discoveryDiscoverComposerPair(): {
   const buttonElement = buttonBest.candidate as Element | null
   const buttonBundle = buttonElement ? discoveryBuildBundle(buttonElement, 'button') : null
   // A score made of "it is a button near the composer" is not proof that the
-  // control sends. Require at least one functional signal: a send label, the
-  // composer submit marker, a submit type, or being the only interactive control
-  // inside the composer shell.
+  // control sends. Require at least one functional signal: a send label, a
+  // submit type, or being the only interactive control inside the composer shell.
   const hasFunctionalButtonEvidence = Boolean(
     buttonElement &&
     (discoveryHasSendSignal(buttonElement) ||
-      buttonElement.hasAttribute('data-composer-submit') ||
       buttonBest.signals.includes('type_submit') ||
       (buttonBest.candidateCount === 1 && buttonBest.signals.includes('in_composer')))
   )

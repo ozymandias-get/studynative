@@ -73,7 +73,6 @@ const buildSubmitBlock = (shouldSubmit: boolean) => `
             // yanlış butonu "çalışıyor" diye terfi ettirmemelidir.
             __finalizeSelectorRepair(
                 diagnostics.button,
-                'button',
                 submitResult.success && diagnostics.submitMethod === 'button_click'
             );
             return {
@@ -166,7 +165,7 @@ ${buildPairPreflight(shouldSubmit)}
                 // retry yok). Selector onarımı "operation_failed" işaretlenir:
                 // seçici bulundu ama metin gerçekten girmedi.
                 const verifyError = placement.state === 'partial' ? 'text_input_partial' : 'text_input_unverified';
-                __finalizeSelectorRepair(diagnostics.input, 'input', false);
+                __finalizeSelectorRepair(diagnostics.input, false);
                 return {
                     success: false,
                     error: verifyError,
@@ -177,11 +176,11 @@ ${buildPairPreflight(shouldSubmit)}
             // Pasted text is now verifiably inside the field: this is
             // the "real usage" signal the self-healing loop counts.
             hasInputVerified = true;
-            __finalizeSelectorRepair(diagnostics.input, 'input', true);
+            __finalizeSelectorRepair(diagnostics.input, true);
 ${buildSubmitBlock(shouldSubmit)}
         } catch (error) {
             if (!hasInputVerified) {
-                __finalizeSelectorRepair(diagnostics.input, 'input', false);
+                __finalizeSelectorRepair(diagnostics.input, false);
             }
             return {
                 success: false,

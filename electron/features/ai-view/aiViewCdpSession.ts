@@ -3,7 +3,13 @@ import type { WebContents } from 'electron'
 import { isAllowedAiOriginUrl } from '../../../shared/aiOriginPolicy.js'
 import { createKeyedSerialQueue } from '../../../shared/lib/keyedSerialQueue.js'
 import { Logger } from '../../core/logger.js'
-import { getManagedAiView, liveUrlOf, type ManagedAiView, views } from './aiViewState.js'
+import {
+  documentTokenOf,
+  getManagedAiView,
+  liveUrlOf,
+  type ManagedAiView,
+  views
+} from './aiViewState.js'
 import { isUrlTrustedForTarget } from './aiViewTargets.js'
 
 /**
@@ -27,10 +33,6 @@ export interface DocumentGuard {
   documentToken: string
   origin: string
   url: string
-}
-
-export function documentTokenOf(entry: ManagedAiView): string {
-  return `${entry.generation}:${entry.documentRevision}`
 }
 
 export function isDocumentGuardCurrent(guard: DocumentGuard): boolean {
@@ -304,12 +306,6 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
     if (viewId) markCdpViewUnverified(viewId)
   }
 
-  const recoverTimedOutSession = (): void => {
-    // Explicitly record the timed-out command so both the view quarantine and
-    // dispose's isolation detach run even if a caller only saw the timeout.
-    markQuarantined()
-  }
-
   const rawSend = (
     method: string,
     params: Record<string, unknown> | undefined,
@@ -320,7 +316,9 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
     const timeout = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {
         hasTimedOut = true
-        recoverTimedOutSession()
+        // Explicitly record the timed-out command so both the view quarantine
+        // and dispose's isolation detach run even if a caller only saw the timeout.
+        markQuarantined()
         reject(new Error('cdp_command_timeout'))
       }, timeoutMs)
       timer.unref?.()
@@ -329,7 +327,7 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
     void command.catch((error) => {
       if (hasTimedOut) {
         Logger.warn('[AiViewCdp] CDP command rejected after timeout:', { method, error })
-        recoverTimedOutSession()
+        markQuarantined()
       }
     })
     return Promise.race([command, timeout]).finally(() => {

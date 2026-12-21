@@ -34,7 +34,7 @@ export {
  * diagnostics, so the recorded stages stay comparable.
  */
 export { nowMs, roundMs } from './lib/send/sendDiagnostics'
-export { resolveAutoSend } from './lib/sendUtils'
+export { resolveAutoSend, STAGED_SEND_MODES } from './lib/sendUtils'
 export type { AiSendOptions, AiSendResult, SendStage } from './model/types'
 /**
  * Per-hostname serialization for selector config writes. Exported so the

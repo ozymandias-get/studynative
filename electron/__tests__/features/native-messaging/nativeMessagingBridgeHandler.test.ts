@@ -61,7 +61,7 @@ function createManager() {
     getPairingCode: () => SECRET,
     _extensionLastSeenAt: 0,
     _extensionProtocolVersion: null,
-    _expectedExtensionOrigin: EXTENSION_ORIGIN,
+    expectedExtensionOrigin: EXTENSION_ORIGIN,
     instanceId: 'test-bridge',
     getSelectedProfileId: (): string | null => PROFILE_ID,
     getSelectionVersion: () => 4,

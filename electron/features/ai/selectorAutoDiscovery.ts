@@ -25,11 +25,7 @@
  * state intact. A manual pick that lands while discovery is running wins, and
  * the stale automatic result is dropped.
  */
-import type {
-  AiSelectorConfig,
-  SelectorRepairCandidate,
-  SelectorRepairState
-} from '@shared-core/types'
+import type { AiSelectorConfig, SelectorRepairState } from '@shared-core/types'
 
 import { canonicalizeHostname, normalizeSubmitMode } from '../../../shared/selectorConfig.js'
 import {
@@ -55,12 +51,12 @@ import {
   bundleOf,
   isLocatorCovered,
   locatorKnownSelector,
-  locatorPrimary,
   preservedLocatorOf,
   storedLocatorOf,
   type VerifiedField,
   verifyInView
 } from './selectorDiscoveryLocators.js'
+import { buildStagedCandidate, locatorPrimary } from './selectorStagedCandidate.js'
 
 /** A hostname shaped like the existing selector transfer already accepts. */
 const HOST_PATTERN =
@@ -155,39 +151,6 @@ function findViewForHost(hostname: string): string | null {
     }
   }
   return null
-}
-
-/**
- * A first-discovery candidate starts with zero real successes: discovery and
- * the verifier proved the element exists, not that a send used it. `strategy`
- * matches what the runtime reports for a staged selector, so the first real use
- * advances the same identity instead of restarting it.
- */
-function buildStagedCandidate(
-  bundle: VerifiedField,
-  restored: { selector: string; candidates: string[] },
-  score: number,
-  now: number,
-  baseSelector: string | null
-): SelectorRepairCandidate {
-  const confidence = discoveryRepairConfidence(score)
-  return {
-    selector: restored.selector,
-    strategy: 'candidate',
-    confidenceScore: confidence.confidenceScore,
-    // Verification and the strict discovery gates established the identity, but
-    // promotion still needs three real successes. A lower-scored candidate stays
-    // usable while staged and simply cannot auto-promote without manual review.
-    confidenceLevel: confidence.confidenceLevel,
-    firstSeenAt: now,
-    lastSeenAt: now,
-    successCount: 0,
-    consecutiveSuccessCount: 0,
-    origin: 'discovery',
-    candidates: restored.candidates,
-    baseSelector,
-    sourceFingerprint: bundle.fingerprint
-  }
 }
 
 function notifyConfigChanged(hostname: string): void {
@@ -343,9 +306,7 @@ async function runDiscovery(
 
   let result: SelectorDiscoveryResult | null
   try {
-    result = asDiscoveryResult(
-      await executeAiViewScript(viewId, generateDiscoverComposerScript({ mode: 'static' }))
-    )
+    result = asDiscoveryResult(await executeAiViewScript(viewId, generateDiscoverComposerScript()))
   } catch (error) {
     Logger.warn('[SelectorDiscovery] static discovery failed', error)
     return { status: 'rejected', hostname, reason: 'static_failed' }
@@ -543,23 +504,27 @@ async function runDiscovery(
   const buttonScore = result.buttonEvidence?.score ?? 0
   const currentConfig = latest ?? existing
   if (stagedInput) {
-    repair.input = buildStagedCandidate(
-      stagedInput.bundle,
-      stagedInput.verified,
-      inputScore,
+    repair.input = buildStagedCandidate({
+      selector: stagedInput.verified.selector,
+      candidates: stagedInput.verified.candidates,
+      fingerprint: stagedInput.bundle.fingerprint,
+      confidence: discoveryRepairConfidence(inputScore),
       now,
-      locatorPrimary(currentConfig, 'input')
-    )
+      baseSelector: locatorPrimary(currentConfig, 'input'),
+      origin: 'discovery'
+    })
     repairIntent.input = 'update'
   }
   if (stagedButton) {
-    repair.button = buildStagedCandidate(
-      stagedButton.bundle,
-      stagedButton.verified,
-      buttonScore,
+    repair.button = buildStagedCandidate({
+      selector: stagedButton.verified.selector,
+      candidates: stagedButton.verified.candidates,
+      fingerprint: stagedButton.bundle.fingerprint,
+      confidence: discoveryRepairConfidence(buttonScore),
       now,
-      locatorPrimary(currentConfig, 'button')
-    )
+      baseSelector: locatorPrimary(currentConfig, 'button'),
+      origin: 'discovery'
+    })
     repairIntent.button = 'update'
   }
 

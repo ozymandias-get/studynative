@@ -29,11 +29,11 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 34   |
-| import             | 1682 |
-| mixed              | 101  |
+| import             | 1686 |
+| mixed              | 102  |
 | mixed-reexport     | 5    |
 | re-export          | 98   |
-| type-only          | 497  |
+| type-only          | 500  |
 | type-only-reexport | 19   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.
@@ -47,20 +47,20 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `app-shell -> renderer-shared`                                      | 117    |
 | `feature-ai -> renderer-shared`                                     | 90     |
 | `feature-pdf -> renderer-shared`                                    | 87     |
-| `electron-feature-ai -> shared-contracts`                           | 44     |
-| `feature-ai -> shared-contracts`                                    | 42     |
+| `electron-feature-ai -> shared-contracts`                           | 46     |
+| `feature-ai -> shared-contracts`                                    | 43     |
 | `feature-settings -> shared-contracts`                              | 40     |
 | `feature-pdf -> app-shell`                                          | 34     |
 | `feature-settings -> app-shell`                                     | 31     |
 | `electron-app -> electron-core`                                     | 26     |
-| `electron-feature-ai-view -> shared-contracts`                      | 22     |
+| `electron-feature-ai-view -> shared-contracts`                      | 23     |
+| `electron-feature-automation -> shared-contracts`                   | 22     |
 | `electron-feature-web-session -> electron-core`                     | 22     |
 | `feature-ai -> app-shell`                                           | 22     |
-| `electron-feature-automation -> shared-contracts`                   | 21     |
+| `electron-feature-native-messaging -> shared-contracts`             | 21     |
 | `electron-feature-web-session -> shared-contracts`                  | 21     |
 | `electron-feature-ai-view -> electron-core`                         | 20     |
 | `electron-feature-native-messaging -> electron-core`                | 20     |
-| `electron-feature-native-messaging -> shared-contracts`             | 20     |
 | `app-shell -> feature-ai`                                           | 19     |
 | `app-shell -> feature-pdf`                                          | 16     |
 | `app-shell -> shared-contracts`                                     | 16     |

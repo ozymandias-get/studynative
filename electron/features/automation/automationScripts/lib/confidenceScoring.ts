@@ -23,45 +23,9 @@ export const confidenceScoring = `    const CONFIDENCE_THRESHOLD_HIGH = 70;
         // candidates share the same selector or semantic pattern.
         const lookup = kind === 'input' ? config.input : config.button;
         const matchedSelector = candidate && candidate.matchedSelector;
-        const isStagedMatch = Boolean(
-            lookup &&
-            matchedSelector &&
-            (matchedSelector === lookup.repairSelector ||
-                (Array.isArray(lookup.repairSelectors) && lookup.repairSelectors.indexOf(matchedSelector) >= 0))
-        );
-        const fingerprint = isStagedMatch && lookup.repairFingerprint
-            ? lookup.repairFingerprint
-            : (lookup && lookup.fingerprint);
+        const fingerprint = __resolveLookupFingerprint(lookup, matchedSelector);
         if (fingerprint && el) {
-            const elAriaLabel = (el.getAttribute && el.getAttribute('aria-label')) || '';
-            if (fingerprint.ariaLabel && elAriaLabel && elAriaLabel.toLowerCase() === fingerprint.ariaLabel.toLowerCase()) {
-                score += 50;
-            }
-
-            const elText = (el.innerText || el.textContent || '').trim();
-            if (fingerprint.text && elText && elText.toLowerCase() === fingerprint.text.toLowerCase()) {
-                score += 45;
-            }
-
-            const elTestId = (el.getAttribute && (el.getAttribute('data-testid') || el.getAttribute('data-test-id'))) || '';
-            if (fingerprint.dataTestId && elTestId && elTestId === fingerprint.dataTestId) {
-                score += 40;
-            }
-
-            const elName = (el.getAttribute && el.getAttribute('name')) || '';
-            if (fingerprint.name && elName && elName === fingerprint.name) {
-                score += 35;
-            }
-
-            const elPh = (el.getAttribute && el.getAttribute('placeholder')) || '';
-            if (fingerprint.placeholder && elPh && elPh === fingerprint.placeholder) {
-                score += 35;
-            }
-
-            if (fingerprint.classTokens && fingerprint.classTokens.length > 0 && el.classList) {
-                const matchingTokens = fingerprint.classTokens.filter((t) => el.classList.contains(t));
-                score += matchingTokens.length * 10;
-            }
+            score += __scoreFingerprintAttributes(el, fingerprint, __FINGERPRINT_CONFIDENCE_WEIGHTS);
         }
 
         let isInert = false;
@@ -105,15 +69,7 @@ export const confidenceScoring = `    const CONFIDENCE_THRESHOLD_HIGH = 70;
             if (candidate.matchedSelector && primarySelector && candidate.matchedSelector === primarySelector) score += 15;
         }
 
-        let isVisible = false;
-        try {
-            const style = window.getComputedStyle(el);
-            const rect = el.getBoundingClientRect();
-            isVisible = rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
-        } catch (_) {
-            isVisible = false;
-        }
-        if (isVisible) score += 10;
+        if (__isElementVisible(el)) score += 10;
 
         const isInteractive = !isPassiveControl;
         if (isInteractive) score += 5;

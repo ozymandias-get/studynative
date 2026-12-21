@@ -29,12 +29,13 @@ import { APP_CONFIG } from '../../app/constants.js'
 import { Logger } from '../../core/logger.js'
 import type { SelectorIngestOptions, SelectorIngestResult } from '../ai/selectorIngest.js'
 import {
+  type BridgeRequestManager,
+  readBoundedHttpBody,
   requireManagerSignature,
-  sendJson,
-  type SharedSecretProvider
+  sendJson
 } from './nativeMessagingBridgeIo.js'
 import {
-  recordProtocolVersion,
+  markSignedProfileSeen,
   rejectRevokedProfile,
   type RequestProfile
 } from './nativeMessagingBridgeRequestContext.js'
@@ -70,14 +71,6 @@ let ingestFactory: SelectorIngest | null = null
 let ingestFactoryPromise: Promise<SelectorIngest> | null = null
 const ingestAuthorization = new AsyncLocalStorage<() => boolean>()
 
-/** What the routes need from the bridge manager. */
-interface SelectorBridgeManager extends SharedSecretProvider {
-  instanceId?: string
-  markExtensionSeen?: (profileId?: string) => void
-  markExtensionPaired?: (profileId?: string) => void | Promise<void>
-  isProfileRevoked?: (profileId?: string) => boolean
-}
-
 /**
  * Turns a closed client connection into an abort for this request only.
  *
@@ -112,124 +105,6 @@ function watchClientDisconnect(
     req.removeListener('close', handleRequestClose)
     res.removeListener('close', handleResponseClose)
   }
-}
-
-/** Reads a bounded JSON body and hands it back as a string. */
-function readBoundedBody(
-  req: IncomingMessage,
-  res: ServerResponse
-): Promise<{ body: string } | { tooLarge: true } | { aborted: true } | { timedOut: true }> {
-  return new Promise((resolve) => {
-    const chunks: Buffer[] = []
-    let size = 0
-    let isSettled = false
-    let timer: ReturnType<typeof setTimeout> | null = null
-
-    const cleanup = () => {
-      if (timer) {
-        clearTimeout(timer)
-        timer = null
-      }
-      try {
-        const removeListener =
-          typeof req.off === 'function'
-            ? req.off.bind(req)
-            : typeof (
-                  req as unknown as {
-                    removeListener?: (event: string, fn: (...args: unknown[]) => void) => void
-                  }
-                ).removeListener === 'function'
-              ? (
-                  req as unknown as {
-                    removeListener: (event: string, fn: (...args: unknown[]) => void) => void
-                  }
-                ).removeListener.bind(req)
-              : null
-        if (removeListener) {
-          removeListener('data', onData as (...args: unknown[]) => void)
-          removeListener('aborted', onAborted)
-          removeListener('error', onError)
-          removeListener('end', onEnd)
-        }
-      } catch {
-        // A minimal request double may not implement listener removal.
-      }
-    }
-
-    const finish = (
-      value: { body: string } | { tooLarge: true } | { aborted: true } | { timedOut: true }
-    ) => {
-      if (isSettled) return
-      isSettled = true
-      cleanup()
-      resolve(value)
-    }
-
-    const onData = (chunk: Buffer) => {
-      if (isSettled) return
-      if (chunk.length > MAX_SELECTOR_READ_SIZE - size) {
-        // Nothing past the read budget is kept or hashed; the answer is final.
-        // Let the response finish flushing before ending the socket: destroying
-        // it while the client is still writing produces a reset that hides 413.
-        chunks.length = 0
-        try {
-          if (!res.headersSent && !res.writableEnded) {
-            res.writeHead(STATUS_PICK_TOO_LARGE, { 'Content-Type': 'application/json' })
-            res.end(JSON.stringify({ error: 'packet_too_large' }), () => {
-              try {
-                req.socket?.end()
-              } catch {
-                // The peer may already have closed the socket.
-              }
-            })
-          }
-        } catch {
-          // Response may already be closed.
-        }
-        finish({ tooLarge: true })
-        return
-      }
-      const remaining = Math.max(0, MAX_SELECTOR_BODY_SIZE - size)
-      if (remaining > 0) {
-        chunks.push(remaining >= chunk.length ? chunk : Buffer.from(chunk.subarray(0, remaining)))
-      }
-      size += chunk.length
-    }
-    const onAborted = () => finish({ aborted: true })
-    const onError = () => finish({ aborted: true })
-    const onEnd = () => {
-      if (isSettled) return
-      if (size > MAX_SELECTOR_BODY_SIZE) {
-        sendJson(res, STATUS_PICK_TOO_LARGE, { error: 'packet_too_large' })
-        finish({ tooLarge: true })
-        return
-      }
-      finish({ body: Buffer.concat(chunks).toString('utf8') })
-    }
-
-    req.on('data', onData)
-    req.on('aborted', onAborted)
-    req.on('error', onError)
-    req.on('end', onEnd)
-
-    timer = setTimeout(() => {
-      if (isSettled) return
-      try {
-        sendJson(res, 408, { error: 'request_timeout' })
-      } catch {
-        // Response may already be closed.
-      }
-      try {
-        req.destroy?.()
-      } catch {
-        // The peer may already have closed the socket.
-      }
-      finish({ timedOut: true })
-    }, SELECTOR_BODY_TIMEOUT_MS)
-    if (timer && typeof (timer as { unref?: () => void }).unref === 'function') {
-      ;(timer as { unref: () => void }).unref()
-    }
-  })
 }
 
 /** Announces the write, so the renderer drops its cached selectors at once. */
@@ -291,7 +166,7 @@ async function getIngest(): Promise<SelectorIngest> {
 async function handleSelectorSites(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: SelectorBridgeManager,
+  manager: BridgeRequestManager,
   profile: RequestProfile
 ): Promise<void> {
   const profileId = profile.id
@@ -313,9 +188,7 @@ async function handleSelectorSites(
   if (rejectRevokedProfile(manager, profile, res)) return
 
   try {
-    manager.markExtensionSeen?.(profile.id)
-    recordProtocolVersion(manager, req, profile.id)
-    await manager.markExtensionPaired?.(profile.id)
+    await markSignedProfileSeen(manager, req, profile)
 
     const [targets, aiConfig, aiView] = await Promise.all([
       import('../ai/selectorTargets.js'),
@@ -375,7 +248,7 @@ async function handleSelectorSites(
 async function handleSelectorTransfer(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: SelectorBridgeManager,
+  manager: BridgeRequestManager,
   profile: RequestProfile
 ): Promise<void> {
   const profileId = profile.id
@@ -390,7 +263,31 @@ async function handleSelectorTransfer(
     return
   }
 
-  const read = await readBoundedBody(req, res)
+  const read = await readBoundedHttpBody(req, res, {
+    maxBodySize: MAX_SELECTOR_BODY_SIZE,
+    maxReadSize: MAX_SELECTOR_READ_SIZE,
+    timeoutMs: SELECTOR_BODY_TIMEOUT_MS,
+    destroyOnTimeoutImmediately: true,
+    onReadOverflow: (overflowReq, overflowRes) => {
+      // Nothing past the read budget is kept or hashed; the answer is final.
+      // Let the response finish flushing before ending the socket: destroying
+      // it while the client is still writing produces a reset that hides 413.
+      try {
+        if (!overflowRes.headersSent && !overflowRes.writableEnded) {
+          overflowRes.writeHead(STATUS_PICK_TOO_LARGE, { 'Content-Type': 'application/json' })
+          overflowRes.end(JSON.stringify({ error: 'packet_too_large' }), () => {
+            try {
+              overflowReq.socket?.end()
+            } catch {
+              // The peer may already have closed the socket.
+            }
+          })
+        }
+      } catch {
+        // Response may already be closed.
+      }
+    }
+  })
   if (!('body' in read)) return
   const body = read.body
 
@@ -409,9 +306,7 @@ async function handleSelectorTransfer(
 
   try {
     // Proven to come from a paired extension; only now may the profile change.
-    manager.markExtensionSeen?.(profile.id)
-    recordProtocolVersion(manager, req, profile.id)
-    await manager.markExtensionPaired?.(profile.id)
+    await markSignedProfileSeen(manager, req, profile)
 
     const key = requestKey(profileId, requestId)
     const hash = bodyFingerprint(body)
@@ -598,19 +493,18 @@ function normalizeRequestPath(url: string | undefined): string {
 export function handleSelectorBridgeRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: unknown,
+  manager: BridgeRequestManager,
   profile: RequestProfile
 ): boolean {
   const pathname = normalizeRequestPath(req.url)
   if (pathname !== SELECTOR_SITES_PATH && pathname !== SELECTOR_TRANSFER_PATH) return false
-  const bridgeManager = manager as SelectorBridgeManager
 
   if (pathname === SELECTOR_SITES_PATH) {
     if (req.method !== 'GET') {
       sendJson(res, 405, { error: 'Method not allowed' })
       return true
     }
-    void handleSelectorSites(req, res, bridgeManager, profile).catch((error: unknown) => {
+    void handleSelectorSites(req, res, manager, profile).catch((error: unknown) => {
       Logger.error('[NativeMessaging] Unhandled selector site list failure:', error)
       sendJson(res, 500, { error: 'Internal error' })
     })
@@ -621,7 +515,7 @@ export function handleSelectorBridgeRequest(
     sendJson(res, 405, { error: 'Method not allowed' })
     return true
   }
-  void handleSelectorTransfer(req, res, bridgeManager, profile).catch((error: unknown) => {
+  void handleSelectorTransfer(req, res, manager, profile).catch((error: unknown) => {
     Logger.error('[NativeMessaging] Unhandled selector transfer failure:', error)
     sendJson(res, 500, { error: 'Internal error' })
   })

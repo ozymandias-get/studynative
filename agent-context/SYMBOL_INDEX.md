@@ -2,34 +2,34 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3242** (public: **2236**, internal: **1006**)
+Toplam sembol: **3237** (public: **2247**, internal: **990**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1805 |
+| Function      | 1789 |
 | Component     | 258  |
-| Interface     | 244  |
-| Constant      | 240  |
-| ReExport      | 184  |
+| Interface     | 248  |
+| Constant      | 241  |
+| ReExport      | 185  |
 | Hook          | 152  |
-| Type          | 123  |
-| Method        | 70   |
+| Type          | 126  |
+| Method        | 71   |
 | TypeReExport  | 66   |
 | DefaultExport | 56   |
 | Class         | 14   |
 | Context       | 8    |
 | StarReExport  | 8    |
 | Provider      | 5    |
+| Service       | 5    |
 | Store         | 5    |
-| Service       | 4    |
 
 ## Modul dagilimi
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3242   |
+| `undefined` | 3237   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -55,7 +55,8 @@ Toplam sembol: **3242** (public: **2236**, internal: **1006**)
 - `SendResultLike` — TypeReExport (line 29, type-only) -> `src/features/ai/lib/send/sendResultSemantics.ts:13`
 - `nowMs` — ReExport (line 36) -> `src/features/ai/lib/send/sendDiagnostics.ts:15`
 - `roundMs` — ReExport (line 36) -> `src/features/ai/lib/send/sendDiagnostics.ts:21`
-- `resolveAutoSend` — ReExport (line 37) -> `src/features/ai/lib/sendUtils.ts:19`
+- `STAGED_SEND_MODES` — ReExport (line 37) -> `src/features/ai/lib/sendUtils.ts:20`
+- `resolveAutoSend` — ReExport (line 37) -> `src/features/ai/lib/sendUtils.ts:26`
 - `AiSendOptions` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:219`
 - `AiSendResult` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:242`
 - `SendStage` — TypeReExport (line 38, type-only) -> `src/features/ai/model/types.ts:185`

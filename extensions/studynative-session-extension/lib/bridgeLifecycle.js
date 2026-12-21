@@ -62,7 +62,11 @@ function switchAlarmMode(mode) {
   const next = alarmSwitch
     .catch(() => undefined)
     .then(async () => {
-      if (mode === 'scan') {
+      if (mode === 'revoked') {
+        isConnected = false
+        await chrome.alarms.clear(HEARTBEAT_ALARM).catch(() => false)
+        await chrome.alarms.clear(SCAN_ALARM).catch(() => false)
+      } else if (mode === 'scan') {
         isConnected = false
         await chrome.alarms.clear(HEARTBEAT_ALARM).catch(() => false)
         // The scan alarm is periodic as well: a scan that cannot re-arm itself
@@ -105,15 +109,7 @@ async function setPairingInvalid(invalid) {
 
 /** Stops every automatic loop when StudyNative removed this profile. */
 function enterRevokedMode() {
-  const next = alarmSwitch
-    .catch(() => undefined)
-    .then(async () => {
-      isConnected = false
-      await chrome.alarms.clear(HEARTBEAT_ALARM).catch(() => false)
-      await chrome.alarms.clear(SCAN_ALARM).catch(() => false)
-    })
-  alarmSwitch = next
-  return next
+  return switchAlarmMode('revoked')
 }
 
 /**

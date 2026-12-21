@@ -141,9 +141,6 @@ var StudyNativeSelectorEngine = (function () {
   if (placeholder && placeholder.length < 256) {
     pushCandidate(candidates, `${tag}[placeholder="${escapeCssStringValue(placeholder)}"]`);
   }
-  if (kind === "button" && el.hasAttribute("data-composer-submit")) {
-    pushCandidate(candidates, "[data-composer-submit]");
-  }
   if (ariaLabel && ariaLabel.length < 256) {
     pushCandidate(candidates, `${tag}[aria-label="${escapeCssStringValue(ariaLabel)}"]`);
     if (role) {
@@ -238,7 +235,6 @@ var StudyNativeSelectorEngine = (function () {
   const voiceSignals = [al, title, tid, text, cls].join(" ");
   const hasDictation = el.hasAttribute("data-start-dictation") || el.hasAttribute("data-cancel-dictation") || el.hasAttribute("data-submit-dictation");
   if (hasDictation || VOICE.test(voiceSignals)) return false;
-  if (el.hasAttribute("data-composer-submit")) return true;
   if (R.test(al) || R.test(title) || R.test(tid) || R.test(text)) return true;
   if (cls && R.test(cls)) return true;
   return false;
@@ -513,7 +509,7 @@ var StudyNativeSelectorEngine = (function () {
   const signals = discoveryReadSignals(el);
   return /\b(send|gönder|gonder|submit|env(í|i)ar|envoyer|senden|yanıtla|yanitla)\b|send-?message|sendmessage|send_message|composer-?send|send-button|sendbutton|submit_message|message_send|send_/i.test(
     signals.combined
-  ) || el.hasAttribute("data-composer-submit");
+  );
 };
     const discoveryHasComposerMarker = function discoveryHasComposerMarker(el) {
   if (!el) return false;
@@ -833,10 +829,6 @@ var StudyNativeSelectorEngine = (function () {
     score += 24;
     signals.push("type_submit");
   }
-  if (el.hasAttribute("data-composer-submit")) {
-    score += 24;
-    signals.push("composer_submit");
-  }
   if (discoveryHasSendSignal(el)) {
     score += 30;
     signals.push("send_signal");
@@ -1148,7 +1140,7 @@ var StudyNativeSelectorEngine = (function () {
     try {
       matches = [
         ...root.querySelectorAll(
-          'button, [role="button"], input[type="submit"], input[type="button"], [data-composer-submit]'
+          'button, [role="button"], input[type="submit"], input[type="button"]'
         )
       ];
     } catch {
@@ -1277,9 +1269,7 @@ var StudyNativeSelectorEngine = (function () {
   let nodes = [];
   try {
     nodes = [
-      ...root.querySelectorAll(
-        'button, [role="button"], input, [data-composer-submit], [aria-disabled], [disabled]'
-      )
+      ...root.querySelectorAll('button, [role="button"], input, [aria-disabled], [disabled]')
     ].slice(0, 120);
   } catch {
     return records;
@@ -1306,7 +1296,6 @@ var StudyNativeSelectorEngine = (function () {
       testId: node.getAttribute("data-testid") || node.getAttribute("data-test-id") || "",
       ariaLabel: node.getAttribute("aria-label") || "",
       title: node.getAttribute("title") || "",
-      composerSubmit: node.hasAttribute("data-composer-submit"),
       path: domPath,
       disabled: discoveryIsDisabled(node),
       visible: discoveryIsVisibleElement(node),
@@ -1330,7 +1319,6 @@ var StudyNativeSelectorEngine = (function () {
     record.testId,
     record.ariaLabel,
     record.title,
-    record.composerSubmit ? "submit" : "",
     record.path || ""
   ].join("|");
 };
@@ -1366,7 +1354,6 @@ var StudyNativeSelectorEngine = (function () {
     if (previous.visible === false && record.visible === true) appearedControls += 1;
     if (previous.visible === true && record.visible === false) disappearedControls += 1;
     if (previous.visible !== record.visible) attributeChanges += 1;
-    if (String(previous.composerSubmit) !== String(record.composerSubmit)) attributeChanges += 1;
   }
   for (const key of beforeMap.keys()) {
     if (!afterMap.has(key)) disappearedControls += 1;
@@ -1422,7 +1409,7 @@ var StudyNativeSelectorEngine = (function () {
   const buttonElement = buttonBest.candidate;
   const buttonBundle = buttonElement ? discoveryBuildBundle(buttonElement, "button") : null;
   const hasFunctionalButtonEvidence = Boolean(
-    buttonElement && (discoveryHasSendSignal(buttonElement) || buttonElement.hasAttribute("data-composer-submit") || buttonBest.signals.includes("type_submit") || buttonBest.candidateCount === 1 && buttonBest.signals.includes("in_composer"))
+    buttonElement && (discoveryHasSendSignal(buttonElement) || buttonBest.signals.includes("type_submit") || buttonBest.candidateCount === 1 && buttonBest.signals.includes("in_composer"))
   );
   const acceptedButton = acceptedInput && buttonBundle && hasFunctionalButtonEvidence && buttonBest.rejected === null && !pair.rejected && buttonBest.score >= DISCOVERY_BUTTON_MIN_SCORE && buttonBest.scoreGap >= DISCOVERY_MIN_SCORE_GAP && pair.score >= DISCOVERY_PAIR_MIN_SCORE ? buttonBundle : null;
   const result = {

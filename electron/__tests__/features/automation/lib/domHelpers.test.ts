@@ -254,28 +254,7 @@ describe('generateLocatorBundle', () => {
     expect(bundle!.fingerprint.contentEditable).toBe(true)
   })
 
-  it('prefers the composer submit hook over a translated aria-label', () => {
-    // Canlı chatgpt.com ölçümü: gönder butonunun aria-label'i çeviriye bağlı
-    // ("Mesaj gönder" / "Send message") ve data-testid'i hiç yok. Seçici
-    // aria-label'e kilitlenirse kullanıcı dil değiştirdiğinde ya da site
-    // metni güncelleyince locator ölür. `data-composer-submit` ise dile
-    // bağlı değil ve sayfadaki tek kararlı kanca.
-    //
-    // `pickVerifiedPrimary` adayı BELGEDE tekil olma şartıyla seçtiği için
-    // gövde önce temizlenir: bu dosyada DOM izolasyonu yok, aksi halde
-    // sonucu başka testlerin bıraktığı butonlar belirler.
-    document.body.innerHTML = ''
-    const el = document.createElement('button')
-    el.setAttribute('data-composer-submit', '')
-    el.setAttribute('aria-label', 'Mesaj gönder')
-    el.setAttribute('type', 'submit')
-    document.body.appendChild(el)
-
-    const bundle = generateLocatorBundle(el, 'button')
-    expect(bundle!.primarySelector).toBe('[data-composer-submit]')
-  })
-
-  it('keeps the aria-label locator when there is no composer hook', () => {
+  it('keeps the aria-label locator for a send button', () => {
     document.body.innerHTML = ''
     const el = document.createElement('button')
     el.setAttribute('aria-label', 'Send message')

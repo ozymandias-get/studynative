@@ -5,6 +5,7 @@ import type {
   AutomationScriptInvokeArgs
 } from '@shared-core/types/ipcContract'
 
+import { COMPOSER_TOKEN_PATTERN } from '../../../shared/constants/cdpScripts.js'
 import { failure, success } from '../../../shared/lib/typedIpc.js'
 import { APP_CONFIG } from '../../app/constants.js'
 import { hasTrustedIpcSender } from '../../core/ipcSecurity.js'
@@ -48,8 +49,6 @@ function isOptionalBoundedObject(value: unknown): value is Record<string, unknow
 type ActionGuard<A extends AutomationScriptAction> = (
   args: unknown[]
 ) => args is AutomationScriptArgsByAction[A]
-
-const COMPOSER_TOKEN_PATTERN = /^[a-zA-Z0-9-]{8,64}$/
 
 function isOptionalComposerToken(value: unknown): boolean {
   return value === undefined || (typeof value === 'string' && COMPOSER_TOKEN_PATTERN.test(value))

@@ -2,7 +2,6 @@ import { getBaseHelpers } from './lib/baseHelpers.js'
 import { cachingHelpers } from './lib/cachingHelpers.js'
 import { confidenceScoring } from './lib/confidenceScoring.js'
 import { domSearchHelpers } from './lib/domSearchHelpers.js'
-import { errorClassifierRuntime } from './lib/errorClassifierRuntime.js'
 import { eventDrivenWaitRuntime } from './lib/eventDrivenWait.js'
 import { fallbackHeuristics } from './lib/fallbackHeuristics.js'
 import { interactionHelpers } from './lib/interactionHelpers.js'
@@ -24,10 +23,8 @@ export function buildCommonHelpers(
   }
   const built = [
     getBaseHelpers(ambiguousSelectorBehavior, ownsAbortController),
-    // Sıralama önemli: önce error classifier (selectorEngine kullanır),
-    // sonra cache, dom arama, güven skoru, self-heal evidence, fallback,
-    // selector engine.
-    errorClassifierRuntime,
+    // Sıralama önemli: önce site stratejileri, sonra cache, dom arama,
+    // güven skoru, self-heal evidence, fallback, selector engine.
     siteStrategyRuntime,
     eventDrivenWaitRuntime,
     cachingHelpers,

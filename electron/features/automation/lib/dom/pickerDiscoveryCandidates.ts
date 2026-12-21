@@ -129,10 +129,8 @@ export function discoveryIsBlockedControl(el: Element | null): boolean {
 export function discoveryHasSendSignal(el: Element | null): boolean {
   if (!el || el.nodeType !== 1) return false
   const signals = discoveryReadSignals(el)
-  return (
-    /\b(send|gönder|gonder|submit|env(í|i)ar|envoyer|senden|yanıtla|yanitla)\b|send-?message|sendmessage|send_message|composer-?send|send-button|sendbutton|submit_message|message_send|send_/i.test(
-      signals.combined
-    ) || el.hasAttribute('data-composer-submit')
+  return /\b(send|gönder|gonder|submit|env(í|i)ar|envoyer|senden|yanıtla|yanitla)\b|send-?message|sendmessage|send_message|composer-?send|send-button|sendbutton|submit_message|message_send|send_/i.test(
+    signals.combined
   )
 }
 
@@ -526,10 +524,6 @@ export function discoveryScoreButtonCandidate(
     score += 24
     signals.push('type_submit')
   }
-  if (el.hasAttribute('data-composer-submit')) {
-    score += 24
-    signals.push('composer_submit')
-  }
   if (discoveryHasSendSignal(el)) {
     score += 30
     signals.push('send_signal')
@@ -602,7 +596,7 @@ export function discoveryCollectButtonCandidates(
     try {
       matches = [
         ...root.querySelectorAll(
-          'button, [role="button"], input[type="submit"], input[type="button"], [data-composer-submit]'
+          'button, [role="button"], input[type="submit"], input[type="button"]'
         )
       ]
     } catch {

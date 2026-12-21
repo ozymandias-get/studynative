@@ -80,9 +80,7 @@ export function discoverySnapshotRegion(root: Element | null): Array<Record<stri
   let nodes: Element[] = []
   try {
     nodes = [
-      ...root.querySelectorAll(
-        'button, [role="button"], input, [data-composer-submit], [aria-disabled], [disabled]'
-      )
+      ...root.querySelectorAll('button, [role="button"], input, [aria-disabled], [disabled]')
     ].slice(0, 120)
   } catch {
     return records
@@ -109,7 +107,6 @@ export function discoverySnapshotRegion(root: Element | null): Array<Record<stri
       testId: node.getAttribute('data-testid') || node.getAttribute('data-test-id') || '',
       ariaLabel: node.getAttribute('aria-label') || '',
       title: node.getAttribute('title') || '',
-      composerSubmit: node.hasAttribute('data-composer-submit'),
       path: domPath,
       disabled: discoveryIsDisabled(node),
       visible: discoveryIsVisibleElement(node),
@@ -134,7 +131,6 @@ export function discoverySnapshotKey(record: Record<string, unknown>): string {
     record.testId,
     record.ariaLabel,
     record.title,
-    record.composerSubmit ? 'submit' : '',
     record.path || ''
   ].join('|')
 }
@@ -184,7 +180,6 @@ export function discoveryDiffRegion(
     if (previous.visible === false && record.visible === true) appearedControls += 1
     if (previous.visible === true && record.visible === false) disappearedControls += 1
     if (previous.visible !== record.visible) attributeChanges += 1
-    if (String(previous.composerSubmit) !== String(record.composerSubmit)) attributeChanges += 1
   }
   for (const key of beforeMap.keys()) {
     if (!afterMap.has(key)) disappearedControls += 1

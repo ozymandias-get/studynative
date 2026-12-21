@@ -19,15 +19,13 @@ export function useAiSendComposerState() {
     setNoteText('')
   }, [])
 
-  const selectQuickAction = setQuickActionKey
-
   return {
     noteText,
     setNoteText,
     isSubmitting,
     setIsSubmitting,
     quickActionKey,
-    selectQuickAction,
+    selectQuickAction: setQuickActionKey,
     clearNote
   }
 }

@@ -28,7 +28,6 @@ export interface VerificationDescriptor {
   placeholder?: unknown
   title?: unknown
   name?: unknown
-  dataComposerSubmit?: unknown
   hasDictationAttr?: unknown
   contentEditable?: unknown
   visible?: unknown
@@ -120,7 +119,7 @@ function countSharedClassTokens(actual: unknown, expected: string[] | null | und
  *     (`tag`, `role`, `type`, `contentEditable`, `classTokens`) agreed without
  *     any strong identity (`dataTestId`, `id`, `name`) or field-distinctive
  *     semantic match (`ariaLabel`, `placeholder` for input; `ariaLabel`, `text`,
- *     `title`, `dataComposerSubmit` or cross-locale send signal for button).
+ *     `title` or cross-locale send signal for button).
  *   - `match`: at least one strong identity or field-distinctive semantic field
  *     agrees and nothing stable/structural contradicts it.
  *
@@ -132,8 +131,7 @@ function countSharedClassTokens(actual: unknown, expected: string[] | null | und
 export function compareDescriptorToFingerprint(
   descriptor: VerificationDescriptor | null | undefined,
   fingerprint: AutomationElementFingerprint | null | undefined,
-  field: SelectorField,
-  matchedSelector?: string
+  field: SelectorField
 ): IdentityVerdict {
   if (!isRecord(descriptor) || !isRecord(fingerprint)) return 'insufficient'
   const actualTag = presentString(descriptor.tag)
@@ -198,26 +196,18 @@ export function compareDescriptorToFingerprint(
   // Strict anti-confusion guard for send buttons: dictation, voice mode,
   // microphone, and attachment controls must never pass as a send button.
   if (field === 'button') {
-    const isDescriptorSend =
-      descriptor.dataComposerSubmit === true ||
-      hasSendLikeSignal([
-        presentString(descriptor.ariaLabel),
-        presentString(descriptor.title),
-        presentString(descriptor.dataTestId),
-        presentString(descriptor.name),
-        presentString(descriptor.text),
-        ...stringListOf(descriptor.classTokens)
-      ])
+    const isDescriptorSend = hasSendLikeSignal([
+      presentString(descriptor.ariaLabel),
+      presentString(descriptor.title),
+      presentString(descriptor.dataTestId),
+      presentString(descriptor.name),
+      presentString(descriptor.text),
+      ...stringListOf(descriptor.classTokens)
+    ])
     const isDescriptorNonSend =
       descriptor.hasDictationAttr === true || hasNonSendControlSignal(descriptorSignals)
     if (isDescriptorNonSend && !isDescriptorSend) {
       return 'insufficient'
-    }
-    if (
-      descriptor.dataComposerSubmit === true &&
-      (matchedSelector === '[data-composer-submit]' || hasSendLikeSignal(fingerprintSignals))
-    ) {
-      strongMatches += 1
     }
   }
 
@@ -248,7 +238,7 @@ export function compareDescriptorToFingerprint(
   if (
     field === 'button' &&
     distinctiveSemanticMatches === 0 &&
-    (descriptor.dataComposerSubmit === true || hasSendLikeSignal(descriptorSignals)) &&
+    hasSendLikeSignal(descriptorSignals) &&
     hasSendLikeSignal(fingerprintSignals)
   ) {
     distinctiveSemanticMatches += 1
@@ -369,8 +359,7 @@ export function buildFingerprintFromDescriptor(
       ...classTokens
     ]
     const isNonSend = descriptor.hasDictationAttr === true || hasNonSendControlSignal(signals)
-    const isSend =
-      descriptor.dataComposerSubmit === true || hasSendLikeSignal(signals) || type === 'submit'
+    const isSend = hasSendLikeSignal(signals) || type === 'submit'
     if (isNonSend && !isSend) return null
   }
 

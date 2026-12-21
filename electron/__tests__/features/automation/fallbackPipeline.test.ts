@@ -226,7 +226,7 @@ describe('injected fallback pipeline', () => {
 
 /**
  * 2026-10-17 ölçümü (canlı chatgpt.com): yeni composer'da
- *   - gönder düğmesi `data-composer-submit` taşıyor (data-testid yok),
+ *   - gönder düğmesi `type="submit"` taşıyor (data-testid yok),
  *   - composer boşken gönder düğmesi `hidden`, görünür tek yuvarlak düğme
  *     dikte (mic) düğmesi,
  *   - sayfada 7 adet `button[type="submit"]` var (6'sı diyalog "Kapat").
@@ -301,8 +301,7 @@ describe('trySemanticFallback button scoping', () => {
       </div>
       <form class="composer-form">
         <textarea></textarea>
-        <button id="composer-submit" type="submit" data-composer-submit
-                aria-label="Mesaj gönder">→</button>
+        <button id="composer-submit" type="submit" aria-label="Mesaj gönder">→</button>
       </form>
     `
     const result = getHarness().trySemanticFallback('button', config)

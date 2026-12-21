@@ -1,3 +1,4 @@
+import { buildClearComposerTagScript } from '../../../shared/constants/cdpScripts.js'
 import type { AiViewCdpTextRequest, AiViewCdpTransferResult } from '../../../shared/types/aiView.js'
 import { Logger } from '../../core/logger.js'
 import {
@@ -10,7 +11,6 @@ import {
   isSessionUnverified
 } from './aiViewCdpSession.js'
 import {
-  CDP_COMPOSER_TAG_ATTRIBUTE,
   type FieldSnapshot,
   focusCheckExpression,
   type FocusExpectation,
@@ -244,28 +244,7 @@ async function cleanupComposerTag(
 ): Promise<void> {
   if (!composerToken) return
   try {
-    await session.evaluateMutating(
-      `(() => {
-        const token = ${JSON.stringify(composerToken)};
-        const escapedToken = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-          ? CSS.escape(token)
-          : token.replace(/["\\\\]/g, '\\\\$&');
-        const selector = '[${CDP_COMPOSER_TAG_ATTRIBUTE}="' + escapedToken + '"]';
-        const visit = (root) => {
-          try { const direct = root.querySelector(selector); if (direct) return direct; } catch (_) {}
-          let nodes = [];
-          try { nodes = root.querySelectorAll('*'); } catch (_) { return null; }
-          for (let i = 0; i < nodes.length; i++) {
-            const shadowRoot = nodes[i].shadowRoot;
-            if (shadowRoot) { const found = visit(shadowRoot); if (found) return found; }
-          }
-          return null;
-        };
-        const el = visit(document);
-        if (el) el.removeAttribute('${CDP_COMPOSER_TAG_ATTRIBUTE}');
-        return true;
-      })()`
-    )
+    await session.evaluateMutating(buildClearComposerTagScript(composerToken))
   } catch (error) {
     // Belge değiştiyse etiket zaten yok olmuştur; temizlik en iyi çabadır.
     Logger.warn('[AiViewCdp] Composer tag cleanup failed:', error)

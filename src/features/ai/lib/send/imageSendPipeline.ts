@@ -11,16 +11,14 @@ import type {
   SendStage
 } from '../../model/types'
 import {
+  classifyAiSendError,
   IMAGE_SUBMIT_READY_TIMEOUT_BUFFER,
   IMAGE_UPLOAD_WAIT_DELAY,
-  POST_PASTE_PROMPT_DELAY,
-  sleep
-} from '../aiSenderSupport'
-import {
-  classifyAiSendError,
   isContentCancelled,
   isSameDocumentUrl,
-  mergePromptText
+  mergePromptText,
+  POST_PASTE_PROMPT_DELAY,
+  sleep
 } from '../aiSenderSupport'
 import { reportSelectorRepair } from '../selectorRepair/reportSelectorRepair'
 import {
@@ -157,6 +155,7 @@ export async function executeImageSendPipeline(
 
   const resolved = resolution.resolved
   diagnostics.currentUrl = resolved.currentUrl
+  const automationConfig = toAutomationConfig(resolved.aiConfig)
   const effectivePromptText = mergePromptText(activePromptText, promptText)
   // N görsel için bekleme bütçesi doğrusal ölçeklenir (tavanlı).
   const perImageWait = Math.max(
@@ -266,8 +265,7 @@ export async function executeImageSendPipeline(
       diagnostics,
       requestStartedAt,
       canUseContent,
-      generateScript: () =>
-        generateFocusScript(toAutomationConfig(resolved.aiConfig), initialComposerToken),
+      generateScript: () => generateFocusScript(automationConfig, initialComposerToken),
       onTiming: (ms) => (diagnostics.timings.focusScriptGenerationMs = ms),
       onExecuteTiming: (ms) => (diagnostics.timings.focusExecuteJavaScriptMs = ms),
       onResult: (res) => {
@@ -328,8 +326,6 @@ export async function executeImageSendPipeline(
             // verifies that something remained in the composer.
             unclassifiedAttachments += 1
           }
-        }
-        if (cdpResult?.status === 'applied') {
           hasUsedCdpImages = true
           hasCdpAppliedThisImage = true
           diagnostics.transferEngine = 'cdp'
@@ -452,7 +448,7 @@ export async function executeImageSendPipeline(
           canUseContent,
           generateScript: () =>
             generateWaitForSubmitReadyScript({
-              config: toAutomationConfig(resolved.aiConfig),
+              config: automationConfig,
               options: {
                 // Intermediate readiness is optional and must stay short:
                 // platforms that keep the send button disabled until prompt
@@ -499,8 +495,7 @@ export async function executeImageSendPipeline(
         diagnostics,
         requestStartedAt,
         canUseContent,
-        generateScript: () =>
-          generateFocusScript(toAutomationConfig(resolved.aiConfig), refocusComposerToken),
+        generateScript: () => generateFocusScript(automationConfig, refocusComposerToken),
         onTiming: (ms) => (diagnostics.timings.refocusScriptGenerationMs = ms),
         onExecuteTiming: (ms) => (diagnostics.timings.refocusExecuteJavaScriptMs = ms),
         onResult: (res) => {
@@ -602,7 +597,7 @@ export async function executeImageSendPipeline(
             canUseContent,
             generateScript: () =>
               generateAutoSendScript({
-                config: toAutomationConfig(resolved.aiConfig),
+                config: automationConfig,
                 text: effectivePromptText,
                 submit: false,
                 append: shouldAppendPromptAfterPaste

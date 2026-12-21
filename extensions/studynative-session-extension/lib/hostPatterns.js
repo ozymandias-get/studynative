@@ -7,6 +7,12 @@
  * under?", so the logic lives here once instead of in two drifting copies.
  */
 
+/** Loopback hosts that may be picked/synced over plain HTTP as well as HTTPS. */
+function isLoopbackHost(host) {
+  const normalized = typeof host === 'string' ? host.trim().toLowerCase() : ''
+  return ['localhost', '127.0.0.1', '::1', '[::1]'].includes(normalized)
+}
+
 /** The host patterns the extension manifest declares. */
 function manifestHostPatterns() {
   try {
@@ -89,30 +95,58 @@ function hostPermissionPatterns(host) {
 }
 
 /**
- * Whether the extension may read one host under every scheme it declares.
+ * Checks a list of origin patterns against `chrome.permissions.contains`.
  *
- * A missing permissions API means the manifest host permissions are the answer,
- * and they are granted when the extension is installed. A check that fails is
- * a check that did not pass: a throwing permissions API means that the
- * permission could not be proven, not that it is there.
+ * A missing permissions API means the manifest permissions are the answer and
+ * they are granted when the extension is installed. A throwing permissions
+ * API means the permission could not be proven, not that it is there.
  */
-async function hasHostPermission(host, logPrefix = '[StudyNative Bridge]') {
+async function checkOriginPatterns(patterns, mode = 'all', logPrefix = null) {
+  const list = Array.isArray(patterns) ? patterns : []
   if (!chrome.permissions || typeof chrome.permissions.contains !== 'function') {
     return true
   }
-  for (const pattern of hostPermissionPatterns(host)) {
+  if (mode === 'any') {
+    for (const pattern of list) {
+      try {
+        if (await chrome.permissions.contains({ origins: [pattern] })) return true
+      } catch (error) {
+        if (logPrefix) {
+          console.warn(
+            logPrefix,
+            'The permission of',
+            pattern,
+            'could not be read:',
+            errorMessage(error)
+          )
+        }
+        return false
+      }
+    }
+    return false
+  }
+  for (const pattern of list) {
     try {
       if (!(await chrome.permissions.contains({ origins: [pattern] }))) return false
     } catch (error) {
-      console.warn(
-        logPrefix,
-        'The permission of',
-        pattern,
-        'could not be read:',
-        errorMessage(error)
-      )
+      if (logPrefix) {
+        console.warn(
+          logPrefix,
+          'The permission of',
+          pattern,
+          'could not be read:',
+          errorMessage(error)
+        )
+      }
       return false
     }
   }
   return true
+}
+
+/**
+ * Whether the extension may read one host under every scheme it declares.
+ */
+async function hasHostPermission(host, logPrefix = '[StudyNative Bridge]') {
+  return checkOriginPatterns(hostPermissionPatterns(host), 'all', logPrefix)
 }

@@ -5,9 +5,8 @@ export const fallbackPipeline = `    /**
      * button[type="submit"] vardı (6'sı diyalogların "Kapat" düğmesi) ve
      * puanları eşit olduğu için sıralama ilk bulduğunu seçiyordu.
      *
-     * Ölçüm düzeltmesi: canlı chatgpt.com'da gönder düğmesinin
-     * data-composer-submit özniteliği YOK — tek kanca type="submit".
-     * __isComposerSubmitControl ikisini de kabul ediyor.
+     * Ölçüm düzeltmesi: canlı chatgpt.com'da eski composer kancası YOK —
+     * tek kanca type="submit".
      */
     const SEMANTIC_COMPOSER_SUBMIT_BONUS = 30;
 

@@ -17,9 +17,9 @@ import { bridgeWebContentsEvents } from './aiViewEventBridge.js'
 import { releaseHostClaims } from './aiViewHostSync.js'
 import { installChatGptShortcutGuard, isChatGptViewPartition } from './aiViewKeyboardGuard.js'
 import {
-  PLATFORM_VIEW_CLOSE_TIMEOUT_MS,
   requestGuestClose,
-  waitForPendingPlatformCloses
+  waitForPendingPlatformCloses,
+  waitForWebContentsClose
 } from './aiViewPendingClose.js'
 import {
   commitLoadState,
@@ -74,6 +74,51 @@ interface LivePartitionClaim {
  * map slot, native child and listeners. Before registration, only the detached
  * `WebContents` and any listeners installed so far need to be closed.
  */
+function disposeEntryAttachments(entry: ManagedAiView, removeNativeChild?: () => void): void {
+  try {
+    entry.disposeFocus()
+  } catch (error) {
+    Logger.warn('[AiView] Failed to remove focus listener:', error)
+  }
+
+  try {
+    entry.disposeBridge()
+  } catch (error) {
+    Logger.warn('[AiView] Failed to detach listeners:', error)
+  }
+
+  try {
+    entry.disposeKeyboardGuard()
+  } catch (error) {
+    Logger.warn('[AiView] Failed to remove keyboard guard:', error)
+  }
+
+  try {
+    entry.disposeContextMenu()
+  } catch (error) {
+    Logger.warn('[AiView] Failed to remove context menu:', error)
+  }
+
+  if (removeNativeChild) removeNativeChild()
+
+  try {
+    entry.view.setVisible(false)
+  } catch (error) {
+    Logger.warn('[AiView] Failed to hide view:', error)
+  }
+
+  try {
+    if (!entry.webContents.isDestroyed()) {
+      // A closing guest must enter the same pending-close ledger as a normal
+      // teardown: a failed close keeps it visible to platform deletion and the
+      // partition stays protected until `destroyed` arrives.
+      requestGuestClose(entry)
+    }
+  } catch (error) {
+    Logger.warn('[AiView] Failed to close WebContents:', error)
+  }
+}
+
 function cleanupPartialAttach(viewId: string, entry: ManagedAiView): void {
   if (views.get(viewId) === entry) {
     try {
@@ -83,41 +128,7 @@ function cleanupPartialAttach(viewId: string, entry: ManagedAiView): void {
     }
     return
   }
-  try {
-    entry.disposeFocus()
-  } catch (error) {
-    Logger.warn('[AiView] Failed to remove focus listener:', error)
-  }
-  try {
-    entry.disposeBridge()
-  } catch (error) {
-    Logger.warn('[AiView] Failed to detach a partial bridge:', error)
-  }
-  try {
-    entry.disposeKeyboardGuard()
-  } catch (error) {
-    Logger.warn('[AiView] Failed to remove a partial keyboard guard:', error)
-  }
-  try {
-    entry.disposeContextMenu()
-  } catch (error) {
-    Logger.warn('[AiView] Failed to remove a partial context menu:', error)
-  }
-  try {
-    entry.view.setVisible(false)
-  } catch (error) {
-    Logger.warn('[AiView] Failed to hide a partially attached view:', error)
-  }
-  try {
-    if (!entry.webContents.isDestroyed()) {
-      // An unregistered partial guest must enter the same pending-close ledger
-      // as a normal teardown: a failed close keeps it visible to platform
-      // deletion, and the partition stays protected until `destroyed` arrives.
-      requestGuestClose(entry)
-    }
-  } catch (error) {
-    Logger.warn('[AiView] Failed to close a partial WebContents:', error)
-  }
+  disposeEntryAttachments(entry)
 }
 
 /**
@@ -153,7 +164,7 @@ function attachResolved(
       raiseToastOverlay()
     }
     releaseHostClaims(existing)
-    return { ...snapshotOf(existing) }
+    return snapshotOf(existing)
   }
   // A destroyed-but-not-yet-removed entry still owns a child view. Replacing the
   // map slot without retiring it would leave that native child on the window and
@@ -327,7 +338,7 @@ function attachResolved(
       }
     )
 
-    return { ...snapshotOf(entry) }
+    return snapshotOf(entry)
   } catch (error) {
     // The claim was already transferred to the guest above. `cleanupPartialAttach`
     // closes it (through the pending-close ledger); only `destroyed` releases
@@ -409,54 +420,16 @@ function destroyEntry(viewId: string): boolean {
   // View gidince site geçici dosyaları artık okuyamaz; CDP kiralarını beklemeden sil.
   cleanupCdpUploadsForView(viewId)
 
-  try {
-    entry.disposeFocus()
-  } catch (error) {
-    Logger.warn('[AiView] Failed to remove focus listener:', error)
-  }
-
-  try {
-    entry.disposeBridge()
-  } catch (error) {
-    Logger.warn('[AiView] Failed to detach listeners:', error)
-  }
-
-  try {
-    entry.disposeKeyboardGuard()
-  } catch (error) {
-    Logger.warn('[AiView] Failed to remove keyboard guard:', error)
-  }
-
-  try {
-    entry.disposeContextMenu()
-  } catch (error) {
-    Logger.warn('[AiView] Failed to remove context menu:', error)
-  }
-
-  const window = getMainWindow()
-  if (window && !window.isDestroyed()) {
-    try {
-      window.contentView.removeChildView(entry.view)
-    } catch (error) {
-      Logger.warn('[AiView] removeChildView failed:', error)
+  disposeEntryAttachments(entry, () => {
+    const window = getMainWindow()
+    if (window && !window.isDestroyed()) {
+      try {
+        window.contentView.removeChildView(entry.view)
+      } catch (error) {
+        Logger.warn('[AiView] removeChildView failed:', error)
+      }
     }
-  }
-
-  try {
-    entry.view.setVisible(false)
-  } catch {
-    // View may already be detached.
-  }
-
-  if (!entry.webContents.isDestroyed()) {
-    // `close()` is Electron's teardown for a WebContents we own: it drops the
-    // renderer process instead of leaving an orphaned one behind.
-    //
-    // The close is asynchronous even though this call is not: the record keeps
-    // the guest visible to a platform deletion until the real `destroyed`
-    // event, without making the normal tab close wait for it.
-    requestGuestClose(entry)
-  }
+  })
 
   return true
 }
@@ -474,45 +447,6 @@ export function destroyAiView(viewId: string): Promise<boolean> {
 }
 
 type PlatformViewDeletionResult = 'closed' | 'not_owned' | 'close_failed'
-
-function closeWebContentsForPlatformDeletion(entry: ManagedAiView): Promise<boolean> {
-  const webContents = entry.webContents
-  if (webContents.isDestroyed()) return Promise.resolve(true)
-
-  return new Promise((resolve) => {
-    let isSettled = false
-    let timeout: NodeJS.Timeout | null = null
-
-    const finish = (isDestroyed: boolean) => {
-      if (isSettled) return
-      isSettled = true
-      try {
-        webContents.removeListener('destroyed', handleDestroyed)
-      } catch {
-        // A WebContents that has already emitted `destroyed` may reject
-        // listener operations; the event has done its job.
-      }
-      if (timeout) {
-        clearTimeout(timeout)
-        timeout = null
-      }
-      resolve(isDestroyed)
-    }
-
-    const handleDestroyed = () => finish(true)
-
-    webContents.once('destroyed', handleDestroyed)
-    timeout = setTimeout(() => finish(false), PLATFORM_VIEW_CLOSE_TIMEOUT_MS)
-    timeout.unref?.()
-
-    try {
-      webContents.close()
-    } catch (error) {
-      Logger.warn('[AiView] webContents.close() failed for a deleting platform:', error)
-      finish(false)
-    }
-  })
-}
 
 /**
  * Strict teardown used only by platform deletion.
@@ -534,7 +468,7 @@ function destroyAiViewForPlatformDeletion(
     const entry = views.get(id)
     if (!entry || entry.sourceKey !== expectedSourceKey) return 'not_owned'
 
-    if (!(await closeWebContentsForPlatformDeletion(entry))) {
+    if (!(await waitForWebContentsClose(entry.webContents))) {
       // Even when close times out, retire the entry, detach listeners/native
       // child and clean up CDP uploads so the view cannot stay as a zombie.
       destroyEntry(id)

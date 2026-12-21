@@ -16,6 +16,13 @@ import { normalizeErrorCode } from '@shared-core/lib/errorNormalization'
  * field) must honour that. Anything that submits regardless would silently
  * override a setting the user deliberately turned off.
  */
+/** Success modes where the content is ready in the composer but not submitted. */
+export const STAGED_SEND_MODES: ReadonlySet<string> = new Set([
+  'staged',
+  'paste_only',
+  'paste_and_prompt'
+])
+
 export function resolveAutoSend(
   isDefaultAutoSend: boolean,
   options?: { autoSend?: boolean }

@@ -108,10 +108,7 @@ export function syncAiViewHost(
      * it; the manager already compares rectangles, so a hidden-and-restored host
      * pays one message.
      */
-    entry.hostToken = null
-    entry.bounds = null
-    entry.visible = false
-    applyVisibility(entry)
+    releaseHostClaims(entry)
     return true
   }
 

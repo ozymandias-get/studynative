@@ -13,7 +13,7 @@ import {
 } from '../web-session/siteSessionBridge.js'
 import { SITE_SESSION_ROUND_MAX_AGE_MS } from '../web-session/siteSessionRoundGuard.js'
 import { handleCookiePost } from './nativeMessagingBridgeCookieHandler.js'
-import type { SharedSecretProvider } from './nativeMessagingBridgeIo.js'
+import type { BridgeRequestManager } from './nativeMessagingBridgeIo.js'
 import {
   ENVIRONMENT_HEADER,
   getOriginPolicy,
@@ -55,7 +55,7 @@ function normalizeRequestPath(url: string | undefined): string {
   return trimmed || '/'
 }
 
-export function createBridgeRequestHandler(manager: SharedSecretProvider) {
+export function createBridgeRequestHandler(manager: BridgeRequestManager) {
   /**
    * One round per Chrome profile.
    *
@@ -72,12 +72,8 @@ export function createBridgeRequestHandler(manager: SharedSecretProvider) {
   const repairChallenges = new Map<string, { challenge: string; issuedAt: number }>()
 
   function isProfileUnavailable(profileId: string): boolean {
-    const mgr = manager as unknown as {
-      isProfileRevoked?: (id?: string) => boolean
-      hasProfile?: (id: string) => boolean
-    }
-    if (mgr.isProfileRevoked?.(profileId) === true) return true
-    return typeof mgr.hasProfile === 'function' && !mgr.hasProfile(profileId)
+    if (manager.isProfileRevoked?.(profileId) === true) return true
+    return typeof manager.hasProfile === 'function' && !manager.hasProfile(profileId)
   }
 
   function pruneRounds(now: number): void {
@@ -167,8 +163,7 @@ export function createBridgeRequestHandler(manager: SharedSecretProvider) {
       Logger.warn(
         `[NativeMessaging] Rejected a request of the "${declaredEnvironment}" extension on the "${environment}" bridge`
       )
-      res.writeHead(403, { 'Content-Type': 'application/json' })
-      res.end(JSON.stringify({ error: 'Forbidden' }))
+      sendJson(res, 403, { error: 'Forbidden' })
       return
     }
 
@@ -200,11 +195,6 @@ export function createBridgeRequestHandler(manager: SharedSecretProvider) {
     if (handleSelectorBridgeRequest(req, res, manager, profile)) return
 
     if (req.method === 'GET' && pathname === '/api/health') {
-      const mgr = manager as unknown as {
-        instanceId: string
-        isProfileRevoked?: (profileId?: string) => boolean
-        issueRepairChallenge?: (profileId: string) => string | null
-      }
       // The health answer carries no secret: the user pairs the extension by
       // pasting the code from the settings page into its popup. Both answers
       // share these fields; the revoked one adds its tombstone and nonce.
@@ -214,7 +204,7 @@ export function createBridgeRequestHandler(manager: SharedSecretProvider) {
           timestamp: new Date().toISOString(),
           // Identifies this running bridge, so the extension can tell a restart
           // from the same bridge without seeing the secret itself.
-          instanceId: mgr.instanceId,
+          instanceId: manager.instanceId,
           protocolVersion: SITE_SESSION_PROTOCOL_VERSION,
           // Additive feature advertisement: an extension that predates the
           // field ignores it, and a new extension disables the magic selector
@@ -229,7 +219,7 @@ export function createBridgeRequestHandler(manager: SharedSecretProvider) {
       // A revoked profile may still find the bridge, but it must not become
       // connected or consume a number. The answer tells the extension why and
       // carries the one-time nonce an explicit re-pair has to sign.
-      if (profile.id && mgr.isProfileRevoked?.(profile.id) === true) {
+      if (profile.id && manager.isProfileRevoked?.(profile.id) === true) {
         const now = Date.now()
         const cached = repairChallenges.get(profile.id)
         const cachedAge = cached ? now - cached.issuedAt : -1
@@ -237,7 +227,7 @@ export function createBridgeRequestHandler(manager: SharedSecretProvider) {
         if (cached && cachedAge >= 0 && cachedAge < REPAIR_CHALLENGE_THROTTLE_MS) {
           challenge = cached.challenge
         } else {
-          challenge = mgr.issueRepairChallenge?.(profile.id) ?? null
+          challenge = manager.issueRepairChallenge?.(profile.id) ?? null
           if (challenge) {
             repairChallenges.set(profile.id, { challenge, issuedAt: now })
           }
@@ -307,14 +297,10 @@ export function createBridgeRequestHandler(manager: SharedSecretProvider) {
 async function handleSiteListRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: SharedSecretProvider,
+  manager: BridgeRequestManager,
   profile: RequestProfile,
   openRound: () => Promise<SiteSessionRound>
 ): Promise<void> {
-  const mgr = manager as unknown as {
-    getSelectedProfileId?: () => string | null
-    getSelectionVersion?: () => number
-  }
   const profileId = profile.id
   if (!profileId) {
     sendJson(res, 400, { error: 'Missing profile id' })
@@ -346,8 +332,8 @@ async function handleSiteListRequest(
       // whether it is the source the user picked; only that profile pushes.
       sendJson(res, 200, {
         ...list,
-        selectedProfileId: mgr.getSelectedProfileId?.() ?? null,
-        selectionVersion: mgr.getSelectionVersion?.() ?? 0,
+        selectedProfileId: manager.getSelectedProfileId?.() ?? null,
+        selectionVersion: manager.getSelectionVersion?.() ?? 0,
         ...identity
       })
     })
@@ -449,19 +435,13 @@ async function readProfileEndpointField(
 async function handleProfileName(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: SharedSecretProvider,
+  manager: BridgeRequestManager,
   profile: RequestProfile
 ): Promise<void> {
   const read = await readProfileEndpointField(req, res, profile, 'name', { allowEmpty: true })
   if (!read) return
   const { profileId, body, value: name } = read
 
-  const mgr = manager as unknown as {
-    renameProfile(
-      profileId: string,
-      name: string | null
-    ): Promise<'ok' | 'unknown_profile' | 'write_failed'>
-  }
   if (
     !requireManagerSignature(
       req,
@@ -480,7 +460,7 @@ async function handleProfileName(
   // proved that the caller holds the pairing code.
   await markSignedProfileSeen(manager, req, profile)
 
-  const outcome = await mgr.renameProfile(profileId, name)
+  const outcome = (await manager.renameProfile?.(profileId, name)) ?? 'write_failed'
   if (outcome !== 'ok') {
     sendJson(res, outcome === 'unknown_profile' ? 404 : 500, {
       error: outcome,
@@ -503,7 +483,7 @@ async function handleProfileName(
 async function handleProfileRepair(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: SharedSecretProvider,
+  manager: BridgeRequestManager,
   profile: RequestProfile,
   onAuthenticated?: () => void
 ): Promise<void> {
@@ -511,14 +491,6 @@ async function handleProfileRepair(
   if (!read) return
   const { profileId, body, value: challenge } = read
 
-  const mgr = manager as unknown as {
-    getSelectedProfileId?: () => string | null
-    getSelectionVersion?: () => number
-    repairProfile(
-      profileId: string,
-      challenge: string
-    ): Promise<{ success: true; profileNumber: number } | { success: false; error: string }>
-  }
   if (
     !requireManagerSignature(
       req,
@@ -535,7 +507,10 @@ async function handleProfileRepair(
   // health challenge throttle for this profile.
   onAuthenticated?.()
 
-  const outcome = await mgr.repairProfile(profileId, challenge)
+  const outcome = (await manager.repairProfile?.(profileId, challenge)) ?? {
+    success: false as const,
+    error: 'write_failed'
+  }
   if (!outcome.success) {
     if (outcome.error === 'invalid_challenge') {
       sendJson(res, 403, { error: 'invalid_challenge', retryable: true })
@@ -558,8 +533,8 @@ async function handleProfileRepair(
     success: true,
     profileNumber: outcome.profileNumber,
     profileName: null,
-    selectedProfileId: mgr.getSelectedProfileId?.() ?? null,
-    selectionVersion: mgr.getSelectionVersion?.() ?? 0
+    selectedProfileId: manager.getSelectedProfileId?.() ?? null,
+    selectionVersion: manager.getSelectionVersion?.() ?? 0
   })
 }
 
@@ -575,7 +550,7 @@ async function handleProfileRepair(
 async function handleLegacySiteListRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: SharedSecretProvider
+  manager: BridgeRequestManager
 ): Promise<void> {
   if (
     !requireManagerSignature(

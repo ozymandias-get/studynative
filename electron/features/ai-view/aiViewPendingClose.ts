@@ -80,6 +80,52 @@ export function requestGuestClose(entry: ManagedAiView): void {
   }
 }
 
+/**
+ * Closes a WebContents and waits for its `destroyed` event with a bounded
+ * timeout. Used by strict platform deletion, which must not wipe a partition
+ * while the guest can still write its session back.
+ */
+export function waitForWebContentsClose(
+  webContents: WebContents,
+  timeoutMs = PLATFORM_VIEW_CLOSE_TIMEOUT_MS
+): Promise<boolean> {
+  if (webContents.isDestroyed()) return Promise.resolve(true)
+
+  return new Promise((resolve) => {
+    let isSettled = false
+    let timeout: NodeJS.Timeout | null = null
+
+    const finish = (isDestroyed: boolean) => {
+      if (isSettled) return
+      isSettled = true
+      try {
+        webContents.removeListener('destroyed', handleDestroyed)
+      } catch {
+        // A WebContents that has already emitted `destroyed` may reject
+        // listener operations; the event has done its job.
+      }
+      if (timeout) {
+        clearTimeout(timeout)
+        timeout = null
+      }
+      resolve(isDestroyed)
+    }
+
+    const handleDestroyed = () => finish(true)
+
+    webContents.once('destroyed', handleDestroyed)
+    timeout = setTimeout(() => finish(false), timeoutMs)
+    timeout.unref?.()
+
+    try {
+      webContents.close()
+    } catch (error) {
+      Logger.warn('[AiView] webContents.close() failed for a deleting platform:', error)
+      finish(false)
+    }
+  })
+}
+
 function waitForPendingGuestClose(record: PendingGuestClose): Promise<boolean> {
   if (record.destroyed) return Promise.resolve(true)
   if (record.closeFailed) return Promise.resolve(false)

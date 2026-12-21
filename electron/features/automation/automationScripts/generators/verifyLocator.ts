@@ -374,7 +374,6 @@ const generateVerifyLocatorScript = (input: VerifyLocatorInput): string => {
                 placeholder: element.getAttribute('placeholder'),
                 title: element.getAttribute('title'),
                 name: element.getAttribute('name'),
-                dataComposerSubmit: element.hasAttribute('data-composer-submit'),
                 hasDictationAttr:
                     element.hasAttribute('data-start-dictation') ||
                     element.hasAttribute('data-cancel-dictation') ||

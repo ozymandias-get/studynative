@@ -30,6 +30,28 @@ export const domSearchHelpers =
         );
     };
 
+    const __isElementVisible = (element, minWidth, minHeight) => {
+        if (!element || element.isConnected === false) return false;
+        let rect;
+        try {
+            rect = element.getBoundingClientRect();
+        } catch (_) {
+            return false;
+        }
+        const minW = typeof minWidth === 'number' ? minWidth : 0;
+        const minH = typeof minHeight === 'number' ? minHeight : 0;
+        if (!(rect.width > 0 && rect.height > 0 && rect.width >= minW && rect.height >= minH)) {
+            return false;
+        }
+        try {
+            const style = window.getComputedStyle(element);
+            if (style.visibility === 'hidden' || style.display === 'none') return false;
+        } catch (_) {
+            return false;
+        }
+        return true;
+    };
+
     __installShadowRootRegistry();
 
     const getSearchRoots = () => {
@@ -88,10 +110,9 @@ export const domSearchHelpers =
         if (list.length === 0) return null;
         if (list.length === 1) return list[0];
         const scored = list.map((el) => {
-            const style = window.getComputedStyle(el);
             const rect = el.getBoundingClientRect();
             const area = rect.width * rect.height;
-            const isVisible = rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+            const isVisible = __isElementVisible(el);
             const role = (el.getAttribute && el.getAttribute('role')) || '';
             const preferBoost = role === 'textbox' ? 2 : 1;
             return { el, area, visible: isVisible, preferBoost };
@@ -114,6 +135,58 @@ export const domSearchHelpers =
      */
     const __FINGERPRINT_MIN_GAP = ${MIN_AUTO_REPAIR_SCORE_GAP};
 
+    const __FINGERPRINT_SEARCH_WEIGHTS = {
+        ariaLabel: 40,
+        text: 35,
+        dataTestId: 30,
+        name: 25,
+        placeholder: 25,
+        role: 10,
+        classToken: 5
+    };
+    const __FINGERPRINT_CONFIDENCE_WEIGHTS = {
+        ariaLabel: 50,
+        text: 45,
+        dataTestId: 40,
+        name: 35,
+        placeholder: 35,
+        role: 0,
+        classToken: 10
+    };
+
+    const __matchFingerprintAttributes = (element, fingerprint) => {
+        const al = (element.getAttribute && element.getAttribute('aria-label')) || '';
+        const text = (element.innerText || element.textContent || '').trim();
+        const tid = (element.getAttribute && (element.getAttribute('data-testid') || element.getAttribute('data-test-id'))) || '';
+        const name = (element.getAttribute && element.getAttribute('name')) || '';
+        const ph = (element.getAttribute && element.getAttribute('placeholder')) || '';
+        const role = (element.getAttribute && element.getAttribute('role')) || '';
+        let classTokenCount = 0;
+        if (fingerprint.classTokens && fingerprint.classTokens.length > 0 && element.classList) {
+            classTokenCount = fingerprint.classTokens.filter((t) => element.classList.contains(t)).length;
+        }
+        return {
+            ariaLabel: Boolean(fingerprint.ariaLabel && al && al.toLowerCase() === fingerprint.ariaLabel.toLowerCase()),
+            text: Boolean(fingerprint.text && text && text.toLowerCase() === fingerprint.text.toLowerCase()),
+            dataTestId: Boolean(fingerprint.dataTestId && tid && tid === fingerprint.dataTestId),
+            name: Boolean(fingerprint.name && name && name === fingerprint.name),
+            placeholder: Boolean(fingerprint.placeholder && ph && ph === fingerprint.placeholder),
+            role: Boolean(fingerprint.role && role && role === fingerprint.role),
+            classTokenCount
+        };
+    };
+
+    const __scoreFingerprintAttributes = (element, fingerprint, weights) => {
+        const matched = __matchFingerprintAttributes(element, fingerprint);
+        return (matched.ariaLabel ? weights.ariaLabel : 0)
+            + (matched.text ? weights.text : 0)
+            + (matched.dataTestId ? weights.dataTestId : 0)
+            + (matched.name ? weights.name : 0)
+            + (matched.placeholder ? weights.placeholder : 0)
+            + (matched.role ? weights.role : 0)
+            + (matched.classTokenCount * weights.classToken);
+    };
+
     /**
      * Checks how well an element matches a fingerprint's key attributes.
      * Higher score = better match.
@@ -122,44 +195,7 @@ export const domSearchHelpers =
         if (!fingerprint || !element) return 0;
         if (element.nodeType && element.nodeType !== 1) return 0;
         if (element.isConnected === false) return 0;
-        let score = 0;
-
-        const al = (element.getAttribute && element.getAttribute('aria-label')) || '';
-        if (fingerprint.ariaLabel && al && al.toLowerCase() === fingerprint.ariaLabel.toLowerCase()) {
-            score += 40;
-        }
-
-        const text = (element.innerText || element.textContent || '').trim();
-        if (fingerprint.text && text && text.toLowerCase() === fingerprint.text.toLowerCase()) {
-            score += 35;
-        }
-
-        const tid = (element.getAttribute && (element.getAttribute('data-testid') || element.getAttribute('data-test-id'))) || '';
-        if (fingerprint.dataTestId && tid && tid === fingerprint.dataTestId) {
-            score += 30;
-        }
-
-        const name = (element.getAttribute && element.getAttribute('name')) || '';
-        if (fingerprint.name && name && name === fingerprint.name) {
-            score += 25;
-        }
-
-        const ph = (element.getAttribute && element.getAttribute('placeholder')) || '';
-        if (fingerprint.placeholder && ph && ph === fingerprint.placeholder) {
-            score += 25;
-        }
-
-        const role = (element.getAttribute && element.getAttribute('role')) || '';
-        if (fingerprint.role && role && role === fingerprint.role) {
-            score += 10;
-        }
-
-        if (fingerprint.classTokens && fingerprint.classTokens.length > 0 && element.classList) {
-            const matchingTokens = fingerprint.classTokens.filter((t) => element.classList.contains(t));
-            score += matchingTokens.length * 5;
-        }
-
-        return score;
+        return __scoreFingerprintAttributes(element, fingerprint, __FINGERPRINT_SEARCH_WEIGHTS);
     };
 
     const findUniqueSelectorMatch = (selector, fingerprint) => {
@@ -241,13 +277,7 @@ export const domSearchHelpers =
             }
         }
 
-        const visibleMatches = allMatches.filter((el) => {
-            if (!el.isConnected) return false;
-            const style = window.getComputedStyle(el);
-            const rect = el.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0
-                && style.visibility !== 'hidden' && style.display !== 'none';
-        });
+        const visibleMatches = allMatches.filter((el) => __isElementVisible(el));
 
         if (visibleMatches.length === 1) {
             const element = visibleMatches[0];

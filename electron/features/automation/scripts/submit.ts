@@ -129,7 +129,7 @@ export function buildPerformSubmitScript(options: BuildPerformSubmitScriptOption
   const inputRepairCredit = (
     indent: string
   ) => `${indent}if (diagnostics.input.operationSucceeded !== true) {
-${indent}    __finalizeSelectorRepair(diagnostics.input, 'input', hasSucceeded);
+${indent}    __finalizeSelectorRepair(diagnostics.input, hasSucceeded);
 ${indent}}`
 
   const inputLookup = options.includeInputLookupForEnter
@@ -160,7 +160,7 @@ ${inputRepairCredit('                    ')}
                 } else {
                     error = resolveLookupError(config.input, 'input_not_found', config.health);
                     diagnostics.submitOutcome = 'not_attempted';
-                    __finalizeSelectorRepair(diagnostics.input, 'input', false);
+                    __finalizeSelectorRepair(diagnostics.input, false);
                 }
 `
     : `
@@ -201,7 +201,7 @@ ${inputRepairCredit('                ')}`
                         diagnostics.submitOutcome = 'not_attempted';
                         notReadyReason = 'composer_changed';
                         error = 'composer_changed';
-                        __finalizeSelectorRepair(diagnostics.button, 'button', false);
+                        __finalizeSelectorRepair(diagnostics.button, false);
                     } else `
     : ''
 
@@ -401,7 +401,7 @@ ${expectedNodeClickGuardBlock}                    if (submitInput && pairRelatio
                         diagnostics.submitWrongControl = 'pair_mismatch';
                         diagnostics.submitOutcome = 'not_attempted';
                         notReadyReason = 'pair_mismatch';
-                        __finalizeSelectorRepair(diagnostics.button, 'button', false);
+                        __finalizeSelectorRepair(diagnostics.button, false);
                         if (mode === 'click') {
                             error = resolveLookupError(config.button, 'button_not_found', config.health);
                         }
@@ -426,7 +426,7 @@ ${expectedNodeClickGuardBlock}                    if (submitInput && pairRelatio
                             diagnostics.submitWrongControl = null;
                             // Gözlenen bir etki, butonun gerçek kullanımıdır:
                             // onarım kredisi yalnızca burada verilir.
-                            __finalizeSelectorRepair(diagnostics.button, 'button', true);
+                            __finalizeSelectorRepair(diagnostics.button, true);
                         } else {
                             diagnostics.submitOutcome = 'delivery_unconfirmed';
                             // Tıklanan öğenin bir dikte/kayıt kontrolü olması
@@ -439,7 +439,7 @@ ${expectedNodeClickGuardBlock}                    if (submitInput && pairRelatio
                             error = 'submit_unverified';
                             // Hiçbir etki üretmeyen bir tıklama locator'ın doğru
                             // olduğunu KANITLAMAZ: onarım kredisi verilmez.
-                            __finalizeSelectorRepair(diagnostics.button, 'button', false);
+                            __finalizeSelectorRepair(diagnostics.button, false);
                         }
                     }
                 } else {
@@ -452,7 +452,7 @@ ${expectedNodeClickGuardBlock}                    if (submitInput && pairRelatio
                         // yönlendirirdi. Gerçek engel raporlanır.
                         error = 'submit_not_ready';
                         diagnostics.submitOutcome = 'blocked';
-                        __finalizeSelectorRepair(diagnostics.button, 'button', false);
+                        __finalizeSelectorRepair(diagnostics.button, false);
                     } else if (buttonResult.rejectedControl) {
                         // Bütün bütçe boyunca yalnızca sesli/dikte kontrolleri
                         // bulundu. Tıklanmadı (böyle bir durumda tıklamak
@@ -462,11 +462,11 @@ ${expectedNodeClickGuardBlock}                    if (submitInput && pairRelatio
                         diagnostics.submitWrongControl = buttonResult.rejectedControl;
                         error = resolveLookupError(config.button, 'button_not_found', config.health);
                         diagnostics.submitOutcome = 'not_attempted';
-                        __finalizeSelectorRepair(diagnostics.button, 'button', false);
+                        __finalizeSelectorRepair(diagnostics.button, false);
                     } else if (mode === 'click') {
                         error = resolveLookupError(config.button, 'button_not_found', config.health);
                         diagnostics.submitOutcome = 'not_attempted';
-                        __finalizeSelectorRepair(diagnostics.button, 'button', false);
+                        __finalizeSelectorRepair(diagnostics.button, false);
                     } else {
                         // \`mixed\`: gerçek bir gönder butonu sayfada yok. Enter
                         // yoluna düşmek güvenlidir (aşağıda doğrulanır).

@@ -10,6 +10,7 @@ import {
   recordOversizedSiteSessionPacket,
   type SiteSessionRound
 } from '../web-session/siteSessionBridge.js'
+import type { BridgeRequestManager } from './nativeMessagingBridgeIo.js'
 import {
   doesSignatureMatch,
   markSignedProfileSeen,
@@ -44,7 +45,7 @@ const COOKIE_TARGET_SIGNATURE_HEADER = 'x-studynative-target-signature'
  */
 function readAuthenticatedOversizedTarget(
   req: IncomingMessage,
-  manager: { _sharedSecret?: string },
+  manager: BridgeRequestManager,
   profileId: string,
   prefix: string
 ): string | null {
@@ -54,12 +55,11 @@ function readAuthenticatedOversizedTarget(
   const signature = Array.isArray(rawSignature) ? rawSignature[0] : rawSignature
   if (typeof targetId !== 'string' || !targetId.trim()) return null
   if (typeof signature !== 'string' || !signature) return null
-  if (typeof manager._sharedSecret !== 'string' || manager._sharedSecret.length === 0) {
-    return null
-  }
+  const sharedSecret = manager.getPairingCode()
+  if (typeof sharedSecret !== 'string' || sharedSecret.length === 0) return null
   const normalized = targetId.trim()
   const expected = crypto
-    .createHmac('sha256', manager._sharedSecret)
+    .createHmac('sha256', sharedSecret)
     .update(`${profileId}\n${normalized}`)
     .digest('hex')
   if (!doesSignatureMatch(expected, signature)) return null
@@ -112,7 +112,7 @@ function readTargetIdFromPrefix(prefix: string): string | null {
 export function handleCookiePost(
   req: IncomingMessage,
   res: ServerResponse,
-  manager: unknown,
+  manager: BridgeRequestManager,
   profile: RequestProfile,
   currentRound: (profileId: string) => Promise<SiteSessionRound>
 ): void {
@@ -120,12 +120,6 @@ export function handleCookiePost(
   if (!profileId) {
     sendJson(res, 400, { error: 'Missing profile id' })
     return
-  }
-  const mgr = manager as unknown as {
-    _sharedSecret?: string
-    getSelectedProfileId?: () => string | null
-    isSelectionChanging?: () => boolean
-    isProfileRevoked?: (profileId: string) => boolean
   }
   const rawSignature = req.headers['x-hmac-signature' as never]
   const signatureValue = Array.isArray(rawSignature) ? rawSignature[0] : rawSignature
@@ -135,7 +129,7 @@ export function handleCookiePost(
     sendJson(res, 401, { error: 'Missing signature' })
     return
   }
-  const sharedSecret = mgr._sharedSecret
+  const sharedSecret = manager.getPairingCode()
   if (typeof sharedSecret !== 'string' || sharedSecret.length === 0) {
     Logger.error('[NativeMessaging] Refused cookie POST: bridge secret is unavailable')
     sendJson(res, 500, { error: 'Internal error' })
@@ -201,14 +195,14 @@ export function handleCookiePost(
     if (hasAnswered) return
     hasAnswered = true
     const prefix = decodeUtf8Prefix(Buffer.concat(chunks))
-    const targetId = readAuthenticatedOversizedTarget(req, mgr, profileId, prefix)
+    const targetId = readAuthenticatedOversizedTarget(req, manager, profileId, prefix)
     chunks.length = 0
     cleanup()
     if (
       targetId &&
-      mgr.isProfileRevoked?.(profileId) !== true &&
-      mgr.getSelectedProfileId?.() === profileId &&
-      mgr.isSelectionChanging?.() !== true
+      manager.isProfileRevoked?.(profileId) !== true &&
+      manager.getSelectedProfileId?.() === profileId &&
+      manager.isSelectionChanging?.() !== true
     ) {
       void recordOversizedSiteSessionPacket(targetId).catch((error: unknown) => {
         Logger.warn('[NativeMessaging] The oversized cookie packet could not be recorded:', error)
@@ -298,7 +292,7 @@ export function handleCookiePost(
       // Another profile may still have packets in flight when the user
       // switches the source. They carry a valid signature, but they are no
       // longer the session the user asked for.
-      const selectedProfileId = mgr.getSelectedProfileId?.() ?? null
+      const selectedProfileId = manager.getSelectedProfileId?.() ?? null
       if (!selectedProfileId) {
         // No source has been committed. The first pairing writes it, and that
         // write may have failed; without it the app cannot tell this packet
@@ -313,7 +307,7 @@ export function handleCookiePost(
         sendJson(res, 403, { error: 'not_selected', retryable: false })
         return
       }
-      if (mgr.isSelectionChanging?.()) {
+      if (manager.isSelectionChanging?.()) {
         // The app is wiping the previous source's sessions. Accepting a packet
         // now would race the wipe, so the extension retries on its next poll.
         sendJson(res, 409, { error: 'selection_changing', retryable: true })
@@ -348,9 +342,9 @@ export function handleCookiePost(
         // Re-checked under the site lock: a removal or switch that begins after
         // the checks above but before the import has to win.
         isSourceStillAuthorized: () =>
-          mgr.isProfileRevoked?.(profileId) !== true &&
-          mgr.getSelectedProfileId?.() === profileId &&
-          mgr.isSelectionChanging?.() !== true
+          manager.isProfileRevoked?.(profileId) !== true &&
+          manager.getSelectedProfileId?.() === profileId &&
+          manager.isSelectionChanging?.() !== true
       })
       if (!outcome.accepted) {
         Logger.warn(`[NativeMessaging] Refused a cookie packet: ${outcome.reason}`)

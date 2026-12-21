@@ -478,11 +478,7 @@ export async function saveAiConfigPatch(
       // `finalizeStoredConfig` already keeps absent groups absent; this is a
       // defensive second guard for callers that pass an explicit patch shape.
       // An explicit null is a user clear and must stay a null.
-      const isInputAbsent =
-        !Object.prototype.hasOwnProperty.call(merged, 'input') &&
-        !Object.prototype.hasOwnProperty.call(merged, 'inputCandidates') &&
-        !Object.prototype.hasOwnProperty.call(merged, 'inputFingerprint')
-      if (isInputAbsent) {
+      if (!hasLocatorGroup(merged, 'input')) {
         delete writable.input
         delete writable.inputCandidates
         delete writable.inputFingerprint
@@ -492,11 +488,7 @@ export async function saveAiConfigPatch(
           delete writable.waitFor
         }
       }
-      const isButtonAbsent =
-        !Object.prototype.hasOwnProperty.call(merged, 'button') &&
-        !Object.prototype.hasOwnProperty.call(merged, 'buttonCandidates') &&
-        !Object.prototype.hasOwnProperty.call(merged, 'buttonFingerprint')
-      if (isButtonAbsent) {
+      if (!hasLocatorGroup(merged, 'button')) {
         delete writable.button
         delete writable.buttonCandidates
         delete writable.buttonFingerprint

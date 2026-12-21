@@ -1,6 +1,6 @@
 # FILE INDEX — Tests
 
-447 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+446 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
 - `electron/__tests__/app/displayMediaPicker.test.ts` — `electron-tests` — Test suite: display media picker listener lifecycle (3 evidence target(s)) (structural) — exports: — — tests: — — 98 lines
 - `electron/__tests__/app/reloadShortcut.test.ts` — `electron-tests` — Test suite: the keyboard reload shortcuts (1 evidence target(s)) (structural) — exports: — — tests: — — 27 lines
@@ -61,7 +61,7 @@
 - `electron/__tests__/features/ai/aiRegistryHandlersDeleteSession.test.ts` — `electron-tests`/ai — Test suite: deleting a custom AI platform (8 evidence target(s)) (structural) — exports: — — tests: — — 380 lines
 - `electron/__tests__/features/ai/customPlatformStore.test.ts` — `electron-tests`/ai — Test suite: legacy custom site records (2 evidence target(s)) (structural) — exports: — — tests: — — 50 lines
 - `electron/__tests__/features/ai/platforms/platforms.test.ts` — `electron-tests`/ai — Test suite: AI platform config shape (2 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
-- `electron/__tests__/features/ai/selectorAutoDiscovery.test.ts` — `electron-tests`/ai — Test suite: discoverSelectorsForHost (7 evidence target(s)) (structural) — exports: — — tests: — — 566 lines
+- `electron/__tests__/features/ai/selectorAutoDiscovery.test.ts` — `electron-tests`/ai — Test suite: discoverSelectorsForHost (7 evidence target(s)) (structural) — exports: — — tests: — — 565 lines
 - `electron/__tests__/features/ai/selectorIngest.test.ts` — `electron-tests`/ai — Test suite: direct selector transfer (4 evidence target(s)) (structural) — exports: — — tests: — — 716 lines
 - `electron/__tests__/features/ai/selectorTargets.test.ts` — `electron-tests`/ai — Test suite: selector site catalogue (2 evidence target(s)) (structural) — exports: — — tests: — — 242 lines
 - `electron/__tests__/features/automation/aiAutosendReliability.test.ts` — `electron-tests`/automation — Test suite: aiAutosendReliability (2 evidence target(s)) (structural) — exports: — — tests: — — 1027 lines
@@ -71,14 +71,13 @@
 - `electron/__tests__/features/automation/crossRootIdentity.test.ts` — `electron-tests`/automation — Test suite: cross-root target identity (2 evidence target(s)) (structural) — exports: — — tests: — — 192 lines
 - `electron/__tests__/features/automation/domIsolation.test.ts` — `electron-tests`/automation — Test suite: automation DOM isolation regressions (1 evidence target(s)) (structural) — exports: — — tests: — — 64 lines
 - `electron/__tests__/features/automation/errorClassifier.test.ts` — `electron-tests`/automation — Test suite: errorClassifier (1 evidence target(s)) (structural) — exports: — — tests: — — 170 lines
-- `electron/__tests__/features/automation/errorClassifierParity.test.ts` — `electron-tests`/automation — Test suite: error classifier parity (host vs guest runtime) (2 evidence target(s)) (structural) — exports: — — tests: — — 139 lines
 - `electron/__tests__/features/automation/extensionBehavioralLearning.test.ts` — `electron-tests`/automation — Test suite: behavioral learning content script (3 evidence target(s)) (structural) — exports: — — tests: — — 589 lines
-- `electron/__tests__/features/automation/extensionMagicSelector.test.ts` — `electron-tests`/automation — Test suite: chrome magic selector content script (3 evidence target(s)) (structural) — exports: — — tests: — — 726 lines
+- `electron/__tests__/features/automation/extensionMagicSelector.test.ts` — `electron-tests`/automation — Test suite: chrome magic selector content script (3 evidence target(s)) (structural) — exports: — — tests: — — 725 lines
 - `electron/__tests__/features/automation/extensionSelectorLifecycle.test.ts` — `electron-tests`/automation — Test suite: extension selector transfer lifecycle (2 evidence target(s)) (structural) — exports: — — tests: — — 898 lines
-- `electron/__tests__/features/automation/fallbackPipeline.test.ts` — `electron-tests`/automation — Test suite: injected fallback pipeline (3 evidence target(s)) (structural) — exports: — — tests: — — 312 lines
+- `electron/__tests__/features/automation/fallbackPipeline.test.ts` — `electron-tests`/automation — Test suite: injected fallback pipeline (3 evidence target(s)) (structural) — exports: — — tests: — — 311 lines
 - `electron/__tests__/features/automation/guestTestHelpers.ts` — `electron-tests`/automation — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 113 lines
-- `electron/__tests__/features/automation/lib/domHelpers.test.ts` — `electron-tests`/automation — Test suite: escapeCssStringValue (4 evidence target(s)) (structural) — exports: — — tests: — — 289 lines
-- `electron/__tests__/features/automation/runtimeHelpers.test.ts` — `electron-tests`/automation — Test suite: runtime helpers (guest-page template strings) (4 evidence target(s)) (structural) — exports: — — tests: — — 353 lines
+- `electron/__tests__/features/automation/lib/domHelpers.test.ts` — `electron-tests`/automation — Test suite: escapeCssStringValue (4 evidence target(s)) (structural) — exports: — — tests: — — 268 lines
+- `electron/__tests__/features/automation/runtimeHelpers.test.ts` — `electron-tests`/automation — Test suite: runtime helpers (guest-page template strings) (3 evidence target(s)) (structural) — exports: — — tests: — — 267 lines
 - `electron/__tests__/features/automation/scripts/config.test.ts` — `electron-tests`/automation — Test suite: serializeAutomationConfig (1 evidence target(s)) (structural) — exports: — — tests: — — 64 lines
 - `electron/__tests__/features/automation/selectorAutoDiscoveryIntegration.test.ts` — `electron-tests`/automation — Test suite: automatic discovery against a real composer DOM (7 evidence target(s)) (structural) — exports: — — tests: — — 264 lines
 - `electron/__tests__/features/automation/selectorDiscovery.test.ts` — `electron-tests`/automation — Test suite: automatic composer discovery (generated engine) (2 evidence target(s)) (structural) — exports: — — tests: — — 456 lines
@@ -88,7 +87,7 @@
 - `electron/__tests__/features/automation/selectorIngestRuntimeLookup.test.ts` — `electron-tests`/automation — Test suite: direct transfer in the real automation lookup (4 evidence target(s)) (structural) — exports: — — tests: — — 958 lines
 - `electron/__tests__/features/automation/selectorRepairRuntime.test.ts` — `electron-tests`/automation — Test suite: selector self-healing evidence (5 evidence target(s)) (structural) — exports: — — tests: — — 490 lines
 - `electron/__tests__/features/automation/selectorTargetIntegrity.test.ts` — `electron-tests`/automation — Test suite: selector target integrity (resolver + cache) (2 evidence target(s)) (structural) — exports: — — tests: — — 253 lines
-- `electron/__tests__/features/automation/siteStrategyRegistry.test.ts` — `electron-tests`/automation — Test suite: siteStrategyRegistry (2 evidence target(s)) (structural) — exports: — — tests: — — 446 lines
+- `electron/__tests__/features/automation/siteStrategyRuntime.test.ts` — `electron-tests`/automation — Test suite: siteStrategyRuntime (2 evidence target(s)) (structural) — exports: — — tests: — — 271 lines
 - `electron/__tests__/features/automation/spaCache.test.ts` — `electron-tests`/automation — Test suite: SPA-aware cache invalidation (1 evidence target(s)) (structural) — exports: — — tests: — — 76 lines
 - `electron/__tests__/features/native-messaging/extensionInstaller.test.ts` — `electron-tests`/native-messaging — Test suite: BundledExtensionInstaller (5 evidence target(s)) (structural) — exports: — — tests: — — 547 lines
 - `electron/__tests__/features/native-messaging/nativeMessagingBridgeHandler.test.ts` — `electron-tests`/native-messaging — Test suite: the bridge of the site session (6 evidence target(s)) (structural) — exports: — — tests: — — 1155 lines

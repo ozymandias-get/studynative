@@ -49,14 +49,10 @@ import {
   storedSourceUrl,
   urlPathOf
 } from './selectorIngestTransfer.js'
+import { buildStagedCandidate, locatorPrimary } from './selectorStagedCandidate.js'
 import { findSelectorSiteMatch, type SelectorSiteTarget } from './selectorTargets.js'
 
-/**
- * Re-exported so this module keeps its full public surface: consumers import
- * the parser and the priority from here, and the implementation lives in the
- * sibling modules this file is assembled from.
- */
-export { selectorPriority } from './selectorPickEvidence.js'
+/** Re-exported so this module keeps its parser public surface. */
 export { parseSelectorTransferPayload }
 
 /** Per-ingestion cancellation state supplied by the HTTP request. */
@@ -144,40 +140,6 @@ function stagedCandidateId(candidate: {
     strategy: candidate.strategy,
     fingerprint: candidate.sourceFingerprint
   })
-}
-
-/**
- * A first-discovery candidate starts at zero real successes: the Chrome
- * extension verified the element exists in its own DOM, but the app has not
- * resolved it yet. Its strategy matches what the runtime reports for a staged
- * selector, so real sends advance the same identity.
- */
-function buildStagedCandidate(
-  bundle: SelectorLocatorBundle,
-  confidence: { confidenceScore: number; confidenceLevel: 'high' | 'medium' | 'low' },
-  now: number,
-  baseSelector: string | null,
-  origin: StagedOrigin
-): SelectorRepairCandidate {
-  return {
-    selector: bundle.selector,
-    strategy: 'candidate',
-    confidenceScore: confidence.confidenceScore,
-    confidenceLevel: confidence.confidenceLevel,
-    firstSeenAt: now,
-    lastSeenAt: now,
-    successCount: 0,
-    consecutiveSuccessCount: 0,
-    origin,
-    candidates: candidateSelectors(bundle),
-    baseSelector,
-    sourceFingerprint: bundle.fingerprint
-  }
-}
-
-function locatorPrimary(config: AiSelectorConfig | undefined, field: SelectorField): string | null {
-  const value = config?.[field]
-  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null
 }
 
 /**
@@ -364,13 +326,15 @@ function applyField(
     return
   }
 
-  repair[field] = buildStagedCandidate(
-    bundle,
+  repair[field] = buildStagedCandidate({
+    selector: bundle.selector,
+    candidates: candidateSelectors(bundle),
+    fingerprint: bundle.fingerprint,
     confidence,
     now,
-    locatorPrimary(existing, field),
+    baseSelector: locatorPrimary(existing, field),
     origin
-  )
+  })
   repairIntent[field] = 'update'
   staged.push(field)
 }

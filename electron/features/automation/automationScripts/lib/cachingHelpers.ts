@@ -31,15 +31,14 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
     });
 
     /**
-     * Which identity must a cached node still satisfy? A staged recovery keeps
+     * Which identity must an element/lookup satisfy? A staged recovery keeps
      * its own fingerprint; validating it against the primary fingerprint would
      * either reject the recovered element or, when the primary is generic, skip
      * the identity check entirely.
      */
-    const getCacheEntryFingerprint = (lookup, matchedSelector, repairEvidence) => {
-        if (!repairEvidence) return lookup && lookup.fingerprint;
+    const __resolveLookupFingerprint = (lookup, matchedSelector) => {
+        if (!lookup) return null;
         const isStaged = Boolean(
-            lookup &&
             matchedSelector &&
             (matchedSelector === lookup.repairSelector ||
                 (Array.isArray(lookup.repairSelectors) &&
@@ -47,7 +46,12 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
         );
         return isStaged && lookup.repairFingerprint
             ? lookup.repairFingerprint
-            : (lookup && lookup.fingerprint);
+            : lookup.fingerprint;
+    };
+
+    const getCacheEntryFingerprint = (lookup, matchedSelector, repairEvidence) => {
+        if (!repairEvidence) return lookup && lookup.fingerprint;
+        return __resolveLookupFingerprint(lookup, matchedSelector);
     };
 
     const getCacheEntry = (kind, lookup) => {
@@ -62,7 +66,6 @@ export const cachingHelpers = `    const CACHE_TTL_MS = 86400000;
                 lastUsedAt: 0,
                 lastConnectedAt: 0,
                 createdAt: Date.now(),
-                version: null,
                 repairEvidence: null
             };
             enforceCacheLimit();

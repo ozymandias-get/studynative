@@ -11,6 +11,7 @@
  */
 import type { AutomationElementFingerprint } from '@shared-core/types'
 
+import { selectorPriorityOf } from '../../../shared/constants/selectorPriority.js'
 import { type SelectorField } from '../../../shared/constants/selectorTransfer.js'
 import {
   buildFingerprintFromDescriptor,
@@ -93,24 +94,6 @@ export function hasMatchedPairWithComposer(raw: unknown, matchedSelector: string
   return verificationAttempts(raw as VerificationResult).some(
     (attempt) => attempt.matchedSelector === matchedSelector && attempt.pairWithComposer === true
   )
-}
-
-/** Mirrors `__SELECTOR_PRIORITY` in `selectorEngine.ts` so stored order matches runtime lookup. */
-export function selectorPriority(selector: string): number {
-  const s = selector.trim()
-  if (!s) return 0
-  if (/^#[^\s>+~\[\]]+$/.test(s)) return 100
-  if (/\[(?:data-testid|data-test-id)\s*=/.test(s)) return 90
-  if (/\[(?:data-composer-submit|data-cy|data-qa)\b/.test(s)) return 90
-  if (/\[aria-label\s*=/.test(s)) return 75
-  if (/\[role\s*=/.test(s)) return 65
-  if (/\[name\s*=/.test(s) || /\[title\s*=/.test(s)) return 60
-  if (/\[placeholder\s*=/.test(s)) return 50
-  if (/\[type\s*=/.test(s)) return 45
-  if (/\[contenteditable/.test(s)) return 40
-  if (/^\w+\.[\w.-]+/.test(s) || /^\w+\[class\*=/.test(s)) return 25
-  if (/:nth-child\(/.test(s)) return 10
-  return 0
 }
 
 /**
@@ -226,12 +209,7 @@ export function verifyPick(
       typeof attempt.selector === 'string' && candidates.includes(attempt.selector.trim())
         ? attempt.selector.trim()
         : matched
-    const verdict = compareDescriptorToFingerprint(
-      attempt.descriptor,
-      bundle.fingerprint,
-      field,
-      matched
-    )
+    const verdict = compareDescriptorToFingerprint(attempt.descriptor, bundle.fingerprint, field)
     if (verdict === 'mismatch') {
       hasSeenMismatch = true
       conflicting.add(sourceSelector)
@@ -259,7 +237,7 @@ export function verifyPick(
   const safeCandidates = verifiedSelectors
     .filter((candidate) => !conflicting.has(candidate))
     .sort((left, right) => {
-      const diff = selectorPriority(right) - selectorPriority(left)
+      const diff = selectorPriorityOf(right) - selectorPriorityOf(left)
       if (diff !== 0) return diff
       return left < right ? -1 : left > right ? 1 : 0
     })

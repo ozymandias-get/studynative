@@ -29,6 +29,27 @@ function requestSecret(secret) {
 }
 
 /**
+ * Classifies a signed bridge response that may carry an auth refusal.
+ *
+ * `401` means the pairing code no longer matches; `403` with the revoked body
+ * means StudyNative removed this profile. Other responses are `null`.
+ */
+async function classifyBridgeAuthRefusal(response, parsedBody) {
+  if (!response) return null
+  if (response.status === 401) return 'unauthorized'
+  if (response.status !== 403) return null
+  let refusal = parsedBody
+  if (refusal === undefined) {
+    try {
+      refusal = await response.json()
+    } catch {
+      refusal = null
+    }
+  }
+  return refusal && refusal.error === PROFILE_REVOKED_ERROR ? 'revoked' : null
+}
+
+/**
  * Asks the app which sites it wants cookies for.
  *
  * The answer is signed like every other request: the extension reads the
@@ -52,25 +73,9 @@ async function requestSiteList(port, secret) {
       headers,
       signal: AbortSignal.timeout(2000)
     })
-    if (response.status === 401) return { outcome: 'unauthorized' }
-    if (response.status === 403) {
-      let refusal = null
-      try {
-        refusal = await response.json()
-      } catch {
-        refusal = null
-      }
-      if (refusal && refusal.error === PROFILE_REVOKED_ERROR) {
-        return { outcome: 'revoked' }
-      }
-      console.warn(
-        '[StudyNative Bridge] The site list request on port',
-        port,
-        'answered with',
-        response.status
-      )
-      return { outcome: 'error', status: response.status }
-    }
+    const authRefusal = await classifyBridgeAuthRefusal(response)
+    if (authRefusal === 'unauthorized') return { outcome: 'unauthorized' }
+    if (authRefusal === 'revoked') return { outcome: 'revoked' }
     if (!response.ok) {
       console.warn(
         '[StudyNative Bridge] The site list request on port',
@@ -210,20 +215,10 @@ async function requestProfileName(name, port, secret) {
       signal: AbortSignal.timeout(5000)
     })
     if (!response.ok) {
-      let refusal = null
-      try {
-        refusal = await response.json()
-      } catch {
-        refusal = null
-      }
-      return {
-        outcome:
-          response.status === 401
-            ? 'unauthorized'
-            : refusal?.error === PROFILE_REVOKED_ERROR
-              ? 'revoked'
-              : 'error'
-      }
+      const authRefusal = await classifyBridgeAuthRefusal(response)
+      if (authRefusal === 'unauthorized') return { outcome: 'unauthorized' }
+      if (authRefusal === 'revoked') return { outcome: 'revoked' }
+      return { outcome: 'error' }
     }
     const data = await response.json()
     if (!data || typeof data !== 'object') return { outcome: 'error' }

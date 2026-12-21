@@ -2,33 +2,17 @@
 // Injected into the page, so it cannot import a shared module. This script is
 // the runtime source of truth for selector classification and priority.
 import {
+  SELECTOR_PRIORITY,
+  SELECTOR_PRIORITY_RULES
+} from '../../../../../shared/constants/selectorPriority.js'
+import {
   NON_SEND_CONTROL_PATTERN,
   SEND_LIKE_PATTERN
 } from '../../../../../shared/selectorRepair/identityPatterns.js'
 import { fallbackPipeline } from './fallbackPipeline.js'
 import { resolveWithFallbackRuntime } from './resolveWithFallbackRuntime.js'
 
-/**
- * Selector öncelik tablosu. Yüksek sayı = daha kararlı.
- * İlk eşleşen selector yerine en yüksek öncelikli selector cache'lenir.
- *
- * Tek kaynak: injected runtime'a JSON olarak gömülür; self-healing runtime
- * buton/girdi eşiklerini bu tablodan okur.
- */
-export const SELECTOR_PRIORITY = {
-  id: 100,
-  dataTestId: 90,
-  ariaLabel: 75,
-  role: 65,
-  name: 60,
-  placeholder: 50,
-  type: 45,
-  contentEditable: 40,
-  tagClass: 25,
-  tagNth: 10,
-  fingerprint: 110,
-  fallback: 0
-} as const
+export { SELECTOR_PRIORITY }
 
 export const selectorEngine =
   `    /**
@@ -36,6 +20,10 @@ export const selectorEngine =
      * İlk eşleşen selector yerine en yüksek öncelikli selector cache'lenir.
      */
     const __SELECTOR_PRIORITY = Object.freeze(${JSON.stringify(SELECTOR_PRIORITY)});
+    const __SELECTOR_PRIORITY_RULES = ${JSON.stringify(SELECTOR_PRIORITY_RULES)}.map((rule) => ({
+        category: rule.category,
+        regex: new RegExp(rule.pattern)
+    }));
 
     const __MAX_FALLBACK_ATTEMPTS = 3;
     const __FALLBACK_STEP_TIMEOUT_MS = 500;
@@ -104,19 +92,10 @@ export const selectorEngine =
     const __classifySelector = (selector) => {
         const s = String(selector || '').trim();
         if (!s) return 'fallback';
-        if (/^#[^\\s>+~\\[\\]]+$/.test(s)) return 'id';
-        if (/\\[(?:data-testid|data-test-id)\\s*=/.test(s)) return 'dataTestId';
-        if (/\\[(?:data-composer-submit|data-cy|data-qa)\\b/.test(s)) return 'dataTestId';
-        if (/\\[aria-label\\s*=/.test(s)) return 'ariaLabel';
-        if (/\\[role\\s*=/.test(s)) return 'role';
-        if (/\\[name\\s*=/.test(s)) return 'name';
-        if (/\\[placeholder\\s*=/.test(s)) return 'placeholder';
-        if (/\\[type\\s*=/.test(s)) return 'type';
-        if (/\\[title\\s*=/.test(s)) return 'name';
-        if (/\\[contenteditable/.test(s)) return 'contentEditable';
-        if (/^\\w+\\.[\\w.-]+/.test(s) || /^\\w+\\[class\\*=/.test(s)) return 'tagClass';
-        if (/:nth-child\\(/.test(s)) return 'tagNth';
-        if (/^fingerprint:/.test(s)) return 'fingerprint';
+        for (let i = 0; i < __SELECTOR_PRIORITY_RULES.length; i++) {
+            const rule = __SELECTOR_PRIORITY_RULES[i];
+            if (rule.regex.test(s)) return rule.category;
+        }
         return 'fallback';
     };
 

@@ -143,6 +143,21 @@ export async function executeTextSendPipeline(
   // yolu çalışır (hedefe hiçbir şey uygulanmadığı kanıtlıdır). `partial` ve
   // `uncertain`da submit de fallback de yapılmaz; aşama sözleşmesi korunur.
   const automationConfig = toAutomationConfig(resolved.aiConfig)
+  const failNotStarted = async (error: 'cancelled' | 'target_changed'): Promise<SendTextResult> => {
+    diagnostics.classification = await classifyAiSendError(error)
+    return {
+      ...attachDiagnostics({ success: false, error }, diagnostics, requestStartedAt),
+      stage: 'not_started'
+    }
+  }
+  const abortIfCancelled = async (): Promise<SendTextResult | null> =>
+    isContentCancelled(content) ? failNotStarted('cancelled') : null
+  const abortIfTargetChanged = async (): Promise<SendTextResult | null> => {
+    const currentUrl = content.getURL?.()
+    return !currentUrl || !isSameDocumentUrl(currentUrl, resolved.currentUrl)
+      ? failNotStarted('target_changed')
+      : null
+  }
   let activeComposerToken: string | null = null
   let activeComposerNodeId: string | null = null
 
@@ -185,48 +200,17 @@ export async function executeTextSendPipeline(
         diagnostics.cdpFallbackReason = `focus_failed:${focusStep.error.error ?? 'focus_failed'}`
         // A failing focus step may have failed precisely because the request or
         // document changed; do not let the DOM fallback write into a new target.
-        if (isContentCancelled(content)) {
-          diagnostics.classification = await classifyAiSendError('cancelled')
-          return {
-            ...attachDiagnostics(
-              { success: false, error: 'cancelled' },
-              diagnostics,
-              requestStartedAt
-            ),
-            stage: 'not_started'
-          }
-        }
-        const currentUrlAfterFocus = content.getURL?.()
-        if (
-          !currentUrlAfterFocus ||
-          !isSameDocumentUrl(currentUrlAfterFocus, resolved.currentUrl)
-        ) {
-          diagnostics.classification = await classifyAiSendError('target_changed')
-          return {
-            ...attachDiagnostics(
-              { success: false, error: 'target_changed' },
-              diagnostics,
-              requestStartedAt
-            ),
-            stage: 'not_started'
-          }
-        }
+        const cancelled = await abortIfCancelled()
+        if (cancelled) return cancelled
+        const targetChanged = await abortIfTargetChanged()
+        if (targetChanged) return targetChanged
       }
 
       if (focusStep.success && canUseContent(content, scheduledContent)) {
         // Odak betiği çalışırken iptal geldiyse CDP hiç çağrılmaz: henüz hedefe
         // dokunulmadı, sonuç güvenli `not_started` kalır.
-        if (isContentCancelled(content)) {
-          diagnostics.classification = await classifyAiSendError('cancelled')
-          return {
-            ...attachDiagnostics(
-              { success: false, error: 'cancelled' },
-              diagnostics,
-              requestStartedAt
-            ),
-            stage: 'not_started'
-          }
-        }
+        const cancelledAfterFocus = await abortIfCancelled()
+        if (cancelledAfterFocus) return cancelledAfterFocus
         // Betik çözümlediği öğeyi bizim kimliğimizle etiketleyip doğrulamadıysa
         // CDP hiç denenmez (DOM yolu güvenlidir).
         const verifiedComposerToken = taggedComposerToken === composerToken ? composerToken : null
@@ -272,15 +256,7 @@ export async function executeTextSendPipeline(
             (cdpResult.status === 'not_started' || cdpResult.status === 'unsupported') &&
             isTerminalCdpReason(cdpResult.reason)
           ) {
-            diagnostics.classification = await classifyAiSendError('target_changed')
-            return {
-              ...attachDiagnostics(
-                { success: false, error: 'target_changed' },
-                diagnostics,
-                requestStartedAt
-              ),
-              stage: 'not_started'
-            }
+            return failNotStarted('target_changed')
           }
 
           if (cdpResult.status === 'applied') {
@@ -396,29 +372,10 @@ export async function executeTextSendPipeline(
           }
           // Fallback öncesi son kontroller: iptal geldiyse ya da belge/hedef
           // başlangıçtan değiştiyse DOM yolu yeni hedefe yazabilir; durdurulur.
-          if (isContentCancelled(content)) {
-            diagnostics.classification = await classifyAiSendError('cancelled')
-            return {
-              ...attachDiagnostics(
-                { success: false, error: 'cancelled' },
-                diagnostics,
-                requestStartedAt
-              ),
-              stage: 'not_started'
-            }
-          }
-          const fallbackUrl = content.getURL?.()
-          if (!fallbackUrl || !isSameDocumentUrl(fallbackUrl, resolved.currentUrl)) {
-            diagnostics.classification = await classifyAiSendError('target_changed')
-            return {
-              ...attachDiagnostics(
-                { success: false, error: 'target_changed' },
-                diagnostics,
-                requestStartedAt
-              ),
-              stage: 'not_started'
-            }
-          }
+          const cancelledBeforeFallback = await abortIfCancelled()
+          if (cancelledBeforeFallback) return cancelledBeforeFallback
+          const changedBeforeFallback = await abortIfTargetChanged()
+          if (changedBeforeFallback) return changedBeforeFallback
           // `not_started` / `unsupported`: hedefe dokunulmadığı kanıtlı ve
           // hedef hâlâ geçerli; DOM yolu aşağıda aynen çalışır.
           diagnostics.cdpFallbackReason = cdpResult.reason ?? cdpResult.status
@@ -444,7 +401,7 @@ export async function executeTextSendPipeline(
       canUseContent,
       generateScript: () =>
         generateAutoSendScript({
-          config: toAutomationConfig(resolved.aiConfig),
+          config: automationConfig,
           text: finalText,
           submit: shouldAutoSend,
           append: true

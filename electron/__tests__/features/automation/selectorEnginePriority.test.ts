@@ -1,4 +1,4 @@
-import { selectorPriority as ingestSelectorPriority } from '@electron/features/ai/selectorIngest'
+import { selectorPriorityOf as ingestSelectorPriority } from '../../../../shared/constants/selectorPriority'
 import { selectorEngine } from '@electron/features/automation/automationScripts/lib/selectorEngine'
 import { selectorRepairRuntime } from '@electron/features/automation/automationScripts/lib/selectorRepairRuntime'
 import { siteStrategyRuntime } from '@electron/features/automation/automationScripts/lib/siteStrategyRuntime'

@@ -159,37 +159,28 @@ export function enqueueLifecycle<T>(viewId: string, run: () => Promise<T> | T): 
 }
 
 type EventListener = (event: AiViewEvent) => void
-const listeners = new Set<EventListener>()
 let activeEventSink: EventListener | null = null
 
 /** Registered once at startup by the IPC layer; fans events out to the renderer. */
 export function setAiViewEventSink(sink: EventListener | null): () => void {
-  if (!sink) {
-    if (activeEventSink) {
-      listeners.delete(activeEventSink)
-      activeEventSink = null
-    }
-    return () => undefined
-  }
-  if (activeEventSink && activeEventSink !== sink) {
-    listeners.delete(activeEventSink)
-  }
   activeEventSink = sink
-  listeners.add(sink)
   return () => {
-    listeners.delete(sink)
     if (activeEventSink === sink) activeEventSink = null
   }
 }
 
 export function emit(event: AiViewEvent): void {
-  for (const listener of listeners) {
-    try {
-      listener(event)
-    } catch (error) {
-      Logger.warn('[AiView] Event listener threw:', error)
-    }
+  if (!activeEventSink) return
+  try {
+    activeEventSink(event)
+  } catch (error) {
+    Logger.warn('[AiView] Event listener threw:', error)
   }
+}
+
+/** Opaque lifecycle token for the view's current document. */
+export function documentTokenOf(entry: ManagedAiView): string {
+  return `${entry.generation}:${entry.documentRevision}`
 }
 
 export function sourceKeyOf(source: AiViewSource): string {

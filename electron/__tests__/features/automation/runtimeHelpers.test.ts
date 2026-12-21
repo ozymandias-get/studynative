@@ -1,5 +1,4 @@
 import { getBaseHelpers } from '@electron/features/automation/automationScripts/lib/baseHelpers'
-import { errorClassifierRuntime } from '@electron/features/automation/automationScripts/lib/errorClassifierRuntime'
 import { eventDrivenWaitRuntime } from '@electron/features/automation/automationScripts/lib/eventDrivenWait'
 import { siteStrategyRuntime } from '@electron/features/automation/automationScripts/lib/siteStrategyRuntime'
 
@@ -13,50 +12,14 @@ import { describe, expect, it } from 'vitest'
  *
  * Not: `window.eval` bir function body bekler; tüm harness'ler arrow
  * function içine sarılmıştır.
- *
- * `errorClassifierRuntime` bloğu yalnızca parity matrisinin kapsamadığı
- * `__retryBudgetFor` sayısal bütçesini sınar; sınıflandırma kararlarının
- * host ile eşleşmesi `errorClassifierParity.test.ts` tarafından kanıtlanır.
  */
 describe('runtime helpers (guest-page template strings)', () => {
-  describe('errorClassifierRuntime', () => {
-    const harness = `() => {
-      ${errorClassifierRuntime}
-      return {
-        retryBudget: __retryBudgetFor
-      }
-    }`
-
-    const getHelpers = () =>
-      (window.eval(harness) as () => unknown)() as {
-        retryBudget: (raw: string) => number
-      }
-
-    // `errorClassifierParity.test.ts` bu runtime'ın her hata kodunda host ile
-    // birebir aynı kararı verdiğini zaten kanıtlıyor. Parity tek sayısal alanı
-    // (`__retryBudgetFor`) kapsamadığı için yalnızca o burada sınanır.
-    it.each([
-      // Host: retry 'never' ve 'after-repick' → bütçe yok.
-      { code: 'webview_destroyed', budget: 0 },
-      { code: 'input_not_found', budget: 0 },
-      // Host: 'same-strategy' / 'different-strategy' → bir deneme.
-      { code: 'submit_failed', budget: 1 },
-      { code: 'submit_not_ready', budget: 1 },
-      // Host: 'after-backoff' → iki deneme.
-      { code: 'network_error', budget: 2 },
-      { code: 'clipboard_failed', budget: 2 }
-    ])('returns a retry budget of $budget for $code', ({ code, budget }) => {
-      expect(getHelpers().retryBudget(code)).toBe(budget)
-    })
-  })
-
   describe('siteStrategyRuntime', () => {
     const harness = `() => {
       ${siteStrategyRuntime}
       return {
         register: __registerSiteStrategy,
-        list: __listApplicableStrategies,
-        run: __runSiteStrategy
+        list: __listApplicableStrategies
       }
     }`
 
@@ -105,55 +68,6 @@ describe('runtime helpers (guest-page template strings)', () => {
 
       const matches = helpers.list('x.com')
       expect(matches.map((m) => m.id)).toEqual(['b', 'c', 'a'])
-    })
-
-    it('skips strategies whose produce() throws', () => {
-      const helpers = (window.eval(harness) as () => unknown)() as {
-        register: (s: unknown) => void
-        run: (hostname: string, kind: string) => { strategyId: string } | null
-      }
-      document.body.innerHTML = '<button id="ok">Send</button>'
-      helpers.register({
-        id: 'broken',
-        match: { hostPatterns: ['x.com'], priority: 100 },
-        produce: () => {
-          throw new Error('boom')
-        }
-      })
-      helpers.register({
-        id: 'working',
-        match: { hostPatterns: ['x.com'], priority: 50 },
-        produce: (kind: string) => {
-          if (kind === 'input') {
-            return {
-              element: document.createElement('textarea'),
-              matchedSelector: 'ta',
-              strategy: 'provider' as const
-            }
-          }
-          return {
-            element: document.getElementById('ok')!,
-            matchedSelector: '#ok',
-            strategy: 'provider' as const
-          }
-        }
-      })
-
-      const result = helpers.run('x.com', 'button')
-      expect(result?.strategyId).toBe('working')
-    })
-
-    it('returns null when no produce() yields an element', () => {
-      const helpers = (window.eval(harness) as () => unknown)() as {
-        register: (s: unknown) => void
-        run: (hostname: string, kind: string) => unknown
-      }
-      helpers.register({
-        id: 'silent',
-        match: { hostPatterns: ['x.com'] },
-        produce: () => null
-      })
-      expect(helpers.run('x.com', 'input')).toBeNull()
     })
   })
 

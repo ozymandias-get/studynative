@@ -83,7 +83,7 @@ function buildPage(options: { initialText?: string; buttonOnText?: boolean } = {
 }
 
 function runStaticScript(): Promise<DiscoveryResult> {
-  return (0, eval)(generateDiscoverComposerScript({ mode: 'static' })) as Promise<DiscoveryResult>
+  return (0, eval)(generateDiscoverComposerScript()) as Promise<DiscoveryResult>
 }
 
 afterEach(() => {

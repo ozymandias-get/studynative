@@ -9,14 +9,9 @@ import {
   hasMatchedPairWithComposer,
   verifyPick
 } from './selectorPickEvidence.js'
+import { locatorPrimary } from './selectorStagedCandidate.js'
 
-export function locatorPrimary(
-  config: AiSelectorConfig | null | undefined,
-  field: 'input' | 'button'
-): string | null {
-  const value = config?.[field]
-  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null
-}
+export { locatorPrimary } from './selectorStagedCandidate.js'
 
 function locatorSelectors(
   config: AiSelectorConfig | null | undefined,

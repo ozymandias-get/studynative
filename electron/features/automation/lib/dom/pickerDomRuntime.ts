@@ -45,7 +45,6 @@ export function inferSendLikeControl(el: Element): boolean {
     el.hasAttribute('data-cancel-dictation') ||
     el.hasAttribute('data-submit-dictation')
   if (hasDictation || VOICE.test(voiceSignals)) return false
-  if (el.hasAttribute('data-composer-submit')) return true
   if (R.test(al) || R.test(title) || R.test(tid) || R.test(text)) return true
   if (cls && R.test(cls)) return true
   return false
@@ -416,19 +415,6 @@ export function buildCssCandidates(el: Element, kind: 'input' | 'button') {
 
   if (placeholder && placeholder.length < 256) {
     pushCandidate(candidates, `${tag}[placeholder="${escapeCssStringValue(placeholder)}"]`)
-  }
-
-  if (kind === 'button' && el.hasAttribute('data-composer-submit')) {
-    // Composer gönder düğmesi kancası (2026-10-17 canlı chatgpt.com ölçümü).
-    // aria-label ÇEViriye bağlıdır ("Mesaj gönder" / "Send message"): ondan
-    // üretilen locator kullanıcı dilini ya da sitenin metnini değiştirince
-    // ölür. Bu öznitelik dile bağlı değildir ve yalnız gönder düğmesinde
-    // bulunduğu için aria-label adayından ÖNCE gelmelidir.
-    //
-    // Bilerek yeni bir modül-seviyesi sabiti kullanılmadı: bu fonksiyon
-    // `injectedPickerDom` tarafından `fn.toString()` ile yeniden üretiliyor ve
-    // orada yalnızca GENERATED_TOKEN_REGEX/SAFE_CLASS_TOKEN_REGEX kopyalanıyor.
-    pushCandidate(candidates, '[data-composer-submit]')
   }
 
   if (ariaLabel && ariaLabel.length < 256) {

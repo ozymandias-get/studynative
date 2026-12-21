@@ -677,7 +677,7 @@ describe('aiAutosendReliability', () => {
       // TIKLANMAZ. Sözdiziminin güçlendirilmiş hâli.
       document.body.innerHTML = `
         <div role="textbox" contenteditable="true" id="composer"></div>
-        <button data-composer-submit aria-label="Mesaj gönder" type="submit" style="display:none">Mesaj gönder</button>
+        <button aria-label="Mesaj gönder" type="submit" style="display:none">Mesaj gönder</button>
         <button data-start-dictation aria-label="Dikteyi başlatma" type="submit">Mikrofon</button>
       `
       const dictation = vi.fn()

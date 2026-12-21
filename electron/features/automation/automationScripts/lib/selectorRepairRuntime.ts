@@ -290,16 +290,7 @@ export const selectorRepairRuntime =
 
         const buttonLookup = config && config.button;
         const matchedSelector = result.matchedSelector;
-        const isStagedButtonMatch = Boolean(
-            buttonLookup &&
-            matchedSelector &&
-            (matchedSelector === buttonLookup.repairSelector ||
-                (Array.isArray(buttonLookup.repairSelectors) &&
-                    buttonLookup.repairSelectors.indexOf(matchedSelector) >= 0))
-        );
-        const buttonLookupFingerprint = isStagedButtonMatch && buttonLookup.repairFingerprint
-            ? buttonLookup.repairFingerprint
-            : (buttonLookup && buttonLookup.fingerprint);
+        const buttonLookupFingerprint = __resolveLookupFingerprint(buttonLookup, matchedSelector);
 
         let reason = 'eligible';
         if (kind === 'button' && !__isLikelySendButton(
@@ -337,7 +328,7 @@ export const selectorRepairRuntime =
      * input, a successful submit/click for the button. A validation run or a
      * bare element lookup is deliberately not enough.
      */
-    const __finalizeSelectorRepair = (diagnostics, kind, isOperationSucceeded) => {
+    const __finalizeSelectorRepair = (diagnostics, isOperationSucceeded) => {
         if (!diagnostics) return null;
         diagnostics.operationSucceeded = isOperationSucceeded === true;
         if (diagnostics.operationSucceeded && diagnostics.recovered === true) {

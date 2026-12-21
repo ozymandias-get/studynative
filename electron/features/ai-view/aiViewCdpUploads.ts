@@ -6,7 +6,7 @@ import { app } from 'electron'
 
 import { getErrnoCode } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
-import { documentTokenOf } from './aiViewCdpSession.js'
+import { documentTokenOf } from './aiViewState.js'
 import { getManagedAiView } from './aiViewState.js'
 
 /**

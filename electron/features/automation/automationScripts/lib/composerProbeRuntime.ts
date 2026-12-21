@@ -131,11 +131,7 @@ export const composerProbeWriteHelpers = `
                 const signal = readProbeControlSignal(control);
                 if (probeBlockedControlPattern.test(signal)) return false;
                 const type = String(control.getAttribute('type') || '').toLowerCase();
-                if (
-                    control.hasAttribute('data-composer-submit') ||
-                    type === 'submit' ||
-                    probeSendSignalPattern.test(signal)
-                ) {
+                if (type === 'submit' || probeSendSignalPattern.test(signal)) {
                     return true;
                 }
                 // Icon-only send controls often carry no label at all. Only the

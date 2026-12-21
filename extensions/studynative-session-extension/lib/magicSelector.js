@@ -307,18 +307,11 @@ async function fetchSelectorSites(port, secret) {
       headers,
       signal: AbortSignal.timeout(2500)
     })
-    if (response.status === 401) return { outcome: SELECTOR_UNPAIRED }
-    if (response.status === 403) {
-      let refusal = null
-      try {
-        refusal = await response.json()
-      } catch {
-        refusal = null
-      }
-      if (refusal && refusal.error === PROFILE_REVOKED_ERROR) {
-        await setProfileRevoked(true)
-        return { outcome: SELECTOR_REVOKED }
-      }
+    const authRefusal = await classifyBridgeAuthRefusal(response)
+    if (authRefusal === 'unauthorized') return { outcome: SELECTOR_UNPAIRED }
+    if (authRefusal === 'revoked') {
+      await setProfileRevoked(true)
+      return { outcome: SELECTOR_REVOKED }
     }
     if (response.status === 404) {
       // The app is there but predates the feature. The popup says so instead of
@@ -460,10 +453,7 @@ function hostOfUrl(url) {
     const parsed = new URL(url)
     if (parsed.protocol !== 'https:') {
       const host = parsed.hostname.toLowerCase()
-      if (
-        parsed.protocol !== 'http:' ||
-        !['localhost', '127.0.0.1', '::1', '[::1]'].includes(host)
-      ) {
+      if (parsed.protocol !== 'http:' || !isLoopbackHost(host)) {
         return null
       }
     }
@@ -490,7 +480,7 @@ function selectorOriginPatterns(host) {
   // Both spellings are probed: depending on the Chrome version and the grant,
   // `contains` matches the exact host pattern and/or the wildcard one.
   const patterns = [`https://${normalized}/*`, `https://*.${normalized}/*`]
-  if (['localhost', '127.0.0.1', '::1', '[::1]'].includes(normalized)) {
+  if (isLoopbackHost(normalized)) {
     patterns.push(`http://${normalized}/*`, `http://*.${normalized}/*`)
   }
   return patterns
@@ -500,15 +490,7 @@ function selectorOriginPatterns(host) {
 async function hasSelectorPermission(host) {
   const patterns = selectorOriginPatterns(host)
   if (patterns.length === 0) return false
-  if (!chrome.permissions || typeof chrome.permissions.contains !== 'function') return true
-  for (const pattern of patterns) {
-    try {
-      if (await chrome.permissions.contains({ origins: [pattern] })) return true
-    } catch {
-      return false
-    }
-  }
-  return false
+  return checkOriginPatterns(patterns, 'any')
 }
 
 /** The site and field a tab may be picked on, or an error code. */
@@ -855,8 +837,9 @@ async function postSelectorPick(session, payload, allowReconnect = true) {
       }
       return { state: SELECTOR_REJECTED, message: 'Aktarım kaydedilmedi.' }
     }
-    if (response.status === 401) return { state: SELECTOR_UNPAIRED }
-    if (response.status === 403 && error === PROFILE_REVOKED_ERROR) {
+    const authRefusal = await classifyBridgeAuthRefusal(response, result)
+    if (authRefusal === 'unauthorized') return { state: SELECTOR_UNPAIRED }
+    if (authRefusal === 'revoked') {
       await setProfileRevoked(true)
       return { state: SELECTOR_REVOKED }
     }

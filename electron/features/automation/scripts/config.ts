@@ -100,12 +100,7 @@ export function serializeAutomationConfig(config: AutomationConfig): SerializedA
     input: inputLookup,
     button: buttonLookup,
     waitFor: {
-      selectors: uniqueSelectors([
-        config.waitFor,
-        config.input,
-        ...(Array.isArray(config.inputCandidates) ? config.inputCandidates : []),
-        inputLookup.repairSelector
-      ]),
+      selectors: uniqueSelectors([config.waitFor, ...(inputLookup.primarySelectors ?? [])]),
       fingerprint: config.inputFingerprint || null
     },
     submitMode: normalizeSubmitMode(config.submitMode) || 'mixed',

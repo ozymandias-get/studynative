@@ -185,7 +185,6 @@ function buttonVerify() {
           type: 'submit',
           ariaLabel: 'Send message',
           dataTestId: 'send',
-          dataComposerSubmit: false,
           hasDictationAttr: false,
           classTokens: []
         }

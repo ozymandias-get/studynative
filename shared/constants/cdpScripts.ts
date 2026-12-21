@@ -1,12 +1,12 @@
-import { CDP_COMPOSER_TAG_ATTRIBUTE } from './composerSelectors.js'
+import { extractAttachmentStems } from '../lib/attachmentNames.js'
+import { CDP_COMPOSER_TAG_ATTRIBUTE, COMPOSER_CONTAINER_SELECTORS } from './composerSelectors.js'
 
-const CDP_COMPOSER_SCOPE_SELECTORS =
-  '[data-composer-body], [data-composer-input], [data-composer-layout], [data-composer-footer], [data-testid*="composer" i], [data-testid*="prompt" i], [class*="composer" i], form, [role="form"]'
+const CDP_COMPOSER_SCOPE_SELECTORS = COMPOSER_CONTAINER_SELECTORS.join(', ')
 
 const CDP_ATTACHMENT_SELECTOR =
   'img[src^="blob:"], img[src^="data:"], [data-testid*="attachment" i], [class*="attachment" i], [data-attachment]'
 
-const COMPOSER_TOKEN_PATTERN = /^[A-Za-z0-9-]{8,64}$/
+export const COMPOSER_TOKEN_PATTERN = /^[A-Za-z0-9-]{8,64}$/
 export const COMPOSER_NODE_ID_PATTERN = /^[A-Za-z0-9-]{8,80}$/
 
 /**
@@ -43,9 +43,29 @@ export function buildClearComposerTagScript(
 ): string {
   return `(() => {
     const attribute = ${JSON.stringify(CDP_COMPOSER_TAG_ATTRIBUTE)};
-    document.querySelectorAll('[' + attribute + '="' + ${JSON.stringify(composerToken)} + '"]')
-      .forEach((node) => node.removeAttribute(attribute));
-    ${composerNodeId ? `document.querySelectorAll('[data-studynative-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]').forEach((node) => node.removeAttribute('data-studynative-cdp-node'));` : ''}
+    const visited = new Set();
+    const clearRoot = (root) => {
+      if (!root || visited.has(root)) return;
+      visited.add(root);
+      try {
+        root.querySelectorAll('[' + attribute + '="' + ${JSON.stringify(composerToken)} + '"]')
+          .forEach((node) => node.removeAttribute(attribute));
+      } catch (_) {}
+      ${composerNodeId ? `try { root.querySelectorAll('[data-studynative-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]').forEach((node) => node.removeAttribute('data-studynative-cdp-node')); } catch (_) {}` : ''}
+      let nodes = [];
+      try { nodes = root.querySelectorAll('*'); } catch (_) { return; }
+      for (let i = 0; i < nodes.length; i++) {
+        if (nodes[i].shadowRoot) clearRoot(nodes[i].shadowRoot);
+      }
+      let frames = [];
+      try { frames = root.querySelectorAll('iframe, frame'); } catch (_) {}
+      for (let j = 0; j < frames.length; j++) {
+        let innerDoc = null;
+        try { innerDoc = frames[j].contentDocument; } catch (_) {}
+        if (innerDoc) clearRoot(innerDoc);
+      }
+    };
+    clearRoot(document);
     return true;
   })()`
 }
@@ -105,17 +125,8 @@ export function buildAttachmentCheckScript(params: {
         return el.matches('button, [role="button"], a[href], input, select, textarea');
       } catch (_) { return false; }
     };
-    const fileStems = (value) => {
-      const stems = [];
-      const pattern = /([^\\s/\\\\]+?)\\.([a-z0-9]{1,8})(?=[\\s)\\].,;:]|$)/gi;
-      const text = String(value || '');
-      let match;
-      while ((match = pattern.exec(text))) {
-        const stem = match[1].replace(/\\(\\d+\\)$/, '');
-        if (stem.length >= 6 && /[a-z]/i.test(stem)) stems.push(stem.toLowerCase());
-      }
-      return stems;
-    };
+    ${extractAttachmentStems.toString().replaceAll('\n', '\n    ')}
+    const fileStems = extractAttachmentStems;
     const labelOf = (el) => {
       let dataText = '';
       try { dataText = Object.values(el.dataset || {}).join(' '); } catch (_) {}
@@ -194,7 +205,7 @@ export function isAllowedClearComposerTagScript(script: string): boolean {
   if (!token || !COMPOSER_TOKEN_PATTERN.test(token)) return false
   const nodeMatches = [
     ...script.matchAll(
-      /document\.querySelectorAll\('\[data-studynative-cdp-node="' \+ ("(?:\\.|[^"\\])*") \+ '"\]'\)/g
+      /\.querySelectorAll\('\[data-studynative-cdp-node="' \+ ("(?:\\.|[^"\\])*") \+ '"\]'\)/g
     )
   ]
   if (nodeMatches.length > 1) return false

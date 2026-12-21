@@ -2,6 +2,7 @@ import type { AiContentInputEvent } from '../../../shared/types/aiView.js'
 import { Logger } from '../../core/logger.js'
 import { isAllowedAiViewScript, logRejectedAiViewScript } from './aiViewScriptAllowlist.js'
 import {
+  documentTokenOf,
   getManagedAiView,
   isAlive,
   liveUrlOf,
@@ -66,12 +67,12 @@ export function getAiViewUrl(viewId: string): string | null {
 export function getAiViewDocumentToken(viewId: string): string | null {
   const entry = getManagedAiView(viewId)
   if (!entry) return null
-  return `${entry.generation}:${entry.documentRevision}`
+  return documentTokenOf(entry)
 }
 
 export function reloadAiView(viewId: string): boolean {
   const entry = getManagedAiView(viewId)
-  if (!entry || entry.webContents.isDestroyed()) return false
+  if (!entry) return false
   // An explicit reload supersedes any navigation whose load has not settled.
   const previousRevision = entry.documentRevision
   const previousEpoch = entry.pendingNavigationEpoch
@@ -221,7 +222,7 @@ export function sendAiViewInputEvent(viewId: string, inputEvent: AiContentInputE
 
 export function pasteAiView(viewId: string): boolean {
   const entry = getManagedAiView(viewId)
-  if (!entry || entry.webContents.isDestroyed()) return false
+  if (!entry) return false
   try {
     entry.webContents.paste()
     return true
@@ -233,7 +234,7 @@ export function pasteAiView(viewId: string): boolean {
 
 export function focusAiView(viewId: string): boolean {
   const entry = getManagedAiView(viewId)
-  if (!entry || entry.webContents.isDestroyed()) return false
+  if (!entry) return false
   try {
     entry.webContents.focus()
     return true
