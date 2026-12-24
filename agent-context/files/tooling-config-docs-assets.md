@@ -52,8 +52,8 @@
 - `docs/windows-installer.md` — `documentation` — Windows installer identity, packaging and signing notes (verified) — exports: — — tests: — — 256 lines
 - `eslint.config.mjs` — `project-config` — ESLint flat configuration including architecture import boundaries (verified) — exports: `default` — tests: — — 432 lines
 - `installer/installer.nsh` — `project-config` — NSIS installer customization script (verified) — exports: — — tests: — — 200 lines
-- `package-lock.json` — `project-config` — npm dependency lockfile (metadata only, not parsed) (verified) — exports: — — tests: — — 16845 lines
-- `package.json` — `project-config` — Project manifest, npm scripts, dependencies, build and tool configuration (verified) — exports: — — tests: `src/__tests__/architecture/declaration-consistency-gate.test.ts`, `src/__tests__/architecture/knip-dead-code-gate.test.ts` (+3 more) — 401 lines
+- `package-lock.json` — `project-config` — npm dependency lockfile (metadata only, not parsed) (verified) — exports: — — tests: — — 16991 lines
+- `package.json` — `project-config` — Project manifest, npm scripts, dependencies, build and tool configuration (verified) — exports: — — tests: `src/__tests__/architecture/declaration-consistency-gate.test.ts`, `src/__tests__/architecture/knip-dead-code-gate.test.ts` (+3 more) — 398 lines
 - `patches/eslint-plugin-react+7.37.5.patch` — `project-config` — patch-package patch applied after npm install (verified) — exports: — — tests: — — 14 lines
 - `resources/icon.ico` — `project-config` — Windows application icon asset (binary) (verified) — exports: (binary) — tests: — — 0 lines
 - `resources/icon.png` — `project-config` — Application icon asset (binary) (verified) — exports: (binary) — tests: — — 0 lines
