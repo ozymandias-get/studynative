@@ -2,13 +2,13 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3245** (public: **2243**, internal: **1002**)
+Toplam sembol: **3248** (public: **2244**, internal: **1004**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1801 |
+| Function      | 1804 |
 | Component     | 254  |
 | Interface     | 252  |
 | Constant      | 242  |
@@ -29,7 +29,7 @@ Toplam sembol: **3245** (public: **2243**, internal: **1002**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3245   |
+| `undefined` | 3248   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -64,12 +64,12 @@ Toplam sembol: **3245** (public: **2243**, internal: **1002**)
 
 ### `src/features/ai/aiViewSurface.ts`
 
-- `AiViewSurface` — ReExport (line 8) -> `src/features/ai/ui/AiViewSurface.tsx:302`
+- `AiViewSurface` — ReExport (line 8) -> `src/features/ai/ui/AiViewSurface.tsx:295`
 
 ### `src/features/ai/viewState.ts`
 
 - `AiViewSurfaceState` — TypeReExport (line 9, type-only) -> `src/features/ai/hooks/useAiViewSurfaceState.ts:22`
-- `useAiViewSurfaceState` — ReExport (line 10) -> `src/features/ai/hooks/useAiViewSurfaceState.ts:58`
+- `useAiViewSurfaceState` — ReExport (line 10) -> `src/features/ai/hooks/useAiViewSurfaceState.ts:83`
 
 ### `src/features/pdf/index.ts`
 

@@ -43,12 +43,12 @@
 - `electron/__tests__/extensionVmHarness.ts` — `electron-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 112 lines
 - `electron/__tests__/features/ai-view/aiViewCdpImageScope.test.ts` — `electron-tests`/ai-view — Test suite: CDP file input scope resolution (7 evidence target(s)) (structural) — exports: — — tests: — — 857 lines
 - `electron/__tests__/features/ai-view/aiViewCdpTextDom.test.ts` — `electron-tests`/ai-view — Test suite: CDP text expressions in a real DOM (6 evidence target(s)) (structural) — exports: — — tests: — — 344 lines
-- `electron/__tests__/features/ai-view/aiViewCdpTransfer.test.ts` — `electron-tests`/ai-view — Test suite: decodeImageDataUrl (11 evidence target(s)) (structural) — exports: — — tests: — — 1443 lines
+- `electron/__tests__/features/ai-view/aiViewCdpTransfer.test.ts` — `electron-tests`/ai-view — Test suite: decodeImageDataUrl (11 evidence target(s)) (structural) — exports: — — tests: — — 1519 lines
 - `electron/__tests__/features/ai-view/aiViewContextMenu.test.ts` — `electron-tests`/ai-view — Test suite: installAiViewContextMenu (3 evidence target(s)) (structural) — exports: — — tests: — — 165 lines
 - `electron/__tests__/features/ai-view/aiViewContract.test.ts` — `electron-tests`/ai-view — Test suite: view id validation (1 evidence target(s)) (structural) — exports: — — tests: — — 288 lines
 - `electron/__tests__/features/ai-view/aiViewHandlers.test.ts` — `electron-tests`/ai-view — Test suite: ai view IPC - registration (10 evidence target(s)) (structural) — exports: — — tests: — — 476 lines
 - `electron/__tests__/features/ai-view/aiViewKeyboardGuard.test.ts` — `electron-tests`/ai-view — Test suite: isChatGptSidebarShortcut (1 evidence target(s)) (structural) — exports: — — tests: — — 151 lines
-- `electron/__tests__/features/ai-view/aiViewLifecycleOrdering.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - attach / destroy ordering (7 evidence target(s)) (structural) — exports: — — tests: — — 832 lines
+- `electron/__tests__/features/ai-view/aiViewLifecycleOrdering.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - attach / destroy ordering (7 evidence target(s)) (structural) — exports: — — tests: — — 845 lines
 - `electron/__tests__/features/ai-view/aiViewScriptAllowlist.test.ts` — `electron-tests`/ai-view — Test suite: ai view script allowlist (3 evidence target(s)) (structural) — exports: — — tests: — — 118 lines
 - `electron/__tests__/features/ai-view/aiViewTargets.test.ts` — `electron-tests`/ai-view — Test suite: resolveAiViewTarget (4 evidence target(s)) (structural) — exports: — — tests: — — 38 lines
 - `electron/__tests__/features/ai-view/aiWebContentsViewManager.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - creation (6 evidence target(s)) (structural) — exports: — — tests: — — 1316 lines
@@ -61,7 +61,7 @@
 - `electron/__tests__/features/ai/aiRegistryHandlersDeleteSession.test.ts` — `electron-tests`/ai — Test suite: deleting a custom AI platform (8 evidence target(s)) (structural) — exports: — — tests: — — 380 lines
 - `electron/__tests__/features/ai/customPlatformStore.test.ts` — `electron-tests`/ai — Test suite: legacy custom site records (2 evidence target(s)) (structural) — exports: — — tests: — — 54 lines
 - `electron/__tests__/features/ai/platforms/platforms.test.ts` — `electron-tests`/ai — Test suite: AI platform config shape (2 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
-- `electron/__tests__/features/ai/selectorAutoDiscovery.test.ts` — `electron-tests`/ai — Test suite: discoverSelectorsForHost (7 evidence target(s)) (structural) — exports: — — tests: — — 565 lines
+- `electron/__tests__/features/ai/selectorAutoDiscovery.test.ts` — `electron-tests`/ai — Test suite: discoverSelectorsForHost (7 evidence target(s)) (structural) — exports: — — tests: — — 586 lines
 - `electron/__tests__/features/ai/selectorIngest.test.ts` — `electron-tests`/ai — Test suite: direct selector transfer (4 evidence target(s)) (structural) — exports: — — tests: — — 720 lines
 - `electron/__tests__/features/ai/selectorTargets.test.ts` — `electron-tests`/ai — Test suite: selector site catalogue (2 evidence target(s)) (structural) — exports: — — tests: — — 242 lines
 - `electron/__tests__/features/automation/aiAutosendReliability.test.ts` — `electron-tests`/automation — Test suite: aiAutosendReliability (2 evidence target(s)) (structural) — exports: — — tests: — — 1027 lines
@@ -170,8 +170,8 @@
 - `src/__tests__/app/ui/CaptureChoiceMenu.test.tsx` — `renderer-tests` — Test suite: CaptureChoiceMenu (5 evidence target(s)) (structural) — exports: — — tests: — — 522 lines
 - `src/__tests__/app/ui/DraftOverflowMenu.test.tsx` — `renderer-tests` — Test suite: DraftOverflowMenu (3 evidence target(s)) (structural) — exports: — — tests: — — 100 lines
 - `src/__tests__/app/ui/DraftSendControls.test.tsx` — `renderer-tests` — Test suite: DraftSendControls (2 evidence target(s)) (structural) — exports: — — tests: — — 79 lines
-- `src/__tests__/app/ui/FocusOverlay.test.tsx` — `renderer-tests` — Test suite: FocusOverlay (7 evidence target(s)) (structural) — exports: — — tests: — — 344 lines
-- `src/__tests__/app/ui/MainWorkspace.test.tsx` — `renderer-tests` — Test suite: MainWorkspace (5 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
+- `src/__tests__/app/ui/FocusOverlay.test.tsx` — `renderer-tests` — Test suite: FocusOverlay (7 evidence target(s)) (structural) — exports: — — tests: — — 346 lines
+- `src/__tests__/app/ui/MainWorkspace.test.tsx` — `renderer-tests` — Test suite: MainWorkspace (5 evidence target(s)) (structural) — exports: — — tests: — — 107 lines
 - `src/__tests__/app/ui/PanelResizer.test.tsx` — `renderer-tests` — Test suite: PanelResizer (1 evidence target(s)) (structural) — exports: — — tests: — — 114 lines
 - `src/__tests__/app/ui/SettingsModalHost.test.tsx` — `renderer-tests` — Test suite: SettingsModalHost native view occlusion (4 evidence target(s)) (structural) — exports: — — tests: — — 159 lines
 - `src/__tests__/app/ui/captureIdentity.test.tsx` — `renderer-tests` — Test suite: capture identity — an in-flight send never touches a newer capture (6 evidence target(s)) (structural) — exports: — — tests: — — 354 lines
@@ -200,9 +200,9 @@
 - `src/__tests__/features/ai/AiHomeFavorites.test.tsx` — `renderer-tests`/ai — Test suite: AI Home platform access (3 evidence target(s)) (structural) — exports: — — tests: — — 282 lines
 - `src/__tests__/features/ai/AiHomePinnedProjects.test.tsx` — `renderer-tests`/ai — Test suite: AI Home pinned projects (5 evidence target(s)) (structural) — exports: — — tests: — — 88 lines
 - `src/__tests__/features/ai/AiHomeRecentWork.test.tsx` — `renderer-tests`/ai — Test suite: AI Home recent work (6 evidence target(s)) (structural) — exports: — — tests: — — 220 lines
-- `src/__tests__/features/ai/AiSession.test.tsx` — `renderer-tests`/ai — Test suite: AiSession (8 evidence target(s)) (structural) — exports: — — tests: — — 243 lines
-- `src/__tests__/features/ai/AiSessionSleepWake.test.tsx` — `renderer-tests`/ai — Test suite: AiSession sleep / wake (11 evidence target(s)) (structural) — exports: — — tests: — — 539 lines
-- `src/__tests__/features/ai/AiViewSurface.test.tsx` — `renderer-tests`/ai — Test suite: AiViewSurface (6 evidence target(s)) (structural) — exports: — — tests: — — 163 lines
+- `src/__tests__/features/ai/AiSession.test.tsx` — `renderer-tests`/ai — Test suite: AiSession (8 evidence target(s)) (structural) — exports: — — tests: — — 319 lines
+- `src/__tests__/features/ai/AiSessionSleepWake.test.tsx` — `renderer-tests`/ai — Test suite: AiSession sleep / wake (11 evidence target(s)) (structural) — exports: — — tests: — — 641 lines
+- `src/__tests__/features/ai/AiViewSurface.test.tsx` — `renderer-tests`/ai — Test suite: AiViewSurface (6 evidence target(s)) (structural) — exports: — — tests: — — 175 lines
 - `src/__tests__/features/ai/hooks/useAiHomeLayout.test.ts` — `renderer-tests`/ai — Test suite: useAiHomeLayout - getLayoutState pure function (via hook) (1 evidence target(s)) (structural) — exports: — — tests: — — 42 lines
 - `src/__tests__/features/ai/hooks/useAiLifecycleSettings.test.ts` — `renderer-tests`/ai — Test suite: useAiLifecycleSettings (2 evidence target(s)) (structural) — exports: — — tests: — — 112 lines
 - `src/__tests__/features/ai/hooks/useAiSender/error-handling.test.tsx` — `renderer-tests`/ai — Test suite: useAiSender - error handling (1 evidence target(s)) (structural) — exports: — — tests: — — 116 lines
@@ -211,7 +211,7 @@
 - `src/__tests__/features/ai/hooks/useAiSender/mocks.tsx` — `renderer-tests`/ai — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 102 lines
 - `src/__tests__/features/ai/hooks/useAiSender/sharedTestSetup.ts` — `renderer-tests`/ai — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 49 lines
 - `src/__tests__/features/ai/hooks/useAiSender/text-sending.test.tsx` — `renderer-tests`/ai — Test suite: useAiSender - text sending (1 evidence target(s)) (structural) — exports: — — tests: — — 163 lines
-- `src/__tests__/features/ai/hooks/useAiViewSurfaceState.test.ts` — `renderer-tests`/ai — Test suite: useAiViewSurfaceState (2 evidence target(s)) (structural) — exports: — — tests: — — 205 lines
+- `src/__tests__/features/ai/hooks/useAiViewSurfaceState.test.ts` — `renderer-tests`/ai — Test suite: useAiViewSurfaceState (2 evidence target(s)) (structural) — exports: — — tests: — — 259 lines
 - `src/__tests__/features/ai/hooks/useGridDragReorder.test.ts` — `renderer-tests`/ai — Test suite: useGridDragReorder (1 evidence target(s)) (structural) — exports: — — tests: — — 281 lines
 - `src/__tests__/features/ai/hooks/usePrompts.test.ts` — `renderer-tests`/ai — Test suite: usePrompts (3 evidence target(s)) (structural) — exports: — — tests: — — 287 lines
 - `src/__tests__/features/ai/hooks/useQuickAiPresets.test.ts` — `renderer-tests`/ai — Test suite: useQuickAiPresets (2 evidence target(s)) (structural) — exports: — — tests: — — 102 lines
@@ -363,7 +363,7 @@
 - `src/__tests__/features/settings/SettingsToggleSwitch.test.tsx` — `renderer-tests`/settings — Test suite: SettingsToggleSwitch (1 evidence target(s)) (structural) — exports: — — tests: — — 25 lines
 - `src/__tests__/features/settings/StorageSettingsSection.test.tsx` — `renderer-tests`/settings — Test suite: formatTimeAgo (3 evidence target(s)) (structural) — exports: — — tests: — — 240 lines
 - `src/__tests__/features/settings/UpdatesCard.test.tsx` — `renderer-tests`/settings — Test suite: UpdatesCard (1 evidence target(s)) (structural) — exports: — — tests: — — 156 lines
-- `src/__tests__/features/settings/hooks/useSelectorsTabController.test.tsx` — `renderer-tests`/settings — Test suite: useSelectorsTabController (7 evidence target(s)) (structural) — exports: — — tests: — — 241 lines
+- `src/__tests__/features/settings/hooks/useSelectorsTabController.test.tsx` — `renderer-tests`/settings — Test suite: useSelectorsTabController (7 evidence target(s)) (structural) — exports: — — tests: — — 294 lines
 - `src/__tests__/features/settings/hooks/useSettings.test.tsx` — `renderer-tests`/settings — Test suite: useSettings (4 evidence target(s)) (structural) — exports: — — tests: — — 106 lines
 - `src/__tests__/features/settings/platformSessionMapping.test.ts` — `renderer-tests`/settings — Test suite: platform session mapping (2 evidence target(s)) (structural) — exports: — — tests: — — 57 lines
 - `src/__tests__/features/settings/selectorLocatorLabels.test.tsx` — `renderer-tests`/settings — Test suite: selectors card field labels (5 evidence target(s)) (structural) — exports: — — tests: — — 91 lines
@@ -389,7 +389,7 @@
 - `src/__tests__/hooks/aiContent/managedViewLruBound.test.tsx` — `renderer-tests` — Test suite: managed view LRU bound (5 evidence target(s)) (structural) — exports: — — tests: — — 241 lines
 - `src/__tests__/hooks/aiContent/useAiContentLifecycle.test.ts` — `renderer-tests` — Test suite: useAiContentLifecycle - loading and splash (4 evidence target(s)) (structural) — exports: — — tests: — — 787 lines
 - `src/__tests__/hooks/aiContent/useAiViewHost.test.tsx` — `renderer-tests` — Test suite: useAiViewHost - corner radius (2 evidence target(s)) (structural) — exports: — — tests: — — 919 lines
-- `src/__tests__/hooks/aiContent/useManagedContentView.test.ts` — `renderer-tests` — Test suite: useManagedContentView - view lifecycle (5 evidence target(s)) (structural) — exports: — — tests: — — 487 lines
+- `src/__tests__/hooks/aiContent/useManagedContentView.test.ts` — `renderer-tests` — Test suite: useManagedContentView - view lifecycle (5 evidence target(s)) (structural) — exports: — — tests: — — 542 lines
 - `src/__tests__/hooks/useDialogBehavior.test.tsx` — `renderer-tests` — Test suite: useIsAnyDialogOpen (2 evidence target(s)) (structural) — exports: — — tests: — — 435 lines
 - `src/__tests__/hooks/useLocalStorage.extended.test.ts` — `renderer-tests` — Test suite: useLocalStorage - Extended Tests (1 evidence target(s)) (structural) — exports: — — tests: — — 272 lines
 - `src/__tests__/hooks/useLocalStorageListeners.test.tsx` — `renderer-tests` — Test suite: useLocalStorage listener lifecycle (1 evidence target(s)) (structural) — exports: — — tests: — — 98 lines
