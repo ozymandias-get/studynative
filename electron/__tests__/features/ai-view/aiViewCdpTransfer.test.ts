@@ -49,6 +49,7 @@ const {
 } = await import('../../../features/ai-view/aiViewCdpUploads.js')
 const { parseCdpTextRequest } = await import('../../../features/ai-view/aiViewContract.js')
 const { acquireCdpDebugger } = await import('../../../features/ai-view/aiViewCdpSession.js')
+const { clearCdpViewUnverified } = await import('../../../features/ai-view/aiViewCdpSession.js')
 const { focusCheckExpression, payloadScanExpression, resolveFieldExpression } =
   await import('../../../features/ai-view/aiViewCdpTextScripts.js')
 import type { WebContents } from 'electron'
@@ -776,6 +777,51 @@ describe('applyImageViaCdp', () => {
     })
   })
 
+  it('does not recreate a temp lease when the view is destroyed during setFileInputFiles', async () => {
+    const control: FakeDebuggerControl = {
+      fieldText: '',
+      probeChange: 1,
+      probeFiles: 1,
+      probeAttachments: 1
+    }
+    const { fakeDebugger } = installEntry({ control })
+    wireImageEvaluate(fakeDebugger, control)
+    const originalImplementation = fakeDebugger.sendCommand.getMockImplementation()
+    let tempFilePath = ''
+    let releaseSetFiles: (value: unknown) => void = () => {}
+    let markSetFilesStarted: () => void = () => {}
+    const setFilesStarted = new Promise<void>((resolve) => {
+      markSetFilesStarted = resolve
+    })
+    fakeDebugger.sendCommand.mockImplementation(
+      (method: string, params?: Record<string, unknown>) => {
+        if (method === 'DOM.setFileInputFiles') {
+          tempFilePath = String(
+            (params as { files?: unknown[] } | undefined)?.files?.[0] ?? tempFilePath
+          )
+          markSetFilesStarted()
+          return new Promise<unknown>((resolve) => {
+            releaseSetFiles = resolve
+          })
+        }
+        return originalImplementation?.(method, params) ?? Promise.resolve({})
+      }
+    )
+
+    const pending = applyImageViaCdp({ viewId: 'tab-1', imageDataUrl: PNG_DATA_URL })
+    await setFilesStarted
+    // destroyEntry already ran while the CDP command was still in flight.
+    views.delete('tab-1')
+    cleanupCdpUploadsForView('tab-1')
+    releaseSetFiles({})
+
+    const result = await pending
+    expect(result.status).toBe('uncertain')
+    expect(result.reason).toBe('document_changed_during_transfer')
+    expect(result.uploadToken).toBeUndefined()
+    expect(existsSync(tempFilePath)).toBe(false)
+  })
+
   it('returns not_started when no file input exists, without setting files', async () => {
     const control: FakeDebuggerControl = { fieldText: '', probeFound: false }
     const { fakeDebugger } = installEntry({ control })
@@ -1278,6 +1324,31 @@ describe('debugger session ownership', () => {
     await freshSession.dispose()
   }, 15000)
 
+  it('does not re-quarantine the view when a timed-out command rejects late', async () => {
+    const control: FakeDebuggerControl = { fieldText: '' }
+    const { entry, fakeDebugger } = installEntry({ control, viewId: 'tab-late-reject' })
+    let rejectCommand: (error: Error) => void = () => {}
+    fakeDebugger.sendCommand.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectCommand = reject
+        })
+    )
+    const session = acquireCdpDebugger(entry.webContents, entry.viewId)
+
+    await expect(session.sendCommand('Test.hang', {}, 20)).rejects.toThrow('cdp_command_timeout')
+    await session.dispose()
+    // The abandoned command rejects only after the session was isolated and
+    // disposed (for example because detaching rejected the pending command).
+    rejectCommand(new Error('Debugger is not attached'))
+    await Promise.resolve()
+    await Promise.resolve()
+
+    const freshSession = acquireCdpDebugger(entry.webContents, entry.viewId)
+    await expect(freshSession.sendCommand('Test.ping', {}, 100)).resolves.toEqual({})
+    await freshSession.dispose()
+  })
+
   it('allows read verification but blocks DOM mutations once quarantined', async () => {
     const control: FakeDebuggerControl = { fieldText: '' }
     const { entry, fakeDebugger } = installEntry({ control, viewId: 'tab-isolation' })
@@ -1372,6 +1443,11 @@ describe('debugger session ownership', () => {
       'cdp_session_unverified'
     )
     await nextSession.dispose()
+
+    clearCdpViewUnverified(entry.viewId)
+    const restoredSession = acquireCdpDebugger(entry.webContents, entry.viewId)
+    await expect(restoredSession.sendCommand('Test.ping', {}, 100)).resolves.toEqual({})
+    await restoredSession.dispose()
   }, 15000)
 
   it('clears the unverified quarantine once the debugger is no longer attached', async () => {

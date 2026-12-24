@@ -776,6 +776,19 @@ describe('AiWebContentsViewManager - in-flight navigation and dead entries', () 
     expect(entry.webContents.loadURL).toHaveBeenCalledTimes(2)
   })
 
+  it('reports a synchronous loadURL throw as rejected instead of leaving the URL pending', async () => {
+    const entry = await freshView('nav-sync-throw')
+    vi.mocked(entry.webContents.loadURL).mockClear()
+    vi.mocked(entry.webContents.loadURL).mockImplementationOnce(() => {
+      throw new Error('destroyed')
+    })
+    vi.mocked(entry.webContents.loadURL).mockResolvedValueOnce(undefined)
+
+    expect(manager.loadAiViewUrl('nav-sync-throw', NAV_URL)).toBe(false)
+    expect(manager.loadAiViewUrl('nav-sync-throw', NAV_URL)).toBe(true)
+    expect(entry.webContents.loadURL).toHaveBeenCalledTimes(2)
+  })
+
   it('lets an explicit reload supersede the in-flight marker', async () => {
     const entry = await freshView('nav-4')
     const load = new Promise<void>(() => {})

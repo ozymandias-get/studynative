@@ -142,15 +142,19 @@ function asDiscoveryResult(raw: unknown): SelectorDiscoveryResult | null {
 
 function findViewForHost(hostname: string): string | null {
   for (const viewId of listManagedAiViewIds()) {
-    const url = getAiViewUrl(viewId)
-    if (!url) continue
-    try {
-      if (new URL(url).hostname.toLowerCase() === hostname) return viewId
-    } catch {
-      // Ignore malformed live URLs.
-    }
+    if (viewHostMatches(viewId, hostname)) return viewId
   }
   return null
+}
+
+function viewHostMatches(viewId: string, hostname: string): boolean {
+  const url = getAiViewUrl(viewId)
+  if (!url) return false
+  try {
+    return new URL(url).hostname.toLowerCase() === hostname
+  } catch {
+    return false
+  }
 }
 
 function notifyConfigChanged(hostname: string): void {
@@ -277,6 +281,11 @@ async function runDiscovery(
       return { status: 'cooldown', hostname }
     }
   }
+  // Capture the document identity before the async config read. If the view
+  // navigates while the read is in flight, the URL/hostname and token checks
+  // below reject the stale target instead of adopting the new document as the
+  // guard for the old hostname's discovery.
+  const documentToken = getAiViewDocumentToken(viewId)
   const configMap = await readAiConfigMap()
   const existing = resolveConfigForHostname(configMap, hostname) ?? null
   // The renderer knows the platform default (the base config), which is not in
@@ -298,11 +307,17 @@ async function runDiscovery(
     return { status: 'existing_ok', hostname }
   }
 
+  if (
+    !documentToken ||
+    !viewHostMatches(viewId, hostname) ||
+    getAiViewDocumentToken(viewId) !== documentToken
+  ) {
+    return { status: 'cancelled', hostname, reason: 'view_navigated' }
+  }
+
   // Only a real discovery attempt consumes the per-host cooldown; an
   // already-complete config must not throttle the next send that needs help.
   rememberAttempt(hostname, now)
-
-  const documentToken = getAiViewDocumentToken(viewId)
 
   let result: SelectorDiscoveryResult | null
   try {

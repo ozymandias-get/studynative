@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   sequenceTokens: false,
   tokenCalls: 0,
   beforeInputVerify: null as null | (() => void),
+  onReadConfigs: null as null | (() => void),
   viewUrls: {} as Record<string, string>,
   executed: [] as string[],
   staticInputOnly: false,
@@ -36,12 +37,17 @@ vi.mock('../../../features/ai-view/aiWebContentsViewManager.js', () => ({
     return 'doc-1'
   }),
   getAiViewUrl: vi.fn((viewId: string) =>
-    viewId === 'view-1' ? 'https://chatgpt.com/' : state.viewUrls[viewId]
+    viewId === 'view-1'
+      ? (state.viewUrls[viewId] ?? 'https://chatgpt.com/')
+      : state.viewUrls[viewId]
   )
 }))
 
 vi.mock('../../../features/ai/aiConfigHandlers.js', () => ({
-  readAiConfigMap: vi.fn(async () => structuredClone(state.configs)),
+  readAiConfigMap: vi.fn(async () => {
+    state.onReadConfigs?.()
+    return structuredClone(state.configs)
+  }),
   saveAiConfigPatch: vi.fn(async (hostname: string, patch: Record<string, unknown>) => {
     state.saves.push({ hostname, patch })
     if (state.refuseNextSave) {
@@ -213,6 +219,7 @@ beforeEach(() => {
   state.sequenceTokens = false
   state.tokenCalls = 0
   state.beforeInputVerify = null
+  state.onReadConfigs = null
   state.viewUrls = {}
   state.executed = []
   state.staticInputOnly = false
@@ -297,6 +304,20 @@ describe('discoverSelectorsForHost', () => {
     expect(outcome.status).toBe('cancelled')
     expect(outcome.reason).toBe('view_navigated')
     expect(state.saves).toHaveLength(0)
+  })
+
+  it('refuses to discover on a document that navigated while the config was being read', async () => {
+    state.viewUrls['view-1'] = 'https://chatgpt.com/'
+    state.onReadConfigs = () => {
+      state.viewUrls['view-1'] = 'https://auth.chatgpt.com/login'
+    }
+
+    const outcome = await discoverSelectorsForHost('chatgpt.com', { force: true })
+
+    expect(outcome.status).toBe('cancelled')
+    expect(outcome.reason).toBe('view_navigated')
+    expect(state.saves).toHaveLength(0)
+    expect(state.executed).toHaveLength(0)
   })
 
   it('does not rediscover when the pair is already covered', async () => {

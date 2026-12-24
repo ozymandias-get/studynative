@@ -115,7 +115,7 @@ function markCdpViewUnverified(viewId: string): void {
   if (entry) unverifiedViews.set(viewId, documentTokenOf(entry))
 }
 
-function clearCdpViewUnverified(viewId: string): void {
+export function clearCdpViewUnverified(viewId: string): void {
   unverifiedViews.delete(viewId)
 }
 
@@ -326,8 +326,11 @@ export function acquireCdpDebugger(webContents: WebContents, viewId?: string): C
     const command = Promise.resolve().then(() => webContentsDebugger.sendCommand(method, params))
     void command.catch((error) => {
       if (hasTimedOut) {
+        // The timeout callback already recorded the quarantine at the moment
+        // the command stopped being trustworthy. Re-marking here after a late
+        // reject would quarantine whatever document/view now owns this id -
+        // usually a replacement view after this session was already disposed.
         Logger.warn('[AiViewCdp] CDP command rejected after timeout:', { method, error })
-        markQuarantined()
       }
     })
     return Promise.race([command, timeout]).finally(() => {

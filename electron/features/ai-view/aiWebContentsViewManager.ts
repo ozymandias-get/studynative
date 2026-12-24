@@ -156,7 +156,18 @@ export function loadAiViewUrl(viewId: string, rawUrl: unknown): boolean {
   entry.pendingNavigationUrl = normalized
   entry.pendingNavigationStartedAt = now
   const epoch = ++entry.pendingNavigationEpoch
-  void entry.webContents.loadURL(normalized).then(
+  let navigation: Promise<void>
+  try {
+    navigation = entry.webContents.loadURL(normalized)
+  } catch (error) {
+    // A synchronous rejection (for example a WebContents that was destroyed
+    // between lookup and call) must release the in-flight marker; otherwise the
+    // next identical request would be treated as a successful duplicate.
+    settlePendingNavigation(entry, epoch)
+    Logger.warn('[AiView] loadURL threw synchronously:', { viewId, error })
+    return false
+  }
+  void navigation.then(
     () => settlePendingNavigation(entry, epoch),
     (error: unknown) => {
       settlePendingNavigation(entry, epoch)

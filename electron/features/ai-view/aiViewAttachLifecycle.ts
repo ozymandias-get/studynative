@@ -10,6 +10,7 @@ import { beginPartitionAttach } from '../../core/livePartitionRegistry.js'
 import { Logger } from '../../core/logger.js'
 import { CHROME_USER_AGENT } from '../ai/aiManager.js'
 import { noteFocusedSurface, raiseToastOverlay } from '../toast-overlay/toastOverlayView.js'
+import { clearCdpViewUnverified } from './aiViewCdpSession.js'
 import { cleanupCdpUploadsForView } from './aiViewCdpUploads.js'
 import { installAiViewContextMenu } from './aiViewContextMenu.js'
 import { parseViewId } from './aiViewContract.js'
@@ -419,6 +420,7 @@ function destroyEntry(viewId: string): boolean {
   views.delete(viewId)
   // View gidince site geçici dosyaları artık okuyamaz; CDP kiralarını beklemeden sil.
   cleanupCdpUploadsForView(viewId)
+  clearCdpViewUnverified(viewId)
 
   disposeEntryAttachments(entry, () => {
     const window = getMainWindow()

@@ -277,6 +277,9 @@ async function applyImageViaCdpUnlocked(
       await session.sendCommand('DOM.setFileInputFiles', { files: [filePath], nodeId })
     } catch (error) {
       Logger.warn('[AiViewCdp] DOM.setFileInputFiles failed:', error)
+      if (!isDocumentGuardCurrent(guard) || session.wasDetached) {
+        return { status: 'uncertain', reason: 'document_changed_during_transfer' }
+      }
       lease = registerUploadLease({
         token: uploadToken,
         viewId: request.viewId,
@@ -291,6 +294,10 @@ async function applyImageViaCdpUnlocked(
         fileName,
         reason: 'set_files_command_failed'
       }
+    }
+
+    if (!isDocumentGuardCurrent(guard) || session.wasDetached) {
+      return { status: 'uncertain', reason: 'document_changed_during_transfer' }
     }
 
     // Dosya site tarafından okunuyor olabilir; kira, sonuç ne olursa olsun
