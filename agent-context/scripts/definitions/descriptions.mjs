@@ -11,6 +11,7 @@ export const VERIFIED_FILE_DESCRIPTIONS = {
   '.husky/commit-msg': 'Husky commit-message hook: commitlint',
   '.github/workflows/build.yml':
     'Release-only CI workflow: quality gates, build and GitHub release',
+  '.github/workflows/ci.yml': 'Push and pull request CI workflow: quality, test and security gates',
   '.github/dependabot.yml': 'Dependabot update configuration',
   '.github/CONTRIBUTING.md': 'Contribution workflow, branch and commit conventions',
   '.github/SECURITY.md': 'Security reporting policy',

@@ -8,7 +8,7 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | --------------------- | ----- |
 | Assets                | 17    |
 | Browser extensions    | 25    |
-| Configuration         | 32    |
+| Configuration         | 33    |
 | Documentation         | 10    |
 | Electron main process | 183   |
 | Electron preload      | 3     |
@@ -22,7 +22,7 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 
 | Kanit                | Dosya |
 | -------------------- | ----- |
-| verified             | 115   |
+| verified             | 116   |
 | source-documentation | 215   |
 | structural           | 989   |
 | unverified           | 1     |
@@ -38,7 +38,7 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | [Shared contracts](files/shared-contracts.md)                                           | 51    |
 | [Browser extensions](files/extensions.md)                                               | 25    |
 | [Tests](files/tests.md)                                                                 | 446   |
-| [Scripts, configuration, documentation and assets](files/tooling-config-docs-assets.md) | 73    |
+| [Scripts, configuration, documentation and assets](files/tooling-config-docs-assets.md) | 74    |
 
 ## Dosya aciklama kanitlari
 

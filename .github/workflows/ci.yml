@@ -1,0 +1,174 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          node --version
+          npm --version
+          npm ci
+
+      - name: Repository hygiene guard
+        run: npm run ci:check-hygiene
+
+      - name: Declaration consistency
+        run: npm run ci:check-declarations
+
+      - name: Extension selector engine drift
+        run: npm run ci:check-extension-engine
+
+      - name: Agent context tests
+        run: npm run agent:test
+
+      - name: Agent context index
+        run: npm run agent:check -- --mode=tracked
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Architecture (dependency-cruiser)
+        run: npm run analyze:architecture
+
+      - name: CSS lint
+        run: npm run analyze:css
+
+      - name: Dead code (knip)
+        run: npm run analyze:knip
+
+      - name: Type coverage
+        run: npm run analyze:types:ci
+
+      - name: Duplicate code detection
+        run: npm run analyze:duplicates
+
+      - name: Build artifacts (renderer + backend)
+        run: npm run build:artifacts
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          node --version
+          npm --version
+          npm ci
+
+      - name: Run tests with coverage
+        run: npm run test:coverage
+
+  node-26:
+    # Upper supported Node major from engines; mirrors release quality-node-26.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          node --version
+          npm --version
+          npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          node --version
+          npm --version
+          npm ci
+
+      - name: Production dependency audit
+        run: npm run check:audit
+
+      - name: Electron hardening (Electronegativity)
+        run: npm run check:electron-security
+
+      - name: Setup Python (Semgrep)
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+
+      - name: Install Semgrep
+        # semgrep 1.144.0 imports a private pydantic symbol removed in 2.14.0.
+        run: >-
+          python -m pip install --disable-pip-version-check
+          semgrep==1.144.0 "pydantic<2.14"
+
+      - name: Semgrep (production sources)
+        run: npm run analyze:semgrep

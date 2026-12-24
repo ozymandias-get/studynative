@@ -1,6 +1,6 @@
 # FILE INDEX — Scripts, configuration, documentation and assets
 
-73 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
+74 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
 - `.editorconfig` — `project-config` — Editor formatting defaults shared by contributors (verified) — exports: — — tests: — — 22 lines
 - `.env.example` — `project-config` — Example environment variable placeholders (content intentionally not indexed) (structural) — exports: — — tests: — — 0 lines
@@ -10,6 +10,7 @@
 - `.github/SECURITY.md` — `project-config` — Security reporting policy (verified) — exports: — — tests: — — 123 lines
 - `.github/dependabot.yml` — `project-config` — Dependabot update configuration (verified) — exports: — — tests: — — 75 lines
 - `.github/workflows/build.yml` — `project-config` — Release-only CI workflow: quality gates, build and GitHub release (verified) — exports: — — tests: — — 303 lines
+- `.github/workflows/ci.yml` — `project-config` — Push and pull request CI workflow: quality, test and security gates (verified) — exports: — — tests: — — 175 lines
 - `.gitignore` — `project-config` — Git ignore rules for build output, local configs and caches (verified) — exports: — — tests: — — 129 lines
 - `.husky/commit-msg` — `project-config` — Husky commit-message hook: commitlint (verified) — exports: — — tests: — — 2 lines
 - `.husky/pre-commit` — `project-config` — Husky pre-commit hook: hygiene, advisory checks and lint-staged (verified) — exports: — — tests: — — 6 lines
