@@ -181,6 +181,52 @@ export function useSelectorsTabController({
   )
 
   /**
+   * Runs the validation only after the managed view exists and its document is
+   * ready for the injected picker script. Both the direct path (an already
+   * registered controller) and the parked path (a tab opened by the click)
+   * must pass this gate; the registry exposes a controller while attach is
+   * still in flight and before the page has painted.
+   */
+  const runSelectorTestAfterReady = useCallback(
+    async (
+      pending: { selectorEntry: SelectorEntry; cardId: string },
+      contentController: AiContentController,
+      abort: AbortController,
+      hasTimedOut: () => boolean,
+      isCurrentRun?: () => boolean
+    ) => {
+      try {
+        try {
+          await waitForContentReady(contentController, abort.signal)
+        } catch (err) {
+          if (abort.signal.aborted) throw err
+        }
+        try {
+          await oncePickerReady(contentController, abort.signal)
+        } catch (err) {
+          if (abort.signal.aborted) throw err
+        }
+
+        if (abort.signal.aborted) return
+        await executeSelectorTest(pending.selectorEntry, pending.cardId, contentController)
+      } catch (err) {
+        if (hasTimedOut()) return
+        if (abort.signal.aborted) {
+          if (isCurrentRun?.() !== false) {
+            setCardValidation(pending.cardId, { status: 'idle' })
+          }
+          return
+        }
+        Logger.error('Failed to open the platform tab for selector test', err)
+        const message = t('selectors_test_failed')
+        setCardValidation(pending.cardId, { status: 'error', error: message })
+        showWarning(message, t('toast_automation_title'))
+      }
+    },
+    [executeSelectorTest, setCardValidation, showWarning, t]
+  )
+
+  /**
    * A selector test needs a live controller for *that platform's* tab. If the
    * tab is not active (or has not loaded yet), the test opens it and parks the
    * request until the tab registers content; the effect below executes it once
@@ -193,6 +239,10 @@ export function useSelectorsTabController({
     cardId: string
   } | null>(null)
   const pendingTestTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const directRunRef = useRef<{
+    abort: AbortController
+    timer: ReturnType<typeof setTimeout> | null
+  } | null>(null)
 
   const clearPendingTestTimeout = useCallback(() => {
     if (pendingTestTimeoutRef.current === null) return
@@ -208,7 +258,18 @@ export function useSelectorsTabController({
     setCardValidation(previous.cardId, { status: 'idle' })
   }, [setCardValidation])
 
-  useEffect(() => () => clearPendingTestTimeout(), [clearPendingTestTimeout])
+  useEffect(
+    () => () => {
+      clearPendingTestTimeout()
+      const directRun = directRunRef.current
+      if (directRun) {
+        directRun.abort.abort()
+        if (directRun.timer) clearTimeout(directRun.timer)
+        directRunRef.current = null
+      }
+    },
+    [clearPendingTestTimeout]
+  )
 
   const handleTestSelectors = useCallback(
     async (aiKey: string, selectorEntry: SelectorEntry | null, cardId: string) => {
@@ -227,7 +288,38 @@ export function useSelectorsTabController({
       ) {
         discardPendingTest()
         clearPendingTestTimeout()
-        await executeSelectorTest(selectorEntry, cardId, contentController)
+        const previousRun = directRunRef.current
+        if (previousRun) {
+          previousRun.abort.abort()
+          if (previousRun.timer) clearTimeout(previousRun.timer)
+        }
+        const abort = new AbortController()
+        let hasTimedOut = false
+        const directRun = {
+          abort,
+          timer: null as ReturnType<typeof setTimeout> | null
+        }
+        directRun.timer = setTimeout(() => {
+          hasTimedOut = true
+          abort.abort()
+          const message = t('selectors_test_open_tab_timeout')
+          setCardValidation(cardId, { status: 'error', error: message })
+          showWarning(message, t('toast_automation_title'))
+        }, OPEN_TAB_TEST_TIMEOUT_MS)
+        directRunRef.current = directRun
+        setCardValidation(cardId, { status: 'loading' })
+        try {
+          await runSelectorTestAfterReady(
+            { selectorEntry, cardId },
+            contentController,
+            abort,
+            () => hasTimedOut,
+            () => directRunRef.current === directRun
+          )
+        } finally {
+          if (directRun.timer) clearTimeout(directRun.timer)
+          if (directRunRef.current === directRun) directRunRef.current = null
+        }
         return
       }
 
@@ -253,9 +345,9 @@ export function useSelectorsTabController({
       clearPendingTestTimeout,
       currentAI,
       discardPendingTest,
-      executeSelectorTest,
       getContentController,
       openAiWorkspace,
+      runSelectorTestAfterReady,
       setCardValidation,
       showWarning,
       t
@@ -294,29 +386,7 @@ export function useSelectorsTabController({
       try {
         // The tab may have been opened by this click; wait for the managed view
         // and its document before injecting the validation script.
-        try {
-          await waitForContentReady(contentController, abort.signal)
-        } catch (err) {
-          if (abort.signal.aborted) throw err
-        }
-        try {
-          await oncePickerReady(contentController, abort.signal)
-        } catch (err) {
-          if (abort.signal.aborted) throw err
-        }
-
-        if (abort.signal.aborted) return
-        await executeSelectorTest(pending.selectorEntry, pending.cardId, contentController)
-      } catch (err) {
-        if (hasTimedOut) return
-        if (abort.signal.aborted) {
-          // The user switched away or closed the tab while waiting; put the
-          // card back to a neutral state instead of leaving a spinner forever.
-          setCardValidation(pending.cardId, { status: 'idle' })
-          return
-        }
-        Logger.error('Failed to open the platform tab for selector test', err)
-        reportFailure(t('selectors_test_failed'))
+        await runSelectorTestAfterReady(pending, contentController, abort, () => hasTimedOut)
       } finally {
         if (timeout) clearTimeout(timeout)
       }
@@ -333,7 +403,7 @@ export function useSelectorsTabController({
     currentAI,
     clearPendingTestTimeout,
     hasActiveContent,
-    executeSelectorTest,
+    runSelectorTestAfterReady,
     getContentController,
     setCardValidation,
     showWarning,

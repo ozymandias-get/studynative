@@ -5,7 +5,7 @@ vi.mock('@platform/electron/api/useSiteSessionApi', () => ({
 }))
 import AiSession from '@features/ai/ui/AiSession'
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 const useManagedContentView = vi.fn()
@@ -144,6 +144,7 @@ describe('AiSession', () => {
   it('navigates a live view to the requested conversation once it is ready', async () => {
     const loadUrl = vi.fn(async () => true)
     const getUrl = vi.fn(async () => 'https://chat.openai.com/')
+    const onUrlRequestHandled = vi.fn()
     Object.defineProperty(window, 'electronAPI', {
       value: { aiView: { getUrl, loadUrl } },
       configurable: true,
@@ -160,6 +161,7 @@ describe('AiSession', () => {
           url: 'https://chat.openai.com/c/abc',
           nonce: 7
         }}
+        onUrlRequestHandled={onUrlRequestHandled}
       />
     )
 
@@ -169,6 +171,80 @@ describe('AiSession', () => {
         url: 'https://chat.openai.com/c/abc'
       })
     )
+    // Acceptance of loadURL is not completion: the request is only handled
+    // once the view actually reports the requested conversation.
+    expect(onUrlRequestHandled).not.toHaveBeenCalled()
+    act(() => {
+      ;(lastOptions() as { onUrlChange: (url: string) => void }).onUrlChange(
+        'https://chat.openai.com/c/abc'
+      )
+    })
+    expect(onUrlRequestHandled).toHaveBeenCalledWith('1', 7)
+
+    Reflect.deleteProperty(window, 'electronAPI')
+  })
+
+  it('keeps a pending url request unhandled when the host unmounts before acceptance', async () => {
+    let finishGetUrl: (value: string) => void = () => {}
+    const loadUrl = vi.fn(async () => true)
+    const getUrl = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          finishGetUrl = resolve
+        })
+    )
+    const onUrlRequestHandled = vi.fn()
+    Object.defineProperty(window, 'electronAPI', {
+      value: { aiView: { getUrl, loadUrl } },
+      configurable: true,
+      writable: true
+    })
+    const request = {
+      modelId: 'gpt-4',
+      url: 'https://chat.openai.com/c/abc',
+      nonce: 7
+    }
+
+    const first = render(
+      <AiSession
+        tab={defaultTab}
+        isActive
+        {...defaultProps}
+        urlRequest={request}
+        onUrlRequestHandled={onUrlRequestHandled}
+      />
+    )
+    await waitFor(() => expect(getUrl).toHaveBeenCalledTimes(1))
+    expect(onUrlRequestHandled).not.toHaveBeenCalled()
+
+    first.unmount()
+    finishGetUrl('https://chat.openai.com/')
+
+    // The parent still owns the one-shot request, so a remount receives it
+    // again instead of silently landing on the provider home page.
+    getUrl.mockResolvedValue('https://chat.openai.com/')
+    loadUrl.mockResolvedValue(true)
+    render(
+      <AiSession
+        tab={defaultTab}
+        isActive
+        {...defaultProps}
+        urlRequest={request}
+        onUrlRequestHandled={onUrlRequestHandled}
+      />
+    )
+    await waitFor(() =>
+      expect(loadUrl).toHaveBeenCalledWith({
+        viewId: '1',
+        url: 'https://chat.openai.com/c/abc'
+      })
+    )
+    act(() => {
+      ;(lastOptions() as { onUrlChange: (url: string) => void }).onUrlChange(
+        'https://chat.openai.com/c/abc'
+      )
+    })
+    expect(onUrlRequestHandled).toHaveBeenCalledWith('1', 7)
 
     Reflect.deleteProperty(window, 'electronAPI')
   })

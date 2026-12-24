@@ -33,6 +33,14 @@ import {
 
 const AiErrorView = lazy(() => import('./AiErrorView'))
 
+function normalizeNavigationUrl(url: string): string {
+  try {
+    return new URL(url).toString()
+  } catch {
+    return url
+  }
+}
+
 interface AiSessionProps {
   tab: Tab
   isActive: boolean
@@ -57,10 +65,13 @@ interface AiSessionProps {
   restoredUrl?: string
   /** One-shot "open this conversation" request coming from AI Home. */
   urlRequest?: AiTabUrlRequest
-  onUrlRequestHandled?: (tabId: string) => void
+  /** Confirms the live view actually reached the requested navigation (or a newer one). */
+  onUrlRequestHandled?: (tabId: string, nonce: number) => void
   onTabUrlRecorded?: (tabId: string, modelId: string, url: string) => void
   /** Reports the local sleep timer so the tab strip can show the sleeping state. */
   onSleepStateChange?: (tabId: string, isSleeping: boolean) => void
+  /** True when this tab's view is currently asleep (placeholder shown). */
+  isSleeping?: boolean
   /** Reports whether the guest has painted, so tab switching can skip the veil flash. */
   onReadyStateChange?: (tabId: string, isReady: boolean) => void
 }
@@ -80,6 +91,7 @@ const AiSession = memo(
     isActive,
     isSurfaceActive,
     isOverlayActive,
+    isSleeping: externalIsSleeping,
     restoredUrl,
     urlRequest,
     onUrlRequestHandled,
@@ -94,17 +106,21 @@ const AiSession = memo(
 
     const siteConfig = aiSites[tab.modelId]
 
+    const setSleepingForTab = useCallback(
+      (nextIsSleeping: boolean) => {
+        onSleepStateChange?.(tab.id, nextIsSleeping)
+      },
+      [onSleepStateChange, tab.id]
+    )
     const { isSleeping, handleWakeUp } = useAiSessionSleep(
       isActive,
       sleepTimeoutMs,
       isNeverSleepSite,
-      tab.modelId
+      tab.modelId,
+      externalIsSleeping === undefined
+        ? undefined
+        : { isSleeping: externalIsSleeping, setIsSleeping: setSleepingForTab }
     )
-
-    useEffect(() => {
-      onSleepStateChange?.(tab.id, isSleeping)
-      return () => onSleepStateChange?.(tab.id, false)
-    }, [isSleeping, onSleepStateChange, tab.id])
 
     const [entryOverride, setEntryOverride] = useState<{ url: string; seq: number } | null>(() =>
       urlRequest && urlRequest.modelId === tab.modelId
@@ -121,17 +137,34 @@ const AiSession = memo(
     const requestSeqRef = useRef(
       urlRequest && urlRequest.modelId === tab.modelId ? urlRequest.nonce : 0
     )
-    const pendingNavigationRef = useRef<{ url: string; nonce: number } | null>(null)
+    interface PendingNavigation {
+      url: string
+      nonce: number
+      /** URL the view was showing when main accepted this navigation. */
+      startedFrom?: string
+      /** Main accepted the load; renderer waits for the committed URL/loading outcome. */
+      accepted: boolean
+    }
+    const pendingNavigationRef = useRef<PendingNavigation | null>(null)
+    const [reportedUrl, setReportedUrl] = useState<string | undefined>(undefined)
+    const reportedUrlRef = useRef<string | undefined>(undefined)
+    const errorRef = useRef<string | null>(null)
 
     useEffect(() => {
       if (!urlRequest || urlRequest.modelId !== tab.modelId) return
       requestSeqRef.current = urlRequest.nonce
-      pendingNavigationRef.current = { url: urlRequest.url, nonce: urlRequest.nonce }
+      pendingNavigationRef.current = {
+        url: urlRequest.url,
+        nonce: urlRequest.nonce,
+        accepted: false
+      }
       setEntryOverride((current) =>
         current?.seq === urlRequest.nonce ? current : { url: urlRequest.url, seq: urlRequest.nonce }
       )
-      onUrlRequestHandled?.(tab.id)
-    }, [onUrlRequestHandled, tab.id, tab.modelId, urlRequest])
+      // The request is acknowledged by the parent only after the view commits
+      // the navigation (or a newer one). Clearing it here lost the request on an
+      // unmount or sleep that happened before the load even started.
+    }, [tab.id, tab.modelId, urlRequest])
 
     const { entryUrl } = useAiSessionEntryUrl(
       tab.modelId,
@@ -153,6 +186,8 @@ const AiSession = memo(
 
     const reportNavigationUrl = useCallback(
       (url: string) => {
+        reportedUrlRef.current = url
+        setReportedUrl(url)
         onTabUrlRecorded?.(tab.id, tab.modelId, url)
       },
       [onTabUrlRecorded, tab.id, tab.modelId]
@@ -190,11 +225,58 @@ const AiSession = memo(
 
     const { error, handleRetry, hasLoadedOnce, setHostElement } = managed
     const isReady = hasLoadedOnce && !error && !isSleeping
+    errorRef.current = error
 
     useEffect(() => {
       onReadyStateChange?.(tab.id, isReady)
       return () => onReadyStateChange?.(tab.id, false)
     }, [isReady, onReadyStateChange, tab.id])
+
+    const acknowledgePendingNavigation = useCallback(
+      (nonce: number) => {
+        const pending = pendingNavigationRef.current
+        if (!pending || pending.nonce !== nonce) return
+        // Clear only after the requested document reached the view (or the site
+        // moved on to a newer URL). Clearing on acceptance made a sleep/unmount
+        // before the commit restore the old conversation instead.
+        pendingNavigationRef.current = null
+        setEntryOverride(null)
+        onUrlRequestHandled?.(tab.id, nonce)
+      },
+      [onUrlRequestHandled, tab.id]
+    )
+
+    const confirmPendingNavigation = useCallback(
+      (url: string | undefined, currentError: string | null) => {
+        const pending = pendingNavigationRef.current
+        if (!pending?.accepted || currentError || !url) return
+        const reported = normalizeNavigationUrl(url)
+        if (reported === normalizeNavigationUrl(pending.url)) {
+          acknowledgePendingNavigation(pending.nonce)
+          return
+        }
+        if (pending.startedFrom && reported !== normalizeNavigationUrl(pending.startedFrom)) {
+          // Redirects and canonical URL rewrites still mean the request was
+          // consumed by the provider; only an unchanged old URL is not a commit.
+          acknowledgePendingNavigation(pending.nonce)
+        }
+      },
+      [acknowledgePendingNavigation]
+    )
+
+    useEffect(() => {
+      confirmPendingNavigation(reportedUrl, error)
+    }, [confirmPendingNavigation, error, reportedUrl])
+
+    useEffect(() => {
+      if (!error) return
+      const pending = pendingNavigationRef.current
+      if (!pending) return
+      // A failed load must not leave the request looking accepted; the user's
+      // explicit retry (or the next wake) may launch it again.
+      pending.accepted = false
+      pending.startedFrom = undefined
+    }, [error])
 
     // A live view ignores `restoredUrl` on re-attach (the attach path only uses
     // it when it creates the view), so the one-shot request is applied here,
@@ -203,7 +285,16 @@ const AiSession = memo(
     // while the view was still being created.
     useEffect(() => {
       const pending = pendingNavigationRef.current
-      if (!pending || !isSurfaceActive || isSleeping || !canHostRemoteView || !hasLoadedOnce) return
+      if (
+        !pending ||
+        pending.accepted ||
+        !isSurfaceActive ||
+        isSleeping ||
+        !canHostRemoteView ||
+        !hasLoadedOnce
+      ) {
+        return
+      }
 
       let isCancelled = false
       let retryTimer: ReturnType<typeof setTimeout> | null = null
@@ -231,7 +322,10 @@ const AiSession = memo(
         const currentUrl = await api.aiView.getUrl({ viewId: tab.id }).catch(() => null)
         if (!isCurrentRequest()) return
 
-        if (currentUrl !== pending.url) {
+        if (
+          !currentUrl ||
+          normalizeNavigationUrl(currentUrl) !== normalizeNavigationUrl(pending.url)
+        ) {
           let isLoaded = await loadPending()
           if (!isCurrentRequest()) return
 
@@ -246,25 +340,33 @@ const AiSession = memo(
           }
 
           if (!isLoaded) return
+          // Acceptance is not completion. Keep the request (and the entry
+          // override) until a reported URL proves the navigation committed, so
+          // a sleep or host swap before then resumes this conversation rather
+          // than the previous URL.
+          pending.accepted = true
+          pending.startedFrom = currentUrl ?? undefined
+          confirmPendingNavigation(reportedUrlRef.current, errorRef.current)
+          return
         }
 
-        // Only the request that is still current may clear the slot. A newer
-        // request that arrived during the await must keep its target.
-        if (isCurrentRequest()) {
-          pendingNavigationRef.current = null
-          // The override is a one-shot bootstrap, not a permanent "this tab is
-          // about this URL" claim. Keeping it made a later sleep/wake replay the
-          // conversation that was opened from AI Home instead of the one the
-          // user actually navigated to afterwards.
-          setEntryOverride(null)
-        }
+        acknowledgePendingNavigation(pending.nonce)
       })()
       return () => {
         isCancelled = true
         if (retryTimer) clearTimeout(retryTimer)
         cancelRetryWait?.()
       }
-    }, [canHostRemoteView, entryOverride?.seq, hasLoadedOnce, isSleeping, isSurfaceActive, tab.id])
+    }, [
+      acknowledgePendingNavigation,
+      canHostRemoteView,
+      confirmPendingNavigation,
+      entryOverride?.seq,
+      hasLoadedOnce,
+      isSleeping,
+      isSurfaceActive,
+      tab.id
+    ])
 
     const visibilityStyle = useMemo<CSSProperties>(
       () => ({

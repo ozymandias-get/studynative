@@ -9,7 +9,7 @@ const mocked = vi.hoisted(() => ({
   tabs: [{ key: 'gemini' }],
   currentAI: 'gemini',
   activeTabId: 'tab-gemini',
-  contentController: { executeJavaScript: vi.fn() as any },
+  contentController: { executeJavaScript: vi.fn() } as any,
   openAiWorkspace: vi.fn(),
   showError: vi.fn(),
   showSuccess: vi.fn(),
@@ -75,6 +75,15 @@ describe('useSelectorsTabController', () => {
     mocked.currentAI = 'gemini'
     mocked.activeTabId = 'tab-gemini'
     mocked.contentController = {
+      isReady: vi.fn(() => true),
+      subscribeReady: vi.fn((listener: (isReady: boolean) => void) => {
+        listener(true)
+        return () => {}
+      }),
+      subscribeEvent: vi.fn((kind: string, handler: (event: unknown) => void) => {
+        if (kind === 'dom-ready') handler({ kind: 'dom-ready' })
+        return () => {}
+      }),
       executeJavaScript: vi.fn(async (script: string) =>
         script === 'document.readyState' ? 'complete' : { success: true }
       )
@@ -190,6 +199,50 @@ describe('useSelectorsTabController', () => {
       'selectors_test_success',
       'toast_automation_title'
     )
+  })
+
+  it('waits for controller and document readiness before running the validation script', async () => {
+    let isReady = false
+    const readyListeners = new Set<(ready: boolean) => void>()
+    const executeJavaScript = vi.fn(async (script: string) =>
+      script === 'document.readyState' ? 'complete' : { success: true }
+    )
+    mocked.contentController = {
+      isReady: () => isReady,
+      subscribeReady: (listener: (ready: boolean) => void) => {
+        readyListeners.add(listener)
+        return () => {
+          readyListeners.delete(listener)
+        }
+      },
+      subscribeEvent: (kind: string, handler: (event: unknown) => void) => {
+        if (kind === 'dom-ready' && isReady) handler({ kind: 'dom-ready' })
+        return () => {}
+      },
+      executeJavaScript
+    } as never
+    const { result } = renderHook(() => useSelectorsTabController({ confirm: confirmPort }))
+
+    let pending: Promise<void> = Promise.resolve()
+    act(() => {
+      pending = result.current.handleTestSelectors('gemini', entry, 'card-ready')
+    })
+    await Promise.resolve()
+    expect(executeJavaScript).not.toHaveBeenCalledWith('window.__test = true')
+    expect(result.current.validationState['card-ready']).toEqual({ status: 'loading' })
+
+    isReady = true
+    await act(async () => {
+      for (const listener of readyListeners) listener(true)
+      await pending
+    })
+
+    await vi.waitFor(() => {
+      expect(result.current.validationState['card-ready']).toEqual(
+        expect.objectContaining({ status: 'success' })
+      )
+    })
+    expect(executeJavaScript).toHaveBeenCalledWith('window.__test = true')
   })
 
   it('maps execution error key and preserves diagnostics', async () => {

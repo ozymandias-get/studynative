@@ -45,7 +45,12 @@ interface UseAiContentLifecycleOptions {
   showWarning: (key: string) => void
   onUrlChange?: (url: string) => void
   onPageSettled?: (controller: AiContentController) => void
-  onCrashRecoveryRequested?: () => void
+  /**
+   * Replaces the guest after a crash or retry. Returning `false` means the
+   * replacement could not be attached; the hook then surfaces an error instead
+   * of leaving the panel blank while reporting ready.
+   */
+  onCrashRecoveryRequested?: () => Promise<boolean> | boolean | void
 }
 
 interface UseAiContentLifecycleResult {
@@ -99,6 +104,7 @@ export function useAiContentLifecycle({
   const generationRef = useRef<number | null>(null)
   const crashRetryCountRef = useRef(0)
   const crashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const recoveryEpochRef = useRef(0)
 
   const onUrlChangeRef = useRef(onUrlChange)
   const onPageSettledRef = useRef(onPageSettled)
@@ -121,6 +127,50 @@ export function useAiContentLifecycle({
     clearTimeout(crashTimerRef.current)
     crashTimerRef.current = null
   }, [])
+
+  const reportFailedRecovery = useCallback(
+    (epoch: number, expectedController: AiContentController | null, expectedAiId: string) => {
+      if (epoch !== recoveryEpochRef.current) return
+      if (controllerRef.current !== expectedController || currentAIRef.current !== expectedAiId) {
+        return
+      }
+      // The replacement WebContents never attached: host state must not keep
+      // pretending the previous generation is loaded and ready.
+      generationRef.current = null
+      hasInitiallyLoadedRef.current = false
+      setHasLoadedOnce(false)
+      setIsLoading(false)
+      setError(tRef.current('page_load_failed'))
+    },
+    []
+  )
+
+  const requestCrashRecovery = useCallback(() => {
+    const recover = onCrashRecoveryRequestedRef.current
+    if (!recover) return
+    const epoch = recoveryEpochRef.current
+    const expectedController = controllerRef.current
+    const expectedAiId = currentAIRef.current
+    let outcome: Promise<boolean> | boolean | void
+    try {
+      outcome = recover()
+    } catch {
+      outcome = false
+    }
+    if (outcome === false) {
+      reportFailedRecovery(epoch, expectedController, expectedAiId)
+      return
+    }
+    if (outcome && typeof (outcome as Promise<boolean>).then === 'function') {
+      void Promise.resolve(outcome)
+        .catch(() => false)
+        .then((isRecovered) => {
+          if (isRecovered === false) {
+            reportFailedRecovery(epoch, expectedController, expectedAiId)
+          }
+        })
+    }
+  }, [reportFailedRecovery])
 
   const reportUrl = useCallback((url: string | undefined) => {
     if (!url) return
@@ -260,7 +310,7 @@ export function useAiContentLifecycle({
             if (currentAIRef.current !== crashedAiId) return
             setIsLoading(true)
             setError(null)
-            onCrashRecoveryRequestedRef.current?.()
+            requestCrashRecovery()
           }, CRASH_RETRY_DELAY)
           return
         }
@@ -272,9 +322,18 @@ export function useAiContentLifecycle({
     return () => {
       for (const unsubscribe of unsubscribes) unsubscribe?.()
     }
-  }, [abortPendingAutomation, clearCrashTimer, controller, reportUrl, settleFirstLoad, showWarning])
+  }, [
+    abortPendingAutomation,
+    clearCrashTimer,
+    controller,
+    reportUrl,
+    requestCrashRecovery,
+    settleFirstLoad,
+    showWarning
+  ])
 
   useEffect(() => {
+    recoveryEpochRef.current += 1
     crashRetryCountRef.current = 0
     clearCrashTimer()
     generationRef.current = null
@@ -282,7 +341,10 @@ export function useAiContentLifecycle({
     setHasLoadedOnce(false)
     setIsLoading(true)
     setError(null)
-    return () => clearCrashTimer()
+    return () => {
+      recoveryEpochRef.current += 1
+      clearCrashTimer()
+    }
   }, [clearCrashTimer, controller, currentAI])
 
   useEffect(() => {
@@ -298,11 +360,11 @@ export function useAiContentLifecycle({
     // remount path is preferred whenever the host wired one up.
     if (onCrashRecoveryRequestedRef.current) {
       setIsLoading(true)
-      onCrashRecoveryRequestedRef.current()
+      requestCrashRecovery()
       return
     }
     controllerRef.current?.reload?.()
-  }, [clearCrashTimer])
+  }, [clearCrashTimer, requestCrashRecovery])
 
   return { isLoading, error, hasLoadedOnce, handleRetry }
 }

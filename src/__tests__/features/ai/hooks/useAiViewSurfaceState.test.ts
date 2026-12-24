@@ -78,6 +78,40 @@ describe('useAiViewSurfaceState', () => {
     })
   })
 
+  describe('sleep state', () => {
+    beforeEach(() => {
+      lifecycle.maxAliveTabs = 3
+    })
+
+    it('keeps a sleeping alive tab asleep across unrelated state updates', () => {
+      const { result, rerender } = mount({ activeTabId: 'a' })
+      act(() => {
+        result.current.setTabSleeping('a', true)
+      })
+      expect(result.current.sleepingTabIds.has('a')).toBe(true)
+
+      act(() => rerender({ tabIds: TAB_IDS, activeTabId: 'a', aiViewRequestNonce: 1 }))
+      expect(result.current.sleepingTabIds.has('a')).toBe(true)
+    })
+
+    it('prunes sleeping state when the tab leaves the alive set or closes', () => {
+      const { result, rerender } = mount({ activeTabId: 'a' })
+      act(() => {
+        result.current.setTabSleeping('a', true)
+        result.current.setTabSleeping('b', true)
+      })
+
+      // Switch to b then c so a is evicted from the 3-tab alive set.
+      act(() => rerender({ tabIds: TAB_IDS, activeTabId: 'b', aiViewRequestNonce: 0 }))
+      act(() => rerender({ tabIds: TAB_IDS, activeTabId: 'c', aiViewRequestNonce: 0 }))
+      act(() => rerender({ tabIds: TAB_IDS, activeTabId: 'd', aiViewRequestNonce: 0 }))
+      expect(result.current.sleepingTabIds.has('a')).toBe(false)
+
+      act(() => rerender({ tabIds: ['d'], activeTabId: 'd', aiViewRequestNonce: 0 }))
+      expect(result.current.sleepingTabIds.size).toBe(0)
+    })
+  })
+
   describe('url restoration cache', () => {
     it('restores the last url of a tab', () => {
       const { result } = mount({ activeTabId: 'a' })
@@ -147,6 +181,26 @@ describe('useAiViewSurfaceState', () => {
       })
 
       expect(result.current.tabUrlRequests.a).toBeUndefined()
+    })
+
+    it('ignores a stale clear for a newer request on the same tab', () => {
+      const { result } = mount({ activeTabId: 'a' })
+
+      act(() => {
+        result.current.requestTabUrl('a', 'chatgpt', 'https://chatgpt.com/c/1')
+      })
+      const staleNonce = result.current.tabUrlRequests.a?.nonce ?? 0
+
+      act(() => {
+        result.current.requestTabUrl('a', 'chatgpt', 'https://chatgpt.com/c/2')
+      })
+      act(() => {
+        result.current.clearTabUrlRequest('a', staleNonce)
+      })
+
+      expect(result.current.tabUrlRequests.a).toMatchObject({
+        url: 'https://chatgpt.com/c/2'
+      })
     })
 
     it('uses a fresh nonce when the same conversation is requested again', () => {

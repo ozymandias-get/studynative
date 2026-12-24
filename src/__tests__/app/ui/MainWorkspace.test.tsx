@@ -47,6 +47,8 @@ function workspaceProps(
       showHome: true,
       showHideHome: { show: vi.fn(), hide: vi.fn() },
       coldTabIds: new Set<string>(),
+      sleepingTabIds: new Set<string>(),
+      setTabSleeping: vi.fn(),
       recordTabUrl: vi.fn(),
       getRestoredUrl: () => undefined,
       tabUrlRequests: {},

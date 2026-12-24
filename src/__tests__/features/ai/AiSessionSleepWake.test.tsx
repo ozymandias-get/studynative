@@ -9,7 +9,7 @@ import type { AiContentController } from '@shared-core/types/aiContent'
 import type { AiViewEvent } from '@shared-core/types/aiView'
 
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -373,6 +373,108 @@ describe('AiSession sleep / wake', () => {
     expect(aiViewClient.attach).toHaveBeenLastCalledWith(
       expect.objectContaining({ viewId: 'tab-1', restoredUrl: 'https://chatgpt.com/c/latest' })
     )
+  })
+
+  it('keeps a sleeping tab asleep across a host remount (focus-mode swap)', async () => {
+    function Harness({ surfaceKey }: { surfaceKey: string }) {
+      const [isSleeping, setIsSleeping] = useState(false)
+      const handleSleepStateChange = useCallback((_tabId: string, next: boolean) => {
+        setIsSleeping(next)
+      }, [])
+      return (
+        <AiSession
+          key={surfaceKey}
+          tab={tab}
+          isActive={false}
+          isSurfaceActive
+          isOverlayActive={false}
+          isSleeping={isSleeping}
+          onSleepStateChange={handleSleepStateChange}
+        />
+      )
+    }
+
+    const view = render(<Harness surfaceKey="workspace" />)
+    await waitFor(() => {
+      expect(manager.liveCount()).toBe(1)
+    })
+    await waitFor(() => {
+      expect(screen.getByTestId('wake-up')).toBeInTheDocument()
+    })
+    await waitFor(() => {
+      expect(manager.liveCount()).toBe(0)
+    })
+    const attachCallsBeforeRemount = aiViewClient.attach.mock.calls.length
+
+    // The focus surface mounts a brand-new host for the same alive tab.
+    view.rerender(<Harness surfaceKey="focus" />)
+    await new Promise((resolve) => setTimeout(resolve, 30))
+
+    expect(screen.getByTestId('wake-up')).toBeInTheDocument()
+    expect(manager.liveCount()).toBe(0)
+    expect(aiViewClient.attach).toHaveBeenCalledTimes(attachCallsBeforeRemount)
+  })
+
+  it('keeps a requested conversation across sleep when the load was only accepted', async () => {
+    const request = {
+      modelId: 'chatgpt',
+      url: 'https://chatgpt.com/c/requested',
+      nonce: 2
+    }
+    const onHandled = vi.fn()
+    aiViewClient.getUrl.mockResolvedValue('https://chatgpt.com/')
+    aiViewClient.loadUrl.mockResolvedValue(true)
+
+    function Harness({ isActive }: { isActive: boolean }) {
+      return (
+        <AiSession
+          tab={tab}
+          isActive={isActive}
+          isSurfaceActive
+          isOverlayActive={false}
+          urlRequest={request}
+          onUrlRequestHandled={onHandled}
+          onTabUrlRecorded={() => {}}
+        />
+      )
+    }
+
+    const view = render(<Harness isActive />)
+    await waitFor(() => {
+      expect(manager.liveCount()).toBe(1)
+    })
+    act(() => {
+      settle('tab-1')
+    })
+    await waitFor(() => {
+      expect(aiViewClient.loadUrl).toHaveBeenCalledWith({
+        viewId: 'tab-1',
+        url: request.url
+      })
+    })
+    // loadUrl returned true (accepted), but the guest never committed the
+    // requested URL yet, so the request must remain pending and unacknowledged.
+    expect(onHandled).not.toHaveBeenCalled()
+
+    view.rerender(<Harness isActive={false} />)
+    await waitFor(() => {
+      expect(screen.getByTestId('wake-up')).toBeInTheDocument()
+    })
+    await waitFor(() => {
+      expect(manager.liveCount()).toBe(0)
+    })
+
+    act(() => {
+      screen.getByTestId('wake-up').click()
+    })
+    view.rerender(<Harness isActive />)
+    await waitFor(() => {
+      expect(manager.liveCount()).toBe(1)
+    })
+    expect(aiViewClient.attach).toHaveBeenLastCalledWith(
+      expect.objectContaining({ viewId: 'tab-1', restoredUrl: request.url })
+    )
+    expect(onHandled).not.toHaveBeenCalled()
   })
 
   it('reports a sleeping tab as not ready, so automation refuses it', async () => {

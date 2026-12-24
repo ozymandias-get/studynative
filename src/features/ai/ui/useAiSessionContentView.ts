@@ -7,29 +7,37 @@ export function useAiSessionSleep(
   isActive: boolean,
   sleepTimeoutMs: number,
   isNeverSleepSite: (modelId: string) => boolean,
-  modelId: string
+  modelId: string,
+  /**
+   * Optional surface-owned state. Lifting the sleeping flag above the AI
+   * surface keeps a sleeping background tab asleep across a focus-mode
+   * remount, instead of reconstructing its view when the host mounts again.
+   */
+  externalState?: { isSleeping: boolean; setIsSleeping: (isSleeping: boolean) => void }
 ) {
-  const [isSleeping, setIsSleeping] = useState(false)
+  const [localIsSleeping, setLocalIsSleeping] = useState(false)
+  const isSleeping = externalState?.isSleeping ?? localIsSleeping
+  const setIsSleeping = externalState?.setIsSleeping ?? setLocalIsSleeping
 
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout> | undefined
     if (!isActive) {
-      if (!isNeverSleepSite(modelId) && sleepTimeoutMs !== Infinity) {
+      if (!isSleeping && !isNeverSleepSite(modelId) && sleepTimeoutMs !== Infinity) {
         timeout = setTimeout(() => {
           setIsSleeping(true)
         }, sleepTimeoutMs)
       }
-    } else {
+    } else if (isSleeping) {
       setIsSleeping(false)
     }
     return () => {
       if (timeout !== undefined) clearTimeout(timeout)
     }
-  }, [isActive, sleepTimeoutMs, modelId, isNeverSleepSite])
+  }, [isActive, isNeverSleepSite, isSleeping, modelId, setIsSleeping, sleepTimeoutMs])
 
   const handleWakeUp = useCallback(() => {
     setIsSleeping(false)
-  }, [])
+  }, [setIsSleeping])
 
   return { isSleeping, handleWakeUp }
 }

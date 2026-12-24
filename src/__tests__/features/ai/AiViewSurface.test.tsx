@@ -43,17 +43,20 @@ vi.mock('@features/ai/ui/AiSession', () => ({
     tab,
     isActive,
     isSurfaceActive,
-    isOverlayActive
+    isOverlayActive,
+    isSleeping
   }: {
     tab: { id: string; title?: string }
     isActive: boolean
     isSurfaceActive: boolean
     isOverlayActive: boolean
+    isSleeping?: boolean
   }) => (
     <div data-testid={`ai-session-${tab.id}`}>
       {tab.title || tab.id} - {isActive ? 'Active' : 'Inactive'}
       {isSurfaceActive ? ' - Owner' : ' - Passive'}
       {isOverlayActive ? ' - Overlay' : ''}
+      {isSleeping ? ' - Sleeping' : ''}
     </div>
   )
 }))
@@ -68,6 +71,8 @@ function createSurfaceState(overrides: Partial<AiViewSurfaceState> = {}): AiView
     showHome: false,
     showHideHome: { show: vi.fn(), hide: vi.fn() },
     coldTabIds: new Set<string>(),
+    sleepingTabIds: new Set<string>(),
+    setTabSleeping: vi.fn(),
     recordTabUrl: vi.fn(),
     getRestoredUrl: () => undefined,
     tabUrlRequests: {},
@@ -119,6 +124,13 @@ describe('AiViewSurface', () => {
 
     expect(screen.getByText('GPT-4 - Active - Owner')).toBeInTheDocument()
     expect(screen.getByText('Claude 3 - Inactive - Owner')).toBeInTheDocument()
+  })
+
+  it('marks alive sleeping tabs as sleeping from the lifted surface state', () => {
+    renderSurface({ aliveTabIds: ['1', '2'], sleepingTabIds: new Set(['2']) })
+
+    expect(screen.getByText('GPT-4 - Active - Owner')).toBeInTheDocument()
+    expect(screen.getByText('Claude 3 - Inactive - Owner - Sleeping')).toBeInTheDocument()
   })
 
   it('marks every session as an overlay when AI Home is open', () => {

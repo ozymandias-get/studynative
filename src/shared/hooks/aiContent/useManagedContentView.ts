@@ -8,9 +8,20 @@ import { useAiViewHost } from '@shared/hooks/aiContent/useAiViewHost'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-/** Stable, collision-free identity for one mounted host placeholder. */
+/**
+ * Stable, collision-free identity for one mounted host placeholder.
+ *
+ * The prefix is unique per renderer document. A reload restarts the module
+ * (and the counter at 0), so an old document's in-flight `detach`/`syncHost`
+ * message must never carry a token that a newly mounted host can also claim.
+ */
+const HOST_TOKEN_PREFIX =
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID().replaceAll('-', '')
+    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
 let hostTokenCounter = 0
-const createHostToken = (): string => `host-${(hostTokenCounter++).toString(36)}`
+const createHostToken = (): string =>
+  `host-${HOST_TOKEN_PREFIX}-${(hostTokenCounter++).toString(36)}`
 
 interface UseManagedContentViewOptions {
   viewId: string
@@ -117,16 +128,20 @@ export function useManagedContentView({
     // navigation, and `recreate()` without an argument replays that URL; passing
     // `restoredUrl` here sent a crash back to the provider's home page and lost
     // the conversation the retry was meant to save.
-    void controller.recreate()
+    return controller.recreate()
   }, [controller])
 
   const { isLoading, error, hasLoadedOnce, handleRetry } = useAiContentLifecycle({
     currentAI: modelId,
-    controller,
     // A sleeping tab owns a controller object but no remote view. Publishing it
     // would make `hasActiveContent` true and enable reload/picker actions that
     // have nothing to address.
     registerContent: isEnabled ? registerContent : undefined,
+    // A disabled host is sleeping / torn down: detach the lifecycle listeners
+    // and cancel any pending crash-recovery timer. Keeping the same controller
+    // subscribed here let a crash retry fire after sleep and recreate a view
+    // for a disabled host.
+    controller: isEnabled ? controller : null,
     t,
     showWarning,
     onUrlChange,

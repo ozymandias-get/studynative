@@ -414,6 +414,61 @@ describe('useManagedContentView - a replacement WebContents', () => {
     )
   })
 
+  it('cancels a pending crash recovery when the host is disabled for sleep', async () => {
+    vi.useFakeTimers()
+    generations(5, 6)
+    const host = await mountWithEvents({ restoredUrl: 'https://x.test/c/keep' })
+
+    await settle(host.sink, 5)
+    await act(async () => {
+      host.sink.emit?.({
+        viewId: 'tab-1',
+        generation: 5,
+        kind: 'render-process-gone',
+        reason: 'crashed',
+        exitCode: 9
+      })
+    })
+
+    // Sleeping before the 1s recovery grace elapses destroys the view. The
+    // pending retry must not recreate a view for a disabled/sleeping host.
+    host.rerender({ ...baseOptions, revealAfterFirstLoad: true, isEnabled: false })
+    await flushMicrotasks(8)
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    await flushMicrotasks(8)
+
+    expect(aiViewClient.destroy).toHaveBeenCalledWith({ viewId: 'tab-1' })
+    expect(aiViewClient.attach).toHaveBeenCalledTimes(1)
+  })
+
+  it('surfaces an error instead of a blank ready host when crash recovery attach fails', async () => {
+    vi.useFakeTimers()
+    generations(5)
+    const host = await mountWithEvents({ restoredUrl: 'https://x.test/c/keep' })
+
+    await settle(host.sink, 5)
+    expect(host.result.current.hasLoadedOnce).toBe(true)
+
+    aiViewClient.attach.mockRejectedValueOnce(new Error('session_setup_failed'))
+    await act(async () => {
+      host.sink.emit?.({
+        viewId: 'tab-1',
+        generation: 5,
+        kind: 'render-process-gone',
+        reason: 'crashed',
+        exitCode: 9
+      })
+      vi.advanceTimersByTime(1000)
+    })
+    await flushMicrotasks(8)
+
+    expect(host.result.current.error).toBe('page_load_failed')
+    expect(host.result.current.hasLoadedOnce).toBe(false)
+    expect(host.result.current.isLoading).toBe(false)
+  })
+
   it('starts the replacement view behind the splash after a sleep / wake', async () => {
     generations(1, 2)
     const host = await mountWithEvents()

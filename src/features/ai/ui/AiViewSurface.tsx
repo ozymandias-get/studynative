@@ -68,18 +68,7 @@ function AiViewSurface({
   const { openAiWorkspace } = useAiTabActions()
   const isDialogOpen = useIsAnyAiViewOccluded()
   const { t } = useTranslation()
-  const [liveSleepingTabIds, setLiveSleepingTabIds] = useState<ReadonlySet<string>>(() => new Set())
   const [readyTabIds, setReadyTabIds] = useState<ReadonlySet<string>>(() => new Set())
-
-  const handleSleepStateChange = useCallback((tabId: string, isSleeping: boolean) => {
-    setLiveSleepingTabIds((prev) => {
-      if (prev.has(tabId) === isSleeping) return prev
-      const next = new Set(prev)
-      if (isSleeping) next.add(tabId)
-      else next.delete(tabId)
-      return next
-    })
-  }, [])
 
   const handleReadyStateChange = useCallback((tabId: string, isReady: boolean) => {
     setReadyTabIds((prev) => {
@@ -95,6 +84,8 @@ function AiViewSurface({
     aliveTabIds,
     showHome: isShowingHome,
     showHideHome,
+    sleepingTabIds,
+    setTabSleeping,
     recordTabUrl,
     getRestoredUrl,
     tabUrlRequests,
@@ -174,11 +165,11 @@ function AiViewSurface({
 
   const combinedSleepingTabIds = useMemo<ReadonlySet<string>>(() => {
     const next = new Set(surfaceState.coldTabIds)
-    for (const tabId of liveSleepingTabIds) {
+    for (const tabId of sleepingTabIds) {
       if (aliveSet.has(tabId)) next.add(tabId)
     }
     return next
-  }, [aliveSet, liveSleepingTabIds, surfaceState.coldTabIds])
+  }, [aliveSet, sleepingTabIds, surfaceState.coldTabIds])
 
   const shouldShowSwitchingVeil =
     switchingTab !== null &&
@@ -200,11 +191,12 @@ function AiViewSurface({
             isActive={isActive}
             isSurfaceActive={isSurfaceActive}
             isOverlayActive={isOverlayBlockingViews}
+            isSleeping={sleepingTabIds.has(tab.id)}
             restoredUrl={getRestoredUrl(tab.id, tab.modelId)}
             urlRequest={tabUrlRequests[tab.id]}
             onUrlRequestHandled={clearTabUrlRequest}
             onTabUrlRecorded={recordTabUrl}
-            onSleepStateChange={handleSleepStateChange}
+            onSleepStateChange={setTabSleeping}
             onReadyStateChange={handleReadyStateChange}
           />
         )
@@ -216,11 +208,12 @@ function AiViewSurface({
       isShowingHome,
       isSurfaceActive,
       isOverlayBlockingViews,
+      sleepingTabIds,
+      setTabSleeping,
       getRestoredUrl,
       tabUrlRequests,
       clearTabUrlRequest,
       recordTabUrl,
-      handleSleepStateChange,
       handleReadyStateChange
     ]
   )

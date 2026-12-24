@@ -36,6 +36,13 @@ export interface AiViewSurfaceState {
    * `useManagedViewRetirement` reconciles against the main process.
    */
   coldTabIds: Set<string>
+  /**
+   * Alive tabs whose main-process view was put to sleep after their idle
+   * timeout. Kept above the workspace / focus-mode split so a surface remount
+   * (focus enter/exit) does not wake every sleeping background tab.
+   */
+  sleepingTabIds: ReadonlySet<string>
+  setTabSleeping: (tabId: string, isSleeping: boolean) => void
   recordTabUrl: (tabId: string, modelId: string, url: string) => void
   getRestoredUrl: (tabId: string, modelId: string) => string | undefined
   /**
@@ -46,13 +53,31 @@ export interface AiViewSurfaceState {
    */
   tabUrlRequests: Record<string, AiTabUrlRequest | undefined>
   requestTabUrl: (tabId: string, modelId: string, url: string) => void
-  clearTabUrlRequest: (tabId: string) => void
+  /**
+   * Clears the stored request. When `nonce` is supplied, a newer request for
+   * the same tab is left untouched - an old async completion cannot delete it.
+   */
+  clearTabUrlRequest: (tabId: string, nonce?: number) => void
 }
 
 interface UseAiViewSurfaceStateOptions {
   tabIds: string[]
   activeTabId: string | null
   aiViewRequestNonce: number
+}
+
+function retainIds(
+  current: ReadonlySet<string>,
+  allowed: ReadonlySet<string>
+): ReadonlySet<string> {
+  if (current.size === 0) return current
+  let next: Set<string> | null = null
+  for (const id of current) {
+    if (allowed.has(id)) continue
+    next ??= new Set(current)
+    next.delete(id)
+  }
+  return next ?? current
 }
 
 export function useAiViewSurfaceState({
@@ -62,12 +87,23 @@ export function useAiViewSurfaceState({
 }: UseAiViewSurfaceStateOptions): AiViewSurfaceState {
   const { maxAliveTabs } = useAiLifecycleSettings()
   const [aliveTabIds, setAliveTabIds] = useState<string[]>(() => (activeTabId ? [activeTabId] : []))
+  const [sleepingTabIds, setSleepingTabIds] = useState<ReadonlySet<string>>(() => new Set())
   const [isShowingHome, setIsShowingHome] = useState(() => tabIds.length === 0 || !activeTabId)
   const [tabUrlRequests, setTabUrlRequests] = useState<Record<string, AiTabUrlRequest | undefined>>(
     {}
   )
   const requestNonceRef = useRef(0)
   const urlCacheRef = useRef<Record<string, { url: string; modelId: string }>>({})
+
+  const setTabSleeping = useCallback((tabId: string, isSleeping: boolean) => {
+    setSleepingTabIds((current) => {
+      if (current.has(tabId) === isSleeping) return current
+      const next = new Set(current)
+      if (isSleeping) next.add(tabId)
+      else next.delete(tabId)
+      return next
+    })
+  }, [])
 
   const recordTabUrl = useCallback((tabId: string, modelId: string, url: string) => {
     urlCacheRef.current[tabId] = { url, modelId }
@@ -85,9 +121,11 @@ export function useAiViewSurfaceState({
     setTabUrlRequests((current) => ({ ...current, [tabId]: { modelId, url, nonce } }))
   }, [])
 
-  const clearTabUrlRequest = useCallback((tabId: string) => {
+  const clearTabUrlRequest = useCallback((tabId: string, nonce?: number) => {
     setTabUrlRequests((current) => {
-      if (!current[tabId]) return current
+      const request = current[tabId]
+      if (!request) return current
+      if (nonce !== undefined && request.nonce !== nonce) return current
       const next = { ...current }
       delete next[tabId]
       return next
@@ -114,7 +152,15 @@ export function useAiViewSurfaceState({
       for (const id of stale) delete next[id]
       return next
     })
+    setSleepingTabIds((current) => retainIds(current, currentTabIds))
   }, [tabIds])
+
+  // A tab evicted from the alive set has no native view anymore; it is cold,
+  // not sleeping. Prune here so revisiting it mounts/attaches normally.
+  useEffect(() => {
+    const alive = new Set(aliveTabIds)
+    setSleepingTabIds((current) => retainIds(current, alive))
+  }, [aliveTabIds])
 
   // Reconciles the alive set against the tab list on every change, including
   // when there is no active tab: a tab that was closed (or dropped by the LRU)
@@ -166,6 +212,8 @@ export function useAiViewSurfaceState({
       showHome: isShowingHome,
       showHideHome,
       coldTabIds,
+      sleepingTabIds,
+      setTabSleeping,
       recordTabUrl,
       getRestoredUrl,
       tabUrlRequests,
@@ -177,6 +225,8 @@ export function useAiViewSurfaceState({
       isShowingHome,
       showHideHome,
       coldTabIds,
+      sleepingTabIds,
+      setTabSleeping,
       recordTabUrl,
       getRestoredUrl,
       tabUrlRequests,
