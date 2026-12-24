@@ -454,18 +454,22 @@ Kalite kapıları — hepsi CI'da çalışır:
 npm run typecheck                 # tsc -b (app, node, node.test projeleri)
 npm run lint                      # ESLint, uyarı sıfır toleranslı
 npm run format:check              # Prettier
-npm test                          # Vitest
-npm run test:coverage             # Vitest + eşiklerle coverage
+npm test                          # Vitest (hızlı çalıştırma; Node 26 CI işi)
+npm run test:coverage             # Vitest + coverage eşikleri (Node 24 CI test işi)
+npm run agent:test                # agent-context regresyon testleri
+npm run agent:check -- --mode=tracked # üretilen agent-context indeksleri takip edilen dosyalarla eşleşir
 npm run ci:check-hygiene          # takip edilen build çıktısı ve taşınabilir olmayan git yolu yok
-npm run ci:check-version          # sürüm rozeti + etiket ↔ package.json
+npm run ci:check-version          # sürüm rozeti + etiket ↔ package.json (yalnızca sürüm iş akışı)
 npm run ci:check-declarations     # Node tabanı ve bağımlılık tabanları ↔ kurulu ağaç
 npm run ci:check-extension-engine # işlenmiş seçici motoru kaynağıyla aynı
 npm run check:audit               # üretim bağımlılık uyarıları
 npm run check:electron-security   # Electron yüzeyinde Electronegativity
 ```
 
-Son altısı CI'da bloklayıcıdır; lint, biçim, typecheck ve aşağıdaki analiz
-adımlarından ayrıdır.
+Bu kapıların tamamı çalıştıkları yerde bloklayıcıdır. `ci:check-version` bir `v*`
+etiketini `package.json` ile karşılaştırdığı için yalnızca sürüm iş akışında
+çalışır; push/PR iş akışı diğer kapıları, Node 24'te `test:coverage` ve Node
+26'da `npm test` ile çalıştırır.
 
 Analiz araçları:
 
@@ -525,27 +529,43 @@ imzalama sırlarını aktarmaz.
 
 ## CI/CD
 
-`.github/workflows/build.yml` dört iş içerir ve yalnızca sürüm odaklıdır: `v*`
-etiketlerinde ve elle `workflow_dispatch` ile çalışır; normal dal push'u veya pull
-request bu iş akışını tetiklemez.
+İki iş akışı pull request kalite kontrollerini sürüm sürecinden ayırır.
 
-1. **quality** (ubuntu-latest, Node 24) — depo hijyeni, bildirim, sürüm ve
-   eklenti motoru tutarlılığı, ESLint, Prettier, CSS lint, typecheck,
-   dependency-cruiser, knip, coverage'lı testler, type-coverage, kopya kod ve
-   döngüsel bağımlılık tespiti, tam build, Semgrep, üretim bağımlılık denetimi ve
-   Electronegativity. Yalnızca dosya boyutu denetimi `continue-on-error` ile
-   çalışır.
-2. **quality-node-26** (ubuntu-latest) — Node 26'da kurulum, typecheck ve testler.
+### Push ve pull request CI — `.github/workflows/ci.yml`
+
+`master` dalına push, `master` hedefli pull request ve elle `workflow_dispatch`
+tetiklemelerinde çalışır. İzinler `contents: read` ile sınırlıdır; aynı ref
+üzerindeki eski çalışmalar concurrency ile iptal edilir. Dört bloklayıcı Ubuntu
+işi paralel çalışır:
+
+1. **quality** (Node 24) — `npm ci`, depo hijyeni, bildirim ve eklenti motoru
+   tutarlılığı, agent-context testleri ve indeks doğrulaması, Prettier, ESLint,
+   typecheck, dependency-cruiser, CSS lint, knip, type-coverage, kopya kod tespiti
+   ve `build:artifacts`.
+2. **test** (Node 24) — `npm run test:coverage`: Vitest birim ve entegrasyon
+   testleri ile coverage eşikleri.
+3. **node-26** (Node 26) — üst desteklenen Node major'ında `npm ci`, typecheck ve
+   `npm test`.
+4. **security** (Node 24 + Python 3.12) — üretim bağımlılık denetimi,
+   Electronegativity ve Semgrep (`semgrep==1.144.0`, `pydantic<2.14`).
+
+### Sürüm iş akışı — `.github/workflows/build.yml`
+
+Yalnızca sürüm odaklıdır: `v*` etiket push'larında ve elle `workflow_dispatch`
+ile çalışır; normal dal push'u veya pull request tetiklemez. Dört işi vardır:
+
+1. **quality** (Node 24) — bloklayıcı kalite kapıları ile yalnızca sürüm sürecine
+   ait `ci:check-version`; `v*` etiketini `package.json` ve dinamik sürüm
+   rozetleriyle karşılaştırır.
+2. **quality-node-26** (Node 26) — Node 26'da kurulum, typecheck ve testler;
    `build` buna bağlıdır.
-3. **build** (windows-latest ve ubuntu-22.04) — Windows ve Linux yükleyicilerini
-   üretir ve yapıtları artifact olarak yükler.
-4. **release** (ubuntu-latest, yalnızca etiketlerde) — iki yapıt kümesini indirir,
+3. **build** (Windows ve Linux) — Windows ve Linux yükleyicilerini üretir ve
+   yapıtları artifact olarak yükler.
+4. **release** (yalnızca etiketlerde) — iki yapıt kümesini indirir,
    `studynative-session-extension.zip` dosyasını ekler ve herkese açık, prerelease
    olmayan bir GitHub Release oluşturur.
 
-`ci:check-version` `v*` etiketini `package.json` ile karşılaştırır ve her iki
-README'deki dinamik sürüm rozetini doğrular. Elle tetiklemede 1–3. işler çalışır,
-sürüm oluşturulmaz.
+`build.yml` elle tetiklendiğinde 1–3. işler çalışır, sürüm oluşturulmaz.
 
 ## Güvenlik ve gizlilik
 

@@ -8,6 +8,10 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('electron', () => ({
+  app: { getPath: () => '/mock-user-data' }
+}))
+
 import type { AiSelectorConfig } from '@shared-core/types'
 
 import type { SelectorSiteTarget } from '../../../features/ai/selectorTargets.js'

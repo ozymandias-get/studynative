@@ -883,12 +883,32 @@ context-menu entry and signing, is [windows-installer.md](windows-installer.md).
 | `check-type-coverage.mjs`                | type-coverage ≥ 98% for `tsconfig.app` and `tsconfig.node` (`analyze:types:ci`)                                      |
 | `check-file-sizes.mjs`                   | 700 lines general / 650 for hooks and components (local advisory check)                                              |
 
-### G.5 CI — `.github/workflows/build.yml`
+### G.5 CI — `.github/workflows/ci.yml` and `.github/workflows/build.yml`
 
-The workflow is release-only: it starts for `v*` tag pushes and manual
-`workflow_dispatch`, not for ordinary branch pushes or pull requests.
+Push and pull request CI lives in `.github/workflows/ci.yml`; it runs on pushes
+to `master`, pull requests targeting `master`, and manual `workflow_dispatch`.
+Top-level permissions are `contents: read`, actions are pinned to commit SHAs,
+and concurrency cancels stale runs on the same ref. Four blocking Ubuntu jobs run
+in parallel:
 
-Four jobs:
+1. **`quality`** (job `quality`, Node 24) — `npm ci`, `ci:check-hygiene`,
+   `ci:check-declarations`, `ci:check-extension-engine`, `agent:test`,
+   `agent:check -- --mode=tracked`, `format:check`, `lint`, `typecheck`,
+   `analyze:architecture`, `analyze:css`, `analyze:knip`, `analyze:types:ci`,
+   `analyze:duplicates` and `build:artifacts`.
+2. **`test`** (job `test`, Node 24) — `npm ci` and `test:coverage` (Vitest unit
+   and integration tests plus the coverage thresholds).
+3. **`node-26`** (job `node-26`, Node 26) — `npm ci`, `typecheck` and `npm test`
+   against the upper supported Node major.
+4. **`security`** (job `security`, Node 24 + Python 3.12) — `npm ci`,
+   `check:audit`, `check:electron-security`, Semgrep install (`semgrep==1.144.0`,
+   `pydantic<2.14`) and `analyze:semgrep`.
+
+The release workflow `.github/workflows/build.yml` is release-only: it starts for
+`v*` tag pushes and manual `workflow_dispatch`, not for ordinary branch pushes or
+pull requests.
+
+Its four jobs are:
 
 1. **`quality`** (job `quality`) - `ubuntu-latest`, on `v*` tag pushes and manual
    dispatch, Node 24, all steps blocking: `ci:check-hygiene`,
@@ -933,7 +953,8 @@ adds a step shifts every line below it, and a stale line number reads as a
 factual claim about the file.
 
 Tags must match `package.json`'s version; `npm run ci:check-version` is what
-enforces that.
+enforces that in the release workflow. `ci:check-version` is intentionally not
+part of the push/PR workflow because an ordinary commit has no release tag.
 
 ---
 

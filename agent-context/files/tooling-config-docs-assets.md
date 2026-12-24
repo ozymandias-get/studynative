@@ -5,7 +5,7 @@
 - `.editorconfig` — `project-config` — Editor formatting defaults shared by contributors (verified) — exports: — — tests: — — 22 lines
 - `.env.example` — `project-config` — Example environment variable placeholders (content intentionally not indexed) (structural) — exports: — — tests: — — 0 lines
 - `.gitattributes` — `project-config` — Git line-ending and binary handling rules (verified) — exports: — — tests: — — 42 lines
-- `.github/CONTRIBUTING.md` — `project-config` — Contribution workflow, branch and commit conventions (verified) — exports: — — tests: — — 321 lines
+- `.github/CONTRIBUTING.md` — `project-config` — Contribution workflow, branch and commit conventions (verified) — exports: — — tests: — — 341 lines
 - `.github/ISSUE_TEMPLATE/config.yml` — `project-config` — Issue template chooser configuration (verified) — exports: — — tests: — — 14 lines
 - `.github/SECURITY.md` — `project-config` — Security reporting policy (verified) — exports: — — tests: — — 123 lines
 - `.github/dependabot.yml` — `project-config` — Dependabot update configuration (verified) — exports: — — tests: — — 75 lines
@@ -20,8 +20,8 @@
 - `.vscode/settings.json` — `project-config` — Workspace editor settings (verified) — exports: — — tests: — — 40 lines
 - `DESIGN.md` — `documentation` — Binding UI design system and visual rules for StudyNative (verified) — exports: — — tests: — — 584 lines
 - `LICENSE` — `documentation` — MIT license text (verified) — exports: — — tests: — — 22 lines
-- `README.md` — `documentation` — Primary English project overview, setup and usage guide (verified) — exports: — — tests: — — 607 lines
-- `README_TR.md` — `documentation` — Turkish project overview, setup and usage guide (verified) — exports: — — tests: — — 617 lines
+- `README.md` — `documentation` — Primary English project overview, setup and usage guide (verified) — exports: — — tests: — — 626 lines
+- `README_TR.md` — `documentation` — Turkish project overview, setup and usage guide (verified) — exports: — — tests: — — 637 lines
 - `config/dependency-cruiser.cjs` — `project-config` — Architecture boundary rules enforced by dependency-cruiser (verified) — exports: `allowed`, `forbidden`, `options` — tests: — — 170 lines
 - `config/jscpd.json` — `project-config` — Duplicate-code detection configuration (verified) — exports: — — tests: — — 20 lines
 - `config/semgrep.yml` — `project-config` — Semgrep security scanning rules configuration (verified) — exports: — — tests: — — 161 lines
@@ -30,7 +30,7 @@
 - `config/tsconfig.node.test.json` — `project-config` — TypeScript configuration covering Electron tests (verified) — exports: — — tests: — — 20 lines
 - `config/tsconfig.paths.json` — `project-config` — unverified (unverified) — exports: — — tests: — — 16 lines
 - `config/vite.aliases.mts` — `project-config` — Shared Vite path alias map (verified) — exports: `viteAliases` — tests: — — 15 lines
-- `docs/ARCHITECTURE.md` — `documentation` — Authoritative architecture, process boundaries and import rules (verified) — exports: — — tests: — — 1033 lines
+- `docs/ARCHITECTURE.md` — `documentation` — Authoritative architecture, process boundaries and import rules (verified) — exports: — — tests: — — 1054 lines
 - `docs/CODING_STANDARD.md` — `documentation` — Authoritative coding standard and quality gates (verified) — exports: — — tests: — — 417 lines
 - `docs/LEGACY_COMPATIBILITY.md` — `documentation` — Documentation: Legacy Compatibility Inventory (source-documentation) — exports: — — tests: — — 15 lines
 - `docs/ROADMAP.md` — `documentation` — Maintainer roadmap of active work areas (verified) — exports: — — tests: — — 37 lines

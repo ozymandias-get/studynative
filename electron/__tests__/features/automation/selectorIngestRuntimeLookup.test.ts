@@ -9,6 +9,10 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('electron', () => ({
+  app: { getPath: () => '/mock-user-data' }
+}))
+
 import type { AiSelectorConfig, AutomationConfig } from '@shared-core/types'
 
 import { generateValidateSelectorsScript } from '../../../features/automation/automationScripts/generators/validate.js'

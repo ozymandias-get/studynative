@@ -34,10 +34,10 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | architecture | 8    |
 | component    | 178  |
 | extension    | 22   |
-| integration  | 71   |
+| integration  | 76   |
 | ipc          | 3    |
 | security     | 5    |
-| unit         | 124  |
+| unit         | 119  |
 
 ## Dogrulama komutlari
 

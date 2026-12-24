@@ -30,7 +30,7 @@ export async function safeDeleteFile(filePath: string, userDataPath: string): Pr
 
     const stat = await fs.lstat(filePath)
     if (stat.isSymbolicLink()) {
-      if (!isSymlinkSafe(filePath)) return false
+      if (!isSymlinkSafe(filePath, userDataPath)) return false
       await fs.unlink(filePath)
       return true
     }

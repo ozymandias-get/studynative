@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('electron', () => ({
+  app: { isPackaged: false }
+}))
+
 vi.mock('../../../core/logger.js', () => ({
   Logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() }
 }))

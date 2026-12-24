@@ -21,6 +21,12 @@ import { getInternalPasteToken } from '../../../core/internalPasteToken'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const shellOpenExternal = vi.hoisted(() => vi.fn(async () => undefined))
+
+vi.mock('electron', () => ({
+  shell: { openExternal: shellOpenExternal }
+}))
+
 const REMOTE_CONTENT_CLIPBOARD_PROTECTION_SCRIPT = (
   await import('../../../app/window/remoteContentSecurity')
 ).REMOTE_CONTENT_CLIPBOARD_PROTECTION_SCRIPT
@@ -175,8 +181,6 @@ describe('remote content clipboard guard', () => {
 })
 
 describe('applyRemoteContentSecurity', () => {
-  const shellOpenExternal = vi.fn(async () => undefined)
-
   beforeEach(() => {
     vi.resetModules()
     shellOpenExternal.mockClear()

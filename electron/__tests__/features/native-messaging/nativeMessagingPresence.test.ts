@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('electron', () => ({
+  app: { getPath: () => '/mock-user-data' }
+}))
+
 import {
   type ExtensionPresenceHost,
   runLivenessTick

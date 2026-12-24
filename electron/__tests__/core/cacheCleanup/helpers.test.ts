@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('electron', () => {
+  throw new Error('cacheCleanupHelpers must not load the Electron runtime')
+})
+
 describe('safeDeleteFile', () => {
   beforeEach(() => {
     vi.resetModules()
@@ -21,6 +25,13 @@ describe('safeDeleteFile', () => {
     const { safeDeleteFile } = await import('../../../core/cacheCleanup/cacheCleanupHelpers.js')
     const result = await safeDeleteFile('/tmp/userdata/nonexistent.txt', '/tmp/userdata')
     expect(result).toBe(false)
+  })
+})
+
+describe('Electron runtime isolation', () => {
+  it('loads the cleanup helpers without importing Electron', async () => {
+    const helpers = await import('../../../core/cacheCleanup/cacheCleanupHelpers.js')
+    expect(helpers.safeDeleteFile).toBeTypeOf('function')
   })
 })
 

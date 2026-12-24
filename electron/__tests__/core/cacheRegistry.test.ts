@@ -3,21 +3,13 @@
  *
  * Covers cache rule generation, partition activity tracking,
  * protected file/path detection, and symlink safety checks.
- * All electron and AI-registry dependencies are mocked.
+ * The AI-registry dependency is mocked.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-const mockGetPath = vi.fn().mockReturnValue('/mock/user-data')
-
-vi.mock('electron', () => ({
-  app: {
-    getPath: (...args: any[]) => mockGetPath(...args)
-  }
-}))
 
 vi.mock('@electron/app/constants', () => ({
   APP_CONFIG: {
@@ -161,16 +153,14 @@ describe('cacheRegistry', () => {
       mkdirSync(cacheDir)
       const file = path.join(cacheDir, 'file')
       writeFileSync(file, 'x')
-      mockGetPath.mockReturnValue(root)
-      expect(isSymlinkSafe(file)).toBe(true)
+      expect(isSymlinkSafe(file, root)).toBe(true)
     })
 
     it('returns false for paths outside userData or missing paths', () => {
       const root = mkdtempSync(path.join(os.tmpdir(), 'cache-registry-'))
       tempRoots.push(root)
-      mockGetPath.mockReturnValue(root)
-      expect(isSymlinkSafe(path.join(root, '..', 'outside-file'))).toBe(false)
-      expect(isSymlinkSafe(path.join(root, 'Cache', 'missing'))).toBe(false)
+      expect(isSymlinkSafe(path.join(root, '..', 'outside-file'), root)).toBe(false)
+      expect(isSymlinkSafe(path.join(root, 'Cache', 'missing'), root)).toBe(false)
     })
   })
 })

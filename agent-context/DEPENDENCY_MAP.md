@@ -37,7 +37,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | type-only-reexport | 20   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.
-- External paket kenari: **619**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
+- External paket kenari: **618**; unresolved internal import: **0**; calisma zamaninda uretilen dinamik import: **1**.
 
 ## Moduller arasi kenarlar
 
@@ -186,7 +186,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `react`                            | 252   |
 | `@hugeicons/core-free-icons`       | 89    |
 | `react-i18next`                    | 86    |
-| `electron`                         | 62    |
+| `electron`                         | 61    |
 | `@heroui/react`                    | 43    |
 | `i18next`                          | 16    |
 | `@tanstack/react-query`            | 15    |

@@ -1,4 +1,3 @@
-import { app } from 'electron'
 import fs from 'fs'
 import path from 'path'
 
@@ -216,9 +215,9 @@ export function isProtectedPath(targetPath: string, userDataPath: string): boole
   return false
 }
 
-export function isSymlinkSafe(targetPath: string): boolean {
+export function isSymlinkSafe(targetPath: string, userDataPath: string): boolean {
   try {
-    const realUserData = fs.realpathSync(app.getPath('userData'))
+    const realUserData = fs.realpathSync(userDataPath)
     const realTarget = fs.realpathSync(targetPath)
     const normalizedUserData =
       process.platform === 'win32' ? realUserData.toLowerCase() : realUserData

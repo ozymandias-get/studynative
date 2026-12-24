@@ -124,7 +124,7 @@ We follow conventional commits:
 Before submitting your PR:
 
 - [ ] Code follows project TypeScript and React conventions
-- [ ] All checks pass: `npm run typecheck`, `npm run lint`, `npm run test`
+- [ ] All checks pass: `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run test:coverage`
 - [ ] Documentation updated if behavior or structure changed
 - [ ] Commit messages follow conventional format
 - [ ] No unused imports or dead code
@@ -179,6 +179,13 @@ npm run format:check
 # Run tests
 npm run test
 
+# Run tests with coverage thresholds (what the Node 24 CI test job runs)
+npm run test:coverage
+
+# Agent-context regression tests and generated index validation
+npm run agent:test
+npm run agent:check -- --mode=tracked
+
 # Full build
 npm run build
 
@@ -204,14 +211,26 @@ npm run check:electron-security
 npm run ci:check-extension-engine
 ```
 
-The last six are blocking in CI. Do not leave them out of a local run.
+All of these are blocking where they run. `ci:check-version` is release-only and
+runs in the tag-driven release workflow; the push/PR workflow runs the remaining
+gates.
 
 Pre-commit hooks are set up via **Husky** and **lint-staged** — they run Prettier and ESLint automatically on staged files.
 
 `npm run analyze:architecture` (dependency-cruiser) is the other gate worth
-running before opening a PR: it enforces the import boundaries below. The full
-set of CI gates is listed in
-[.github/workflows/build.yml](workflows/build.yml).
+running before opening a PR: it enforces the import boundaries below.
+
+### CI and release workflows
+
+- **`.github/workflows/ci.yml`** runs on pushes to `master`, pull requests
+  targeting `master`, and `workflow_dispatch`. Four blocking Ubuntu jobs run in
+  parallel: `quality` (Node 24 static checks, agent context and build), `test`
+  (Node 24 Vitest with coverage), `node-26` (Node 26 typecheck and tests) and
+  `security` (production dependency audit, Electronegativity and Semgrep).
+- **`.github/workflows/build.yml`** is release-only (`v*` tags and manual
+  dispatch). Its `quality` and `quality-node-26` jobs repeat the release gates,
+  including `ci:check-version`; `build` packages the Windows and Linux installers,
+  and `release` publishes them for tags. Manual dispatch creates no release.
 
 ---
 
@@ -263,9 +282,10 @@ on Mondays at 06:00 Europe/Istanbul.
   every published channel, so a TS 7 PR stays red until typescript-eslint
   widens. Grouped with the rest, that one stuck PR would hold back every other
   major; ungrouped it blocks only itself.
-- **`github-actions` is tracked too**, because `.github/workflows/build.yml`
-  pins third-party actions by mutable tag (`actions/checkout@v7`, …). Untracked,
-  those drift silently.
+- **`github-actions` is tracked too**, because the workflows under
+  `.github/workflows/` declare third-party actions (`build.yml` by tag and
+  `ci.yml` by commit SHA with a version comment). Untracked, those drift
+  silently.
 - `open-pull-requests-limit` is 15 rather than the default 10, since ungrouped
   majors accumulate as separate PRs and the limit is per-ecosystem.
 

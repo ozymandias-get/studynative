@@ -1,6 +1,10 @@
 import type { AiPlatform } from '@shared-core/types'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('electron', () => ({
+  app: { getPath: () => '/mock-user-data' }
+}))
 
 import {
   filterLegacySitePlatforms,

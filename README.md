@@ -446,18 +446,21 @@ Quality gates — all of these run in CI:
 npm run typecheck               # tsc -b (app, node, node.test projects)
 npm run lint                    # ESLint, zero warnings tolerated
 npm run format:check            # Prettier
-npm test                        # Vitest
-npm run test:coverage           # Vitest with coverage thresholds
+npm test                        # Vitest (quick run; Node 26 CI job)
+npm run test:coverage           # Vitest + coverage thresholds (Node 24 CI test job)
+npm run agent:test              # agent-context regression tests
+npm run agent:check -- --mode=tracked # generated agent-context indexes match tracked files
 npm run ci:check-hygiene        # no tracked build output, no non-portable git paths
-npm run ci:check-version        # version badge + tag ↔ package.json
+npm run ci:check-version        # version badge + tag ↔ package.json (release workflow only)
 npm run ci:check-declarations   # Node floor and dependency floors ↔ installed tree
 npm run ci:check-extension-engine # committed selector engine matches its source
 npm run check:audit             # production dependency advisories
 npm run check:electron-security # Electronegativity on the Electron surface
 ```
 
-The last six are blocking in CI. They are separate from lint, format, typecheck
-and the analysis steps below.
+All of these are blocking where they run. `ci:check-version` is release-only
+because it compares a `v*` tag with `package.json`; the push/PR workflow runs the
+other gates, with `test:coverage` on Node 24 and `npm test` on Node 26.
 
 Analysis tooling:
 
@@ -516,27 +519,43 @@ not inject signing secrets today.
 
 ## CI/CD
 
-`.github/workflows/build.yml` has four jobs and is release-only: it runs on `v*`
-tags and manual `workflow_dispatch`, not on ordinary branch pushes or pull
-requests.
+Two workflows separate pull-request quality from releases.
 
-1. **quality** (ubuntu-latest, Node 24) — repository hygiene, declaration, version
-   and extension-engine consistency, ESLint, Prettier, CSS lint, typecheck,
-   dependency-cruiser, knip, tests with coverage, type-coverage, duplicate and
-   circular dependency detection, a full build, Semgrep, production dependency
-   audit and Electronegativity. File-size checking is the only
-   `continue-on-error` step.
-2. **quality-node-26** (ubuntu-latest) — install, typecheck and tests on Node 26.
+### Push and pull request CI — `.github/workflows/ci.yml`
+
+Runs on pushes to `master`, pull requests targeting `master`, and manual
+`workflow_dispatch`. Permissions are limited to `contents: read`; stale runs on
+the same ref are cancelled by concurrency. Four blocking Ubuntu jobs run in
+parallel:
+
+1. **quality** (Node 24) — `npm ci`, repository hygiene, declaration and
+   extension-engine consistency, agent-context tests and index validation,
+   Prettier, ESLint, typecheck, dependency-cruiser, CSS lint, knip, type-coverage,
+   duplicate-code detection and `build:artifacts`.
+2. **test** (Node 24) — `npm run test:coverage`: Vitest unit and integration
+   tests plus the coverage thresholds.
+3. **node-26** (Node 26) — `npm ci`, typecheck and `npm test` against the upper
+   supported Node major.
+4. **security** (Node 24 + Python 3.12) — production dependency audit,
+   Electronegativity and Semgrep (`semgrep==1.144.0`, `pydantic<2.14`).
+
+### Release workflow — `.github/workflows/build.yml`
+
+Release-only: it runs on `v*` tag pushes and manual `workflow_dispatch`, not on
+ordinary branch pushes or pull requests. Its four jobs are:
+
+1. **quality** (Node 24) — the blocking quality gates plus the release-only
+   `ci:check-version`, which checks the `v*` tag against `package.json` and the
+   dynamic version badges.
+2. **quality-node-26** (Node 26) — install, typecheck and tests on Node 26;
    `build` depends on it.
-3. **build** (windows-latest and ubuntu-22.04) — produces the Windows and Linux
-   installers and uploads them as artifacts.
-4. **release** (ubuntu-latest, tags only) — downloads both artifact sets, adds
-   `studynative-session-extension.zip`, and creates a public, non-prerelease GitHub
-   Release.
+3. **build** (Windows and Linux) — produces the Windows and Linux installers and
+   uploads them as artifacts.
+4. **release** (tags only) — downloads both artifact sets, adds
+   `studynative-session-extension.zip`, and creates a public, non-prerelease
+   GitHub Release.
 
-`ci:check-version` checks the `v*` tag against `package.json` and verifies the
-dynamic version badge in both READMEs. Manual dispatch runs jobs 1–3 but creates
-no release.
+Manual dispatch of `build.yml` runs jobs 1–3 but creates no release.
 
 ## Security and privacy
 
