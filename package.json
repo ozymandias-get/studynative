@@ -248,7 +248,10 @@
     "eslint-plugin-react": {
       "eslint": "^10.5.0"
     },
-    "tar": ">=8.0.2"
+    "tar": "^8.0.2",
+    "cross-spawn": "^7.1.2",
+    "axios": "^1.23.0",
+    "semver@^7.0.0": "^7.8.6"
   },
   "lint-staged": {
     "!(package-lock).{ts,tsx,js,jsx,json,md,css}": "prettier --write",
