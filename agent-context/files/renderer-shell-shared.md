@@ -183,7 +183,7 @@
 - `src/shared/styles/modules/_pdf-viewer.css` — `renderer-shared` — Stylesheet: _pdf-viewer.css (structural) — exports: — — tests: — — 75 lines
 - `src/shared/styles/modules/_resizer.css` — `renderer-shared` — Stylesheet: _resizer.css (structural) — exports: — — tests: — — 116 lines
 - `src/shared/styles/modules/_screenshot.css` — `renderer-shared` — Stylesheet: _screenshot.css (structural) — exports: — — tests: — — 97 lines
-- `src/shared/styles/modules/_theme.css` — `renderer-shared` — Stylesheet: _theme.css (structural) — exports: — — tests: — — 188 lines
+- `src/shared/styles/modules/_theme.css` — `renderer-shared` — Stylesheet: _theme.css (structural) — exports: — — tests: — — 192 lines
 - `src/shared/styles/modules/_toast-overlay.css` — `renderer-shared` — Stylesheet: _toast-overlay.css (structural) — exports: — — tests: — — 28 lines
 - `src/shared/styles/modules/_utilities.css` — `renderer-shared` — Stylesheet: _utilities.css (structural) — exports: — — tests: — — 101 lines
 - `src/shared/types/global.d.ts` — `renderer-shared` — Global TypeScript augmentations for ImportMeta env and window.electronAPI (verified) — exports: — — tests: — — 21 lines
