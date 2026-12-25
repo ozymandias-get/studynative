@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  STUDYNATIVE_DEV_EXTENSION_ORIGIN,
-  STUDYNATIVE_EXTENSION_ORIGIN
-} from '../../../../shared/constants/extensionRelease.js'
+import { STUDYNATIVE_EXTENSION_ORIGIN } from '../../../../shared/constants/extensionRelease.js'
 
 const mockAppGetPath = vi.hoisted(() =>
   vi.fn((name: string) => {
@@ -1016,7 +1013,7 @@ describe('NativeMessagingManager', () => {
 
   describe('bridge origin validation', () => {
     const EXTENSION_ORIGIN = STUDYNATIVE_EXTENSION_ORIGIN
-    const DEV_EXTENSION_ORIGIN = STUDYNATIVE_DEV_EXTENSION_ORIGIN
+    const OTHER_EXTENSION_ORIGIN = 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 
     beforeEach(async () => {
       await manager.initialize()
@@ -1104,31 +1101,31 @@ describe('NativeMessagingManager', () => {
       )
     })
 
-    it('pins the dev extension origin on the development bridge', async () => {
+    it('pins the unified extension origin on the development bridge', async () => {
       mockApp.isPackaged = false
       await manager.initialize()
 
       expect(
         (manager as unknown as { _expectedExtensionOrigin: string | null })._expectedExtensionOrigin
-      ).toBe(DEV_EXTENSION_ORIGIN)
-      expect(requestHealth(DEV_EXTENSION_ORIGIN).writeHead).toHaveBeenCalledWith(
-        200,
-        expect.anything()
-      )
-      expect(JSON.parse(requestHealth(DEV_EXTENSION_ORIGIN).end.mock.calls[0][0]).environment).toBe(
+      ).toBe(EXTENSION_ORIGIN)
+      expect(requestHealth(EXTENSION_ORIGIN).writeHead).toHaveBeenCalledWith(200, expect.anything())
+      expect(JSON.parse(requestHealth(EXTENSION_ORIGIN).end.mock.calls[0][0]).environment).toBe(
         'dev'
       )
     })
 
-    it('refuses the release extension on the development bridge', async () => {
+    it('refuses unknown extensions on the development bridge', async () => {
       mockApp.isPackaged = false
       await manager.initialize()
 
-      expect(requestHealth(EXTENSION_ORIGIN).writeHead).toHaveBeenCalledWith(403, expect.anything())
+      expect(requestHealth(OTHER_EXTENSION_ORIGIN).writeHead).toHaveBeenCalledWith(
+        403,
+        expect.anything()
+      )
     })
 
-    it('refuses the development extension on the release bridge', async () => {
-      expect(requestHealth(DEV_EXTENSION_ORIGIN).writeHead).toHaveBeenCalledWith(
+    it('refuses unknown extensions on the release bridge', async () => {
+      expect(requestHealth(OTHER_EXTENSION_ORIGIN).writeHead).toHaveBeenCalledWith(
         403,
         expect.anything()
       )

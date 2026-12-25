@@ -6,7 +6,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
-| direct-import           | 663  | Statik import/export-from; relationKind type-only/mixed olabilir |
+| direct-import           | 662  | Statik import/export-from; relationKind type-only/mixed olabilir |
 | dynamic-import          | 94   | Kod icindeki import()/require/vi.importActual                    |
 | mock-reference          | 443  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |

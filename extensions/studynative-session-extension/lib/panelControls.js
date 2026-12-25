@@ -76,6 +76,107 @@ function initNavigation() {
   tabSessions.addEventListener('keydown', handleKey)
 }
 
+function applyEnvironmentIndicator(env) {
+  const normalized = env === 'dev' ? 'dev' : 'prod'
+  const badge = document.getElementById('env-badge')
+  const prodBtn = document.getElementById('env-prod-btn')
+  const devBtn = document.getElementById('env-dev-btn')
+  if (badge) badge.hidden = normalized !== 'dev'
+  if (prodBtn) prodBtn.setAttribute('aria-pressed', normalized === 'prod' ? 'true' : 'false')
+  if (devBtn) devBtn.setAttribute('aria-pressed', normalized === 'dev' ? 'true' : 'false')
+}
+
+async function initEnvironmentControls() {
+  const prodBtn = document.getElementById('env-prod-btn')
+  const devBtn = document.getElementById('env-dev-btn')
+  const feedback = document.getElementById('env-feedback')
+  const initialEnv = await readTargetEnvironment()
+  applyEnvironmentIndicator(initialEnv)
+  if (!prodBtn || !devBtn || prodBtn.dataset.initialized) return
+  prodBtn.dataset.initialized = 'true'
+
+  let activeEnv = initialEnv
+  let isSwitching = false
+
+  const showFeedback = (text, isSuccess) => {
+    if (!feedback) return
+    feedback.textContent = text
+    feedback.dataset.state = isSuccess ? 'success' : 'error'
+  }
+
+  const selectEnvironment = (nextEnv) => {
+    if (isSwitching || nextEnv === activeEnv) return
+    isSwitching = true
+    prodBtn.disabled = true
+    devBtn.disabled = true
+    showFeedback(
+      nextEnv === 'dev' ? 'Dev uygulamasına geçiliyor...' : 'Kurulu uygulamaya geçiliyor...',
+      true
+    )
+    new Promise((resolve) => {
+      chrome.runtime.sendMessage(
+        { type: 'set_target_environment', environment: nextEnv },
+        (response) => {
+          resolve(chrome.runtime.lastError ? { success: false } : response)
+        }
+      )
+    })
+      .then(async (response) => {
+        isSwitching = false
+        prodBtn.disabled = false
+        devBtn.disabled = false
+        if (response && response.success) {
+          activeEnv = response.environment === 'dev' ? 'dev' : 'prod'
+          applyEnvironmentIndicator(activeEnv)
+          showFeedback(
+            activeEnv === 'dev'
+              ? 'Dev uygulaması (52010–52020) hedefleniyor.'
+              : 'Kurulu StudyNative uygulaması (51999–52009) hedefleniyor.',
+            true
+          )
+          if (typeof document.dispatchEvent === 'function') {
+            try {
+              document.dispatchEvent(
+                new CustomEvent('studynative:environment-changed', {
+                  detail: {
+                    environment: activeEnv,
+                    paired: response.paired === true,
+                    revoked: response.revoked === true
+                  }
+                })
+              )
+            } catch {
+              // Ignore in restricted contexts.
+            }
+          }
+          await renderSites()
+          return
+        }
+        showFeedback('Hedef uygulama değiştirilemedi.', false)
+      })
+      .catch((error) => {
+        isSwitching = false
+        prodBtn.disabled = false
+        devBtn.disabled = false
+        console.warn('[StudyNative Panel] Target environment switch failed:', errorMessage(error))
+        showFeedback('Hedef uygulama değiştirilemedi.', false)
+      })
+  }
+
+  prodBtn.addEventListener('click', () => selectEnvironment('prod'))
+  devBtn.addEventListener('click', () => selectEnvironment('dev'))
+
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('studynative:paired', (event) => {
+      const env = event?.detail?.environment
+      if (env === 'dev' || env === 'prod') {
+        activeEnv = env
+        applyEnvironmentIndicator(env)
+      }
+    })
+  }
+}
+
 async function initProfileControls() {
   const input = document.getElementById('profile-name-input')
   const button = document.getElementById('profile-name-btn')
@@ -97,8 +198,10 @@ async function initProfileControls() {
   }
   const readRevoked = async () => {
     try {
-      const stored = await chrome.storage.local.get(['profileRevoked'])
-      return stored.profileRevoked === true
+      const env = await readTargetEnvironment()
+      const key = env === 'dev' ? 'profileRevokedDev' : 'profileRevoked'
+      const stored = await chrome.storage.local.get([key])
+      return stored[key] === true
     } catch {
       return false
     }
@@ -217,6 +320,10 @@ async function initProfileControls() {
       // notSelected with a misleading success message.
     })()
   })
+  document.addEventListener('studynative:environment-changed', (event) => {
+    const revoked = event?.detail?.revoked === true
+    applyRevokedState(revoked)
+  })
 }
 
 async function initPairingControls() {
@@ -228,19 +335,32 @@ async function initPairingControls() {
   if (!input || !button || button.dataset.initialized) return
   button.dataset.initialized = 'true'
 
+  const applyPairingStatus = (paired, isRejected) => {
+    const needsPair = !paired || isRejected
+    if (state) {
+      state.textContent = paired && !isRejected ? 'Eşleştirildi' : 'Eşleştirilmedi'
+      state.dataset.paired = paired && !isRejected ? 'true' : 'false'
+    }
+    if (settingsToggle) {
+      settingsToggle.dataset.attention = needsPair ? 'true' : 'false'
+    }
+    return needsPair
+  }
+
   const existing = await readPairingCode()
   const rejected = await readPairingRejected()
-  const needsPairing = !existing || rejected
-
-  if (existing && !rejected && state) {
-    state.textContent = 'Eşleştirildi'
-    state.dataset.paired = 'true'
-  }
-  if (settingsToggle) {
-    settingsToggle.dataset.attention = needsPairing ? 'true' : 'false'
-  }
+  const needsPairing = applyPairingStatus(Boolean(existing), rejected)
   if (needsPairing) {
     setSettingsDrawerOpen(true)
+  }
+
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('studynative:environment-changed', (event) => {
+      const paired = event?.detail?.paired === true
+      applyPairingStatus(paired, false)
+      if (feedback) feedback.textContent = ''
+      input.value = ''
+    })
   }
 
   const showFeedback = (text, isSuccess) => {
@@ -282,7 +402,14 @@ async function initPairingControls() {
           }
           if (typeof document.dispatchEvent === 'function') {
             try {
-              document.dispatchEvent(new CustomEvent('studynative:paired'))
+              document.dispatchEvent(
+                new CustomEvent('studynative:paired', {
+                  detail: {
+                    environment: response.environment,
+                    switchedEnvironment: response.switchedEnvironment === true
+                  }
+                })
+              )
             } catch {
               // Ignore in restricted contexts.
             }

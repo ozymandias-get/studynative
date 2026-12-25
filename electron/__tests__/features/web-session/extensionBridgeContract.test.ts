@@ -6,10 +6,6 @@ import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { ADDITIONAL_AI_CHAT_PLATFORMS } from '../../../../shared/constants/aiChatCatalog.js'
 import {
-  STUDYNATIVE_DEV_EXTENSION_ID,
-  STUDYNATIVE_DEV_EXTENSION_ORIGIN
-} from '../../../../shared/constants/extensionRelease.js'
-import {
   SELECTOR_REQUEST_ID_HEADER,
   SELECTOR_SITES_PATH as SHARED_SELECTOR_SITES_PATH,
   SELECTOR_TRANSFER_PATH as SHARED_SELECTOR_TRANSFER_PATH,
@@ -80,8 +76,6 @@ const MANIFEST_ALL_PATTERNS = [
 const BRIDGE_SECRET = 'ab'.repeat(32)
 const EXTENSION_ID = 'studynative-test-extension'
 const EXTENSION_ORIGIN = `chrome-extension://${EXTENSION_ID}`
-const DEV_EXTENSION_ID = STUDYNATIVE_DEV_EXTENSION_ID
-const DEV_EXTENSION_ORIGIN = STUDYNATIVE_DEV_EXTENSION_ORIGIN
 const TEST_PROFILE_ID = 'test-profile-1234'
 const TEST_PROFILE_NAME = 'Test Chrome'
 const SCAN_ALARM = 'studynativeScan'
@@ -201,8 +195,10 @@ interface HarnessOptions {
   tabUrl?: string
   /** The localStorage entries the fake page returns for a storage read. */
   siteLocalStorage?: Record<string, string>
-  /** The build the fake Chrome reports: the release build unless set. */
+  /** The extension id the fake Chrome reports. */
   extensionId?: string
+  /** Which app environment (`prod` or `dev`) the unified extension targets. */
+  targetEnvironment?: 'prod' | 'dev'
   /**
    * The environment the fake bridge reports in its health answer.
    *
@@ -347,11 +343,14 @@ function createHarness(options: HarnessOptions = {}): Harness {
   const logs: LogEntry[] = []
   // The user pairs the extension by hand; the worker finds the code in the
   // local store. A harness without one cannot sign its requests.
+  const extensionEnvironment = options.targetEnvironment ?? 'prod'
+  const secretKey = extensionEnvironment === 'dev' ? 'bridgeSecretDev' : 'bridgeSecret'
   const storage = new Map<string, unknown>(
     Object.entries({
       profileId: TEST_PROFILE_ID,
       profileName: TEST_PROFILE_NAME,
-      ...(options.paired === false ? {} : { bridgeSecret: BRIDGE_SECRET }),
+      ...(extensionEnvironment === 'dev' ? { targetEnvironment: 'dev' } : {}),
+      ...(options.paired === false ? {} : { [secretKey]: BRIDGE_SECRET }),
       ...(options.storage ?? {})
     })
   )
@@ -386,7 +385,6 @@ function createHarness(options: HarnessOptions = {}): Harness {
   const bridgePortOption = options.bridgePort ?? null
   const permissionsThrow = options.permissionsThrow === true
   const extensionId = options.extensionId ?? EXTENSION_ID
-  const extensionEnvironment = extensionId === DEV_EXTENSION_ID ? 'dev' : 'prod'
   const healthEnvironment = options.healthEnvironment ?? extensionEnvironment
   let failingPackets = options.failPackets ?? 0
   let tooLargePackets = options.tooLargePackets ?? 0
@@ -1675,14 +1673,14 @@ describe('extension environment isolation', () => {
     expect(harness.packets).toHaveLength(2)
   })
 
-  it('scans only the dev ports in the dev build', async () => {
-    const harness = createHarness({ extensionId: DEV_EXTENSION_ID, bridgePort: 52012 })
+  it('scans only the dev ports when targeting dev', async () => {
+    const harness = createHarness({ targetEnvironment: 'dev', bridgePort: 52012 })
     await harness.settle()
 
     expect(portsOf(harness, HEALTH_PATH)).toEqual([52010, 52011, 52012])
 
     const call = callsTo(harness, SITE_LIST_PATH)[0]
-    expect(call?.headers['Origin']).toBe(DEV_EXTENSION_ORIGIN)
+    expect(call?.headers['Origin']).toBe(EXTENSION_ORIGIN)
     expect(call?.headers['x-studynative-environment']).toBe('dev')
     expect(harness.packets).toHaveLength(2)
   })
@@ -1707,13 +1705,13 @@ describe('extension environment isolation', () => {
     ).toBe(true)
   })
 
-  it('refuses a bridge that reports the release environment from the dev build', async () => {
-    const harness = createHarness({ extensionId: DEV_EXTENSION_ID, healthEnvironment: 'prod' })
+  it('refuses a bridge that reports the release environment when targeting dev', async () => {
+    const harness = createHarness({ targetEnvironment: 'dev', healthEnvironment: 'prod' })
     await harness.settle()
 
     expect(callsTo(harness, SITE_LIST_PATH)).toHaveLength(0)
     expect(harness.packets).toHaveLength(0)
-    // The dev build only looked at its own ports while it did so.
+    // Dev mode only looked at its own ports while it did so.
     expect(portsOf(harness, HEALTH_PATH).every((port) => port >= 52010 && port <= 52020)).toBe(true)
   })
 
@@ -1724,20 +1722,20 @@ describe('extension environment isolation', () => {
     expect(harness.packets).toHaveLength(2)
   })
 
-  it('does not accept an unidentified bridge in the dev build', async () => {
-    const harness = createHarness({ extensionId: DEV_EXTENSION_ID, healthEnvironment: 'legacy' })
+  it('does not accept an unidentified bridge when targeting dev', async () => {
+    const harness = createHarness({ targetEnvironment: 'dev', healthEnvironment: 'legacy' })
     await harness.settle()
 
     expect(harness.packets).toHaveLength(0)
   })
 
-  it('reconnects on its own after a worker restart in the dev build', async () => {
-    const first = createHarness({ extensionId: DEV_EXTENSION_ID, bridgePort: 52012 })
+  it('reconnects on its own after a worker restart in dev mode', async () => {
+    const first = createHarness({ targetEnvironment: 'dev', bridgePort: 52012 })
     await first.settle()
     expect(first.packets).toHaveLength(2)
 
     const second = createHarness({
-      extensionId: DEV_EXTENSION_ID,
+      targetEnvironment: 'dev',
       bridgePort: 52012,
       storage: Object.fromEntries(first.storage)
     })
@@ -1749,6 +1747,48 @@ describe('extension environment isolation', () => {
     expect(siteListCalls.every((entry) => entry.url.includes(':52012/'))).toBe(true)
     // The app did not change anything, so the sessions are not pushed again.
     expect(second.packets).toHaveLength(0)
+  })
+
+  it('switches between prod and dev while preserving each environment secret', async () => {
+    const harness = createHarness({
+      targetEnvironment: 'prod',
+      bridgePort: 52012,
+      healthEnvironment: 'dev',
+      storage: { bridgeSecretDev: BRIDGE_SECRET }
+    })
+    await harness.settle()
+    expect(harness.packets).toHaveLength(0)
+
+    const switched = await harness.message({
+      type: 'set_target_environment',
+      environment: 'dev'
+    })
+    await harness.settle()
+
+    expect(switched.success).toBe(true)
+    expect(switched.environment).toBe('dev')
+    expect(switched.paired).toBe(true)
+    expect(harness.storage.get('targetEnvironment')).toBe('dev')
+    expect(harness.packets).toHaveLength(2)
+  })
+
+  it('auto-detects and switches to dev when pairing with a dev code while on prod', async () => {
+    const harness = createHarness({
+      paired: false,
+      targetEnvironment: 'prod',
+      bridgePort: 52012,
+      healthEnvironment: 'dev'
+    })
+    await harness.settle()
+
+    const response = await harness.message({ type: 'pair', secret: BRIDGE_SECRET })
+
+    expect(response.success).toBe(true)
+    expect(response.environment).toBe('dev')
+    expect(response.switchedEnvironment).toBe(true)
+    expect(harness.storage.get('targetEnvironment')).toBe('dev')
+    expect(harness.storage.get('bridgeSecretDev')).toBe(BRIDGE_SECRET)
+    expect(harness.packets).toHaveLength(2)
   })
 })
 

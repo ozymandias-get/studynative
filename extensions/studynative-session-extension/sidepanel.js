@@ -204,10 +204,21 @@ async function renderSites() {
   else setStatus(TEXTS.someMissing)
 }
 
-async function readPairingCode() {
+async function readTargetEnvironment() {
   try {
-    const stored = await chrome.storage.local.get(['bridgeSecret'])
-    const code = stored ? stored.bridgeSecret : null
+    const stored = await chrome.storage.local.get(['targetEnvironment'])
+    return stored?.targetEnvironment === 'dev' ? 'dev' : 'prod'
+  } catch {
+    return 'prod'
+  }
+}
+
+async function readPairingCode(env) {
+  try {
+    const resolvedEnv = env === 'dev' || env === 'prod' ? env : await readTargetEnvironment()
+    const key = resolvedEnv === 'dev' ? 'bridgeSecretDev' : 'bridgeSecret'
+    const stored = await chrome.storage.local.get([key])
+    const code = stored ? stored[key] : null
     return isPairingCode(code) ? code.trim().toLowerCase() : null
   } catch {
     return null
@@ -232,6 +243,7 @@ async function render() {
 async function initializePanel() {
   try {
     initNavigation()
+    await initEnvironmentControls()
     await initProfileControls()
     await initPairingControls()
     await initImportControls()

@@ -31,3 +31,4 @@
 - Chrome profil dosyası düzeltmesinden sonra npm run build ve çalışma ağacı indeks denetimi geçti. Güncel Windows NSIS paketlemesi 12920 numaralı komut oturumunda başladı. Günlük profile-fix-win.log.
 - Profil kaydı düzeltmeli Windows NSIS paketlemesi geçti. ASAR içinde renderer, preload, PDF worker ve yeniden deneme içeren derlenmiş profil kaydı doğrulandı. Paketlenmiş StudyNative.exe geçici profilde açıldı ve pencere başlığı gözlendi. Kurulum çalıştırılmadı.
 - İzole araç ipucu testi geçti ve ref uyarısını yeniden üretmedi. Tam koşuda uyarı görüldü.
+- origin/master 5485fe2f ile birebir eşleşen izole çalışma ağacında sekiz hedefli dosyada 134/134 test geçti. Depo hijyeni, üretilen uzantı motoru ve bağımlılık bildirimleri denetimleri de geçti.

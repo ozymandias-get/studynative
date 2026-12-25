@@ -128,7 +128,7 @@ async function setProfileRevoked(revoked) {
   await persistState({ profileRevoked: revoked })
   // The removal must survive a browser restart, not only a worker restart.
   try {
-    await chrome.storage.local.set({ profileRevoked: revoked })
+    await chrome.storage.local.set({ [revokedStorageKeyFor(targetEnvironment)]: revoked })
   } catch (error) {
     console.warn(
       '[StudyNative Bridge] The revoked profile state could not be saved:',

@@ -1,65 +1,43 @@
 import {
   extensionIdForEnvironment,
   extensionNameForEnvironment,
-  STUDYNATIVE_DEV_EXTENSION_DESCRIPTION,
-  STUDYNATIVE_DEV_EXTENSION_PUBLIC_KEY,
   type StudyNativeEnvironment
 } from '../../../shared/constants/extensionRelease.js'
 
 /**
- * The two builds made from one extension source folder.
+ * Descriptor for the unified Chrome extension bundle prepared by the installer.
  *
- * The source folder `extensions/studynative-session-extension` stays the only copy
- * of the code. A build is produced by copying that folder and, for the
- * development build, replacing the manifest identity: the name, the description
- * and the public key whose hash becomes the Chrome extension id.
- *
- * Everything that has to differ between the running builds is derived from this
- * descriptor, so a folder can never be prepared with the identity of the other
- * build by accident.
+ * Both the release app (`prod`) and the development app (`dev`) prepare the
+ * same extension folder with the same manifest and pinned Chrome extension id.
+ * The two apps keep separate user data directories, separate port ranges, and
+ * separate pairing codes, so the single extension installed in Chrome can talk
+ * to either app without a second extension install.
  */
 export interface ExtensionVariant {
   environment: StudyNativeEnvironment
-  /** The id Chrome will derive from the manifest key. */
+  /** The id Chrome derives from the pinned manifest key. */
   extensionId: string
-  /** The name Chrome shows for this build. */
+  /** The name Chrome shows for the extension. */
   extensionName: string
   /** The folder Chrome loads, inside the app's user data directory. */
   folderName: string
-  /**
-   * The manifest the build is written with, or null when the source manifest is
-   * used unchanged.
-   */
-  manifestRewrite: 'dev' | null
-  /** The install marker of this build. The two builds never share one. */
+  /** Always null: the unified extension uses the source manifest unchanged. */
+  manifestRewrite: null
+  /** The install marker next to the target folder. */
   markerFileName: string
-  /** The staging and backup folders of this build, next to its target folder. */
+  /** The staging and backup folders next to the target folder. */
   stagingFolderName: string
   backupFolderName: string
 }
 
-const PROD_FOLDER = 'studynative-session-extension'
-const DEV_FOLDER = 'studynative-session-extension-dev'
+const EXTENSION_FOLDER = 'studynative-session-extension'
 
 export function resolveExtensionVariant(environment: StudyNativeEnvironment): ExtensionVariant {
-  if (environment === 'dev') {
-    return {
-      environment,
-      extensionId: extensionIdForEnvironment('dev'),
-      extensionName: extensionNameForEnvironment('dev'),
-      folderName: DEV_FOLDER,
-      manifestRewrite: 'dev',
-      markerFileName: '.install-dev.json',
-      stagingFolderName: '.install-staging-dev',
-      backupFolderName: '.install-backup-dev'
-    }
-  }
-
   return {
     environment,
-    extensionId: extensionIdForEnvironment('prod'),
-    extensionName: extensionNameForEnvironment('prod'),
-    folderName: PROD_FOLDER,
+    extensionId: extensionIdForEnvironment(environment),
+    extensionName: extensionNameForEnvironment(environment),
+    folderName: EXTENSION_FOLDER,
     manifestRewrite: null,
     // The marker, staging and backup names stay fixed so an update of an
     // existing install keeps finding its own files.
@@ -67,26 +45,4 @@ export function resolveExtensionVariant(environment: StudyNativeEnvironment): Ex
     stagingFolderName: '.install-staging',
     backupFolderName: '.install-backup'
   }
-}
-
-/**
- * The manifest of the development build, as deterministic text.
- *
- * Only the identity changes. Permissions, host permissions and the service
- * worker of the source are copied as they are, so the build is not a second
- * implementation with a second permission surface. The function is pure, so the
- * fingerprint of the prepared folder does not change between two installs that
- * copy the same source.
- */
-export function buildDevManifestText(
-  sourceManifest: Record<string, unknown>,
-  extensionName: string
-): string {
-  const manifest: Record<string, unknown> = {
-    ...sourceManifest,
-    name: extensionName,
-    description: STUDYNATIVE_DEV_EXTENSION_DESCRIPTION,
-    key: STUDYNATIVE_DEV_EXTENSION_PUBLIC_KEY
-  }
-  return `${JSON.stringify(manifest, null, 2)}\n`
 }

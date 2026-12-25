@@ -8,11 +8,7 @@ import { getErrnoCode, getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 import { type InspectedBundle, inspectExtensionBundle } from './extensionBundleInspector.js'
 import { ExtensionInstallError } from './extensionInstallError.js'
-import {
-  buildDevManifestText,
-  type ExtensionVariant,
-  resolveExtensionVariant
-} from './extensionVariant.js'
+import { type ExtensionVariant, resolveExtensionVariant } from './extensionVariant.js'
 
 /**
  * The folder name of the extension source inside the repository and the app.
@@ -126,15 +122,10 @@ export class BundledExtensionInstaller {
   }
 
   private async performInstall(): Promise<NativeMessagingExtensionInstallResult> {
-    // The development build is the source folder with another manifest. The
-    // rewrite is computed before anything is inspected, so the fingerprint and
-    // the key check below describe the folder Chrome will actually load.
-    const overrides = await this.buildManifestOverrides()
     const source = await inspectExtensionBundle(
       this.sourceDirectory,
       'not_found',
-      this.variant.extensionId,
-      overrides
+      this.variant.extensionId
     )
     const targetParent = path.dirname(this.targetDirectory)
     const markerPath = path.join(targetParent, this.variant.markerFileName)
@@ -168,7 +159,6 @@ export class BundledExtensionInstaller {
         dereference: false,
         verbatimSymlinks: true
       })
-      await this.writeManifestOverrides(stagingPath, overrides)
     } catch (error) {
       await this.removeTree(stagingPath)
       throw new ExtensionInstallError(
@@ -196,81 +186,6 @@ export class BundledExtensionInstaller {
 
     await this.commit(stagingPath, backupPath, markerPath, source)
     return { path: this.targetDirectory, version: source.version, refreshed: true }
-  }
-
-  /**
-   * The files of the prepared bundle whose content differs from the source.
-   *
-   * The release build uses the source folder as it is. The development build
-   * gets a generated manifest: a copy is not a second code base, and the public
-   * key in it is what gives the build its own stable Chrome id.
-   */
-  private async buildManifestOverrides(): Promise<Record<string, string>> {
-    if (this.variant.manifestRewrite === null) return {}
-
-    const manifestPath = path.join(this.sourceDirectory, 'manifest.json')
-    let raw: string
-    try {
-      raw = await fs.readFile(manifestPath, 'utf-8')
-    } catch {
-      throw new ExtensionInstallError(
-        'not_found',
-        `The bundled extension is missing at ${this.sourceDirectory}`
-      )
-    }
-
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(raw)
-    } catch {
-      throw new ExtensionInstallError('invalid_manifest', 'The extension manifest is not JSON')
-    }
-    if (!parsed || typeof parsed !== 'object') {
-      throw new ExtensionInstallError('invalid_manifest', 'The extension manifest is empty')
-    }
-
-    return {
-      'manifest.json': buildDevManifestText(
-        parsed as Record<string, unknown>,
-        this.variant.extensionName
-      )
-    }
-  }
-
-  /** Writes the generated files into the staging copy before it is validated. */
-  private async writeManifestOverrides(
-    stagingPath: string,
-    overrides: Record<string, string>
-  ): Promise<void> {
-    const stagingRoot = path.resolve(stagingPath)
-    for (const [relative, content] of Object.entries(overrides)) {
-      const segments = relative.split('/')
-      if (
-        relative.includes('\0') ||
-        relative.includes('\\') ||
-        segments.some((segment) => segment.length === 0 || segment === '.' || segment === '..') ||
-        path.isAbsolute(relative)
-      ) {
-        throw new ExtensionInstallError(
-          'invalid_manifest',
-          `The extension override path is unsafe: ${relative}`
-        )
-      }
-      const target = path.resolve(stagingRoot, ...segments)
-      const relativeTarget = path.relative(stagingRoot, target)
-      if (
-        relativeTarget.length === 0 ||
-        relativeTarget === '..' ||
-        relativeTarget.startsWith(`..${path.sep}`) ||
-        path.isAbsolute(relativeTarget)
-      ) {
-        throw new ExtensionInstallError(
-          'invalid_manifest',
-          `The extension override path escapes the staging folder: ${relative}`
-        )
-      }
-      await fs.writeFile(target, content, 'utf-8')
-    }
   }
 
   /**

@@ -4,12 +4,10 @@ import path from 'node:path'
 import vm from 'node:vm'
 
 import {
-  STUDYNATIVE_DEV_EXTENSION_ID,
-  STUDYNATIVE_DEV_EXTENSION_NAME,
-  STUDYNATIVE_DEV_EXTENSION_ORIGIN,
-  STUDYNATIVE_DEV_EXTENSION_PUBLIC_KEY,
   STUDYNATIVE_EXTENSION_ID,
   STUDYNATIVE_EXTENSION_ORIGIN,
+  extensionIdForEnvironment,
+  extensionNameForEnvironment,
   extensionOriginForEnvironment
 } from '../../../../shared/constants/extensionRelease.js'
 import { deriveExtensionIdFromKey } from '../../../features/native-messaging/nativeMessagingOrigin.js'
@@ -437,18 +435,16 @@ describe('extension side panel', () => {
     expect(`chrome-extension://${derived}`).toBe(STUDYNATIVE_EXTENSION_ORIGIN)
   })
 
-  it('pins a separate stable identity for the development build', () => {
-    // The dev build is the same source with another manifest key. The key is
-    // public and the id derived from it must never move: the dev source folder
-    // has to keep the same Chrome identity between two `npm run dev` runs.
-    const derived = deriveExtensionIdFromKey(STUDYNATIVE_DEV_EXTENSION_PUBLIC_KEY)
-    expect(derived).toBe(STUDYNATIVE_DEV_EXTENSION_ID)
-    expect(`chrome-extension://${derived}`).toBe(STUDYNATIVE_DEV_EXTENSION_ORIGIN)
-    expect(STUDYNATIVE_DEV_EXTENSION_ID).not.toBe(STUDYNATIVE_EXTENSION_ID)
-    expect(STUDYNATIVE_DEV_EXTENSION_NAME).toBe('StudyNative Site Session Bridge (Dev)')
-    // The bridge of each environment accepts exactly one of the two origins.
+  it('uses the same pinned extension identity for both prod and dev bridges', () => {
+    expect(extensionIdForEnvironment('prod')).toBe(STUDYNATIVE_EXTENSION_ID)
+    expect(extensionIdForEnvironment('dev')).toBe(STUDYNATIVE_EXTENSION_ID)
     expect(extensionOriginForEnvironment('prod')).toBe(STUDYNATIVE_EXTENSION_ORIGIN)
-    expect(extensionOriginForEnvironment('dev')).toBe(STUDYNATIVE_DEV_EXTENSION_ORIGIN)
+    expect(extensionOriginForEnvironment('dev')).toBe(STUDYNATIVE_EXTENSION_ORIGIN)
+    expect(extensionNameForEnvironment('prod')).toBe('StudyNative Site Session Bridge')
+    expect(extensionNameForEnvironment('dev')).toBe('StudyNative Site Session Bridge')
+    expect(panelHtml).toContain('env-prod-btn')
+    expect(panelHtml).toContain('env-dev-btn')
+    expect(panelHtml).toContain('env-badge')
   })
 
   it('keeps the identity of the extension', () => {

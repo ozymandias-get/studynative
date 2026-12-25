@@ -118,24 +118,23 @@ same staged transfer path as a manual pick.
 
 ## Develop against the extension
 
-1. Run `npm run dev`. The development app prepares its own folder under the
-   development user-data directory (`…/StudyNative Dev/extension/
-studynative-session-extension-dev`) on every start. The pinned extension key/id
-   stays stable, so Chrome keeps the same extension identity across reloads.
+1. Run `npm run dev`. Both the release app and the development app prepare the
+   same unified extension (`studynative-session-extension`) with the same pinned
+   Chrome extension id (`follalbajmbjmkejipfikekdiodbkggp`).
 2. Open **Settings → AI Platforms → Chrome Integration → Install extension**
-   in the development app and copy the reported path.
-3. Load that folder once in `chrome://extensions` (Developer mode → Load
-   unpacked). Chrome shows it as **StudyNative Site Session Bridge (Dev)**.
-4. Pair this build once with the development app's code. The release pairing is
-   untouched; the two builds keep separate secrets and separate Chrome storage.
+   and copy the reported path, then load that folder once in
+   `chrome://extensions` (Developer mode → Load unpacked). Chrome shows a single
+   **StudyNative Site Session Bridge** extension.
+3. Copy the development app's pairing code and paste it into the extension side
+   panel. The extension automatically detects the development bridge
+   (`52010–52020`), switches to **Dev** mode, and stores the dev secret
+   separately from the release secret (`51999–52009`).
+4. When both apps run side by side, use the **Uygulama / Dev** toggle in the
+   extension settings drawer to switch between them without re-pairing.
 5. After a source change, restart `npm run dev` so the folder is refreshed, then
    press **Reload** on the extension card in `chrome://extensions`. Chrome does
    not reload an unpacked extension by itself, and the app never installs
    anything silently.
-
-The development app never accepts the release extension, and the release app
-never accepts the development one. If both apps run, each extension keeps
-talking to its own app.
 
 ## More than one Chrome profile
 

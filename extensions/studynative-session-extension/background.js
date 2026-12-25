@@ -26,27 +26,48 @@ importScripts(
 
 const BRIDGE_HOST = '127.0.0.1'
 /**
- * The Chrome id of the development build.
+ * The loopback port ranges of the two StudyNative app environments.
  *
- * One source folder produces two extensions; the manifest key decides which id
- * Chrome derives, and the id is the only thing this worker has to know about
- * the build it runs in. The value is pinned in
- * `shared/constants/extensionRelease.ts` and re-derived from the dev public key
- * by the extension contract test.
+ * One unified Chrome extension talks to both the installed release app (`prod`)
+ * and the `npm run dev` app (`dev`). Keeping their port ranges disjoint lets
+ * both apps run side by side while the extension targets one environment at a
+ * time and keeps separate pairing codes for each.
  */
-const DEV_EXTENSION_ID = 'coonffpgfklpknbbkpilpcjjfjndheic'
-/** Which build this worker is: `prod` for the release extension, `dev` otherwise. */
-const EXTENSION_ENVIRONMENT = chrome.runtime.id === DEV_EXTENSION_ID ? 'dev' : 'prod'
-/**
- * The ports of this build.
- *
- * The release app listens on 51999-52009 and the development app on
- * 52010-52020 (see `electron/features/native-messaging/nativeMessagingTypes.ts`).
- * The ranges never overlap and a build never scans the range of the other one,
- * so two running apps cannot answer each other's extension.
- */
-const PORT_START = EXTENSION_ENVIRONMENT === 'dev' ? 52010 : 51999
-const PORT_END = EXTENSION_ENVIRONMENT === 'dev' ? 52020 : 52009
+const PROD_PORT_RANGE = { start: 51999, end: 52009 }
+const DEV_PORT_RANGE = { start: 52010, end: 52020 }
+const TARGET_ENVIRONMENT_KEY = 'targetEnvironment'
+/** Which StudyNative app environment this worker currently targets (`prod` or `dev`). */
+let targetEnvironment = 'prod'
+let PORT_START = PROD_PORT_RANGE.start
+let PORT_END = PROD_PORT_RANGE.end
+
+function normalizeEnvironment(value) {
+  return value === 'dev' ? 'dev' : 'prod'
+}
+
+function otherEnvironment(env) {
+  return env === 'dev' ? 'prod' : 'dev'
+}
+
+function portRangeForEnvironment(env) {
+  return env === 'dev' ? DEV_PORT_RANGE : PROD_PORT_RANGE
+}
+
+function secretStorageKeyFor(env = targetEnvironment) {
+  return env === 'dev' ? 'bridgeSecretDev' : 'bridgeSecret'
+}
+
+function revokedStorageKeyFor(env = targetEnvironment) {
+  return env === 'dev' ? 'profileRevokedDev' : 'profileRevoked'
+}
+
+function applyTargetEnvironmentRange(env) {
+  const normalized = normalizeEnvironment(env)
+  targetEnvironment = normalized
+  const range = portRangeForEnvironment(normalized)
+  PORT_START = range.start
+  PORT_END = range.end
+}
 const SCAN_INTERVAL_MS = 30000
 const SCAN_ALARM = 'studynativeScan'
 const HEARTBEAT_ALARM = 'studynativeHeartbeat'
@@ -101,6 +122,7 @@ const RETRY_DELAY_MS = 1000
  * header, so the shared secret only travels by the user's copy/paste.
  */
 const STORAGE_KEYS = [
+  TARGET_ENVIRONMENT_KEY,
   'bridgeSecret',
   'lastConfigVersion',
   'knownTargets',
@@ -279,13 +301,12 @@ async function persistProfileName(name) {
  * name is URL-encoded because it may contain Turkish characters, and HTTP
  * header values are not Unicode.
  */
-function baseHeaders() {
+function baseHeaders(env = targetEnvironment) {
   const headers = {
     'x-protocol-version': String(PROTOCOL_VERSION),
-    // Names the build, so the bridge can refuse an extension of the other
-    // environment even before it reads the request. The port range and the
-    // pinned origin already separate them; this is a third, independent check.
-    'x-studynative-environment': EXTENSION_ENVIRONMENT
+    // Names the target app environment, so a bridge of the other environment
+    // refuses the request even when both apps are running side by side.
+    'x-studynative-environment': normalizeEnvironment(env)
   }
   const origin = getExtensionOrigin()
   if (origin) headers['Origin'] = origin
@@ -332,7 +353,7 @@ async function ensureProfileIdentity() {
 async function applyActionIdentity() {
   if (!chrome.action) return
   try {
-    const build = EXTENSION_ENVIRONMENT === 'dev' ? ' (Dev)' : ''
+    const build = targetEnvironment === 'dev' ? ' (Dev)' : ''
     const revoked = isProfileRevoked ? " — StudyNative'den kaldırıldı" : ''
     const title = profileName
       ? `StudyNative Site Sessions${build} — ${profileName}${revoked}`
@@ -341,10 +362,10 @@ async function applyActionIdentity() {
     const badge = [...profileName.replaceAll(/\s+/g, '')].slice(0, 4).join('').toUpperCase()
     await chrome.action.setBadgeText({ text: badge })
     if (chrome.action.setBadgeBackgroundColor) {
-      // A different badge colour makes the two loaded builds tell apart at a
-      // glance in the toolbar.
+      // A different badge colour shows at a glance whether the extension is
+      // currently targeting the release app or the development app.
       await chrome.action.setBadgeBackgroundColor({
-        color: EXTENSION_ENVIRONMENT === 'dev' ? '#0ea5e9' : '#4f46e5'
+        color: targetEnvironment === 'dev' ? '#0ea5e9' : '#4f46e5'
       })
     }
   } catch (error) {
@@ -406,84 +427,102 @@ function normalizeTargets(value) {
  * configuration and would push its cookies on every single poll.
  */
 async function readPersistedState() {
-  const area = storageArea()
-  if (!area) return
-  let hasSessionSecret = false
+  // Read the persisted target environment first so the port range and
+  // per-environment credentials are known before session state is restored.
   try {
-    const stored = await area.get(STORAGE_KEYS)
-    if (!stored) return
-    if (typeof stored.bridgeSecret === 'string' && stored.bridgeSecret) {
-      bridgeSecret = stored.bridgeSecret
-      hasSessionSecret = true
-    }
-    if (typeof stored.lastConfigVersion === 'number') {
-      lastConfigVersion = stored.lastConfigVersion
-    }
-    if (Array.isArray(stored.knownTargets)) {
-      knownTargets = normalizeTargets(stored.knownTargets)
-    }
-    if (typeof stored.bridgePort === 'number') {
-      bridgePort = stored.bridgePort
-    }
-    // The running bridge this worker last talked to. Without this, every
-    // service-worker restart looks like a brand-new bridge and re-pushes every
-    // session, even though the app never changed.
-    if (typeof stored.bridgeInstanceId === 'string') {
-      bridgeInstanceId = stored.bridgeInstanceId
-    }
-    if (Array.isArray(stored.pendingSiteIds)) {
-      pendingSiteIds = new Set(stored.pendingSiteIds.filter((id) => typeof id === 'string'))
-    }
-    // A cookie change that was queued before the worker was killed is still
-    // waiting: the next send that reaches the app applies it.
-    if (Array.isArray(stored.pendingChangedDomains)) {
-      for (const domain of stored.pendingChangedDomains) {
-        if (typeof domain === 'string' && domain) changedDomains.add(domain)
-      }
-    }
-    if (stored.pairingInvalid === true) {
-      isPairingInvalid = true
-    }
-    if (Array.isArray(stored.tooLargeSiteIds)) {
-      tooLargeSiteIds = new Set(stored.tooLargeSiteIds.filter((id) => typeof id === 'string'))
-    }
-    if (typeof stored.outdatedState === 'string') {
-      outdatedState = stored.outdatedState
-    }
-    if (typeof stored.lastSelectedProfileId === 'string') {
-      lastSelectedProfileId = stored.lastSelectedProfileId
-    }
-    if (typeof stored.lastSelectionVersion === 'number') {
-      lastSelectionVersion = stored.lastSelectionVersion
-    }
-    if (stored.profileRevoked === true) {
-      isProfileRevoked = true
-    }
-    if (Array.isArray(stored[SELECTOR_SITES_KEY])) {
-      selectorSites = normalizeSelectorSites(stored[SELECTOR_SITES_KEY])
-    }
-    if (Array.isArray(stored[SELECTOR_SESSIONS_KEY])) {
-      selectorSessions = normalizeSelectorSessions(stored[SELECTOR_SESSIONS_KEY])
-    }
-    if (
-      stored[SELECTOR_LAST_OUTCOME_KEY] &&
-      typeof stored[SELECTOR_LAST_OUTCOME_KEY] === 'object'
-    ) {
-      selectorLastOutcome = stored[SELECTOR_LAST_OUTCOME_KEY]
-    }
+    const envStored = await chrome.storage.local.get([TARGET_ENVIRONMENT_KEY])
+    applyTargetEnvironmentRange(envStored?.[TARGET_ENVIRONMENT_KEY])
   } catch (error) {
-    console.warn('[StudyNative Bridge] The saved state could not be read:', errorMessage(error))
+    console.warn(
+      '[StudyNative Bridge] The target environment could not be read:',
+      errorMessage(error)
+    )
+    applyTargetEnvironmentRange('prod')
+  }
+  await applyActionIdentity()
+
+  const area = storageArea()
+  let hasSessionSecret = false
+  if (area) {
+    try {
+      const stored = await area.get(STORAGE_KEYS)
+      const storedEnv =
+        stored && stored[TARGET_ENVIRONMENT_KEY] !== undefined
+          ? normalizeEnvironment(stored[TARGET_ENVIRONMENT_KEY])
+          : 'prod'
+      if (stored && storedEnv === targetEnvironment) {
+        if (typeof stored.bridgeSecret === 'string' && stored.bridgeSecret) {
+          bridgeSecret = stored.bridgeSecret
+          hasSessionSecret = true
+        }
+        if (typeof stored.lastConfigVersion === 'number') {
+          lastConfigVersion = stored.lastConfigVersion
+        }
+        if (Array.isArray(stored.knownTargets)) {
+          knownTargets = normalizeTargets(stored.knownTargets)
+        }
+        if (typeof stored.bridgePort === 'number') {
+          bridgePort = stored.bridgePort
+        }
+        // The running bridge this worker last talked to. Without this, every
+        // service-worker restart looks like a brand-new bridge and re-pushes every
+        // session, even though the app never changed.
+        if (typeof stored.bridgeInstanceId === 'string') {
+          bridgeInstanceId = stored.bridgeInstanceId
+        }
+        if (Array.isArray(stored.pendingSiteIds)) {
+          pendingSiteIds = new Set(stored.pendingSiteIds.filter((id) => typeof id === 'string'))
+        }
+        // A cookie change that was queued before the worker was killed is still
+        // waiting: the next send that reaches the app applies it.
+        if (Array.isArray(stored.pendingChangedDomains)) {
+          for (const domain of stored.pendingChangedDomains) {
+            if (typeof domain === 'string' && domain) changedDomains.add(domain)
+          }
+        }
+        if (stored.pairingInvalid === true) {
+          isPairingInvalid = true
+        }
+        if (Array.isArray(stored.tooLargeSiteIds)) {
+          tooLargeSiteIds = new Set(stored.tooLargeSiteIds.filter((id) => typeof id === 'string'))
+        }
+        if (typeof stored.outdatedState === 'string') {
+          outdatedState = stored.outdatedState
+        }
+        if (typeof stored.lastSelectedProfileId === 'string') {
+          lastSelectedProfileId = stored.lastSelectedProfileId
+        }
+        if (typeof stored.lastSelectionVersion === 'number') {
+          lastSelectionVersion = stored.lastSelectionVersion
+        }
+        if (stored.profileRevoked === true) {
+          isProfileRevoked = true
+        }
+        if (Array.isArray(stored[SELECTOR_SITES_KEY])) {
+          selectorSites = normalizeSelectorSites(stored[SELECTOR_SITES_KEY])
+        }
+        if (Array.isArray(stored[SELECTOR_SESSIONS_KEY])) {
+          selectorSessions = normalizeSelectorSessions(stored[SELECTOR_SESSIONS_KEY])
+        }
+        if (
+          stored[SELECTOR_LAST_OUTCOME_KEY] &&
+          typeof stored[SELECTOR_LAST_OUTCOME_KEY] === 'object'
+        ) {
+          selectorLastOutcome = stored[SELECTOR_LAST_OUTCOME_KEY]
+        }
+      }
+    } catch (error) {
+      console.warn('[StudyNative Bridge] The saved state could not be read:', errorMessage(error))
+    }
   }
   // Preferences and the pairing code survive browser restarts; transient
   // bridge state does not.
   try {
-    const preferences = await chrome.storage.local.get([
-      'autoSync',
-      'bridgeSecret',
-      'profileRevoked'
-    ])
+    const secretKey = secretStorageKeyFor(targetEnvironment)
+    const revokedKey = revokedStorageKeyFor(targetEnvironment)
+    const preferences = await chrome.storage.local.get(['autoSync', secretKey, revokedKey])
     isAutoSyncEnabled = preferences.autoSync !== false
-    if (preferences.profileRevoked === true) {
+    if (preferences[revokedKey] === true) {
       isProfileRevoked = true
     }
     // The session copy is the most recent one: the same worker wrote it after
@@ -491,12 +530,8 @@ async function readPersistedState() {
     // copy is the fallback for a browser restart, when the session store is
     // empty. A local write that failed after a verified pairing must not make
     // its old code win over the verified one.
-    if (
-      !hasSessionSecret &&
-      typeof preferences.bridgeSecret === 'string' &&
-      preferences.bridgeSecret
-    ) {
-      bridgeSecret = preferences.bridgeSecret
+    if (!hasSessionSecret && typeof preferences[secretKey] === 'string' && preferences[secretKey]) {
+      bridgeSecret = preferences[secretKey]
     }
   } catch (error) {
     console.warn(
@@ -507,6 +542,89 @@ async function readPersistedState() {
   // The wake-up listens for the sites of the saved list until the app names
   // its own list.
   applyWakeUpFilter()
+}
+
+/**
+ * Switches which StudyNative app environment (`prod` or `dev`) this unified
+ * extension targets, loading that environment's own saved pairing code and
+ * clearing transient connection state from the other app.
+ */
+async function switchTargetEnvironment(nextEnv, options = {}) {
+  const normalized = normalizeEnvironment(nextEnv)
+  applyTargetEnvironmentRange(normalized)
+  try {
+    await chrome.storage.local.set({ [TARGET_ENVIRONMENT_KEY]: normalized })
+  } catch (error) {
+    console.warn(
+      '[StudyNative Bridge] The target environment could not be saved:',
+      errorMessage(error)
+    )
+  }
+
+  const secretKey = secretStorageKeyFor(normalized)
+  const revokedKey = revokedStorageKeyFor(normalized)
+  let nextSecret = null
+  let nextRevoked = false
+  try {
+    const stored = await chrome.storage.local.get([secretKey, revokedKey])
+    if (typeof stored?.[secretKey] === 'string' && stored[secretKey]) {
+      nextSecret = stored[secretKey]
+    }
+    nextRevoked = stored?.[revokedKey] === true
+  } catch (error) {
+    console.warn(
+      '[StudyNative Bridge] The environment credentials could not be read:',
+      errorMessage(error)
+    )
+  }
+
+  isConnected = false
+  bridgeSecret = nextSecret
+  isProfileRevoked = nextRevoked
+  isPairingInvalid = false
+  bridgePort = null
+  bridgeInstanceId = null
+  lastConfigVersion = null
+  knownTargets = []
+  pendingSiteIds = new Set()
+  tooLargeSiteIds = new Set()
+  outdatedState = null
+  lastSelectedProfileId = null
+  lastSelectionVersion = null
+  lastSelectionWasSource = null
+  lastPush = null
+  selectorSites = []
+  selectorSupported = null
+  siteRetryAttempts = new Map()
+
+  await persistState({
+    [TARGET_ENVIRONMENT_KEY]: normalized,
+    bridgeSecret: nextSecret,
+    profileRevoked: nextRevoked,
+    pairingInvalid: false,
+    bridgePort: null,
+    bridgeInstanceId: null,
+    lastConfigVersion: null,
+    knownTargets: [],
+    pendingSiteIds: [],
+    tooLargeSiteIds: [],
+    outdatedState: null,
+    lastSelectedProfileId: null,
+    lastSelectionVersion: null,
+    [SELECTOR_SITES_KEY]: []
+  })
+
+  applyWakeUpFilter()
+  await applyActionIdentity()
+
+  if (options.skipScan === true) return
+  if (isProfileRevoked) {
+    await enterRevokedMode()
+  } else if (bridgeSecret) {
+    await scanForBridge({ force: true })
+  } else {
+    await enterScanMode()
+  }
 }
 
 async function persistState(values) {
@@ -697,6 +815,8 @@ function applyWakeUpFilter() {
 
 /** Message types only the extension's own panel may invoke. */
 const EXTENSION_ONLY_MESSAGE_TYPES = new Set([
+  'get_target_environment',
+  'set_target_environment',
   'set_auto_sync',
   'sync_now',
   'set_profile_name',
@@ -763,6 +883,39 @@ if (chrome.runtime?.onMessage?.addListener) {
         ...(message?.type === 'set_auto_sync' ? { settingsSaved: false } : {})
       })
       return false
+    }
+    if (message?.type === 'get_target_environment') {
+      stateReady
+        .then(() =>
+          sendResponse({
+            success: true,
+            environment: targetEnvironment,
+            paired: Boolean(bridgeSecret),
+            revoked: isProfileRevoked
+          })
+        )
+        .catch((error) => sendResponse({ success: false, error: errorMessage(error) }))
+      return true
+    }
+    if (message?.type === 'set_target_environment') {
+      const nextEnv = normalizeEnvironment(message.environment)
+      stateReady
+        .then(() =>
+          runPairing(async () => {
+            await switchTargetEnvironment(nextEnv)
+            return {
+              success: true,
+              environment: targetEnvironment,
+              paired: Boolean(bridgeSecret),
+              revoked: isProfileRevoked
+            }
+          })
+        )
+        .then(
+          (response) => sendResponse(response),
+          (error) => sendResponse({ success: false, error: errorMessage(error) })
+        )
+      return true
     }
     if (message?.type === 'set_auto_sync') {
       const isEnabled = message.enabled === true
@@ -867,56 +1020,86 @@ if (chrome.runtime?.onMessage?.addListener) {
             // not the same success.
             isPairingInFlight = true
             try {
-              let result = await scanForBridge({
-                force: true,
-                probe: true,
-                resync: true,
-                secret: code
-              })
-              let hasBeenRepaired = false
-              let isRepairedSettingsSaved = true
-              if (result === SYNC_REVOKED) {
-                // The app removed this profile. A normal request cannot clear
-                // that; the explicit pair the user started repairs it first.
-                const repair = await repairRevokedProfile(code)
-                if (repair.outcome === 'unauthorized') {
-                  return { success: false, error: 'invalid_code' }
-                }
-                if (repair.outcome !== 'ok') {
-                  return { success: false, error: 'repair_failed' }
-                }
-                hasBeenRepaired = true
-                isRepairedSettingsSaved = repair.settingsSaved !== false
-                result = await scanForBridge({
+              const pairCurrentEnvironment = async () => {
+                let result = await scanForBridge({
                   force: true,
+                  probe: true,
                   resync: true,
                   secret: code
                 })
+                let hasBeenRepaired = false
+                let isRepairedSettingsSaved = true
+                if (result === SYNC_REVOKED) {
+                  // The app removed this profile. A normal request cannot clear
+                  // that; the explicit pair the user started repairs it first.
+                  const repair = await repairRevokedProfile(code)
+                  if (repair.outcome === 'unauthorized') {
+                    return { ok: false, error: 'invalid_code' }
+                  }
+                  if (repair.outcome !== 'ok') {
+                    return { ok: false, error: 'repair_failed' }
+                  }
+                  hasBeenRepaired = true
+                  isRepairedSettingsSaved = repair.settingsSaved !== false
+                  result = await scanForBridge({
+                    force: true,
+                    resync: true,
+                    secret: code
+                  })
+                  if (result === SYNC_UNAUTHORIZED) {
+                    return { ok: false, error: 'invalid_code' }
+                  }
+                  if (result === SYNC_UNREACHABLE) {
+                    return { ok: false, error: 'bridge_unreachable' }
+                  }
+                }
                 if (result === SYNC_UNAUTHORIZED) {
-                  // The repair is already committed on the app side; keep the
-                  // extension's repaired local state so the two never diverge.
-                  // The failed scan only tells the user to pair with the
-                  // current code again.
-                  return { success: false, error: 'invalid_code' }
+                  return { ok: false, error: 'invalid_code' }
                 }
                 if (result === SYNC_UNREACHABLE) {
-                  return { success: false, error: 'bridge_unreachable' }
+                  return { ok: false, error: 'bridge_unreachable' }
+                }
+                const settingsSaved = hasBeenRepaired
+                  ? isRepairedSettingsSaved
+                  : await rememberSecret(code)
+                return {
+                  ok: true,
+                  result,
+                  settingsSaved,
+                  repaired: hasBeenRepaired
                 }
               }
-              if (result === SYNC_UNAUTHORIZED) {
-                return { success: false, error: 'invalid_code' }
+
+              let outcome = await pairCurrentEnvironment()
+              let switchedEnvironment = false
+              if (
+                !outcome.ok &&
+                (outcome.error === 'invalid_code' || outcome.error === 'bridge_unreachable')
+              ) {
+                // If the user pasted a pairing code belonging to the other
+                // environment (e.g. Dev while on Prod), detect it without
+                // disturbing the current environment first, then switch.
+                const altEnv = otherEnvironment(targetEnvironment)
+                const altProbe = await probeBridgeForEnvironment(code, altEnv)
+                if (altProbe === 'ok' || altProbe === 'revoked') {
+                  await switchTargetEnvironment(altEnv, { skipScan: true })
+                  switchedEnvironment = true
+                  outcome = await pairCurrentEnvironment()
+                } else if (altProbe === 'unauthorized' && outcome.error === 'bridge_unreachable') {
+                  outcome = { ok: false, error: 'invalid_code' }
+                }
               }
-              if (result === SYNC_UNREACHABLE) {
-                return { success: false, error: 'bridge_unreachable' }
+
+              if (!outcome.ok) {
+                return { success: false, error: outcome.error }
               }
-              const settingsSaved = hasBeenRepaired
-                ? isRepairedSettingsSaved
-                : await rememberSecret(code)
               return {
                 success: true,
-                result,
-                settingsSaved,
-                repaired: hasBeenRepaired,
+                result: outcome.result,
+                settingsSaved: outcome.settingsSaved,
+                repaired: outcome.repaired,
+                environment: targetEnvironment,
+                switchedEnvironment,
                 // Pairing worked, but the app intends to import from another
                 // Chrome profile. The popup tells the user to select this one.
                 notSelected: lastSelectionWasSource === false

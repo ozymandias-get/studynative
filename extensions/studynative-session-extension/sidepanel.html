@@ -13,7 +13,10 @@
       <div class="header-left">
         <img src="icons/icon48.png" alt="" class="app-icon" width="26" height="26" />
         <div class="header-identity">
-          <h1 class="app-title">StudyNative</h1>
+          <div class="app-title-row">
+            <h1 class="app-title">StudyNative</h1>
+            <span id="env-badge" class="env-badge" hidden>Dev</span>
+          </div>
           <p id="profile-label" class="profile-label">Bu Chrome profili: Chrome</p>
         </div>
       </div>
@@ -59,6 +62,35 @@
       aria-label="Bağlantı ve profil ayarları"
       hidden
     >
+      <div class="settings-section">
+        <div class="pair-header">
+          <span class="field-label">Hedef uygulama</span>
+          <div id="env-switch" class="env-switch" role="group" aria-label="Hedef uygulama">
+            <button
+              id="env-prod-btn"
+              type="button"
+              class="env-switch-btn"
+              data-env="prod"
+              aria-pressed="true"
+            >
+              Uygulama
+            </button>
+            <button
+              id="env-dev-btn"
+              type="button"
+              class="env-switch-btn"
+              data-env="dev"
+              aria-pressed="false"
+            >
+              Dev
+            </button>
+          </div>
+        </div>
+        <div id="env-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
+      </div>
+
+      <hr class="settings-divider" />
+
       <div class="settings-section">
         <div class="pair-header">
           <label for="pairing-code-input" class="field-label">StudyNative eşleştirmesi</label>

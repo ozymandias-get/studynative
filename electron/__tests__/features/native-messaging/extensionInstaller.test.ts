@@ -24,8 +24,8 @@ vi.mock('electron', () => ({
 }))
 
 import {
-  STUDYNATIVE_DEV_EXTENSION_ID,
-  STUDYNATIVE_DEV_EXTENSION_NAME
+  extensionNameForEnvironment,
+  STUDYNATIVE_EXTENSION_ID
 } from '../../../../shared/constants/extensionRelease.js'
 import {
   BundledExtensionInstaller,
@@ -106,10 +106,7 @@ describe('BundledExtensionInstaller', () => {
     return new BundledExtensionInstaller({ sourceDirectory, targetDirectory, appVersion })
   }
 
-  function devInstaller(
-    appVersion = '7.5.2',
-    target = path.join(root, 'user-data', 'extension', 'studynative-session-extension-dev')
-  ): BundledExtensionInstaller {
+  function devInstaller(appVersion = '7.5.2', target = targetDirectory): BundledExtensionInstaller {
     return new BundledExtensionInstaller({
       sourceDirectory,
       targetDirectory: target,
@@ -434,113 +431,83 @@ describe('BundledExtensionInstaller', () => {
     appState.isPackaged = false
   })
 
-  describe('the development build', () => {
-    function devTarget(): string {
-      return path.join(root, 'user-data', 'extension', 'studynative-session-extension-dev')
+  describe('the development environment', () => {
+    function unifiedTarget(): string {
+      return path.join(root, 'user-data', 'extension', 'studynative-session-extension')
     }
 
-    it('writes the dev identity into its own folder and keeps the source code', async () => {
+    it('prepares the unified extension identity for dev without rewriting the manifest', async () => {
       const result = await devInstaller().install()
 
-      expect(result).toMatchObject({ path: devTarget(), version: '1.4.0', refreshed: true })
+      expect(result).toMatchObject({ path: unifiedTarget(), version: '1.4.0', refreshed: true })
 
       const manifest = JSON.parse(
-        await fs.readFile(path.join(devTarget(), 'manifest.json'), 'utf-8')
+        await fs.readFile(path.join(unifiedTarget(), 'manifest.json'), 'utf-8')
       ) as { name: string; key: string; permissions: string[]; host_permissions: string[] }
-      expect(manifest.name).toBe(STUDYNATIVE_DEV_EXTENSION_NAME)
-      expect(deriveExtensionIdFromKey(manifest.key)).toBe(STUDYNATIVE_DEV_EXTENSION_ID)
+      expect(manifest.name).toBe(extensionNameForEnvironment('dev'))
+      expect(deriveExtensionIdFromKey(manifest.key)).toBe(STUDYNATIVE_EXTENSION_ID)
 
-      // The build is the same code and the same permission surface as the
-      // release one.
       const sourceManifest = JSON.parse(
         await fs.readFile(path.join(sourceDirectory, 'manifest.json'), 'utf-8')
       ) as { permissions: string[]; host_permissions: string[] }
       expect(manifest.permissions).toEqual(sourceManifest.permissions)
       expect(manifest.host_permissions).toEqual(sourceManifest.host_permissions)
-      await expect(fs.readFile(path.join(devTarget(), 'background.js'), 'utf-8')).resolves.toBe(
+      await expect(fs.readFile(path.join(unifiedTarget(), 'background.js'), 'utf-8')).resolves.toBe(
         '// background\n'
       )
-      expect(await exists(path.join(root, 'user-data', 'extension', '.install-dev.json'))).toBe(
-        true
-      )
+      expect(await exists(path.join(root, 'user-data', 'extension', '.install.json'))).toBe(true)
     })
 
-    it('does not copy again when the prepared dev build did not change', async () => {
+    it('does not copy again when the prepared extension did not change', async () => {
       await devInstaller().install()
       const copy = vi.spyOn(fs, 'cp')
 
       const second = await devInstaller().install()
 
       expect(second.refreshed).toBe(false)
-      // The generated manifest takes part in the fingerprint, so an unchanged
-      // source must not churn the folder Chrome has loaded.
       expect(copy).not.toHaveBeenCalled()
     })
 
-    it('refreshes the dev build when only a source file changed', async () => {
+    it('refreshes the extension when only a source file changed', async () => {
       await devInstaller().install()
       await writeExtension(sourceDirectory, { background: '// changed worker\n' })
 
       const result = await devInstaller().install()
 
       expect(result.refreshed).toBe(true)
-      await expect(fs.readFile(path.join(devTarget(), 'background.js'), 'utf-8')).resolves.toBe(
+      await expect(fs.readFile(path.join(unifiedTarget(), 'background.js'), 'utf-8')).resolves.toBe(
         '// changed worker\n'
       )
     })
 
-    it('leaves the release install untouched and the other way round', async () => {
-      await installer().install()
-      const releaseBefore = await readTarget('background.js')
-      await devInstaller().install()
-
-      // A source change refreshes only the build that is asked for.
-      await writeExtension(sourceDirectory, { background: '// new worker\n' })
-      await devInstaller().install()
-
-      await expect(readTarget('background.js')).resolves.toBe(releaseBefore)
-      await expect(fs.readFile(path.join(devTarget(), 'background.js'), 'utf-8')).resolves.toBe(
-        '// new worker\n'
-      )
-
-      // A release refresh does not touch the development folder either.
-      await installer().install()
-      await expect(fs.readFile(path.join(devTarget(), 'background.js'), 'utf-8')).resolves.toBe(
-        '// new worker\n'
-      )
-      expect(await exists(path.join(root, 'user-data', 'extension', '.install-dev-backup'))).toBe(
-        false
-      )
-    })
-
-    it('reports the dev version from the manifest of the prepared copy', async () => {
+    it('reports the version from the manifest of the prepared copy', async () => {
       const result = await devInstaller().install()
       const marker = JSON.parse(
-        await fs.readFile(path.join(root, 'user-data', 'extension', '.install-dev.json'), 'utf-8')
+        await fs.readFile(path.join(root, 'user-data', 'extension', '.install.json'), 'utf-8')
       ) as { extensionVersion: string }
 
       expect(result.version).toBe('1.4.0')
       expect(marker.extensionVersion).toBe('1.4.0')
     })
 
-    it('prepares the real source folder as a loadable dev build', async () => {
+    it('prepares the real source folder as the unified loadable extension', async () => {
       const dev = new BundledExtensionInstaller({ environment: 'dev' })
 
       const result = await dev.install()
 
       expect(result.path).toBe(
-        path.join(appState.userData, 'extension', 'studynative-session-extension-dev')
+        path.join(appState.userData, 'extension', 'studynative-session-extension')
       )
       const manifest = JSON.parse(
         await fs.readFile(path.join(result.path, 'manifest.json'), 'utf-8')
       ) as { name: string; version: string; key: string; background: { service_worker: string } }
-      expect(manifest.name).toBe(STUDYNATIVE_DEV_EXTENSION_NAME)
+      expect(manifest.name).toBe(extensionNameForEnvironment('dev'))
       expect(manifest.version).toBe('1.7.0')
-      expect(deriveExtensionIdFromKey(manifest.key)).toBe(STUDYNATIVE_DEV_EXTENSION_ID)
+      expect(deriveExtensionIdFromKey(manifest.key)).toBe(STUDYNATIVE_EXTENSION_ID)
       expect(manifest.background.service_worker).toBe('background.js')
       await expect(
         fs.readFile(path.join(result.path, 'background.js'), 'utf-8')
-      ).resolves.toContain('DEV_EXTENSION_ID')
+      ).resolves.toContain('TARGET_ENVIRONMENT_KEY')
     })
   })
 })

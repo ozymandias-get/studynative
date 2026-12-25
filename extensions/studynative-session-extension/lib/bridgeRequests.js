@@ -61,10 +61,10 @@ async function classifyBridgeAuthRefusal(response, parsedBody) {
  * one it holds, and every other failure means the request itself did not go
  * through.
  */
-async function requestSiteList(port, secret) {
+async function requestSiteList(port, secret, env = targetEnvironment) {
   const signingSecret = requestSecret(secret)
   try {
-    const headers = baseHeaders()
+    const headers = baseHeaders(env)
     if (signingSecret) {
       headers['x-hmac-signature'] = await computeHmac(signingPayload(SITE_LIST_PATH), signingSecret)
     }
@@ -141,14 +141,15 @@ async function requestSiteList(port, secret) {
  * paired with, and refusing it would break that install for no security gain —
  * the port range, the pinned origin and the HMAC still hold.
  */
-function acceptsBridgeEnvironment(value, protocolVersion) {
-  if (value === EXTENSION_ENVIRONMENT) return true
+function acceptsBridgeEnvironment(value, protocolVersion, env = targetEnvironment) {
+  const expected = normalizeEnvironment(env)
+  if (value === expected) return true
   // A release bridge installed before the environment field existed may omit
   // it only while it still speaks a legacy/current protocol. Once the
   // protocol advances, an unidentified bridge is refused.
   if (
     value === undefined &&
-    EXTENSION_ENVIRONMENT === 'prod' &&
+    expected === 'prod' &&
     Number.isInteger(protocolVersion) &&
     protocolVersion <= PROTOCOL_VERSION
   ) {
@@ -165,11 +166,11 @@ function acceptsBridgeEnvironment(value, protocolVersion) {
  * does not answer is simply not the bridge, so a failed request is not worth a
  * warning.
  */
-async function fetchHealth(port, timeoutMs = 2000) {
+async function fetchHealth(port, timeoutMs = 2000, env = targetEnvironment) {
   try {
     const response = await fetch(`http://${BRIDGE_HOST}:${port}${HEALTH_PATH}`, {
       method: 'GET',
-      headers: baseHeaders(),
+      headers: baseHeaders(env),
       signal: AbortSignal.timeout(Math.max(1, timeoutMs))
     })
     if (!response.ok) {
@@ -183,7 +184,7 @@ async function fetchHealth(port, timeoutMs = 2000) {
     }
     const data = await response.json()
     if (!data || data.status !== 'ok') return null
-    if (!acceptsBridgeEnvironment(data.environment, data.protocolVersion)) {
+    if (!acceptsBridgeEnvironment(data.environment, data.protocolVersion, env)) {
       // Another app listens here: not ours, whatever the port says.
       console.warn(
         '[StudyNative Bridge] Ignored a bridge of the',
@@ -297,17 +298,36 @@ async function repairRevokedProfile(secret) {
 }
 
 /**
- * Stores the code the user pasted into the popup.
- *
- * The local store keeps it across browser restarts; the session store keeps
- * the running worker's quick copy. The app's site list is only readable with
- * this code.
+ * Probes whether a candidate pairing code belongs to a specific environment's
+ * running bridge without mutating the worker's active environment or secrets.
  */
-async function rememberSecret(secret) {
+async function probeBridgeForEnvironment(secret, env) {
+  const range = portRangeForEnvironment(env)
+  let sawUnauthorized = false
+  for (let port = range.start; port <= range.end; port++) {
+    const health = await fetchHealth(port, 2000, env)
+    if (!health) continue
+    if (health[PROFILE_REVOKED_ERROR] === true) return 'revoked'
+    const request = await requestSiteList(port, secret, env)
+    if (request.outcome === 'ok') return 'ok'
+    if (request.outcome === 'revoked') return 'revoked'
+    if (request.outcome === 'unauthorized') sawUnauthorized = true
+  }
+  return sawUnauthorized ? 'unauthorized' : 'unreachable'
+}
+
+/**
+ * Stores the code the user pasted into the popup for the active environment.
+ *
+ * The local store keeps separate codes for `prod` and `dev` across browser
+ * restarts; the session store keeps the running worker's quick copy.
+ */
+async function rememberSecret(secret, env = targetEnvironment) {
+  const storageKey = secretStorageKeyFor(env)
   bridgeSecret = secret
-  await persistState({ bridgeSecret: secret })
+  await persistState({ [TARGET_ENVIRONMENT_KEY]: normalizeEnvironment(env), bridgeSecret: secret })
   try {
-    await chrome.storage.local.set({ bridgeSecret: secret })
+    await chrome.storage.local.set({ [storageKey]: secret })
     return true
   } catch (error) {
     console.warn('[StudyNative Bridge] The pairing code could not be saved:', errorMessage(error))
