@@ -62,10 +62,14 @@
     /*
      * Neutral control fill. Kept one step above `overlay` so listbox/menu
      * hover painted with `bg-default` stays visible on pure black.
+     * HeroUI 3.2.9 paints tabs and secondary fields with `--fill`, so map it
+     * to the same palette instead of falling back to its translucent default.
      */
     --default: oklch(0.215 0.005 285.8);
     --default-foreground: var(--foreground);
     --default-hover: oklch(0.25 0.006 285.8);
+    --fill: var(--default);
+    --fill-hover: var(--default-hover);
 
     /* Fields */
     --field-background: oklch(0.132 0.003 285.8);
