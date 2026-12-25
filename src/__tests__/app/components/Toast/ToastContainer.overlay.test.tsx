@@ -128,7 +128,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  useToastStore.setState({ toasts: [] })
+  setToasts()
   Reflect.deleteProperty(window, 'electronAPI')
 })
 

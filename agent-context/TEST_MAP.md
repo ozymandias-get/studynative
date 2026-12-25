@@ -6,25 +6,25 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 
 | Kanit                   | Adet | Anlami                                                           |
 | ----------------------- | ---- | ---------------------------------------------------------------- |
-| direct-import           | 662  | Statik import/export-from; relationKind type-only/mixed olabilir |
-| dynamic-import          | 93   | Kod icindeki import()/require/vi.importActual                    |
-| mock-reference          | 427  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
+| direct-import           | 663  | Statik import/export-from; relationKind type-only/mixed olabilir |
+| dynamic-import          | 94   | Kod icindeki import()/require/vi.importActual                    |
+| mock-reference          | 443  | vi.mock/doMock referansi; davranis testi kanitlamaz              |
 | explicit-file-reference | 77   | Kaynakta dosya yoluna isaret eden string referansi               |
 | filename-candidate      | 18   | Yalnizca dosya adi benzerligi; dogrulanmamis aday                |
 | measured-coverage       | 0    | Gercek coverage ciktisi olmadan uretilmez                        |
 
 ## Durum
 
-- Test dosyasi: **411**
+- Test dosyasi: **412**
 - Statik hedefi olmayan test: **0**
 - Aday eslesmesi olan test: **18**
-- Iliskili testi olan kaynak dosya (direct/dynamic): **399**
+- Iliskili testi olan kaynak dosya (direct/dynamic): **401**
 
 ## Vitest proje ve ortamlari
 
 | Proje (ortam)    | Test |
 | ---------------- | ---- |
-| main (node)      | 85   |
+| main (node)      | 86   |
 | renderer (jsdom) | 326  |
 
 ## Test turleri
@@ -34,7 +34,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | architecture | 8    |
 | component    | 178  |
 | extension    | 22   |
-| integration  | 76   |
+| integration  | 77   |
 | ipc          | 3    |
 | security     | 5    |
 | unit         | 119  |
@@ -110,7 +110,7 @@ Test iliskileri kanit turlerine ayrilir. Bir import, mock veya string referansi 
 | `app-shell`                         | 83    | 55                  |
 | `chrome-extension`                  | 25    | 0                   |
 | `documentation`                     | 24    | 0                   |
-| `electron-app`                      | 18    | 24                  |
+| `electron-app`                      | 18    | 25                  |
 | `electron-core`                     | 31    | 32                  |
 | `electron-feature-ai`               | 18    | 14                  |
 | `electron-feature-ai-view`          | 18    | 12                  |

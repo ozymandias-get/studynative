@@ -6,7 +6,7 @@ import type { SiteSessionView } from '@shared-core/types/siteSession'
 import PlatformDetails from '@features/settings/ui/models/PlatformDetails'
 import { resolveSelectorView } from '@features/settings/ui/selectors/selectorView'
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -81,7 +81,7 @@ describe('unified platform details', () => {
   it('moves focus between sections with the arrow keys and activates with Space', () => {
     renderDetails()
     const general = screen.getByRole('radio', { name: 'ai_platform_tab_general' })
-    general.focus()
+    act(() => general.focus())
     fireEvent.keyDown(general, { key: 'ArrowRight', code: 'ArrowRight' })
 
     const selectors = screen.getByRole('radio', { name: 'ai_platform_tab_selectors' })

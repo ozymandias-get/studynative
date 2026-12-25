@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises'
+
 import crypto from 'crypto'
 import { app } from 'electron'
 import { promises as fs } from 'fs'
@@ -342,7 +344,19 @@ export class NativeMessagingProfileStore {
     const temporary = `${this.filePath}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`
     try {
       await fs.writeFile(temporary, JSON.stringify(state, null, 2), 'utf-8')
-      await fs.rename(temporary, this.filePath)
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await fs.rename(temporary, this.filePath)
+          break
+        } catch (error) {
+          const code = getErrnoCode(error)
+          // A short-lived Windows file lock can interrupt atomic replacement.
+          if (attempt >= 3 || (code !== 'EPERM' && code !== 'EACCES' && code !== 'EBUSY')) {
+            throw error
+          }
+          await delay(75)
+        }
+      }
     } catch (error) {
       await fs.unlink(temporary).catch((unlinkError: unknown) => {
         if (getErrnoCode(unlinkError) !== 'ENOENT') {

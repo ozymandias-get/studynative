@@ -212,6 +212,30 @@ describe('useAiDraftQueue', () => {
    * ama kaynak 30 saniye boyunca boşuna tutulmaz.
    */
   describe('single-item undo', () => {
+    it('restores the partial-send lock only for the item brought back by undo', () => {
+      const { result } = renderHook(() => useAiDraftQueue())
+      act(() => {
+        result.current.queueTextForAi('partially delivered')
+      })
+      const id = result.current.pendingAiItems[0]!.id
+      act(() => {
+        result.current.markUnsafeSendIds([id])
+        result.current.removePendingAiItem(id)
+      })
+      expect(result.current.pendingAiItems).toHaveLength(0)
+      expect(result.current.unsafeSendIdsRef.current.size).toBe(0)
+
+      act(() => {
+        result.current.queueTextForAi('new draft')
+        useToastStore.getState().toasts[0]?.onAction?.()
+      })
+      expect(result.current.pendingAiItems.map(textOf)).toEqual([
+        'partially delivered',
+        'new draft'
+      ])
+      expect([...result.current.unsafeSendIdsRef.current]).toEqual([id])
+    })
+
     it('offers an undo toast and puts the removed item back in its place', () => {
       const { result } = renderHook(() => useAiDraftQueue())
 

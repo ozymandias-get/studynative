@@ -288,6 +288,47 @@ describe('PdfToolbar', () => {
       resizeObserver.install()
     }
 
+    it('closes the portalled menu when the pane expands and hides its trigger', () => {
+      installResizeObserver()
+      usePdfSearchStore.setState({ isOpen: false })
+      renderToolbar()
+      emitWidth(584)
+      const trigger = screen.getByTestId('pdf-toolbar-more')
+      fireEvent.click(trigger)
+      expect(screen.getByRole('menu')).toBeInTheDocument()
+      emitWidth(800)
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    })
+
+    it('keeps search accessible in a split pane without losing the query on expansion', () => {
+      installResizeObserver()
+      usePdfSearchStore.setState({ isOpen: false })
+      renderToolbar()
+      emitWidth(584)
+      fireEvent.click(screen.getByTestId('pdf-toolbar-search-open'))
+      const input = screen.getByPlaceholderText('search_placeholder')
+      expect(input).toHaveFocus()
+      fireEvent.change(input, { target: { value: 'chapter' } })
+      emitWidth(1000)
+      expect(screen.getByPlaceholderText('search_placeholder')).toHaveValue('chapter')
+      expect(screen.getByPlaceholderText('search_placeholder')).toHaveFocus()
+    })
+
+    it('skips covered controls during compact search and returns focus on Escape', async () => {
+      installResizeObserver()
+      usePdfSearchStore.setState({ isOpen: false })
+      renderToolbar()
+      emitWidth(584)
+      fireEvent.click(screen.getByTestId('pdf-toolbar-search-open'))
+      const input = screen.getByPlaceholderText('search_placeholder')
+      expect(input.closest('[inert]')).toBeNull()
+      expect(screen.getByTestId('pdf-toolbar-more').closest('[inert]')).not.toBeNull()
+      expect(screen.getByLabelText('prev_page').closest('[inert]')).not.toBeNull()
+      fireEvent.keyDown(input, { key: 'Escape' })
+      await waitFor(() => expect(screen.getByTestId('pdf-toolbar-search-open')).toHaveFocus())
+      expect(screen.getByLabelText('prev_page').closest('[inert]')).toBeNull()
+    })
+
     it.each([
       [419, true],
       [420, false],

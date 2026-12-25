@@ -460,6 +460,8 @@ export function useAiDraftQueue(onReject?: () => void) {
       // "kaydırma" imkânı da ortadan kalkar).
       const removed = index === -1 ? undefined : current[index]
       if (!removed) return
+      // commit prunes absent ids. Keep the lock with the undo action until it expires.
+      const wasUnsafe = unsafeSendIdsRef.current.has(removed.id)
 
       // Tek öğe silme onay istemez (tek tıkla geri alınabilir olması yeterli);
       // ama geri alma penceresi kapanınca kaynak da kapanmalı.
@@ -479,6 +481,7 @@ export function useAiDraftQueue(onReject?: () => void) {
           }
           const next = [...now]
           next.splice(Math.min(Math.max(index, 0), next.length), 0, removed)
+          if (wasUnsafe) unsafeSendIdsRef.current.add(removed.id)
           commit(next)
           if (removed.type === 'image' && removed.dataUrl && !removed.blobUrl) {
             resolveLargePreview(removed.id, removed.dataUrl)

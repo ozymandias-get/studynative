@@ -138,6 +138,9 @@ function PdfToolbar({
   }, [])
   const [isNarrowToolbar, setIsNarrowToolbar] = useState(false)
   const [isTightToolbar, setIsTightToolbar] = useState(false)
+  const [hasInlineTools, setHasInlineTools] = useState(false)
+  const [isCompactSearch, setIsCompactSearch] = useState(false)
+  const isSearchOverlayOpen = isCompactSearch && isSearchOpen
   const [isSearchPending, setIsSearchPending] = useState(false)
   const [fallbackMatchIndex, setFallbackMatchIndex] = useState(0)
   const toolbarRef = useRef<HTMLDivElement>(null)
@@ -151,6 +154,11 @@ function PdfToolbar({
       if (width > 0) {
         setIsNarrowToolbar(width < 420)
         setIsTightToolbar(width < 380)
+        // Unmount the menu's body portal when its trigger becomes hidden.
+        setHasInlineTools(width >= 680)
+        // The translated tools and page controls occupy about 610px together.
+        // Leave space for the search input and its match controls on focus.
+        setIsCompactSearch(width < 900)
       }
     })
     observer.observe(el)
@@ -228,6 +236,11 @@ function PdfToolbar({
     clearHighlights()
   }, [resetSearchForOwner, documentId, clearHighlights, cancelPendingSearchHighlight])
 
+  const closeCompactSearch = () => {
+    handleClearSearch()
+    requestAnimationFrame(() => compactSearchTriggerRef.current?.focus())
+  }
+
   useEffect(() => {
     setFallbackMatchIndex(0)
   }, [documentId, isCaseSensitive, isWholeWord, searchKeyword])
@@ -279,10 +292,13 @@ function PdfToolbar({
           zoom and search stay reachable. Container queries follow the viewer
           width, not the app window, so the compact layout also applies when
           the reader sits in a narrow split pane. */}
-      <div className="relative flex min-w-0 shrink-0 items-center gap-1">
+      <div
+        inert={isSearchOverlayOpen}
+        className="relative flex min-w-0 shrink-0 items-center gap-1"
+      >
         <Toolbar
           aria-label={t('pdf_toolbar_label')}
-          className="flex min-w-0 items-center gap-0.5 @max-[560px]:hidden"
+          className="flex min-w-0 items-center gap-0.5 @max-[680px]:hidden"
         >
           {onToggleThumbnailRail && (
             <WithTooltip label={t('pdf_thumbnails')}>
@@ -357,25 +373,27 @@ function PdfToolbar({
 
         {/* Narrow viewers keep the secondary tools in a menu instead of
             dropping them: page navigation, zoom and search remain inline. */}
-        <PdfToolbarCompactMenu
-          thumbnailRailOpen={isThumbnailRailOpen}
-          onToggleThumbnailRail={onToggleThumbnailRail}
-          wheelPageTurnEnabled={isWheelPageTurnEnabled}
-          onToggleWheelPageTurn={onToggleWheelPageTurn}
-          panMode={isPanMode}
-          onTogglePanMode={onTogglePanMode}
-          onReload={onReload}
-          isNarrowToolbar={isNarrowToolbar}
-          showAutoSend={isTightToolbar}
-          autoSend={isAutoSend}
-          onToggleAutoSend={onToggleAutoSend}
-          ZoomIn={ZoomIn}
-          ZoomOut={ZoomOut}
-        />
+        {!hasInlineTools && (
+          <PdfToolbarCompactMenu
+            thumbnailRailOpen={isThumbnailRailOpen}
+            onToggleThumbnailRail={onToggleThumbnailRail}
+            wheelPageTurnEnabled={isWheelPageTurnEnabled}
+            onToggleWheelPageTurn={onToggleWheelPageTurn}
+            panMode={isPanMode}
+            onTogglePanMode={onTogglePanMode}
+            onReload={onReload}
+            isNarrowToolbar={isNarrowToolbar}
+            showAutoSend={isTightToolbar}
+            autoSend={isAutoSend}
+            onToggleAutoSend={onToggleAutoSend}
+            ZoomIn={ZoomIn}
+            ZoomOut={ZoomOut}
+          />
+        )}
       </div>
 
       <div className="relative flex min-w-0 flex-1 items-center justify-center">
-        {isTightToolbar ? (
+        {isCompactSearch ? (
           !isSearchOpen && (
             <WithTooltip label={t('search')}>
               <IconButton
@@ -413,7 +431,7 @@ function PdfToolbar({
         )}
       </div>
 
-      {isTightToolbar && isSearchOpen && (
+      {isSearchOverlayOpen && (
         <div className="bg-surface z-popover absolute inset-0 flex items-center gap-1.5 px-2">
           <div className="min-w-0 flex-1 [&>div]:max-w-none">
             <PdfSearchBar
@@ -423,7 +441,7 @@ function PdfToolbar({
               keyword={searchKeyword}
               onKeywordChange={handleKeywordChange}
               onSearch={handleSearch}
-              onClear={handleClearSearch}
+              onClear={closeCompactSearch}
               matchCount={matchCount}
               activeMatchIndex={resolvedActiveMatchIndex}
               onNextMatch={resolvedOnNextMatch}
@@ -439,10 +457,7 @@ function PdfToolbar({
             type="button"
             variant="ghost"
             size="compact"
-            onClick={() => {
-              handleClearSearch()
-              requestAnimationFrame(() => compactSearchTriggerRef.current?.focus())
-            }}
+            onClick={closeCompactSearch}
             aria-label={t('close')}
             className={cn(PDF_TOOLBAR_IDLE_CLASS, 'motion-normal transition-colors')}
           >
@@ -451,7 +466,7 @@ function PdfToolbar({
         </div>
       )}
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div inert={isSearchOverlayOpen} className="flex shrink-0 items-center gap-1.5">
         <PdfPageNav
           currentPage={currentPage}
           totalPages={totalPages}

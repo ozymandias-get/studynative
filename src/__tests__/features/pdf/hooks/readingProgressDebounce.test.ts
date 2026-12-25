@@ -31,6 +31,23 @@ describe('reading progress debounce', () => {
     expect(info.find((entry) => entry.path === '/b.pdf')?.page).toBe(11)
   })
 
+  it('resumes the last updated PDF after flushing interleaved page changes on close', () => {
+    const { result } = renderHook(() => useReadingProgressPersistence())
+
+    act(() => {
+      result.current.updateReadingProgress({ path: '/a.pdf', page: 4 })
+      result.current.updateReadingProgress({ path: '/b.pdf', page: 11 })
+      result.current.updateReadingProgress({ path: '/a.pdf', page: 5 })
+      result.current.flushPendingReadingProgress()
+      resetReadingProgressStore()
+    })
+
+    expect(result.current.getRecentReadingInfo()).toMatchObject([
+      { path: '/a.pdf', page: 5 },
+      { path: '/b.pdf', page: 11 }
+    ])
+  })
+
   it('updates the same entry when the path is spelled differently', () => {
     const { result } = renderHook(() => useReadingProgressPersistence())
 

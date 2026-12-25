@@ -303,28 +303,21 @@ export async function hydrateSettingsFromMain(): Promise<void> {
     // retried even when the main-process snapshot could not be read.
   }
 
-  const pending = readPendingSettings()
-  const stored = settings ?? {}
+  // Pending values are newer than the main snapshot and may include new keys.
+  const stored = { ...settings, ...readPendingSettings() }
 
   isSuppressingForwarding = true
   try {
     for (const [key, value] of Object.entries(stored)) {
       if (!isSyncableSettingKey(key)) continue
-      // A pending value is newer than the main snapshot: the previous mirror
-      // failed or was interrupted. Keep it and let the retry below persist it.
-      const resolved = pending[key] ?? value
-      if (resolved === SETTINGS_REMOVED_VALUE) window.localStorage.removeItem(key)
-      else window.localStorage.setItem(key, resolved)
+      try {
+        if (value === SETTINGS_REMOVED_VALUE) window.localStorage.removeItem(key)
+        else window.localStorage.setItem(key, value)
+      } catch (error) {
+        // A quota failure must not prevent later deletions or smaller writes.
+        Logger.warn(`settingsSync: Failed to hydrate "${key}":`, error)
+      }
     }
-    // The main store may not contain a key whose local value is pending (for
-    // example the first write of a brand-new setting); restore those too.
-    for (const [key, value] of Object.entries(pending)) {
-      if (key in stored) continue
-      if (value === SETTINGS_REMOVED_VALUE) window.localStorage.removeItem(key)
-      else window.localStorage.setItem(key, value)
-    }
-  } catch (error) {
-    Logger.warn('settingsSync: Failed to hydrate localStorage:', error)
   } finally {
     isSuppressingForwarding = false
   }

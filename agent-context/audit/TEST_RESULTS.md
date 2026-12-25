@@ -1,0 +1,33 @@
+# Doğrulamalar
+
+- İlk kontrollerde typecheck, Dependency Cruiser, Knip, lint ve format geçti. Son iki komut sürerken düzeltmeler başladı. Değişikliklerden sonra typecheck geçti.
+- Önce APP 3, AI 1, PDF 2 test başarısızdı. Sonra APP 20/20, AI 45/45, PDF 50/50 geçti.
+- check:electron-security yüksek veya kritik raporlamadı. check:audit dağıtılan 81 pakette temiz, geliştirme araçlarında 8 yüksek/kritik bildirdi.
+- Üretim derlemesi geçti. İlk derlemenin Vite preview çıktısı ve gerçek Electron ile geçici profilde Örnek #1.pdf açıldı. Görüntüde metin, %88 ve 1/1 görüldü. İlk dil diyaloğu açık. Kanıt %TEMP%/study-audit-13c08c-76/screen.png.
+- Varsayılan agent:check izlenmeyen test yüzünden başarısız. PowerShell ModuleAnalysisCache dosyası geçici Git hariç tutma listesine alınınca agent:generate ve agent:check -- --mode=working-tree geçti.
+- TEST-01 sonrası npm test -- ToastContainer iki dosyada 25/25 geçti, act uyarısı sıfır.
+- Semgrep Python312 Scripts ile 718 üretim dosyasında 6 kural, 0 bulgu. İkinci npm run build başarılı.
+- Electron Türkçe seçiminden sonra fare sürükleme ile Magic Selector açıldı. %TEMP%/study-audit-13c08c-76/selection.png. Satır bitişinde son harflerin seçilmemesi araştırılıyor.
+- electron-builder --win --publish never NSIS x64 ve blockmap üretti. Kurulum çalıştırılmadı. Linux unpacked üretildi, AppImage EPERM ile durdu.
+- ToastContainer, PlatformDetails ve tooltip 4 dosyada 56/56 geçti, act uyarısı sıfır. Değişen kaynak ve testlerde ESLint ve Prettier ile typecheck başarılı.
+- Fareyi bitişin 25 piksel dışına sürükleme, hem PDF katmanında hem ayrı bir kontrol span öğesinde aynı son harfi atladı. PDF’ye özgü hata kanıtlanmadı. Geçici profilde probe.txt ve control.txt mevcut.
+- İlk tam Vitest çalışması 412 dosyada 5232/5232 geçti (585,46 saniye). Çalışma sırasında test temizliği değişti. PDF-02 ve PDF-03 için aşağıdaki hedefli sonuçları esas al.
+- Güçlendirilen APP-01 senaryosuyla startupShutdown 3/3 geçti. Electron örneğinde üçlü tıklama tam 21 karakter seçti (triple.txt).
+- PDF-02 düzeltmeden önce geçmiş sırası testi başarısızdı. Düzeltme sonrası 62/62 geçti. PDF-03 öncesi sekme testi 1/27 başarısızdı. İki değişiklikle yedi dosyada 92/92 geçti. Linux dosya sistemi yerine store katmanında denendi.
+- Son npm run build, hedefli ESLint ve Prettier, çalışma ağacı indeks doğrulaması geçti. agent:test 16 başarılı, 1 atlandı. Son Windows NSIS x64 paketi %TEMP%/study-audit-13c08c-76/final-win altında yeniden üretildi. Yayımlanmadı.
+- Gerçek Electron penceresi 1320×840 boyutlandırıldı. Yakınlaştırma sonrası %91 görünümde üçlü tıklama 21 karakteri seçti. Taslağa Ekle ile AI Taslağı bir öğe ve sayfa 1 gösterdi. AI çağrısı yok. Kanıt zoom.png, zoom.txt ve labels.txt.
+- AiSendComposer.test 67/67 geçti. Hedefli koşuda act uyarısı yok. İlk tam çalışmada HeroUI ref uyarıları da görüldü, hedefli koşuda tekrarlanmadı.
+- İki sayfalı PDF ile gerçek Electron denemesinde ikinci sayfada %112 yakınlaştırma sonrası seçilen StudyNative PDF page2, taslak önizlemesinde birebir ve 2/2 sayfa bilgisiyle göründü. Kanıt multi.png ve preview.txt.
+- UI-01 ek testi önce başarısız oldu. Sonra üç dosyada 30/30 geçti. Electron ölçümlerinde 584 px çubukta merkez genişliği 0 px değerinden 76 px değerine çıktı. 484–943 px aralığında denenen dokuz boyutta taşma yok. Kanıt measures.json, after.json, after.png. Build, ESLint ve çalışma ağacı indeks doğrulaması geçti.
+- UI-01 sonrasında gerçek arama girişinde 385 px alan vardı. audit sorgusu 1/1 sonuçla vurgulandı (search.png). Windows toolbar-win paketi üretildi. Daha sonraki değişiklikler bu pakette yok.
+- AI-02 testi 29/30 sonucundan sonra düzeltildi. İlgili 127/127 test geçti. SET-01 testi önce başarısızdı, sonra 17/17 geçti. UI-02 önce başarısızdı, sonra 31/31 geçti.
+- UI-02 Electron kontrolünde Escape odağı Ara düğmesine verdi. Kapat sonrasında Tab alttaki sayfa ve zoom kontrollerini atladı.
+- PDF-04 önce 11/14, düzeltmeyle ilgili iki dosyada 17/17 geçti. UI-03 yeni test düzeltmeden önce başarısızdı.
+- UI-03 düzeltmesinden sonra üç dosyada 32/32 geçti. Electron ile 1200 → 1700 px geçişinde açık menü artık kapandı (menu-fixed.json). %150 ekran ölçeklendirmesi, %112 yakınlaştırma ve 2/2 sayfa ile taslak önizlemesi tam metin verdi (dpi.png ve preview-dpi.txt).
+- Son build, Knip, Dependency Cruiser (1254 modül, 4975 bağlantı), hedefli ESLint, çalışma ağacı indeks denetimi geçti. verified-win altında NSIS paketleme geçti. ASAR içinde renderer index, Electron giriş noktası, preload ve PDF worker dosyaları doğrulandı. Gerçek kurulum yapılmadı.
+- İkinci tam koşu 5237/5241. Çalışma sırasında eklenen PDF seçim senaryoları ve Windows profil kaydı başarısız oldu. Güncel kodda bu senaryoları ve geçici EPERM regresyonunu içeren üç hedefli dosya 94/94 geçti.
+- Bildirim ve odak testlerinde 123/123 geçti. React act uyarısı kalmadı. Bu koşuda AiSendComposer HeroUI ref uyarıları sürdü.
+- Güncel tam regresyon 18555 numaralı komut oturumunda başladı. Çıktı %TEMP%/study-audit-13c08c-76/regression-after-profile-fix.log.
+- Chrome profil dosyası düzeltmesinden sonra npm run build ve çalışma ağacı indeks denetimi geçti. Güncel Windows NSIS paketlemesi 12920 numaralı komut oturumunda başladı. Günlük profile-fix-win.log.
+- Profil kaydı düzeltmeli Windows NSIS paketlemesi geçti. ASAR içinde renderer, preload, PDF worker ve yeniden deneme içeren derlenmiş profil kaydı doğrulandı. Paketlenmiş StudyNative.exe geçici profilde açıldı ve pencere başlığı gözlendi. Kurulum çalıştırılmadı.
+- İzole araç ipucu testi geçti ve ref uyarısını yeniden üretmedi. Tam koşuda uyarı görüldü.

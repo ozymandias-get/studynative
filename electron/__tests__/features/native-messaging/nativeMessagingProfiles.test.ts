@@ -272,6 +272,19 @@ describe('the Chrome profile store', () => {
     await expect(store.load()).rejects.toThrow(/could not be read/i)
   })
 
+  it('retries an atomic replacement after a transient file lock', async () => {
+    const replacement = vi
+      .spyOn(fs, 'rename')
+      .mockRejectedValueOnce(Object.assign(new Error('temporary file lock'), { code: 'EPERM' }))
+    try {
+      await new NativeMessagingProfileStore(filePath).save(STATE)
+      expect(replacement).toHaveBeenCalledTimes(2)
+      await expect(new NativeMessagingProfileStore(filePath).load()).resolves.toEqual(STATE)
+    } finally {
+      replacement.mockRestore()
+    }
+  })
+
   it('saves concurrent snapshots through separate temporary files', async () => {
     const first = new NativeMessagingProfileStore(filePath)
     const second = new NativeMessagingProfileStore(filePath)

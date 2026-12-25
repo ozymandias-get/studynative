@@ -18,11 +18,14 @@ export function useAiSessionSleep(
   const [localIsSleeping, setLocalIsSleeping] = useState(false)
   const isSleeping = externalState?.isSleeping ?? localIsSleeping
   const setIsSleeping = externalState?.setIsSleeping ?? setLocalIsSleeping
+  // The lookup is stable across settings changes. Observe this site's value
+  // so editing another site leaves the current idle deadline untouched.
+  const neverSleep = isNeverSleepSite(modelId)
 
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout> | undefined
     if (!isActive) {
-      if (!isSleeping && !isNeverSleepSite(modelId) && sleepTimeoutMs !== Infinity) {
+      if (!isSleeping && !neverSleep && sleepTimeoutMs !== Infinity) {
         timeout = setTimeout(() => {
           setIsSleeping(true)
         }, sleepTimeoutMs)
@@ -33,7 +36,7 @@ export function useAiSessionSleep(
     return () => {
       if (timeout !== undefined) clearTimeout(timeout)
     }
-  }, [isActive, isNeverSleepSite, isSleeping, modelId, setIsSleeping, sleepTimeoutMs])
+  }, [isActive, neverSleep, isSleeping, modelId, setIsSleeping, sleepTimeoutMs])
 
   const handleWakeUp = useCallback(() => {
     setIsSleeping(false)

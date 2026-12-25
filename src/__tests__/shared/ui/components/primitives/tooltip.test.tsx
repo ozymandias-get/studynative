@@ -17,7 +17,7 @@ import {
   WithTooltip
 } from '@shared/ui/components/primitives'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -125,7 +125,7 @@ describe('Tooltip', () => {
     const button = screen.getByRole('button', { name: 'Focus me' })
 
     fireEvent.keyDown(document.body, { key: 'Tab' })
-    button.focus()
+    act(() => button.focus())
 
     await waitFor(() => expect(screen.getByRole('tooltip')).toBeInTheDocument())
   })
@@ -384,7 +384,7 @@ describe('Tooltip', () => {
     const wrapper = button.closest('[data-app-tooltip-trigger]') as HTMLElement
 
     fireEvent.keyDown(document.body, { key: 'Tab' })
-    wrapper.focus()
+    act(() => wrapper.focus())
 
     await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Keyboard hint'))
   })

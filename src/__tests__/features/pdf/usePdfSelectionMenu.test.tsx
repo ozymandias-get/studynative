@@ -370,6 +370,44 @@ describe('usePdfSelectionMenu', () => {
       expect(removeAllRanges).not.toHaveBeenCalled()
     })
 
+    it.each(['success', 'failure', 'rejection'])(
+      'ignores an earlier direct send %s while a new selection is sending',
+      async (outcome) => {
+        const removeAllRanges = vi.fn()
+        vi.spyOn(window, 'getSelection').mockReturnValue({
+          rangeCount: 0,
+          removeAllRanges
+        } as unknown as Selection)
+        if (outcome === 'rejection') {
+          mocks.sendTextDirectToAi.mockRejectedValueOnce(new Error('send failed'))
+        } else {
+          mocks.sendTextDirectToAi.mockResolvedValueOnce({ success: outcome === 'success' })
+        }
+        let finishSecond!: () => void
+        mocks.sendTextDirectToAi.mockReturnValueOnce(
+          new Promise((resolve) => {
+            finishSecond = () => resolve({ success: true })
+          })
+        )
+        const { result } = setup()
+        act(() => result.current.handleSelection('first', position))
+        act(() => {
+          void result.current.handleSendDirect()
+        })
+        act(() => result.current.handleSelection('second', position))
+        await act(async () => {
+          void result.current.handleSendDirect()
+        })
+        expect(result.current.menu?.text).toBe('second')
+        expect(result.current.feedback).toBe('working')
+        expect(removeAllRanges).not.toHaveBeenCalled()
+
+        await act(async () => finishSecond())
+        expect(result.current.menu).toBeNull()
+        expect(removeAllRanges).toHaveBeenCalledOnce()
+      }
+    )
+
     it('closes silently after a staged direct send, never claiming delivery', async () => {
       mocks.sendTextDirectToAi.mockResolvedValueOnce({ success: true, mode: 'staged' })
       const { result } = setup()

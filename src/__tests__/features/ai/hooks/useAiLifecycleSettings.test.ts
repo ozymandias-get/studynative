@@ -1,9 +1,10 @@
 import { useAiLifecycleSettings } from '@features/ai/hooks/useAiLifecycleSettings'
+import { useAiSessionSleep } from '@features/ai/ui/useAiSessionContentView'
 
 import { STORAGE_KEYS } from '@shared/constants/storageKeys'
 
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const clearAiStorage = () => {
   window.localStorage.removeItem(STORAGE_KEYS.AI_MAX_ALIVE_TABS)
@@ -85,6 +86,38 @@ describe('useAiLifecycleSettings', () => {
 
     expect(result.current.sleepTimeoutMs).toBe(30_000)
     expect(window.localStorage.getItem(STORAGE_KEYS.AI_SLEEP_TIMEOUT_MS)).toBe('30000')
+  })
+
+  it('updates a background timer only when its own sleep exemption changes', () => {
+    vi.useFakeTimers()
+    try {
+      const settings = renderHook(() => useAiLifecycleSettings())
+      const session = renderHook(() => {
+        const { sleepTimeoutMs, isNeverSleepSite } = useAiLifecycleSettings()
+        return useAiSessionSleep(false, sleepTimeoutMs, isNeverSleepSite, 'chatgpt')
+      })
+      const timeout = settings.result.current.sleepTimeoutMs
+      const advance = (ms: number) => {
+        act(() => {
+          vi.advanceTimersByTime(ms)
+        })
+      }
+
+      advance(timeout / 2)
+      act(() => settings.result.current.toggleNeverSleepSite('chatgpt'))
+      advance(timeout)
+      expect(session.result.current.isSleeping).toBe(false)
+
+      act(() => settings.result.current.toggleNeverSleepSite('chatgpt'))
+      advance(timeout / 2)
+      act(() => settings.result.current.toggleNeverSleepSite('claude'))
+      advance(timeout / 2 - 1)
+      expect(session.result.current.isSleeping).toBe(false)
+      advance(1)
+      expect(session.result.current.isSleeping).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('toggleNeverSleepSite adds and removes site ids', () => {

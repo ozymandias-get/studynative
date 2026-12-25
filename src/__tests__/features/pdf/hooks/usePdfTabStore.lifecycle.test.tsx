@@ -48,6 +48,17 @@ afterEach(() => {
 
 describe('usePdfTabStore', () => {
   describe('opening PDFs', () => {
+    it('keeps a literal backslash in a POSIX filename distinct from a directory', () => {
+      const { openPdfInTab } = usePdfTabStore.getState()
+      openPdfInTab(makeFile('a\\b.pdf', '/docs/a\\b.pdf'))
+      openPdfInTab(makeFile('b.pdf', '/docs/a/b.pdf'))
+
+      expect(usePdfTabStore.getState().pdfTabs.map((tab) => tab.file?.path)).toEqual([
+        '/docs/a\\b.pdf',
+        '/docs/a/b.pdf'
+      ])
+    })
+
     it('opens a PDF in a brand new tab', () => {
       const { result } = renderHook(() => usePdfTabStore())
 

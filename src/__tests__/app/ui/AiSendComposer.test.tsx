@@ -179,7 +179,7 @@ describe('AiSendComposer (compact draft)', () => {
 
     const quickActionTrigger = document.getElementById('ai-draft-quick-action') as HTMLButtonElement
     fireEvent.keyDown(document.body, { key: 'Tab' })
-    quickActionTrigger.focus()
+    act(() => quickActionTrigger.focus())
     await waitFor(() =>
       expect(screen.getByRole('tooltip')).toHaveTextContent('ai_draft_quick_action_placeholder')
     )
@@ -463,7 +463,7 @@ describe('AiSendComposer (compact draft)', () => {
         <AiSendComposer items={[textItem('t1', 'hello')]} onClearAll={vi.fn()} onSend={vi.fn()} />
       )
       const badge = screen.getByTestId('ai-draft-badge')
-      badge.focus()
+      act(() => badge.focus())
       fireEvent.click(badge)
 
       // Açılan hap DOM'dan kalkar; odak panelin ilk yazma yüzeyine geçer.
@@ -486,7 +486,7 @@ describe('AiSendComposer (compact draft)', () => {
       )
       fireEvent.click(screen.getByTestId('ai-draft-badge'))
       const note = screen.getByLabelText('ai_draft_note_label')
-      note.focus()
+      act(() => note.focus())
 
       fireEvent.pointerDown(document.body)
 
@@ -1463,7 +1463,7 @@ describe('AiSendComposer (compact draft)', () => {
       )
       fireEvent.click(screen.getByTestId('ai-draft-badge'))
       const toggle = screen.getAllByRole('button', { name: /ai_draft_preview_show/ })[0]
-      toggle.focus()
+      act(() => toggle.focus())
       fireEvent.click(toggle)
       expect(screen.getByTestId('ai-draft-preview')).toHaveTextContent('first')
 
@@ -1535,7 +1535,7 @@ describe('AiSendComposer (compact draft)', () => {
       )
       fireEvent.click(screen.getByTestId('ai-draft-badge'))
       const toggle = screen.getAllByRole('button', { name: /ai_draft_preview_show/ })[0]
-      toggle.focus()
+      act(() => toggle.focus())
       fireEvent.click(toggle)
       expect(screen.getByTestId('ai-draft-preview')).toBeInTheDocument()
 

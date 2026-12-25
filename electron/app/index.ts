@@ -265,6 +265,7 @@ let shouldQuitAfterCleanup = false
 let isQuitRequested = false
 
 async function initializeApp() {
+  if (isQuitRequested) return
   initLogger({ userDataPath: app.getPath('userData'), logToDisk: true })
   configureAppDocumentRoot(app.getAppPath(), isDev ? DEV_SERVER_ORIGIN : null)
 
@@ -277,7 +278,9 @@ async function initializeApp() {
 
   // The `before-quit` path runs the orderly shutdown sequence before the
   // process terminates.
+  let startupCleanupTimer: ReturnType<typeof setTimeout> | undefined
   cleanupTask = async () => {
+    clearTimeout(startupCleanupTimer)
     stopDiskLogger()
     stopPdfCleanupInterval()
     stopCacheScheduler()
@@ -294,7 +297,13 @@ async function initializeApp() {
   startPdfCleanupInterval()
 
   await initializeNativeMessaging()
+  if (isQuitRequested) {
+    // The bridge may have finished binding after cleanup already stopped it.
+    shutdownNativeMessaging()
+    return
+  }
   await createWindow()
+  if (isQuitRequested) return
 
   // İlk açılışta sağ-tık ile gelen PDF varsa pencere hazır olunca ilet.
   armShellPdfDelivery(getMainWindow())
@@ -302,13 +311,12 @@ async function initializeApp() {
 
   initUpdater()
 
-  setTimeout(async () => {
+  startupCleanupTimer = setTimeout(async () => {
     await runStartupCleanup().catch((error) => {
       Logger.error('[App] Startup cache cleanup failed:', error)
     })
   }, 5000)
 
-  // Periyodik önbellek temizliği: foreground 15dk, idle 30dk tekrar
   startCacheScheduler()
 }
 
@@ -321,9 +329,10 @@ app.whenReady().then(() => {
 })
 
 app.on('activate', async () => {
-  if (BrowserWindow.getAllWindows().length === 0) {
+  if (!isQuitRequested && BrowserWindow.getAllWindows().length === 0) {
     try {
       const mw = await createWindow()
+      if (isQuitRequested) return
       armShellPdfDelivery(mw)
       mw?.show()
     } catch (error) {

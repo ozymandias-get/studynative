@@ -53,7 +53,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  useToastStore.setState({ toasts: [] })
+  setStoreToasts()
 })
 
 describe('ToastContainer', () => {

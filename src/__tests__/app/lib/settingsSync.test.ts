@@ -158,6 +158,29 @@ describe('settingsSync', () => {
     expect(saveAppSetting).not.toHaveBeenCalled()
   })
 
+  it('continues restoring deletions and smaller settings after a quota failure', async () => {
+    window.localStorage.setItem(STORAGE_KEYS.LAST_PDF_READING, '["stale"]')
+    getAppSettings.mockResolvedValue({
+      [STORAGE_KEYS.CUSTOM_PROMPTS]: '["large prompt"]',
+      [STORAGE_KEYS.LAST_PDF_READING]: SETTINGS_REMOVED_VALUE,
+      [STORAGE_KEYS.APP_LANGUAGE]: 'tr'
+    })
+    uninstallSync = installSettingsSync()
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('Storage full', 'QuotaExceededError')
+    })
+    try {
+      await hydrateSettingsFromMain()
+
+      expect(window.localStorage.getItem(STORAGE_KEYS.CUSTOM_PROMPTS)).toBeNull()
+      expect(window.localStorage.getItem(STORAGE_KEYS.LAST_PDF_READING)).toBeNull()
+      expect(window.localStorage.getItem(STORAGE_KEYS.APP_LANGUAGE)).toBe('tr')
+      expect(saveAppSetting).not.toHaveBeenCalled()
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+
   it('keeps first-run defaults when no saved preferences exist', async () => {
     // Sync is installed so the "no write-back" assertion below is reachable at
     // all: `saveAppSetting` is only ever called through the patched `setItem`,

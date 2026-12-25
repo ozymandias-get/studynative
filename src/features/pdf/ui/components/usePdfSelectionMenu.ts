@@ -79,6 +79,7 @@ export function usePdfSelectionMenu({
   const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const mountedRef = useRef(true)
   useEffect(() => {
+    mountedRef.current = true
     return () => {
       mountedRef.current = false
     }
@@ -98,6 +99,7 @@ export function usePdfSelectionMenu({
   useEffect(() => clearFeedbackTimer, [clearFeedbackTimer])
 
   const closeMenu = useCallback(() => {
+    requestIdRef.current++
     clearFeedbackTimer()
     setFeedback('idle')
     setMenu(null)
@@ -343,6 +345,8 @@ export function usePdfSelectionMenu({
     async (instruction?: string) => {
       const snapshot = menuRef.current
       if (!snapshot || feedback === 'working') return
+      const isCurrent = () => mountedRef.current && requestIdRef.current === snapshot.requestId
+      if (!isCurrent()) return
       setFeedback('working')
       try {
         // Doğrudan gönderim taslak kuyruğuna eklemez, mevcut taslağı tüketmez/silmez.
@@ -352,14 +356,10 @@ export function usePdfSelectionMenu({
         const result = await sendTextDirectToAi(payload, {
           ...(snapshot.source?.docName ? { sourceDocument: { name: snapshot.source.docName } } : {})
         })
+        // A later selection owns both the browser range and the menu feedback.
+        if (!isCurrent()) return
         if (result?.success) {
-          // Hem teslim hem hazırlama sessizdir: mesaj site kutusunda belirir,
-          // menü kapanır. Hızlı arka arkaya seçimde yeni bir menü açıldıysa
-          // yeni menünün durumu elle sıfırlanmaz.
-          if (menuRef.current?.requestId === snapshot.requestId) {
-            closeMenu()
-            setFeedback('idle')
-          }
+          closeMenu()
           try {
             window.getSelection()?.removeAllRanges()
           } catch {
@@ -370,7 +370,7 @@ export function usePdfSelectionMenu({
           setFeedback('idle')
         }
       } catch {
-        setFeedback('idle')
+        if (isCurrent()) setFeedback('idle')
       }
     },
     [closeMenu, feedback, sendTextDirectToAi]

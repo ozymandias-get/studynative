@@ -59,7 +59,7 @@ interface MenuPosition {
 /**
  * The narrow-toolbar overflow menu.
  *
- * Below ~560 px the secondary controls move here instead of disappearing:
+ * Below 680 px the secondary controls move here instead of disappearing:
  * page navigation, zoom and search stay inline. The trigger, positioning and
  * keyboard behaviour live together so the parent toolbar is only a layout.
  * The surface portals to the document body so ancestor `overflow-hidden`
@@ -162,7 +162,7 @@ function PdfToolbarCompactMenu({
   })
 
   return (
-    <div ref={containerRef} className="relative @min-[560px]:hidden">
+    <div ref={containerRef} className="relative @min-[680px]:hidden">
       <WithTooltip label={t('pdf_more_tools')}>
         <IconButton
           ref={triggerRef}

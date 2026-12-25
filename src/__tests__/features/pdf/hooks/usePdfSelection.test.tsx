@@ -250,6 +250,56 @@ describe('usePdfSelection', () => {
     errorSpy.mockRestore()
   })
 
+  it('cancels a pending resume even if the user switches away and back', async () => {
+    const file = { name: 'a.pdf', path: '/a.pdf' }
+    window.localStorage.setItem(
+      STORAGE_KEYS.LAST_PDF_READING,
+      JSON.stringify([{ ...file, page: 2, totalPages: 3 }])
+    )
+    resetReadingProgressStore()
+    mockRegisterPdfPathMutate.mockResolvedValueOnce(file)
+    usePdfTabStore.getState().addEmptyPdfTab()
+    const { result } = renderHook(() => usePdfSelection(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      const original = result.current.activePdfTabId
+      const pending = result.current.resumeLastPdf(file.path)
+      result.current.addEmptyPdfTab()
+      result.current.setActivePdfTab(original)
+      expect(await pending).toBe('cancelled')
+    })
+    expect(result.current.pdfFile).toBeNull()
+  })
+
+  it('keeps Drive active when it replaces the empty tab during selection', async () => {
+    mockSelectPdfMutate.mockResolvedValueOnce({ name: 'a.pdf', path: '/a.pdf' })
+    usePdfTabStore.getState().addEmptyPdfTab()
+    const { result } = renderHook(() => usePdfSelection(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      const pending = result.current.handleSelectPdf()
+      result.current.openGoogleDriveTab()
+      await pending
+    })
+    expect(result.current.activePdfTab?.kind).toBe('drive')
+    expect(result.current.recentReadingInfo).toEqual([])
+  })
+
+  it('still opens a selection when a background tab closes', async () => {
+    mockSelectPdfMutate.mockResolvedValueOnce({ name: 'a.pdf', path: '/a.pdf' })
+    usePdfTabStore.getState().addEmptyPdfTab()
+    const backgroundId = usePdfTabStore.getState().activePdfTabId
+    usePdfTabStore.getState().addEmptyPdfTab()
+    const { result } = renderHook(() => usePdfSelection(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      const pending = result.current.handleSelectPdf()
+      result.current.closePdfTab(backgroundId)
+      await pending
+    })
+    expect(result.current.pdfFile?.path).toBe('/a.pdf')
+  })
+
   it('stays silent when a superseded resume rejects after a newer resume succeeded', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     window.localStorage.setItem(

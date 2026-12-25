@@ -9,11 +9,12 @@ import {
 import { useToastActions } from '@app/providers'
 import { Logger } from '@shared/lib/logger'
 
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isSamePdfPath } from '../lib/pdfPathIdentity'
 import type { PdfTabStore } from '../store/pdfTabStoreUtils'
+import { usePdfTabStore } from '../store/usePdfTabStore'
 import type { LastReadingInfo, ResumePdfResult, UseReadingProgressPersistenceReturn } from './types'
 
 interface UsePdfOpenActionsProps extends Pick<
@@ -40,6 +41,30 @@ export function usePdfOpenActions({
   const { mutateAsync: registerPdfPath } = useRegisterPdfPath()
 
   const lastLoadRequestId = useRef<number>(0)
+
+  useEffect(() => {
+    const cancelPendingOpen = () => {
+      lastLoadRequestId.current++
+    }
+    // Observe navigation synchronously, including a switch away and back in
+    // one React batch. An empty tab can become Drive or a PDF under the same id.
+    const unsubscribe = usePdfTabStore.subscribe((next, previous) => {
+      const id = next.activePdfTabId
+      if (id !== previous.activePdfTabId) {
+        cancelPendingOpen()
+        return
+      }
+      const before = previous.pdfTabs.find((tab) => tab.id === id)
+      const after = next.pdfTabs.find((tab) => tab.id === id)
+      if (before?.kind !== after?.kind || before?.viewerSessionKey !== after?.viewerSessionKey) {
+        cancelPendingOpen()
+      }
+    })
+    return () => {
+      unsubscribe()
+      cancelPendingOpen()
+    }
+  }, [])
 
   const handleOpenPdfWithInfo = useCallback(
     (file: PdfFile, initialReadInfo?: Partial<LastReadingInfo>) => {

@@ -75,14 +75,14 @@ Toplam sembol: **3248** (public: **2244**, internal: **1004**)
 
 - `installPdfRenderErrorGuard` — ReExport (line 50) -> `src/features/pdf/errors/pdfRenderErrors.ts:58`
 - `useDriveViewRetirement` — ReExport (line 51) -> `src/features/pdf/hooks/useDriveViewRetirement.ts:17`
-- `usePdfOpenActions` — ReExport (line 52) -> `src/features/pdf/hooks/usePdfOpenActions.ts:29`
+- `usePdfOpenActions` — ReExport (line 52) -> `src/features/pdf/hooks/usePdfOpenActions.ts:30`
 - `usePdfSelection` — ReExport (line 53) -> `src/features/pdf/hooks/usePdfSelection.ts:10`
-- `resetReadingProgressStore` — ReExport (line 55) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:290`
-- `useReadingProgressPersistence` — ReExport (line 56) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:324`
+- `resetReadingProgressStore` — ReExport (line 55) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:291`
+- `useReadingProgressPersistence` — ReExport (line 56) -> `src/features/pdf/hooks/useReadingProgressPersistence.ts:325`
 - `useShellOpenPdf` — ReExport (line 58) -> `src/features/pdf/hooks/useShellOpenPdf.ts:19`
 - `jumpToActivePdfPage` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:24`
 - `registerPdfPageJump` — ReExport (line 59) -> `src/features/pdf/lib/pdfPageJumpRegistry.ts:15`
-- `isSamePdfPath` — ReExport (line 60) -> `src/features/pdf/lib/pdfPathIdentity.ts:15`
+- `isSamePdfPath` — ReExport (line 60) -> `src/features/pdf/lib/pdfPathIdentity.ts:18`
 - `usePdfTabStore` — ReExport (line 61) -> `src/features/pdf/store/usePdfTabStore.ts:29`
 - `computeSelectionMenuAnchor` — ReExport (line 63) -> `src/features/pdf/text/selectionPage.ts:156`
 - `DEFAULT_SELECTION_MENU_SIZE` — ReExport (line 64) -> `src/features/pdf/text/selectionPage.ts:134`

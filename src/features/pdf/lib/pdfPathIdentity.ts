@@ -8,6 +8,9 @@
 export function normalizePdfPathKey(filePath: string | null | undefined): string {
   const value = (filePath ?? '').trim()
   if (!value) return ''
+  // A backslash in an absolute POSIX path belongs to the filename. Keep
+  // double-slash UNC paths on the Windows normalization path below.
+  if (value.startsWith('/') && !value.startsWith('//')) return value
   const slashed = value.replaceAll('\\', '/')
   return /^[a-zA-Z]:\//.test(slashed) ? slashed.toLowerCase() : slashed
 }

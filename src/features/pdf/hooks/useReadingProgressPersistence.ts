@@ -177,8 +177,9 @@ const updateReadingProgress = (update: ReadingProgressUpdate): void => {
 
   if (shouldDebounce) {
     const key = normalizePdfPathKey(path)
-    const previous = pendingReadingProgress.get(key)
-    if (previous) clearTimeout(previous.timer)
+    // A teardown flush follows Map insertion order. Reinsert a revisited PDF
+    // last so A → B → A resumes A even before the timers have fired.
+    cancelPendingForPath(path)
     const apply = () => doPersist(useReadingProgressStore.getState().recentReadingInfo)
     const timer = setTimeout(() => {
       const current = pendingReadingProgress.get(key)

@@ -29,7 +29,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 33   |
-| import             | 1691 |
+| import             | 1692 |
 | mixed              | 101  |
 | mixed-reexport     | 5    |
 | re-export          | 95   |
