@@ -50,7 +50,7 @@
 - `electron/__tests__/features/ai-view/aiViewHandlers.test.ts` — `electron-tests`/ai-view — Test suite: ai view IPC - registration (10 evidence target(s)) (structural) — exports: — — tests: — — 476 lines
 - `electron/__tests__/features/ai-view/aiViewKeyboardGuard.test.ts` — `electron-tests`/ai-view — Test suite: isChatGptSidebarShortcut (1 evidence target(s)) (structural) — exports: — — tests: — — 151 lines
 - `electron/__tests__/features/ai-view/aiViewLifecycleOrdering.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - attach / destroy ordering (7 evidence target(s)) (structural) — exports: — — tests: — — 845 lines
-- `electron/__tests__/features/ai-view/aiViewScriptAllowlist.test.ts` — `electron-tests`/ai-view — Test suite: ai view script allowlist (3 evidence target(s)) (structural) — exports: — — tests: — — 118 lines
+- `electron/__tests__/features/ai-view/aiViewScriptAllowlist.test.ts` — `electron-tests`/ai-view — Test suite: ai view script allowlist (4 evidence target(s)) (structural) — exports: — — tests: — — 142 lines
 - `electron/__tests__/features/ai-view/aiViewTargets.test.ts` — `electron-tests`/ai-view — Test suite: resolveAiViewTarget (4 evidence target(s)) (structural) — exports: — — tests: — — 38 lines
 - `electron/__tests__/features/ai-view/aiWebContentsViewManager.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - creation (6 evidence target(s)) (structural) — exports: — — tests: — — 1316 lines
 - `electron/__tests__/features/ai-view/fakeWebContentsView.ts` — `electron-tests`/ai-view — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 221 lines
@@ -90,7 +90,7 @@
 - `electron/__tests__/features/automation/selectorTargetIntegrity.test.ts` — `electron-tests`/automation — Test suite: selector target integrity (resolver + cache) (2 evidence target(s)) (structural) — exports: — — tests: — — 253 lines
 - `electron/__tests__/features/automation/siteStrategyRuntime.test.ts` — `electron-tests`/automation — Test suite: siteStrategyRuntime (2 evidence target(s)) (structural) — exports: — — tests: — — 271 lines
 - `electron/__tests__/features/automation/spaCache.test.ts` — `electron-tests`/automation — Test suite: SPA-aware cache invalidation (1 evidence target(s)) (structural) — exports: — — tests: — — 76 lines
-- `electron/__tests__/features/native-messaging/extensionInstaller.test.ts` — `electron-tests`/native-messaging — Test suite: BundledExtensionInstaller (5 evidence target(s)) (structural) — exports: — — tests: — — 514 lines
+- `electron/__tests__/features/native-messaging/extensionInstaller.test.ts` — `electron-tests`/native-messaging — Test suite: BundledExtensionInstaller (5 evidence target(s)) (structural) — exports: — — tests: — — 538 lines
 - `electron/__tests__/features/native-messaging/nativeMessagingBridgeHandler.test.ts` — `electron-tests`/native-messaging — Test suite: the bridge of the site session (6 evidence target(s)) (structural) — exports: — — tests: — — 1151 lines
 - `electron/__tests__/features/native-messaging/nativeMessagingCredentials.test.ts` — `electron-tests`/native-messaging — Test suite: the bridge pairing secret (1 evidence target(s)) (structural) — exports: — — tests: — — 76 lines
 - `electron/__tests__/features/native-messaging/nativeMessagingEnvironment.test.ts` — `electron-tests`/native-messaging — Test suite: the bridge environment of a user data folder (2 evidence target(s)) (structural) — exports: — — tests: — — 92 lines

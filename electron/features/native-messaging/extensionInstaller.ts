@@ -2,7 +2,10 @@ import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 
-import type { StudyNativeEnvironment } from '../../../shared/constants/extensionRelease.js'
+import {
+  SHARED_EXTENSION_INSTALL_FOLDER,
+  type StudyNativeEnvironment
+} from '../../../shared/constants/extensionRelease.js'
 import type { NativeMessagingExtensionInstallResult } from '../../../shared/types/nativeMessaging.js'
 import { getErrnoCode, getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
@@ -56,17 +59,20 @@ function bundledExtensionSourceDirectory(): string {
 /**
  * Where the user loads the extension from.
  *
- * The folder lives in the per-user data directory: it is writable, its path
- * does not change on an app update, and it is not inside an installation
- * directory that may be read-only. Each build lands in its own folder, so a
- * development install can never overwrite the folder Chrome loads for the
- * release build.
+ * The folder lives in the shared application data directory, not in the
+ * environment-specific `userData` directory: it is writable, its path does not
+ * change on an app update, and both the release app and `npm run dev` prepare
+ * the same copy. Chrome can load only one folder for the pinned extension id,
+ * so an environment-specific copy would leave Chrome reading the other app's
+ * folder and force a reload and re-pair whenever the user switches apps.
  */
-function installedExtensionDirectory(
-  environment: StudyNativeEnvironment,
-  userDataPath: string = app.getPath('userData')
-): string {
-  return path.join(userDataPath, 'extension', resolveExtensionVariant(environment).folderName)
+function installedExtensionDirectory(environment: StudyNativeEnvironment): string {
+  return path.join(
+    app.getPath('appData'),
+    SHARED_EXTENSION_INSTALL_FOLDER,
+    'extension',
+    resolveExtensionVariant(environment).folderName
+  )
 }
 
 function delay(ms: number): Promise<void> {

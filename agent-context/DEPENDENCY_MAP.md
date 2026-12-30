@@ -29,11 +29,11 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 33   |
-| import             | 1692 |
-| mixed              | 101  |
+| import             | 1691 |
+| mixed              | 102  |
 | mixed-reexport     | 5    |
 | re-export          | 95   |
-| type-only          | 498  |
+| type-only          | 497  |
 | type-only-reexport | 20   |
 
 - Ayni dosya ciftindeki birden fazla import iliskisi tek kenarda `relations` dizisinde korunur.

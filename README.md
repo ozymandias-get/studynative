@@ -249,8 +249,9 @@ on uninstall. The optional Explorer entry is registered per user under
 The extension ships inside the app; there is no separate store listing.
 
 1. Open **Settings → AI Platforms → Chrome Integration** and press **Install
-   extension**. The app copies the bundled extension to a stable folder under its
-   user-data directory and puts that path on the clipboard.
+   extension**. The app copies the bundled extension to the shared folder
+   `<appData>/StudyNative/extension/studynative-session-extension` (used by both
+   the installed app and `npm run dev`) and puts that path on the clipboard.
 2. Open `chrome://extensions`, enable **Developer mode** and choose **Load
    unpacked**. Paste the copied path.
 3. Press **Pair** in StudyNative and copy the pairing code. Open the extension side
@@ -261,14 +262,15 @@ The extension ships inside the app; there is no separate store listing.
 5. For a new service, grant the requested site domains in the extension panel
    before importing its session.
 
-Development builds use a separate extension name, id, port range
-(`52010-52020`), pairing secret and user-data folder. A development extension
-cannot reach the installed app and vice versa. After an app update, press
-**Install** again and reload the extension from `chrome://extensions`. The
-pinned extension id keeps Chrome storage. The first StudyNative start uses a
-fresh bridge secret, so pair again once after loading the new folder; later
-StudyNative updates keep that secret. Remove any old unpacked entry in
-`chrome://extensions` that still points to a different folder.
+The installed app and `npm run dev` use the same unified extension identity and
+the same shared extension folder, so Chrome only loads it once. They stay
+isolated by port range (release `51999-52009`, development `52010-52020`) and
+separate pairing codes; the extension side panel switches between **Uygulama**
+and **Dev** without reloading or re-pairing. After an app update or extension
+source change, press **Install** (or restart `npm run dev`) and reload the
+extension from `chrome://extensions`; Chrome storage, including the pairing
+code, is kept because the extension id and folder do not change. Remove any old
+unpacked entry in `chrome://extensions` that still points to a different folder.
 
 ## Usage
 
@@ -317,15 +319,18 @@ else runs:
 | override | `STUDYNATIVE_USER_DATA_DIR`                                  |
 
 These folders belong to StudyNative. Settings, PDF history, reading progress, AI
-sessions, cookies and the Chrome extension copy live there. A separate profile
-directory isolates development from the installed app. A fresh StudyNative
-install starts with these folders; data from older, differently named builds is
-left untouched on disk and is not imported.
+sessions, cookies and logs live there. A separate profile directory isolates
+development from the installed app. The Chrome extension copy is the exception:
+both environments prepare it once in the shared
+`<appData>/StudyNative/extension/studynative-session-extension` folder so Chrome
+loads a single folder for the pinned extension id. A fresh StudyNative install
+starts with these folders; data from older, differently named builds is left
+untouched on disk and is not imported.
 
 Inside it: `app_settings.json`, `ai_custom_selectors.json`,
 `ai_custom_platforms.json`, `pdf-allowlist.json`, `site-sessions.json`,
 `bridge-secret.json`, `bridge-profiles.json`, `bridge-environment.json`,
-`Partitions/<name>/` Chromium data, `logs/`, and the installed extension folder.
+`Partitions/<name>/` Chromium data and `logs/`.
 There is no database.
 
 ## Tech stack

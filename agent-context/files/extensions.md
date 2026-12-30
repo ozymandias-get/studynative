@@ -2,7 +2,7 @@
 
 25 dosya. Kanit etiketleri README.md icinde aciklanmistir; ayrintili sorgu icin `npm run agent:query -- file <path>`.
 
-- `extensions/studynative-session-extension/README.md` — `chrome-extension` — Extension architecture, pairing and build variants guide (verified) — exports: — — tests: — — 205 lines
+- `extensions/studynative-session-extension/README.md` — `chrome-extension` — Extension architecture, pairing and build variants guide (verified) — exports: — — tests: — — 209 lines
 - `extensions/studynative-session-extension/THIRD_PARTY_NOTICES.md` — `chrome-extension` — Third-party notices for bundled extension code (verified) — exports: — — tests: — — 30 lines
 - `extensions/studynative-session-extension/background.js` — `chrome-extension` — The site session bridge of the StudyNative Chrome extension. (source-documentation) — exports: — — tests: — — 1233 lines
 - `extensions/studynative-session-extension/content/contentHelpers.js` — `chrome-extension` — Runtime and DOM helpers shared by the picker and behavioral-learning content scripts. (source-documentation) — exports: — — tests: — — 88 lines

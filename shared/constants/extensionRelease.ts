@@ -33,6 +33,17 @@ export const STUDYNATIVE_EXTENSION_ORIGIN = `chrome-extension://${STUDYNATIVE_EX
 /** The name Chrome shows for the extension. */
 const EXTENSION_NAME = 'StudyNative Site Session Bridge'
 
+/**
+ * The shared application folder under `appData` that both environments use for
+ * the single unpacked extension copy Chrome loads.
+ *
+ * It deliberately sits outside the environment-specific `userData` folders:
+ * Chrome can load only one folder per extension id, so separate dev and release
+ * copies make the two apps overwrite a folder Chrome is not reading and force
+ * the user to reload and re-pair on every switch.
+ */
+export const SHARED_EXTENSION_INSTALL_FOLDER = 'StudyNative'
+
 /** The id of the unified extension used by both environments. */
 export function extensionIdForEnvironment(_environment: StudyNativeEnvironment): string {
   return STUDYNATIVE_EXTENSION_ID

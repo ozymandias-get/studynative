@@ -1,7 +1,9 @@
 /**
- * Attachment stem extraction shared by the renderer file-name normalization and
- * the injected attachment-check script. A site may rewrite a file's extension
- * or add a copy suffix, so matching is done on the stable stem.
+ * Attachment stem extraction for renderer file-name normalization. A site may
+ * rewrite a file's extension or add a copy suffix, so matching is done on the
+ * stable stem. The injected attachment-check script keeps an inline literal
+ * copy: the main-process allowlist rebuilds that script verbatim, and function
+ * source text differs between the renderer and main build toolchains.
  */
 export function extractAttachmentStems(value: string): string[] {
   const stems: string[] = []

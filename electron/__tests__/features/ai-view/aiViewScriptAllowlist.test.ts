@@ -4,6 +4,7 @@ import {
   buildComposerContinuityScript
 } from '../../../../shared/constants/cdpScripts.js'
 import { STALE_CONTENT_DETECTION_SCRIPT } from '../../../../shared/constants/staleContentScript.js'
+import { extractAttachmentStems } from '../../../../shared/lib/attachmentNames.js'
 import { isAllowedAiViewScript } from '../../../features/ai-view/aiViewScriptAllowlist.js'
 
 import { describe, expect, it } from 'vitest'
@@ -113,5 +114,28 @@ describe('ai view script allowlist', () => {
         valid.replace('if (!node) return false;', 'if (!node) return false; window.open("x");')
       )
     ).toBe(false)
+  })
+
+  it('builds attachment checks from a fixed helper literal, not runtime function source', () => {
+    const params = {
+      stems: ['studynative-abc123def456'],
+      blobOnlyCount: 0,
+      unclassifiedCount: 1,
+      composerNodeId: 'qznode-abc12345'
+    }
+    const expected = buildAttachmentCheckScript(params)
+    const originalToString = extractAttachmentStems.toString
+
+    // The renderer and main-process builds format the same helper differently.
+    // Rebuilding the script from the transpiled function source would make the
+    // allowlist reject a script the renderer legitimately generated.
+    extractAttachmentStems.toString = () =>
+      'function extractAttachmentStems(value) {\n        return [];\n}'
+    try {
+      expect(buildAttachmentCheckScript(params)).toBe(expected)
+    } finally {
+      extractAttachmentStems.toString = originalToString
+    }
+    expect(isAllowedAiViewScript(expected)).toBe(true)
   })
 })

@@ -38,11 +38,12 @@ export function registerGeneralHandlers() {
 export async function initializeNativeMessaging(): Promise<void> {
   await nativeMessagingManager.initialize()
 
-  // The development build keeps the folder Chrome loads in sync with the source
-  // checkout, so a code change reaches the loaded extension with the next
-  // `npm run dev`. Preparing files is not installing: Chrome still loads the
-  // folder once by hand and still needs its own Reload after a file changed.
-  // Nothing is written when the folder belongs to the release environment.
+  // The development build keeps the shared folder Chrome loads in sync with the
+  // source checkout, so a code change reaches the loaded extension with the next
+  // `npm run dev`. Both environments prepare that same folder, so Chrome never
+  // has to be pointed at a second copy. Preparing files is not installing:
+  // Chrome still loads the folder once by hand and still needs its own Reload
+  // after a file changed.
   if (nativeMessagingManager.environment === 'dev' && nativeMessagingManager.environmentReady) {
     try {
       await getBundledExtensionInstaller('dev').install()

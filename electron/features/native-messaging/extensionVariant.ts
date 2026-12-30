@@ -19,7 +19,7 @@ export interface ExtensionVariant {
   extensionId: string
   /** The name Chrome shows for the extension. */
   extensionName: string
-  /** The folder Chrome loads, inside the app's user data directory. */
+  /** The folder Chrome loads, inside the shared extension directory. */
   folderName: string
   /** Always null: the unified extension uses the source manifest unchanged. */
   manifestRewrite: null

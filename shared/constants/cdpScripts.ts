@@ -1,4 +1,3 @@
-import { extractAttachmentStems } from '../lib/attachmentNames.js'
 import { CDP_COMPOSER_TAG_ATTRIBUTE, COMPOSER_CONTAINER_SELECTORS } from './composerSelectors.js'
 
 const CDP_COMPOSER_SCOPE_SELECTORS = COMPOSER_CONTAINER_SELECTORS.join(', ')
@@ -125,8 +124,21 @@ export function buildAttachmentCheckScript(params: {
         return el.matches('button, [role="button"], a[href], input, select, textarea');
       } catch (_) { return false; }
     };
-    ${extractAttachmentStems.toString().replaceAll('\n', '\n    ')}
-    const fileStems = extractAttachmentStems;
+    // Yardımcı kaynağı bilerek sabit metin: main process allowlist'i bu betiği
+    // baştan üretip birebir karşılaştırır; fonksiyonun toString() çıktısı
+    // renderer (Vite/esbuild) ile main (tsc) derleyicilerinde farklı girinti
+    // üretir ve betik allowlist'te reddedilirdi.
+    const fileStems = (value) => {
+      const stems = [];
+      const pattern = /([^\\s/\\\\]+?)\\.([a-z0-9]{1,8})(?=[\\s)\\].,;:]|$)/gi;
+      const text = String(value || '');
+      let match;
+      while ((match = pattern.exec(text))) {
+        const stem = match[1].replace(/\\(\\d+\\)$/, '').toLowerCase();
+        if (stem.length >= 6 && /[a-z]/i.test(stem)) stems.push(stem);
+      }
+      return stems;
+    };
     const labelOf = (el) => {
       let dataText = '';
       try { dataText = Object.values(el.dataset || {}).join(' '); } catch (_) {}

@@ -35,9 +35,10 @@ The extension ships inside StudyNative. The release page also publishes the same
 folder as a zip for manual download.
 
 1. In StudyNative, open **Settings → AI Platforms → Chrome Integration** and press
-   **Install** (**Eklentiyi kur**). The app copies the bundled extension to a
-   stable folder under its user-data directory and puts that folder's path on the
-   clipboard.
+   **Install** (**Eklentiyi kur**). The app copies the bundled extension to one
+   shared folder under the per-user application data directory (`StudyNative/extension/studynative-session-extension`,
+   used by both the installed app and `npm run dev`) and puts that folder's path
+   on the clipboard.
 2. Open `chrome://extensions`, enable Developer mode and choose **Load
    unpacked**. Paste the copied path into the folder picker.
 3. In StudyNative press **Eşleştir** and copy the pairing code.
@@ -48,13 +49,13 @@ folder as a zip for manual download.
 7. In the extension side panel, press **İzin ver** for a new service and grant the
    requested site domains. Then import its session.
 
-After an app update, press **Install** again to refresh the copied folder at
-the same StudyNative user-data path, then reload the extension from
-`chrome://extensions`. If the app moved to a new data folder, remove the old
-unpacked entry and load the new folder path once. The
-installer compares the content fingerprint, so a changed file is copied even
-when the version number stayed the same; Chrome still needs its Reload button
-to run the new files.
+After an app update or extension source change, press **Install** again to
+refresh the copied folder at the same shared path, then reload the extension
+from `chrome://extensions`. Because both environments use the same folder,
+there is no need to load the folder again or pair again when switching between
+the installed app and `npm run dev`. The installer compares the content
+fingerprint, so a changed file is copied even when the version number stayed the
+same; Chrome still needs its Reload button to run the new files.
 
 ## Magic Picker
 
@@ -119,8 +120,11 @@ same staged transfer path as a manual pick.
 ## Develop against the extension
 
 1. Run `npm run dev`. Both the release app and the development app prepare the
-   same unified extension (`studynative-session-extension`) with the same pinned
-   Chrome extension id (`follalbajmbjmkejipfikekdiodbkggp`).
+   same unified extension in the same shared folder
+   (`<appData>/StudyNative/extension/studynative-session-extension`) with the same
+   pinned Chrome extension id (`follalbajmbjmkejipfikekdiodbkggp`). Chrome only
+   ever loads one folder, so switching between the apps never requires loading
+   the extension again or pairing again.
 2. Open **Settings → AI Platforms → Chrome Integration → Install extension**
    and copy the reported path, then load that folder once in
    `chrome://extensions` (Developer mode → Load unpacked). Chrome shows a single

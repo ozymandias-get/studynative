@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const appState = vi.hoisted(() => ({
   isPackaged: false,
   appPath: process.cwd(),
+  appData: '',
   userData: '',
   version: '7.5.2'
 }))
@@ -18,7 +19,7 @@ vi.mock('electron', () => ({
       return appState.isPackaged
     },
     getAppPath: () => appState.appPath,
-    getPath: () => appState.userData,
+    getPath: (name: string) => (name === 'appData' ? appState.appData : appState.userData),
     getVersion: () => appState.version
   }
 }))
@@ -92,6 +93,7 @@ describe('BundledExtensionInstaller', () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'studynative-extension-'))
     sourceDirectory = path.join(root, 'bundle')
     targetDirectory = path.join(root, 'user-data', 'extension', 'studynative-session-extension')
+    appState.appData = path.join(root, 'app-data')
     appState.userData = path.join(root, 'user-data')
     appState.isPackaged = false
     appState.version = '7.5.2'
@@ -106,7 +108,7 @@ describe('BundledExtensionInstaller', () => {
     return new BundledExtensionInstaller({ sourceDirectory, targetDirectory, appVersion })
   }
 
-  function devInstaller(appVersion = '7.5.2', target = targetDirectory): BundledExtensionInstaller {
+  function devInstaller(appVersion = '7.5.2', target = sharedTarget()): BundledExtensionInstaller {
     return new BundledExtensionInstaller({
       sourceDirectory,
       targetDirectory: target,
@@ -117,6 +119,11 @@ describe('BundledExtensionInstaller', () => {
 
   async function readTarget(relative: string): Promise<string> {
     return fs.readFile(path.join(targetDirectory, relative), 'utf-8')
+  }
+
+  /** The one shared folder under appData that both app environments prepare. */
+  function sharedTarget(): string {
+    return path.join(root, 'app-data', 'StudyNative', 'extension', 'studynative-session-extension')
   }
 
   async function marker(): Promise<{
@@ -424,16 +431,30 @@ describe('BundledExtensionInstaller', () => {
 
     const result = await new BundledExtensionInstaller().install()
 
-    expect(result.path).toBe(
-      path.join(appState.userData, 'extension', 'studynative-session-extension')
+    expect(result.path).toBe(sharedTarget())
+    await expect(fs.readFile(path.join(result.path, 'manifest.json'), 'utf-8')).resolves.toContain(
+      '1.4.0'
     )
-    await expect(readTarget('manifest.json')).resolves.toContain('1.4.0')
     appState.isPackaged = false
+  })
+
+  it('prepares the same shared folder for the release and development environments', async () => {
+    const release = await new BundledExtensionInstaller({
+      sourceDirectory,
+      environment: 'prod'
+    }).install()
+    const development = await new BundledExtensionInstaller({
+      sourceDirectory,
+      environment: 'dev'
+    }).install()
+
+    expect(release.path).toBe(sharedTarget())
+    expect(development.path).toBe(release.path)
   })
 
   describe('the development environment', () => {
     function unifiedTarget(): string {
-      return path.join(root, 'user-data', 'extension', 'studynative-session-extension')
+      return sharedTarget()
     }
 
     it('prepares the unified extension identity for dev without rewriting the manifest', async () => {
@@ -455,7 +476,9 @@ describe('BundledExtensionInstaller', () => {
       await expect(fs.readFile(path.join(unifiedTarget(), 'background.js'), 'utf-8')).resolves.toBe(
         '// background\n'
       )
-      expect(await exists(path.join(root, 'user-data', 'extension', '.install.json'))).toBe(true)
+      expect(
+        await exists(path.join(root, 'app-data', 'StudyNative', 'extension', '.install.json'))
+      ).toBe(true)
     })
 
     it('does not copy again when the prepared extension did not change', async () => {
@@ -483,7 +506,10 @@ describe('BundledExtensionInstaller', () => {
     it('reports the version from the manifest of the prepared copy', async () => {
       const result = await devInstaller().install()
       const marker = JSON.parse(
-        await fs.readFile(path.join(root, 'user-data', 'extension', '.install.json'), 'utf-8')
+        await fs.readFile(
+          path.join(root, 'app-data', 'StudyNative', 'extension', '.install.json'),
+          'utf-8'
+        )
       ) as { extensionVersion: string }
 
       expect(result.version).toBe('1.4.0')
@@ -495,9 +521,7 @@ describe('BundledExtensionInstaller', () => {
 
       const result = await dev.install()
 
-      expect(result.path).toBe(
-        path.join(appState.userData, 'extension', 'studynative-session-extension')
-      )
+      expect(result.path).toBe(sharedTarget())
       const manifest = JSON.parse(
         await fs.readFile(path.join(result.path, 'manifest.json'), 'utf-8')
       ) as { name: string; version: string; key: string; background: { service_worker: string } }
