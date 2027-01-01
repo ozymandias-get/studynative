@@ -520,6 +520,92 @@ describe('NativePdfViewer', () => {
       expect(canvasOf(container)?.style.width).toBe('800px')
     })
 
+    it('floors the page box and canvas CSS box to the bitmap size', async () => {
+      serveDocument(createFakeDocument({ numPages: 12, width: 400.3, height: 600.3 }))
+
+      const { container } = render(<NativeViewerHarness containerSize={{ w: 800, h: 1000 }} />)
+
+      await waitForFrames(() => expect(canvasOf(container)?.width).toBe(668))
+
+      // Fit scale is 1.67; the exact viewport is 668.501 x 1002.501, while the
+      // bitmap and the PDF.js text layer both floor that to 668 x 1002. A
+      // fractional CSS box would stretch the bitmap and blur the text.
+      expect(canvasOf(container)?.height).toBe(1002)
+      expect(pageOf(container)?.style.width).toBe('668px')
+      expect(pageOf(container)?.style.height).toBe('1002px')
+      expect(canvasOf(container)?.style.width).toBe('668px')
+      expect(canvasOf(container)?.style.height).toBe('1002px')
+    })
+
+    it('uses the fit-width scale for the page box after fit-width is chosen', async () => {
+      serveDocument(createFakeDocument({ numPages: 12, width: 400, height: 600 }))
+      const control: { current: NativePdfController | null } = { current: null }
+
+      const { container } = render(
+        <NativeViewerHarness
+          containerSize={{ w: 800, h: 1000 }}
+          onController={(next) => {
+            control.current = next
+          }}
+        />
+      )
+
+      await waitForFrames(() => expect(canvasOf(container)?.width).toBe(668))
+
+      // Invoke fit-width through the same zoom-controls render prop the toolbar uses.
+      const { CurrentScale } = control.current!.zoomControls
+      let fitWidth: (() => void) | undefined
+      const probe = render(
+        <CurrentScale>
+          {(props) => {
+            fitWidth = props.fitWidth
+            return <span />
+          }}
+        </CurrentScale>
+      )
+
+      act(() => fitWidth?.())
+      flushFrames()
+      await waitForFrames(() => expect(canvasOf(container)?.width).toBe(800))
+
+      // The fit-width box is 800px wide; keeping the fit-page display scale
+      // (1.67) would shrink the 800px bitmap into a 668px box and blur it.
+      expect(pageOf(container)?.style.width).toBe('800px')
+      expect(pageOf(container)?.style.height).toBe('1200px')
+      expect(pageOf(container)?.style.getPropertyValue('--total-scale-factor')).toBe('2')
+      expect(canvasOf(container)?.style.width).toBe('800px')
+      probe.unmount()
+    })
+
+    it('sizes continuous-flow pages with the fit-width scale after refit', async () => {
+      serveDocument(createFakeDocument({ numPages: 12, width: 400, height: 600 }))
+      const control: { current: NativePdfController | null } = { current: null }
+
+      const { container } = render(
+        <NativeViewerHarness
+          containerSize={{ w: 800, h: 1000 }}
+          wheelPageTurnEnabled={false}
+          onController={(next) => {
+            control.current = next
+          }}
+        />
+      )
+
+      await waitForFrames(() => expect(control.current?.scale).toBe(2))
+
+      const flowPage = container.querySelector<HTMLElement>('[data-native-pdf-page="1"]')
+      const flowCanvas = container.querySelector<HTMLCanvasElement>(
+        '[data-native-pdf-page="1"] [data-native-pdf-canvas]'
+      )
+
+      // Flow mode renders pages at fit-width (2x). The displayed box must use
+      // that same scale instead of the fit-page scale (1.67), or the bitmap is
+      // resampled down from 800px to 668px.
+      expect(flowCanvas?.width).toBe(800)
+      expect(flowCanvas?.style.width).toBe('800px')
+      expect(flowPage?.style.width).toBe('800px')
+    })
+
     it('commits only the latest of several same-frame zoom requests', async () => {
       serveDocument(createFakeDocument({ numPages: 12 }))
       const control: { current: { scale: number; zoomTo: (scale: number) => void } | null } = {

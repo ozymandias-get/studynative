@@ -179,7 +179,7 @@ function NativePdfViewer({
     currentPage,
     scale,
     isFitMode,
-    fitScale,
+    activeFitScale,
     pageUserUnit,
     isContinuousFlow,
     engine,
@@ -191,13 +191,22 @@ function NativePdfViewer({
     renderError
   } = controller
 
-  // Fit mode is a two-phase scale: the CSS box follows the live fit scale in the
+  // Fit mode is a two-phase scale: the CSS box follows the live active fit scale in the
   // same commit as the container resize, so the old bitmap is GPU-scaled into the
   // new box immediately (no overflow, no scrollbar flash, no auto-margin jump).
   // The debounced `scale` then repaints PDF.js sharply at the new size.
-  const displayScale = (isFitMode ? fitScale : null) ?? scale
-  const pageWidthPx = pageDimensions ? pageDimensions.width * displayScale : null
-  const pageHeightPx = pageDimensions ? pageDimensions.height * displayScale : null
+  //
+  // The CSS box is floored to whole pixels for the same reason PDF.js's own viewer
+  // rounds its page div down: the canvas backing store and the PDF.js text layer
+  // are both floored, so a fractional box would stretch the bitmap by up to 1px
+  // and resample every glyph through the compositor's bilinear filter.
+  const displayScale = (isFitMode ? activeFitScale : null) ?? scale
+  const pageWidthPx = pageDimensions
+    ? Math.max(1, Math.floor(pageDimensions.width * displayScale))
+    : null
+  const pageHeightPx = pageDimensions
+    ? Math.max(1, Math.floor(pageDimensions.height * displayScale))
+    : null
   const pageBoxStyle: CSSProperties = {
     ...totalScaleFactorStyle(displayScale, pageUserUnit),
     ...(pageWidthPx !== null && pageHeightPx !== null
@@ -272,7 +281,7 @@ function NativePdfViewer({
         totalPages={totalPages}
         currentPage={currentPage}
         scale={scale}
-        fitScale={fitScale}
+        fitScale={activeFitScale}
         isFitMode={isFitMode}
         pageWidth={pageDimensions?.width ?? 612}
         pageHeight={pageDimensions?.height ?? 792}

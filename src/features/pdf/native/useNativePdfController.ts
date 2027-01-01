@@ -133,12 +133,16 @@ export interface NativePdfController {
   /** Effective numeric scale, within the product's zoom range. */
   scale: number
   /**
-   * True while the page follows the computed fit-page scale rather than a manual
-   * zoom. The single-page viewer uses it for immediate CSS scaling on resize.
+   * True while the page follows a computed fit scale rather than a manual zoom.
+   * The single-page viewer uses it for immediate CSS scaling on resize.
    */
   isFitMode: boolean
-  /** Computed fit-page scale, or `null` while page or container size is unknown. */
-  fitScale: number | null
+  /**
+   * The fit scale that matches `isFitMode`'s current target: fit-width while
+   * fit-width is active (flow mode or an explicit fit-width choice), fit-page
+   * otherwise. `null` while page or container size is unknown.
+   */
+  activeFitScale: number | null
   /**
    * The page's `/UserUnit`, folded into the page box's `--total-scale-factor`.
    *
@@ -280,19 +284,24 @@ export function useNativePdfController({
   // The shared fit calculation, fed the native path's own page size. Fit is a
   // number computed from the page box and the container box, so this is the same
   // value the scale state applies as an ordinary scale.
-  const fitScale = useFitScale(pageDimensions, adjustedContainerSize)
+  const fitPageScale = useFitScale(pageDimensions, adjustedContainerSize)
   const fitWidthScale =
     pageDimensions && pageDimensions.width > 0 && adjustedContainerSize.w > 0
       ? quantizeScale(adjustedContainerSize.w / pageDimensions.width)
-      : fitScale
+      : fitPageScale
 
   const { scale, isFitMode, zoomTo, zoomToFit, zoomIn, zoomOut, fit } = useNativePdfScaleState({
     pdfUrl,
     reloadKey,
-    fitScale
+    fitScale: fitPageScale
   })
 
   const [fitMode, setFitMode] = useState<'fitWidth' | 'fitPage' | null>('fitPage')
+  // The page box and text layers are sized from this number. It has to follow
+  // the active fit target: fit-width renders the canvas at the width-fit scale,
+  // and sizing the box with the fit-page scale would resample that bitmap down
+  // and blur the text until the user zooms manually.
+  const activeFitScale = fitMode === 'fitWidth' ? fitWidthScale : fitPageScale
   const handleZoomTo = useCallback(
     (next: number) => {
       setFitMode(null)
@@ -340,7 +349,7 @@ export function useNativePdfController({
     isReady,
     isPanelResizing,
     // Refit keeps flow mode's width fit instead of snapping back to fit-page.
-    isWheelPageTurnEnabled ? fitScale : fitWidthScale,
+    isWheelPageTurnEnabled ? fitPageScale : fitWidthScale,
     lastNavigationTimeRef,
     undefined,
     scale
@@ -523,7 +532,7 @@ export function useNativePdfController({
       currentPage: clampPdfPage(currentPage, totalPages),
       scale,
       isFitMode,
-      fitScale,
+      activeFitScale,
       pageUserUnit: pageDimensions?.userUnit ?? 1,
       isContinuousFlow,
       engine,
@@ -561,7 +570,7 @@ export function useNativePdfController({
       currentPage,
       scale,
       isFitMode,
-      fitScale,
+      activeFitScale,
       pageDimensions,
       isContinuousFlow,
       engine,

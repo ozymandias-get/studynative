@@ -291,7 +291,7 @@
 - `src/__tests__/features/pdf/lib/activePdfDocumentRegistry.test.ts` — `renderer-tests`/pdf — Test suite: activePdfDocumentRegistry (1 evidence target(s)) (structural) — exports: — — tests: — — 141 lines
 - `src/__tests__/features/pdf/lib/renderPageToImage.test.ts` — `renderer-tests`/pdf — Test suite: renderPageToImageFallback (5 evidence target(s)) (structural) — exports: — — tests: — — 471 lines
 - `src/__tests__/features/pdf/native/NativePdfContinuousFlow.test.tsx` — `renderer-tests`/pdf — Test suite: NativePdfContinuousFlow (2 evidence target(s)) (structural) — exports: — — tests: — — 203 lines
-- `src/__tests__/features/pdf/native/NativePdfViewer.test.tsx` — `renderer-tests`/pdf — Test suite: NativePdfViewer (2 evidence target(s)) (structural) — exports: — — tests: — — 896 lines
+- `src/__tests__/features/pdf/native/NativePdfViewer.test.tsx` — `renderer-tests`/pdf — Test suite: NativePdfViewer (2 evidence target(s)) (structural) — exports: — — tests: — — 982 lines
 - `src/__tests__/features/pdf/native/animateTestUtils.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 39 lines
 - `src/__tests__/features/pdf/native/frameTestUtils.ts` — `renderer-tests`/pdf — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 177 lines
 - `src/__tests__/features/pdf/native/nativeAiTextActions.test.tsx` — `renderer-tests`/pdf — Test suite: native viewer — AI text actions (6 evidence target(s)) (structural) — exports: — — tests: — — 259 lines
