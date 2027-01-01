@@ -348,8 +348,10 @@ The contract is type-checked at runtime from the test side too:
 - `typedInvoke<C extends IpcInvokeChannel>` only accepts a channel that exists
   in `IpcInvokeRequestMap`; a typo does not compile.
 - `safeInvoke` enforces payload caps **before** the message leaves the renderer:
-  `MAX_IPC_ARG_SIZE = 512 KB` and `MAX_IMAGE_IPC_ARG_SIZE = 100 MB` for the
-  three channels in `LARGE_PAYLOAD_CHANNELS` (`COPY_IMAGE`,
+  `MAX_IPC_ARG_SIZE = 512 KB`; `MAX_LONG_TEXT_IPC_ARG_SIZE = 2 MB` for
+  `SAVE_APP_SETTINGS` and `AI_VIEW_EXECUTE_SCRIPT` (whose main-process fields
+  are capped at 512 KiB characters); and `MAX_IMAGE_IPC_ARG_SIZE = 100 MB` for
+  the three channels in `LARGE_PAYLOAD_CHANNELS` (`COPY_IMAGE`,
   `AI_VIEW_CDP_INSERT_TEXT`, `AI_VIEW_CDP_SET_IMAGE`). Oversized payloads are
   rejected with a structured `failure('internal_error', 'Payload too large')`
   instead of being sent.

@@ -214,7 +214,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Sorumluluk:** The only renderer code that calls window.electronAPI: TanStack Query wrappers, domain API hooks and browser stub for dev:web
 - **Giris noktalari:** `src/platform/electron/useElectron.ts`, `src/platform/electron/createBrowserElectronApi.ts`, `src/platform/electron/webAiRegistry.ts`
 - **Public API:** `src/platform/electron/useElectron.ts`, `src/platform/electron/createBrowserElectronApi.ts`, `src/platform/electron/webAiRegistry.ts`
-- **Bagimli oldugu moduller:** `renderer-shared` (12 runtime), `shared-contracts` (1 runtime, 14 type-only)
+- **Bagimli oldugu moduller:** `renderer-shared` (12 runtime), `shared-contracts` (2 runtime, 14 type-only)
 - **Kullanan moduller:** `app-shell` (6 runtime), `feature-ai` (5 runtime), `feature-pdf` (2 runtime), `feature-screenshot` (1 runtime), `feature-settings` (15 runtime)
 
 ## Project configuration (`project-config`)
@@ -247,7 +247,7 @@ Modul sorumluluklari definitions/modules.mjs icindeki elle tutulan rehberden, il
 - **Giris noktalari:** `shared/constants/ipcChannels.ts`, `shared/types/ipcContract.ts`, `shared/types/electronApi.ts`, `shared/lib/typedIpc.ts`, `shared/selectorConfig.ts`, `shared/selectorRepair/index.ts`, `shared/selectorDiscovery/index.ts`
 - **Public API:** `shared/types/index.ts`, `shared/selectorRepair/index.ts`, `shared/selectorDiscovery/index.ts`, `shared/selectorConfig.ts`
 - **Bagimli oldugu moduller:** —
-- **Kullanan moduller:** `app-shell` (2 runtime, 14 type-only), `electron-app` (4 runtime), `electron-core` (12 runtime, 3 type-only), `electron-feature-ai` (25 runtime, 21 type-only), `electron-feature-ai-view` (13 runtime, 10 type-only), `electron-feature-automation` (10 runtime, 12 type-only), `electron-feature-native-messaging` (11 runtime, 10 type-only), `electron-feature-pdf` (1 runtime), `electron-feature-screenshot` (1 runtime), `electron-feature-settings` (2 runtime), `electron-feature-shell-open` (1 runtime, 1 type-only), `electron-feature-toast-overlay` (3 runtime, 2 type-only), `electron-feature-web-session` (11 runtime, 10 type-only), `electron-preload` (3 runtime, 2 type-only), `feature-ai` (12 runtime, 30 type-only, 1 dynamic), `feature-pdf` (2 runtime, 13 type-only), `feature-settings` (10 runtime, 30 type-only), `platform-bridge` (1 runtime, 14 type-only), `renderer-shared` (4 runtime, 12 type-only)
+- **Kullanan moduller:** `app-shell` (2 runtime, 14 type-only), `electron-app` (4 runtime), `electron-core` (12 runtime, 3 type-only), `electron-feature-ai` (25 runtime, 21 type-only), `electron-feature-ai-view` (13 runtime, 10 type-only), `electron-feature-automation` (10 runtime, 12 type-only), `electron-feature-native-messaging` (11 runtime, 10 type-only), `electron-feature-pdf` (1 runtime), `electron-feature-screenshot` (1 runtime), `electron-feature-settings` (2 runtime), `electron-feature-shell-open` (1 runtime, 1 type-only), `electron-feature-toast-overlay` (3 runtime, 2 type-only), `electron-feature-web-session` (11 runtime, 10 type-only), `electron-preload` (3 runtime, 2 type-only), `feature-ai` (12 runtime, 30 type-only, 1 dynamic), `feature-pdf` (2 runtime, 13 type-only), `feature-settings` (10 runtime, 30 type-only), `platform-bridge` (2 runtime, 14 type-only), `renderer-shared` (4 runtime, 12 type-only)
 
 ## Repository tooling scripts (`tooling-scripts`)
 

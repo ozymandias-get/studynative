@@ -53,10 +53,13 @@ export function createKeyedSerialQueue(): KeyedSerialQueue {
       const previous = tails.get(key) ?? Promise.resolve()
       const { result, tail } = chainTask(previous, task)
       tails.set(key, tail)
-      void tail.then(() => {
+      const cleanup = () => {
         // Only drop the entry if no newer task already replaced this tail.
         if (tails.get(key) === tail) tails.delete(key)
-      })
+      }
+      // Attach to the result before the caller awaits it, so the key is gone
+      // as soon as its task settles rather than one microtask later.
+      void result.then(cleanup, cleanup)
       return result
     },
     keys() {

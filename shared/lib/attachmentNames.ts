@@ -7,7 +7,7 @@
  */
 export function extractAttachmentStems(value: string): string[] {
   const stems: string[] = []
-  const pattern = /([^\s/\\]+?)\.([a-z0-9]{1,8})(?=[\s)\].,;:]|$)/gi
+  const pattern = /([^\s/\\]+?)(?:\s*\(\d+\))?\.([a-z0-9]{1,8})(?=[\s)\].,;:]|$)/gi
   const text = String(value || '')
   let match: RegExpExecArray | null
   while ((match = pattern.exec(text))) {

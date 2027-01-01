@@ -1,7 +1,7 @@
 import { ipcRenderer } from 'electron'
 
 import { IPC_CHANNELS } from '../../shared/constants/ipcChannels.js'
-import { failure, type IpcResult } from '../../shared/lib/typedIpc.js'
+import { encodeIpcErrorForBridge, failure, type IpcResult } from '../../shared/lib/typedIpc.js'
 import type {
   IpcEventChannel,
   IpcEventMap,
@@ -10,6 +10,10 @@ import type {
 } from '../../shared/types/ipcContract.js'
 
 const MAX_IPC_ARG_SIZE = 1024 * 512
+// SAVE_APP_SETTINGS values and AI_VIEW_EXECUTE_SCRIPT scripts are capped in
+// main at 512 KiB UTF-16 characters (1 MiB of bytes). Leave room for the
+// wrapper fields; main still re-validates the exact per-field limits.
+const MAX_LONG_TEXT_IPC_ARG_SIZE = 2 * 1024 * 1024
 // 100 MB UTF-16 budget matches main's 50M-char data-URL caps for bare strings
 // (COPY_IMAGE) and object payloads (AI_VIEW_CDP_SET_IMAGE) consistently.
 const MAX_IMAGE_IPC_ARG_SIZE = 100 * 1024 * 1024
@@ -20,6 +24,11 @@ const LARGE_PAYLOAD_CHANNELS: ReadonlySet<string> = new Set([
   IPC_CHANNELS.COPY_IMAGE,
   IPC_CHANNELS.AI_VIEW_CDP_INSERT_TEXT,
   IPC_CHANNELS.AI_VIEW_CDP_SET_IMAGE
+])
+
+const LONG_TEXT_CHANNELS: ReadonlySet<string> = new Set([
+  IPC_CHANNELS.SAVE_APP_SETTINGS,
+  IPC_CHANNELS.AI_VIEW_EXECUTE_SCRIPT
 ])
 
 function estimatePayloadSize(value: unknown, seen: WeakSet<object>): number | null {
@@ -74,7 +83,11 @@ function measurePayloadSize(
   channel: string,
   args: unknown[]
 ): { ok: true } | { ok: false; reason: string } {
-  const maxLimit = LARGE_PAYLOAD_CHANNELS.has(channel) ? MAX_IMAGE_IPC_ARG_SIZE : MAX_IPC_ARG_SIZE
+  const maxLimit = LARGE_PAYLOAD_CHANNELS.has(channel)
+    ? MAX_IMAGE_IPC_ARG_SIZE
+    : LONG_TEXT_CHANNELS.has(channel)
+      ? MAX_LONG_TEXT_IPC_ARG_SIZE
+      : MAX_IPC_ARG_SIZE
 
   let totalSize = 0
   const seen = new WeakSet<object>()
@@ -125,10 +138,13 @@ export async function unwrapIpcResult<T>(promise: Promise<IpcResult<T>>): Promis
   }
   if (!result.ok) {
     const errorInfo = (result as { error?: { message?: unknown; code?: unknown } }).error
-    const error = new Error(
+    const message =
       typeof errorInfo?.message === 'string' ? errorInfo.message : 'IPC request failed'
-    )
-    ;(error as unknown as Record<string, unknown>).code = errorInfo?.code ?? 'internal_error'
+    const code = typeof errorInfo?.code === 'string' ? errorInfo.code : 'internal_error'
+    const error = new Error(encodeIpcErrorForBridge(code, message))
+    // Kept for direct preload callers/tests; contextBridge drops this custom
+    // property, which is why the same code is encoded in the message above.
+    ;(error as unknown as Record<string, unknown>).code = code
     throw error
   }
   return result.data

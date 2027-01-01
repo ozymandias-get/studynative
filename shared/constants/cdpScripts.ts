@@ -83,7 +83,10 @@ export function buildAttachmentCheckScript(params: {
     const expectedBlobCount = ${JSON.stringify(Math.max(0, blobOnlyCount))};
     const expectedMinimumAttachments = ${JSON.stringify(Math.max(0, unclassifiedCount))};
     const node = document.querySelector('[data-studynative-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]');
-    if (!node) return false;
+    const selector = '[data-studynative-cdp-node="' + ${JSON.stringify(composerNodeId)} + '"]';
+    ${CDP_DEEP_QUERY_VISIT_FN}
+    const resolvedNode = node || visit(document);
+    if (!resolvedNode) return false;
     const attachmentSelector = ${JSON.stringify(CDP_ATTACHMENT_SELECTOR)};
     const containers = ${JSON.stringify(CDP_COMPOSER_SCOPE_SELECTORS)};
     const isDocumentRoot = (candidate) =>
@@ -104,7 +107,7 @@ export function buildAttachmentCheckScript(params: {
           : null;
       } catch (_) { return null; }
     };
-    const scope = boundaryScopeFor(node);
+    const scope = boundaryScopeFor(resolvedNode);
     if (!scope) return false;
     const nodes = Array.from(scope.querySelectorAll(attachmentSelector));
     if (!nodes.length) return false;
@@ -130,7 +133,7 @@ export function buildAttachmentCheckScript(params: {
     // üretir ve betik allowlist'te reddedilirdi.
     const fileStems = (value) => {
       const stems = [];
-      const pattern = /([^\\s/\\\\]+?)\\.([a-z0-9]{1,8})(?=[\\s)\\].,;:]|$)/gi;
+      const pattern = /([^\\s/\\\\]+?)(?:\\s*\\(\\d+\\))?\\.([a-z0-9]{1,8})(?=[\\s)\\].,;:]|$)/gi;
       const text = String(value || '');
       let match;
       while ((match = pattern.exec(text))) {
@@ -159,7 +162,7 @@ export function buildAttachmentCheckScript(params: {
       if (!foundStems.length) return true;
       if (String(el.textContent || '').trim().length > 0) return false;
       const remainder = String(text || '').replace(
-        /([^\\s/\\\\]+?)\\.([a-z0-9]{1,8})(?=[\\s)\\].,;:]|$)/gi,
+        /([^\\s/\\\\]+?)(?:\\s*\\(\\d+\\))?\\.([a-z0-9]{1,8})(?=[\\s)\\].,;:]|$)/gi,
         ' '
       );
       return /[a-z]/i.test(remainder);

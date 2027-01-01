@@ -50,7 +50,7 @@
 - `electron/__tests__/features/ai-view/aiViewHandlers.test.ts` — `electron-tests`/ai-view — Test suite: ai view IPC - registration (10 evidence target(s)) (structural) — exports: — — tests: — — 476 lines
 - `electron/__tests__/features/ai-view/aiViewKeyboardGuard.test.ts` — `electron-tests`/ai-view — Test suite: isChatGptSidebarShortcut (1 evidence target(s)) (structural) — exports: — — tests: — — 151 lines
 - `electron/__tests__/features/ai-view/aiViewLifecycleOrdering.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - attach / destroy ordering (7 evidence target(s)) (structural) — exports: — — tests: — — 845 lines
-- `electron/__tests__/features/ai-view/aiViewScriptAllowlist.test.ts` — `electron-tests`/ai-view — Test suite: ai view script allowlist (4 evidence target(s)) (structural) — exports: — — tests: — — 142 lines
+- `electron/__tests__/features/ai-view/aiViewScriptAllowlist.test.ts` — `electron-tests`/ai-view — Test suite: ai view script allowlist (4 evidence target(s)) (structural) — exports: — — tests: — — 145 lines
 - `electron/__tests__/features/ai-view/aiViewTargets.test.ts` — `electron-tests`/ai-view — Test suite: resolveAiViewTarget (4 evidence target(s)) (structural) — exports: — — tests: — — 38 lines
 - `electron/__tests__/features/ai-view/aiWebContentsViewManager.test.ts` — `electron-tests`/ai-view — Test suite: AiWebContentsViewManager - creation (6 evidence target(s)) (structural) — exports: — — tests: — — 1316 lines
 - `electron/__tests__/features/ai-view/fakeWebContentsView.ts` — `electron-tests`/ai-view — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 221 lines
@@ -62,7 +62,7 @@
 - `electron/__tests__/features/ai/aiRegistryHandlersDeleteSession.test.ts` — `electron-tests`/ai — Test suite: deleting a custom AI platform (8 evidence target(s)) (structural) — exports: — — tests: — — 380 lines
 - `electron/__tests__/features/ai/customPlatformStore.test.ts` — `electron-tests`/ai — Test suite: legacy custom site records (2 evidence target(s)) (structural) — exports: — — tests: — — 54 lines
 - `electron/__tests__/features/ai/platforms/platforms.test.ts` — `electron-tests`/ai — Test suite: AI platform config shape (2 evidence target(s)) (structural) — exports: — — tests: — — 105 lines
-- `electron/__tests__/features/ai/selectorAutoDiscovery.test.ts` — `electron-tests`/ai — Test suite: discoverSelectorsForHost (7 evidence target(s)) (structural) — exports: — — tests: — — 586 lines
+- `electron/__tests__/features/ai/selectorAutoDiscovery.test.ts` — `electron-tests`/ai — Test suite: discoverSelectorsForHost (7 evidence target(s)) (structural) — exports: — — tests: — — 611 lines
 - `electron/__tests__/features/ai/selectorIngest.test.ts` — `electron-tests`/ai — Test suite: direct selector transfer (4 evidence target(s)) (structural) — exports: — — tests: — — 720 lines
 - `electron/__tests__/features/ai/selectorTargets.test.ts` — `electron-tests`/ai — Test suite: selector site catalogue (2 evidence target(s)) (structural) — exports: — — tests: — — 242 lines
 - `electron/__tests__/features/automation/aiAutosendReliability.test.ts` — `electron-tests`/automation — Test suite: aiAutosendReliability (2 evidence target(s)) (structural) — exports: — — tests: — — 1027 lines
@@ -81,7 +81,7 @@
 - `electron/__tests__/features/automation/runtimeHelpers.test.ts` — `electron-tests`/automation — Test suite: runtime helpers (guest-page template strings) (3 evidence target(s)) (structural) — exports: — — tests: — — 267 lines
 - `electron/__tests__/features/automation/scripts/config.test.ts` — `electron-tests`/automation — Test suite: serializeAutomationConfig (1 evidence target(s)) (structural) — exports: — — tests: — — 64 lines
 - `electron/__tests__/features/automation/selectorAutoDiscoveryIntegration.test.ts` — `electron-tests`/automation — Test suite: automatic discovery against a real composer DOM (7 evidence target(s)) (structural) — exports: — — tests: — — 264 lines
-- `electron/__tests__/features/automation/selectorDiscovery.test.ts` — `electron-tests`/automation — Test suite: automatic composer discovery (generated engine) (2 evidence target(s)) (structural) — exports: — — tests: — — 456 lines
+- `electron/__tests__/features/automation/selectorDiscovery.test.ts` — `electron-tests`/automation — Test suite: automatic composer discovery (generated engine) (2 evidence target(s)) (structural) — exports: — — tests: — — 540 lines
 - `electron/__tests__/features/automation/selectorDiscoveryProbe.test.ts` — `electron-tests`/automation — Test suite: automatic discovery generator (2 evidence target(s)) (structural) — exports: — — tests: — — 298 lines
 - `electron/__tests__/features/automation/selectorEngine.test.ts` — `electron-tests`/automation — Test suite: generated chrome selector engine (2 evidence target(s)) (structural) — exports: — — tests: — — 172 lines
 - `electron/__tests__/features/automation/selectorEnginePriority.test.ts` — `electron-tests`/automation — Test suite: selectorEngine template behavior (4 evidence target(s)) (structural) — exports: — — tests: — — 239 lines
@@ -130,7 +130,7 @@
 - `electron/__tests__/features/web-session/siteSessionTargets.test.ts` — `electron-tests`/web-session — Test suite: built-in site session targets (5 evidence target(s)) (structural) — exports: — — tests: — — 175 lines
 - `electron/__tests__/features/web-session/siteSessionTestHelpers.ts` — `electron-tests`/web-session — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 12 lines
 - `electron/__tests__/features/web-session/siteSessionWipe.test.ts` — `electron-tests`/web-session — Test suite: wipeSiteSession (1 evidence target(s)) (structural) — exports: — — tests: — — 219 lines
-- `electron/__tests__/preload/preload.test.ts` — `electron-tests` — Test suite: preload electronAPI (2 evidence target(s)) (structural) — exports: — — tests: — — 206 lines
+- `electron/__tests__/preload/preload.test.ts` — `electron-tests` — Test suite: preload electronAPI (3 evidence target(s)) (structural) — exports: — — tests: — — 249 lines
 - `electron/__tests__/selectorIngestTestHelpers.ts` — `electron-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 45 lines
 - `electron/__tests__/setup.ts` — `electron-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 7 lines
 - `src/__tests__/app/App.onboarding.test.tsx` — `renderer-tests` — Test suite: App onboarding gate (14 evidence target(s)) (structural) — exports: — — tests: — — 92 lines
@@ -221,7 +221,7 @@
 - `src/__tests__/features/ai/lib/conversationUrl.test.ts` — `renderer-tests`/ai — Test suite: conversation URL identity (1 evidence target(s)) (structural) — exports: — — tests: — — 44 lines
 - `src/__tests__/features/ai/lib/pinnedProjects.test.ts` — `renderer-tests`/ai — Test suite: pinned AI projects (2 evidence target(s)) (structural) — exports: — — tests: — — 138 lines
 - `src/__tests__/features/ai/lib/recentWork.test.ts` — `renderer-tests`/ai — Test suite: recent AI work (3 evidence target(s)) (structural) — exports: — — tests: — — 330 lines
-- `src/__tests__/features/ai/lib/send/cdpAttachmentPersistence.test.ts` — `renderer-tests`/ai — Test suite: hasAttachmentsPersisted (2 evidence target(s)) (structural) — exports: — — tests: — — 241 lines
+- `src/__tests__/features/ai/lib/send/cdpAttachmentPersistence.test.ts` — `renderer-tests`/ai — Test suite: hasAttachmentsPersisted (2 evidence target(s)) (structural) — exports: — — tests: — — 255 lines
 - `src/__tests__/features/ai/lib/send/cdpSendPipelines.test.ts` — `renderer-tests`/ai — Test suite: text pipeline CDP path (9 evidence target(s)) (structural) — exports: — — tests: — — 715 lines
 - `src/__tests__/features/ai/lib/send/imageClipboard.test.ts` — `renderer-tests`/ai — Test suite: copyImageToClipboardWithRetry (7 evidence target(s)) (structural) — exports: — — tests: — — 285 lines
 - `src/__tests__/features/ai/lib/send/imageSendDiagnostics.test.ts` — `renderer-tests`/ai — Test suite: submit-ready failure logging (5 evidence target(s)) (structural) — exports: — — tests: — — 232 lines
@@ -411,7 +411,7 @@
 - `src/__tests__/platform/electron/browserApiUtils.test.ts` — `renderer-tests` — Test suite: getPlatform (1 evidence target(s)) (structural) — exports: — — tests: — — 98 lines
 - `src/__tests__/platform/electron/createBrowserElectronApi.test.ts` — `renderer-tests` — Test suite: createBrowserElectronApi (1 evidence target(s)) (structural) — exports: — — tests: — — 115 lines
 - `src/__tests__/platform/electron/electronApiMock.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 65 lines
-- `src/__tests__/platform/electron/useElectron.test.tsx` — `renderer-tests` — Test suite: useElectron (4 evidence target(s)) (structural) — exports: — — tests: — — 99 lines
+- `src/__tests__/platform/electron/useElectron.test.tsx` — `renderer-tests` — Test suite: useElectron (4 evidence target(s)) (structural) — exports: — — tests: — — 152 lines
 - `src/__tests__/platform/electron/webAiRegistry.test.ts` — `renderer-tests` — Test suite: webAiRegistry (1 evidence target(s)) (structural) — exports: — — tests: — — 62 lines
 - `src/__tests__/reactI18nextMock.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 44 lines
 - `src/__tests__/resizeObserverTestUtils.ts` — `renderer-tests` — Test helper or harness (not a Vitest test suite) (structural) — exports: — — tests: — — 63 lines

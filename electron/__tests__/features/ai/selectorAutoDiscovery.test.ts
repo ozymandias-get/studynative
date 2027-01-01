@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   viewUrls: {} as Record<string, string>,
   executed: [] as string[],
   staticInputOnly: false,
+  rejectedButtonCandidate: false,
   buttonPair: true,
   bareInputDescriptor: false,
   refuseNextSave: false,
@@ -109,14 +110,23 @@ function staticResult() {
       signals: ['role_textbox'],
       rejected: null
     },
-    buttonEvidence: {
-      selector: null,
-      score: 0,
-      scoreGap: 0,
-      candidateCount: 1,
-      signals: [],
-      rejected: 'not_found'
-    },
+    buttonEvidence: state.rejectedButtonCandidate
+      ? {
+          selector: null,
+          score: 0,
+          scoreGap: 5,
+          candidateCount: 1,
+          signals: ['blocked_control'],
+          rejected: 'blocked_control'
+        }
+      : {
+          selector: null,
+          score: 0,
+          scoreGap: 0,
+          candidateCount: 0,
+          signals: [],
+          rejected: 'not_found'
+        },
     pairEvidence: null,
     differential: null,
     behavioral: null
@@ -223,6 +233,7 @@ beforeEach(() => {
   state.viewUrls = {}
   state.executed = []
   state.staticInputOnly = false
+  state.rejectedButtonCandidate = false
   state.buttonPair = true
   state.bareInputDescriptor = false
   state.refuseNextSave = false
@@ -491,6 +502,20 @@ describe('discoverSelectorsForHost', () => {
     expect(state.saves).toHaveLength(0)
     expect(state.executed.some((script) => script.includes('probeWindowMs'))).toBe(false)
     expect(state.executed.some((script) => script.includes("action: 'probe_composer'"))).toBe(false)
+  })
+
+  it('stages the composer for an enter-only platform despite a rejected button candidate', async () => {
+    state.staticInputOnly = true
+    state.rejectedButtonCandidate = true
+
+    const outcome = await discoverSelectorsForHost('chatgpt.com', {
+      submitMode: 'enter_key',
+      force: true
+    })
+
+    expect(outcome.status).toBe('detected')
+    expect(outcome.savedFields).toEqual(['input'])
+    expect(state.saves).toHaveLength(1)
   })
 
   it('derives a verified fingerprint for a preserved default input without one', async () => {

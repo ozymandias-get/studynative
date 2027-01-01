@@ -2,19 +2,19 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3254** (public: **2239**, internal: **1015**)
+Toplam sembol: **3257** (public: **2242**, internal: **1015**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1814 |
+| Function      | 1816 |
 | Component     | 254  |
 | Interface     | 252  |
 | Constant      | 238  |
 | ReExport      | 182  |
 | Hook          | 152  |
-| Type          | 124  |
+| Type          | 125  |
 | Method        | 71   |
 | TypeReExport  | 67   |
 | DefaultExport | 55   |
@@ -29,7 +29,7 @@ Toplam sembol: **3254** (public: **2239**, internal: **1015**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3254   |
+| `undefined` | 3257   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -261,9 +261,9 @@ Toplam sembol: **3254** (public: **2239**, internal: **1015**)
 - `DISCOVERY_INPUT_MIN_SCORE` — ReExport (line 9) -> `shared/selectorDiscovery/policy.ts:25`
 - `DISCOVERY_MIN_SCORE_GAP` — ReExport (line 10) -> `shared/selectorDiscovery/policy.ts:31`
 - `DISCOVERY_PAIR_MIN_SCORE` — ReExport (line 11) -> `shared/selectorDiscovery/policy.ts:34`
-- `discoveryRepairConfidence` — ReExport (line 12) -> `shared/selectorDiscovery/policy.ts:203`
-- `evaluateDiscoveryResult` — ReExport (line 13) -> `shared/selectorDiscovery/policy.ts:119`
-- `isBehavioralEvidenceStrong` — ReExport (line 14) -> `shared/selectorDiscovery/policy.ts:99`
+- `discoveryRepairConfidence` — ReExport (line 12) -> `shared/selectorDiscovery/policy.ts:204`
+- `evaluateDiscoveryResult` — ReExport (line 13) -> `shared/selectorDiscovery/policy.ts:120`
+- `isBehavioralEvidenceStrong` — ReExport (line 14) -> `shared/selectorDiscovery/policy.ts:100`
 - `isDifferentialEvidenceUsable` — ReExport (line 15) -> `shared/selectorDiscovery/policy.ts:78`
 - `DiscoveryVerdict` — TypeReExport (line 18, type-only) -> `shared/selectorDiscovery/types.ts:179`
 - `SelectorDiscoveryRequestOptions` — TypeReExport (line 19, type-only) -> `shared/selectorDiscovery/types.ts:28`

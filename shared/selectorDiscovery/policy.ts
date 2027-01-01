@@ -79,22 +79,23 @@ export function isDifferentialEvidenceUsable(
   evidence: DiscoveryDifferentialEvidence | null
 ): boolean {
   if (!evidence) return false
+  if (evidence.phase !== 'probe_ran' || evidence.skipReason !== null) return false
   if (evidence.navigated) return false
-  if (evidence.phase === 'probe_ran' && !evidence.cleanedUp) return false
+  if (!evidence.cleanedUp) return false
   // When the probe records which control its write revealed, that control has to
   // be the one discovery selected. Evidence gathered from a different element is
   // not proof for this candidate.
-  if (evidence.phase === 'probe_ran' && evidence.selectedControlAppeared === false) return false
+  if (evidence.selectedControlAppeared === false) return false
   return evidence.appearedControls > 0 || evidence.enabledControls > 0
 }
 
 /**
  * True when the learned interaction produced enough independent evidence.
  *
- * `composerCleared` alone is explicitly not enough: Enter can clear a composer
- * without a send (e.g. a multiline editor), and a navigation can clear it for
- * unrelated reasons. At least two independent groups must agree, one of which
- * has to be a send signal.
+ * Neither outcome alone is enough: Enter can clear a composer without sending
+ * (e.g. a multiline editor), and the conversation can change for unrelated
+ * reasons. Both the cleared composer and the changed conversation are required,
+ * matching the transfer contract that later ingests this evidence.
  */
 export function isBehavioralEvidenceStrong(
   result: SelectorDiscoveryResult,
@@ -105,7 +106,7 @@ export function isBehavioralEvidenceStrong(
   if (!result.input || !result.button) return false
   if (evidence.independentSignals < minSignals) return false
   if (!evidence.sendControlClicked && !evidence.enterPressed) return false
-  if (!evidence.composerCleared && !evidence.conversationChanged) return false
+  if (!evidence.composerCleared || !evidence.conversationChanged) return false
   if (!evidence.sendControlConfirmed) return false
   return isDiscoveryPairStrong(result.pairEvidence)
 }
@@ -182,8 +183,8 @@ export function evaluateDiscoveryResult(params: {
   if (
     isInputStrong &&
     !isButtonStrong &&
-    result.button &&
     result.buttonEvidence &&
+    result.buttonEvidence.candidateCount > 0 &&
     (result.buttonEvidence.rejected !== null ||
       result.buttonEvidence.scoreGap < DISCOVERY_MIN_SCORE_GAP)
   ) {

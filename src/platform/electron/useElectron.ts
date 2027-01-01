@@ -1,3 +1,4 @@
+import { restoreIpcBridgeError } from '@shared-core/lib/typedIpc'
 import type { ElectronApi } from '@shared-core/types/ipcContract'
 
 import { getElectronApi } from '@shared/lib/electronApi'
@@ -57,10 +58,16 @@ export function useElectronQuery<TData = unknown>(options: {
     // SECURITY: Gracefully handle missing Electron API (browser, test, SSR).
     // Previously, getElectronApi() threw a hard error that crashed the entire
     // React component tree, resulting in a White Screen of Death.
-    queryFn: () => {
+    queryFn: async () => {
       const api = getElectronApi()
-      if (!api) return Promise.reject(new Error(t('error_electron_unavailable')))
-      return options.queryFn(api)
+      if (!api) throw new Error(t('error_electron_unavailable'))
+      try {
+        return await options.queryFn(api)
+      } catch (error) {
+        // contextBridge strips custom Error properties; restore the IPC code
+        // from the message before React Query stores or exposes the failure.
+        throw restoreIpcBridgeError(error)
+      }
     },
     ...options.options
   })
@@ -83,10 +90,15 @@ export function useElectronMutation<TData = unknown, TVariables = void>(
     // SECURITY: Gracefully handle missing Electron API. Instead of crashing
     // the entire component tree with an uncaught throw, reject the mutation
     // so React Query's error handling can display a user-friendly message.
-    mutationFn: (variables) => {
+    mutationFn: async (variables) => {
       const api = getElectronApi()
-      if (!api) return Promise.reject(new Error(t('error_electron_unavailable')))
-      return mutationFn(api, variables)
+      if (!api) throw new Error(t('error_electron_unavailable'))
+      try {
+        return await mutationFn(api, variables)
+      } catch (error) {
+        // Preserve the structured code for callers such as usePdfOpenActions.
+        throw restoreIpcBridgeError(error)
+      }
     },
     ...options,
     onError: (error, variables, context, mutationContext) => {

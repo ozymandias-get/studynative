@@ -50,6 +50,32 @@ describe('useElectron', () => {
       expect(mockElectronApi.testQuery).toHaveBeenCalled()
       expect(result.current.data).toBe('query-data')
     })
+
+    it('restores the IPC error code and clean message after a contextBridge copy', async () => {
+      // contextBridge copies an Error by its standard fields only. The custom
+      // `code` property attached in preload is lost, so the code must travel in
+      // the message and be reconstructed at the renderer seam.
+      // Electron may adjust the copied message's prefix; the marker can appear
+      // anywhere before the original text.
+      mockElectronApi.testQuery.mockRejectedValue(
+        new Error('Error: [IPC:invalid_input] Not a PDF file')
+      )
+
+      const { result } = renderHook(
+        () =>
+          useElectronQuery({
+            key: ['test-query-bridge-error'],
+            queryFn: (api: any) => api.testQuery()
+          }),
+        { wrapper }
+      )
+
+      await waitFor(() => expect(result.current.isError).toBe(true))
+      expect(result.current.error).toMatchObject({
+        message: 'Not a PDF file',
+        code: 'invalid_input'
+      })
+    })
   })
 
   describe('useElectronMutation', () => {
@@ -93,6 +119,33 @@ describe('useElectron', () => {
         undefined,
         undefined
       )
+    })
+
+    it('restores the IPC error code on a mutation rejection crossing contextBridge', async () => {
+      mockElectronApi.testMutation.mockRejectedValue(
+        new Error('[IPC:invalid_input] Not a PDF file')
+      )
+
+      const { result } = renderHook(
+        () =>
+          useElectronMutation<string, void>((api: any) => api.testMutation(), {
+            showErrorToast: false
+          }),
+        { wrapper }
+      )
+
+      let caught: unknown
+      try {
+        await result.current.mutateAsync()
+      } catch (error) {
+        caught = error
+      }
+
+      expect(caught).toBeInstanceOf(Error)
+      expect(caught).toMatchObject({
+        message: 'Not a PDF file',
+        code: 'invalid_input'
+      })
     })
   })
 })

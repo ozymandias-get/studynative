@@ -61,6 +61,20 @@ describe('hasAttachmentsPersisted', () => {
     ).resolves.toBe(true)
   })
 
+  it('accepts a copy suffix separated from the stem by whitespace', async () => {
+    installScope(`
+      <div class="composer-attachment-surface" aria-label="studynative-abc123def456 (1).webp">
+        <img alt="studynative-abc123def456 (1).webp" src="data:image/png;base64,AAAA">
+      </div>
+    `)
+
+    await expect(
+      hasAttachmentsPersisted(contentExecutingInPage(), COMPOSER_NODE, [
+        'studynative-abc123def456.png'
+      ])
+    ).resolves.toBe(true)
+  })
+
   it('accepts an aria-label-only preview without alt or visible text', async () => {
     installScope(`
       <div class="composer-attachment-surface" aria-label="studynative-abc123def456.webp"></div>

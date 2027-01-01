@@ -111,7 +111,10 @@ describe('ai view script allowlist', () => {
     expect(isAllowedAiViewScript(valid.replace('return false;', 'return true;'))).toBe(false)
     expect(
       isAllowedAiViewScript(
-        valid.replace('if (!node) return false;', 'if (!node) return false; window.open("x");')
+        valid.replace(
+          'if (!resolvedNode) return false;',
+          'if (!resolvedNode) return false; window.open("x");'
+        )
       )
     ).toBe(false)
   })

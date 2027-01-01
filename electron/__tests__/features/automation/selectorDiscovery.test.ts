@@ -366,6 +366,36 @@ describe('discovery acceptance policy', () => {
     expect(evaluateDiscoveryResult({ result, hasWorkingConfig: false })).toBe('ambiguous')
   })
 
+  it('reports ambiguity when the runtime keeps the rejected button candidate but drops its bundle', () => {
+    const result = makeResult({
+      button: null,
+      buttonEvidence: {
+        selector: null,
+        score: 80,
+        scoreGap: 3,
+        candidateCount: 2,
+        signals: [],
+        rejected: null
+      }
+    })
+    expect(evaluateDiscoveryResult({ result, hasWorkingConfig: false })).toBe('ambiguous')
+  })
+
+  it('keeps input_only when no button candidate was found', () => {
+    const result = makeResult({
+      button: null,
+      buttonEvidence: {
+        selector: null,
+        score: 0,
+        scoreGap: 0,
+        candidateCount: 0,
+        signals: [],
+        rejected: 'not_found'
+      }
+    })
+    expect(evaluateDiscoveryResult({ result, hasWorkingConfig: false })).toBe('input_only')
+  })
+
   it('requires probe cleanup before differential evidence can be used', () => {
     expect(
       isDifferentialEvidenceUsable({
@@ -393,6 +423,41 @@ describe('discovery acceptance policy', () => {
         navigated: false
       })
     ).toBe(true)
+  })
+
+  it.each(['static', 'probe_skipped'] as const)(
+    'never treats %s evidence as a completed differential probe',
+    (phase) => {
+      expect(
+        isDifferentialEvidenceUsable({
+          phase,
+          skipReason: phase === 'static' ? 'not_needed' : 'user_interacting',
+          mutationCount: 0,
+          appearedControls: 1,
+          disappearedControls: 0,
+          enabledControls: 1,
+          disabledControls: 0,
+          cleanedUp: false,
+          navigated: false
+        })
+      ).toBe(false)
+    }
+  )
+
+  it('rejects probe_ran evidence that still records a skip reason', () => {
+    expect(
+      isDifferentialEvidenceUsable({
+        phase: 'probe_ran',
+        skipReason: 'timeout',
+        mutationCount: 4,
+        appearedControls: 1,
+        disappearedControls: 0,
+        enabledControls: 0,
+        disabledControls: 0,
+        cleanedUp: true,
+        navigated: false
+      })
+    ).toBe(false)
   })
 
   it('does not let differential evidence override a hard-rejected button', () => {
@@ -451,5 +516,24 @@ describe('discovery acceptance policy', () => {
       }
     })
     expect(isBehavioralEvidenceStrong(result)).toBe(true)
+  })
+
+  it.each([
+    ['only the composer cleared', true, false],
+    ['only the conversation changed', false, true]
+  ])('rejects behavioral evidence with %s', (_label, composerCleared, conversationChanged) => {
+    const result = makeResult({
+      behavioral: {
+        composerFocused: true,
+        composerEdited: true,
+        sendControlClicked: true,
+        enterPressed: false,
+        composerCleared,
+        conversationChanged,
+        sendControlConfirmed: true,
+        independentSignals: 5
+      }
+    })
+    expect(isBehavioralEvidenceStrong(result)).toBe(false)
   })
 })

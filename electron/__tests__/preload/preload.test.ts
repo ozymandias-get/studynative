@@ -1,4 +1,5 @@
 import { IPC_CHANNELS } from '@shared-core/constants/ipcChannels'
+import { restoreIpcBridgeError } from '@shared-core/lib/typedIpc'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -168,6 +169,35 @@ describe('preload electronAPI', () => {
     expect(invoke).toHaveBeenCalled()
   })
 
+  it('allows long text up to the main-process character caps on settings and script channels', async () => {
+    await import('../../preload/index.js')
+    const api = exposeInMainWorld.mock.calls[0]?.[1] as {
+      saveAppSetting: (key: string, value: string) => Promise<boolean>
+      aiView: {
+        executeScript: (request: { viewId: string; script: string }) => Promise<unknown>
+      }
+    }
+    const longValue = 'x'.repeat(300_000)
+    const longScript = 'a'.repeat(300_000)
+    invoke.mockResolvedValue({ ok: true, data: true })
+
+    await expect(api.saveAppSetting('customPrompts', longValue)).resolves.toBe(true)
+    expect(invoke).toHaveBeenNthCalledWith(
+      1,
+      IPC_CHANNELS.SAVE_APP_SETTINGS,
+      'customPrompts',
+      longValue
+    )
+
+    await expect(api.aiView.executeScript({ viewId: 'tab-1', script: longScript })).resolves.toBe(
+      true
+    )
+    expect(invoke).toHaveBeenNthCalledWith(2, IPC_CHANNELS.AI_VIEW_EXECUTE_SCRIPT, {
+      viewId: 'tab-1',
+      script: longScript
+    })
+  })
+
   it('allows large image payloads on COPY_IMAGE and preserves failure codes in unwrapIpcResult', async () => {
     invoke.mockResolvedValueOnce({ ok: true, data: true })
     await import('../../preload/index.js')
@@ -181,9 +211,22 @@ describe('preload electronAPI', () => {
       ok: false,
       error: { code: 'invalid_config', message: 'broken selector' }
     })
-    await expect(
-      api.automation.generateAutoSendScript({ input: '#a', button: '#b' }, 'hi', true)
-    ).rejects.toMatchObject({
+    let bridgeError: unknown
+    try {
+      await api.automation.generateAutoSendScript({ input: '#a', button: '#b' }, 'hi', true)
+    } catch (error) {
+      bridgeError = error
+    }
+    expect(bridgeError).toMatchObject({
+      message: '[IPC:invalid_config] broken selector',
+      code: 'invalid_config'
+    })
+
+    // Simulate the contextBridge copy: only the standard message survives.
+    const copied = new Error((bridgeError as Error).message)
+    expect(copied).not.toHaveProperty('code')
+    const restored = restoreIpcBridgeError(copied) as Error & { code?: string }
+    expect(restored).toMatchObject({
       message: 'broken selector',
       code: 'invalid_config'
     })

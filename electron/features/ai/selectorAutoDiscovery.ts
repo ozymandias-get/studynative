@@ -332,7 +332,16 @@ async function runDiscovery(
     return { status: 'cancelled', hostname, reason: 'view_navigated' }
   }
 
-  const verdict = evaluateDiscoveryResult({ result, hasWorkingConfig: false })
+  // An enter-key platform never stores or uses a button. Judge only the
+  // composer there, so a rejected or ambiguous button candidate cannot block
+  // input discovery.
+  const verdict = evaluateDiscoveryResult({
+    result:
+      submitMode === 'enter_key'
+        ? { ...result, button: null, buttonEvidence: null, pairEvidence: null }
+        : result,
+    hasWorkingConfig: false
+  })
   const isInputOnlySufficient = submitMode === 'enter_key' && verdict === 'input_only'
 
   // No automatic active probe. A button that only exists while the composer
