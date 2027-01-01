@@ -1,4 +1,5 @@
 import ScreenshotTool from '@features/screenshot/ui/ScreenshotTool'
+import { useNativeViewOcclusion } from '@shared/hooks'
 
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -32,6 +33,15 @@ describe('ScreenshotTool', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.useFakeTimers()
+  })
+
+  it('keeps the AI site visible while selecting an area', () => {
+    render(<ScreenshotTool isActive onCapture={vi.fn()} onClose={vi.fn()} />)
+
+    // Only the native view inside the PDF area (Google Drive) has to step
+    // aside for the selection surface; hiding the AI panel blanks it to a dark
+    // shell while the user picks a crop.
+    expect(useNativeViewOcclusion).toHaveBeenCalledWith(true, 'pdf')
   })
 
   it('ignores in-flight capture completion when Escape cancels the screenshot session', async () => {

@@ -339,7 +339,7 @@
 - `src/__tests__/features/pdf/usePdfSelectionMenu.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfSelectionMenu (4 evidence target(s)) (structural) — exports: — — tests: — — 445 lines
 - `src/__tests__/features/pdf/viewport/usePdfCtrlWheelZoom.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfCtrlWheelZoom (2 evidence target(s)) (structural) — exports: — — tests: — — 321 lines
 - `src/__tests__/features/pdf/viewport/usePdfWheelNavigation.test.tsx` — `renderer-tests`/pdf — Test suite: usePdfWheelNavigation (1 evidence target(s)) (structural) — exports: — — tests: — — 230 lines
-- `src/__tests__/features/screenshot/ScreenshotTool.test.tsx` — `renderer-tests`/screenshot — Test suite: ScreenshotTool (5 evidence target(s)) (structural) — exports: — — tests: — — 75 lines
+- `src/__tests__/features/screenshot/ScreenshotTool.test.tsx` — `renderer-tests`/screenshot — Test suite: ScreenshotTool (6 evidence target(s)) (structural) — exports: — — tests: — — 85 lines
 - `src/__tests__/features/screenshot/useScreenshot.test.tsx` — `renderer-tests`/screenshot — Test suite: useScreenshot (1 evidence target(s)) (structural) — exports: — — tests: — — 38 lines
 - `src/__tests__/features/settings/AboutTab.test.tsx` — `renderer-tests`/settings — Test suite: AboutTab (9 evidence target(s)) (structural) — exports: — — tests: — — 284 lines
 - `src/__tests__/features/settings/AddAiModelForm.test.tsx` — `renderer-tests`/settings — Test suite: AddAiModelForm unsaved state (4 evidence target(s)) (structural) — exports: — — tests: — — 114 lines

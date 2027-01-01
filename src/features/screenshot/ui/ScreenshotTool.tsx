@@ -73,8 +73,10 @@ function ScreenshotTool({ isActive, onCapture, onClose }: ScreenshotToolProps) {
 
   // The crop surface is a fixed, full-window DOM layer. Managed WebContentsViews
   // composite above the DOM, so they have to step out while the selection is
-  // drawn; otherwise the AI/Drive page covers the dim layer and the crosshair.
-  useNativeViewOcclusion(isActive && !isCapturing)
+  // drawn. Only the PDF-side native view (Google Drive) shares the region being
+  // cropped: the AI panel stays visible so the page you are sending to does not
+  // blank to a dark shell while you choose the area.
+  useNativeViewOcclusion(isActive && !isCapturing, 'pdf')
 
   const resetSelection = useCallback(() => {
     captureEpochRef.current += 1

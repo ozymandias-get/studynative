@@ -121,7 +121,7 @@ Toplam sembol: **3254** (public: **2239**, internal: **1015**)
 
 ### `src/features/screenshot/tool.ts`
 
-- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:405`
+- `ScreenshotTool` — ReExport (line 15) -> `src/features/screenshot/ui/ScreenshotTool.tsx:407`
 
 ### `src/features/onboarding/index.ts`
 
