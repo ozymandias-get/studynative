@@ -11,19 +11,32 @@ import { getErrnoCode, getErrorMessage } from '../../core/coreHelpers.js'
 import { Logger } from '../../core/logger.js'
 import { type InspectedBundle, inspectExtensionBundle } from './extensionBundleInspector.js'
 import { ExtensionInstallError } from './extensionInstallError.js'
+import { acquireInstallLock } from './extensionInstallLock.js'
 import { type ExtensionVariant, resolveExtensionVariant } from './extensionVariant.js'
 
 /**
  * The folder name of the extension source inside the repository and the app.
  *
- * Both builds are prepared from this one folder; the variant only changes the
- * identity written into the copied manifest and the folder the copy lands in.
+ * Both environments prepare the same unified extension from this folder with
+ * its source manifest unchanged (one key, id, name and install folder).
  */
 const EXTENSION_FOLDER = 'studynative-session-extension'
 
 /** How often a rename that Windows reports as locked is retried. */
 const RENAME_ATTEMPTS = 3
 const RENAME_RETRY_DELAY_MS = 75
+
+/** The lock directory next to the installed extension and the shared folder. */
+const INSTALL_LOCK_NAME = '.install.lock'
+/**
+ * How long an install waits for another process's install lock. Longer than
+ * the stale age so a lock left by a crashed install can always be recovered
+ * within one wait.
+ */
+const INSTALL_LOCK_TIMEOUT_MS = 75_000
+/** A lock whose freshest timestamp is older than this is treated as abandoned. */
+const INSTALL_LOCK_STALE_AGE_MS = 60_000
+const INSTALL_LOCK_RETRY_DELAY_MS = 50
 
 export interface ExtensionInstallerOptions {
   /** The folder that ships with the app (the repository in development). */
@@ -34,6 +47,14 @@ export interface ExtensionInstallerOptions {
   appVersion: string
   /** The build that is prepared from the source folder. */
   environment: StudyNativeEnvironment
+  /** How long an install waits for the cross-process install lock. */
+  lockTimeoutMs?: number
+  /** How old a lock has to be before it is treated as abandoned. */
+  staleLockAgeMs?: number
+  /** Poll interval while another process holds the install lock. */
+  lockRetryDelayMs?: number
+  /** How often the lock holder refreshes its lock while installing. */
+  lockHeartbeatMs?: number
 }
 
 /** The marker written after a successful swap. */
@@ -62,9 +83,11 @@ function bundledExtensionSourceDirectory(): string {
  * The folder lives in the shared application data directory, not in the
  * environment-specific `userData` directory: it is writable, its path does not
  * change on an app update, and both the release app and `npm run dev` prepare
- * the same copy. Chrome can load only one folder for the pinned extension id,
- * so an environment-specific copy would leave Chrome reading the other app's
- * folder and force a reload and re-pair whenever the user switches apps.
+ * the same unified extension copy. Chrome can load only one folder for the
+ * pinned extension id, so an environment-specific copy would leave Chrome
+ * reading the other app's folder and force a reload and re-pair whenever the
+ * user switches apps. The two app processes serialize access to this folder
+ * through the on-disk install lock.
  */
 function installedExtensionDirectory(environment: StudyNativeEnvironment): string {
   return path.join(
@@ -96,6 +119,10 @@ export class BundledExtensionInstaller {
   private readonly targetDirectory: string
   private readonly appVersion: string
   private readonly variant: ExtensionVariant
+  private readonly lockTimeoutMs: number
+  private readonly staleLockAgeMs: number
+  private readonly lockRetryDelayMs: number
+  private readonly lockHeartbeatMs: number | undefined
   /**
    * The install that is running.
    *
@@ -111,6 +138,10 @@ export class BundledExtensionInstaller {
     this.targetDirectory =
       options.targetDirectory ?? installedExtensionDirectory(this.variant.environment)
     this.appVersion = options.appVersion ?? app.getVersion()
+    this.lockTimeoutMs = options.lockTimeoutMs ?? INSTALL_LOCK_TIMEOUT_MS
+    this.staleLockAgeMs = options.staleLockAgeMs ?? INSTALL_LOCK_STALE_AGE_MS
+    this.lockRetryDelayMs = options.lockRetryDelayMs ?? INSTALL_LOCK_RETRY_DELAY_MS
+    this.lockHeartbeatMs = options.lockHeartbeatMs
   }
 
   /** The build this installer prepares. */
@@ -137,62 +168,76 @@ export class BundledExtensionInstaller {
     const markerPath = path.join(targetParent, this.variant.markerFileName)
     const stagingPath = path.join(targetParent, this.variant.stagingFolderName)
     const backupPath = path.join(targetParent, this.variant.backupFolderName)
-
-    await this.recoverInterruptedInstall(stagingPath, backupPath)
-
-    const marker = await this.readMarker(markerPath)
-    const installed = await this.inspectInstalledCopy()
-    // The content fingerprint is authoritative: an app update that does not
-    // change the extension must not copy anything again, and a changed file
-    // must refresh even when both version numbers stayed the same.
-    if (
-      marker.fingerprint === source.fingerprint &&
-      installed?.fingerprint === source.fingerprint
-    ) {
-      if (marker.appVersion !== this.appVersion || marker.extensionVersion !== source.version) {
-        // Keep the marker descriptive without touching the loaded folder.
-        await this.writeMarker(markerPath, source)
-      }
-      await this.removeTree(backupPath)
-      return { path: this.targetDirectory, version: source.version, refreshed: false }
-    }
+    const lockPath = path.join(targetParent, INSTALL_LOCK_NAME)
 
     await fs.mkdir(targetParent, { recursive: true })
-    await this.removeTree(stagingPath)
+    const lock = await acquireInstallLock(lockPath, {
+      timeoutMs: this.lockTimeoutMs,
+      staleAgeMs: this.staleLockAgeMs,
+      retryDelayMs: this.lockRetryDelayMs,
+      ...(this.lockHeartbeatMs !== undefined ? { heartbeatMs: this.lockHeartbeatMs } : {})
+    })
     try {
-      await fs.cp(this.sourceDirectory, stagingPath, {
-        recursive: true,
-        dereference: false,
-        verbatimSymlinks: true
-      })
-    } catch (error) {
-      await this.removeTree(stagingPath)
-      throw new ExtensionInstallError(
-        'copy_failed',
-        `The bundled extension could not be staged: ${getErrorMessage(error)}`
-      )
-    }
+      await this.recoverInterruptedInstall(stagingPath, backupPath)
 
-    // The staging copy is validated as a whole before the working folder is
-    // touched: a copy that lost a file or changed content never replaces it.
-    let staged: InspectedBundle
-    try {
-      staged = await inspectExtensionBundle(stagingPath, 'copy_failed', this.variant.extensionId)
-    } catch (error) {
-      await this.removeTree(stagingPath)
-      throw error
-    }
-    if (staged.fingerprint !== source.fingerprint) {
-      await this.removeTree(stagingPath)
-      throw new ExtensionInstallError(
-        'copy_failed',
-        'The staged extension does not match the bundled one'
-      )
-    }
+      const marker = await this.readMarker(markerPath)
+      const installed = await this.inspectInstalledCopy()
+      // The content fingerprint is authoritative: an app update that does not
+      // change the extension must not copy anything again, and a changed file
+      // must refresh even when both version numbers stayed the same.
+      if (
+        marker.fingerprint === source.fingerprint &&
+        installed?.fingerprint === source.fingerprint
+      ) {
+        if (marker.appVersion !== this.appVersion || marker.extensionVersion !== source.version) {
+          // Keep the marker descriptive without touching the loaded folder.
+          await this.writeMarker(markerPath, source)
+        }
+        await this.removeTree(backupPath)
+        return { path: this.targetDirectory, version: source.version, refreshed: false }
+      }
 
-    await this.commit(stagingPath, backupPath, markerPath, source)
-    return { path: this.targetDirectory, version: source.version, refreshed: true }
+      await this.removeTree(stagingPath)
+      try {
+        await fs.cp(this.sourceDirectory, stagingPath, {
+          recursive: true,
+          dereference: false,
+          verbatimSymlinks: true
+        })
+      } catch (error) {
+        await this.removeTree(stagingPath)
+        throw new ExtensionInstallError(
+          'copy_failed',
+          `The bundled extension could not be staged: ${getErrorMessage(error)}`
+        )
+      }
+
+      // The staging copy is validated as a whole before the working folder is
+      // touched: a copy that lost a file or changed content never replaces it.
+      let staged: InspectedBundle
+      try {
+        staged = await inspectExtensionBundle(stagingPath, 'copy_failed', this.variant.extensionId)
+      } catch (error) {
+        await this.removeTree(stagingPath)
+        throw error
+      }
+      if (staged.fingerprint !== source.fingerprint) {
+        await this.removeTree(stagingPath)
+        throw new ExtensionInstallError(
+          'copy_failed',
+          'The staged extension does not match the bundled one'
+        )
+      }
+
+      await this.commit(stagingPath, backupPath, markerPath, source)
+      return { path: this.targetDirectory, version: source.version, refreshed: true }
+    } finally {
+      await lock.release()
+    }
   }
+
+  // The install lock (owner token, stale takeover and heartbeat) lives in
+  // extensionInstallLock.ts; both app processes share the same lock path.
 
   /**
    * Moves the old copy aside and the new one in, and puts the old one back if
@@ -358,10 +403,14 @@ export class BundledExtensionInstaller {
   }
 }
 
-/** One installer per build, so a dev install never shares state with the release. */
+/**
+ * One installer per environment for in-flight deduplication inside this
+ * process. Both environments prepare the same shared folder, so separate app
+ * processes are serialized by the on-disk install lock instead.
+ */
 const sharedInstallers = new Map<StudyNativeEnvironment, BundledExtensionInstaller>()
 
-/** The installer the app uses for one build. */
+/** The installer the app uses for one environment. */
 export function getBundledExtensionInstaller(
   environment: StudyNativeEnvironment = 'prod'
 ): BundledExtensionInstaller {

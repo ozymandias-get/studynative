@@ -142,6 +142,14 @@ function isSelectorSessionExpired(session, now = Date.now()) {
   return elapsed < 0 || elapsed > SELECTOR_SESSION_TTL_MS
 }
 
+function normalizeSelectorSessionMode(value) {
+  if (value === 'learning') return 'learn'
+  if (value === 'single' || value === 'guided' || value === 'auto' || value === 'learn') {
+    return value
+  }
+  return null
+}
+
 function normalizeSelectorSessions(value) {
   if (!Array.isArray(value)) return []
   const now = Date.now()
@@ -154,6 +162,7 @@ function normalizeSelectorSessions(value) {
     if (entry.field !== 'input' && entry.field !== 'button' && entry.field !== 'pair') continue
     const startedAt = typeof entry.startedAt === 'number' ? entry.startedAt : 0
     if (!startedAt || isSelectorSessionExpired({ startedAt }, now)) continue
+    const mode = normalizeSelectorSessionMode(entry.mode)
     sessions.push({
       sessionId: entry.sessionId,
       requestId: typeof entry.requestId === 'string' ? entry.requestId : '',
@@ -163,6 +172,7 @@ function normalizeSelectorSessions(value) {
       hostname: entry.hostname.trim().toLowerCase(),
       siteId: typeof entry.siteId === 'string' ? entry.siteId : '',
       field: entry.field,
+      ...(mode ? { mode } : {}),
       startHref: typeof entry.startHref === 'string' ? entry.startHref : '',
       startedAt,
       state: SELECTOR_SESSION_STATES.includes(entry.state) ? entry.state : 'active',
@@ -309,10 +319,9 @@ async function fetchSelectorSites(port, secret) {
     })
     const authRefusal = await classifyBridgeAuthRefusal(response)
     if (authRefusal === 'unauthorized') return { outcome: SELECTOR_UNPAIRED }
-    if (authRefusal === 'revoked') {
-      await setProfileRevoked(true)
-      return { outcome: SELECTOR_REVOKED }
-    }
+    // The caller applies the revoked tombstone only for the bridge it selects:
+    // concurrent port probes must not mutate the profile from a runner-up.
+    if (authRefusal === 'revoked') return { outcome: SELECTOR_REVOKED }
     if (response.status === 404) {
       // The app is there but predates the feature. The popup says so instead of
       // pretending the extension is broken.
@@ -346,30 +355,59 @@ async function fetchSelectorSites(port, secret) {
  */
 async function resolveSelectorBridge() {
   await stateReady
+  const bridgeContext = captureBridgeContext()
+  if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
   if (isProfileRevoked) return { state: SELECTOR_REVOKED }
-  const secret = bridgeSecret
+  const secret = bridgeContext.secret
   if (!secret) return { state: SELECTOR_UNPAIRED }
   pruneSelectorSessions()
 
   const applyBridgeResult = async (port, result) => {
     if (!result) return null
-    if (result.outcome === SELECTOR_REVOKED) return { state: SELECTOR_REVOKED }
+    if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
+    if (result.outcome === SELECTOR_REVOKED) {
+      await setProfileRevoked(true, bridgeContext)
+      if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
+      return { state: SELECTOR_REVOKED }
+    }
     if (result.outcome === SELECTOR_UNPAIRED) return { state: SELECTOR_UNPAIRED }
     if (result.outcome !== 'ok' && result.outcome !== SELECTOR_UNSUPPORTED) return null
+    if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
     const nextInstanceId =
       typeof result.instanceId === 'string' && result.instanceId ? result.instanceId : null
-    if (bridgePort !== port || (nextInstanceId && bridgeInstanceId !== nextInstanceId)) {
+    const hasNewInstance = Boolean(nextInstanceId) && nextInstanceId !== bridgeInstanceId
+    if (bridgePort !== port || hasNewInstance) {
       bridgePort = port
       if (nextInstanceId) bridgeInstanceId = nextInstanceId
-      await persistState({ bridgePort, bridgeInstanceId })
+      if (hasNewInstance) {
+        // A new bridge instance may have lost its sessions. Tell the cookie
+        // side that its last pushed state belongs to the old instance so the
+        // next poll pushes the sessions again, as a reconnect scan does.
+        lastConfigVersion = null
+        lastPush = null
+      }
+      await persistState({
+        bridgePort,
+        bridgeInstanceId,
+        ...(hasNewInstance ? { lastConfigVersion: null } : {})
+      })
+      if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
     }
     if (result.outcome === 'ok') {
+      if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
       selectorSupported = true
       selectorSites = result.sites
       await persistState({ [SELECTOR_SITES_KEY]: selectorSites })
+      if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
       return { state: 'ok' }
     }
+    if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
     selectorSupported = false
+    if (selectorSites.length > 0) {
+      selectorSites = []
+      await persistState({ [SELECTOR_SITES_KEY]: [] })
+      if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
+    }
     return { state: SELECTOR_UNSUPPORTED }
   }
 
@@ -377,13 +415,17 @@ async function resolveSelectorBridge() {
   // known port never races with another listener. Only if it is unreachable do
   // we scan the rest of the range concurrently.
   if (typeof bridgePort === 'number') {
+    if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
     const remembered = await fetchSelectorSites(bridgePort, secret)
+    if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
     const rememberedState = await applyBridgeResult(bridgePort, remembered)
     if (rememberedState) return rememberedState
   }
 
+  if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
+  const range = portRangeForEnvironment(bridgeContext.environment)
   const ports = []
-  for (let port = PORT_START; port <= PORT_END; port++) {
+  for (let port = range.start; port <= range.end; port++) {
     if (port !== bridgePort) ports.push(port)
   }
   if (ports.length > 0) {
@@ -420,12 +462,14 @@ async function resolveSelectorBridge() {
           })
       }
     })
+    if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
     if (winner) {
       const winnerState = await applyBridgeResult(winner.port, winner.result)
       if (winnerState) return winnerState
     }
   }
 
+  if (!isBridgeContextCurrent(bridgeContext)) return { state: SELECTOR_UNREACHABLE }
   if (typeof bridgePort === 'number') {
     // The remembered port did not answer. A restarted app may listen on another
     // port of the range; the worker's own reconnect finds it and the next
@@ -539,7 +583,16 @@ function selectorInjectionFailure(target, error) {
  * The ids are generated by the caller: the pick consumes them before it
  * injects, the learner only after, and that order is kept.
  */
-function createSelectorSession({ sessionId, requestId, tabId, injectionResult, target, field }) {
+function createSelectorSession({
+  sessionId,
+  requestId,
+  tabId,
+  injectionResult,
+  target,
+  field,
+  mode
+}) {
+  const normalizedMode = normalizeSelectorSessionMode(mode)
   return {
     sessionId,
     requestId,
@@ -549,6 +602,7 @@ function createSelectorSession({ sessionId, requestId, tabId, injectionResult, t
     hostname: target.host,
     siteId: target.site.siteId,
     field,
+    ...(normalizedMode ? { mode: normalizedMode } : {}),
     startHref: target.url,
     startedAt: Date.now(),
     state: 'active',
@@ -577,9 +631,16 @@ async function startSelectorPick(tabId, field, auto = false) {
   if (bridge.state !== 'ok') {
     return { success: false, error: bridge.state }
   }
+  const startContext = captureBridgeContext()
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
 
   const target = await resolveSelectorTarget(tabId, field)
   if (target.error) return { success: false, error: target.error }
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
 
   const sessionId = crypto.randomUUID()
   const requestId = crypto.randomUUID()
@@ -603,12 +664,18 @@ async function startSelectorPick(tabId, field, auto = false) {
   if (!result) return { success: false, error: 'cannot_inject', detail: 'no_injection_result' }
 
   const liveUrlAfterPickInject = await readTabUrl(tabId)
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
   const liveHostAfterPickInject = hostOfUrl(liveUrlAfterPickInject)
   if (!liveHostAfterPickInject || liveHostAfterPickInject !== target.host) {
     return { success: false, error: 'target_changed' }
   }
 
   // Only a successful injection may replace the previous session of this tab.
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
   const previous = selectorSessions.filter((session) => session.tabId === tabId)
   let hasCancelledPrevious = false
   for (const session of previous) {
@@ -620,26 +687,40 @@ async function startSelectorPick(tabId, field, auto = false) {
   if (hasCancelledPrevious) {
     await persistSelectorSessions()
   }
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
 
+  const sessionMode = auto ? 'auto' : target.field === 'pair' ? 'guided' : 'single'
   const session = createSelectorSession({
     sessionId,
     requestId,
     tabId,
     injectionResult: result,
     target,
-    field: target.field
+    field: target.field,
+    mode: sessionMode
   })
   await openSelectorSession(session)
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
 
   const initMessage = {
     type: 'studynative_selector_init',
     sessionId,
-    mode: auto ? 'auto' : target.field === 'pair' ? 'guided' : 'single',
+    mode: sessionMode,
     field: target.field,
     startHref: target.url
   }
   try {
-    await sendSelectorInit(tabId, initMessage, session.documentId)
+    const response = await sendSelectorInit(tabId, initMessage, session.documentId)
+    if (response && response.ok === false) {
+      const reason = typeof response.reason === 'string' ? response.reason : ''
+      const outcome = reason === 'start_href_mismatch' ? 'target_changed' : 'cannot_inject'
+      await updateSelectorSession(sessionId, { state: 'failed', outcome })
+      return { success: false, error: outcome, ...(reason ? { detail: reason } : {}) }
+    }
   } catch (error) {
     // Once a documentId is known, init is pinned to that exact document.
     // Falling back to a tab-wide broadcast could wake the picker in whatever
@@ -667,9 +748,16 @@ async function startSelectorPick(tabId, field, auto = false) {
 async function startSelectorLearning(tabId) {
   const bridge = await resolveSelectorBridge()
   if (bridge.state !== 'ok') return { success: false, error: bridge.state }
+  const startContext = captureBridgeContext()
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
 
   const target = await resolveSelectorTarget(tabId, 'pair')
   if (target.error) return { success: false, error: target.error }
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
 
   let injection = null
   try {
@@ -685,12 +773,18 @@ async function startSelectorLearning(tabId) {
   if (!result) return { success: false, error: 'cannot_inject', detail: 'no_injection_result' }
 
   const liveUrlAfterLearnInject = await readTabUrl(tabId)
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
   const liveHostAfterLearnInject = hostOfUrl(liveUrlAfterLearnInject)
   if (!liveHostAfterLearnInject || liveHostAfterLearnInject !== target.host) {
     return { success: false, error: 'target_changed' }
   }
 
   // Only a successful injection may replace the previous session of this tab.
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
   const previous = selectorSessions.filter((session) => session.tabId === tabId)
   let hasCancelledPrevious = false
   for (const session of previous) {
@@ -702,6 +796,9 @@ async function startSelectorLearning(tabId) {
   if (hasCancelledPrevious) {
     await persistSelectorSessions()
   }
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
 
   const sessionId = crypto.randomUUID()
   const requestId = crypto.randomUUID()
@@ -711,9 +808,13 @@ async function startSelectorLearning(tabId) {
     tabId,
     injectionResult: result,
     target,
-    field: 'pair'
+    field: 'pair',
+    mode: 'learn'
   })
   await openSelectorSession(session)
+  if (!isBridgeContextCurrent(startContext)) {
+    return { success: false, error: SELECTOR_UNREACHABLE }
+  }
 
   const initMessage = {
     type: 'studynative_selector_learn',
@@ -721,7 +822,13 @@ async function startSelectorLearning(tabId) {
     startHref: target.url
   }
   try {
-    await sendSelectorInit(tabId, initMessage, session.documentId)
+    const response = await sendSelectorInit(tabId, initMessage, session.documentId)
+    if (response && response.ok === false) {
+      const reason = typeof response.reason === 'string' ? response.reason : ''
+      const outcome = reason === 'start_href_mismatch' ? 'target_changed' : 'cannot_inject'
+      await updateSelectorSession(sessionId, { state: 'failed', outcome })
+      return { success: false, error: outcome, ...(reason ? { detail: reason } : {}) }
+    }
   } catch (error) {
     const detail = errorMessage(error)
     await updateSelectorSession(sessionId, { state: 'failed', outcome: 'cannot_inject' })
@@ -734,16 +841,32 @@ async function startSelectorLearning(tabId) {
 /** Sends one pick to the app and tells the panel what the app did with it. */
 async function postSelectorPick(session, payload, allowReconnect = true) {
   if (isProfileRevoked) return { state: SELECTOR_REVOKED }
-  const secret = bridgeSecret
+  const requestContext = captureBridgeContext()
+  if (!isBridgeContextCurrent(requestContext)) {
+    return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
+  }
+  const secret = requestContext.secret
   if (!secret) return { state: SELECTOR_UNPAIRED }
 
   if (!bridgePort || selectorSupported !== true) {
     const bridge = await resolveSelectorBridge()
+    if (!isBridgeContextCurrent(requestContext)) {
+      return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
+    }
     if (bridge.state !== 'ok') {
       return {
         state: bridge.state === SELECTOR_UNSUPPORTED ? SELECTOR_REJECTED : bridge.state
       }
     }
+  }
+  // A pick belongs to the environment and the session it was started in:
+  // an environment switch clears its session and must not let the pick land
+  // in the other app.
+  if (
+    !isBridgeContextCurrent(requestContext) ||
+    !selectorSessions.some((entry) => entry.sessionId === session.sessionId)
+  ) {
+    return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
   }
 
   const body = JSON.stringify(
@@ -784,6 +907,9 @@ async function postSelectorPick(session, payload, allowReconnect = true) {
       selectorTransferSigningPayload(session.requestId, body),
       secret
     )
+    if (!isBridgeContextCurrent(requestContext)) {
+      return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
+    }
     let response
     try {
       response = await fetch(`http://${BRIDGE_HOST}:${bridgePort}${SELECTOR_TRANSFER_PATH}`, {
@@ -796,6 +922,9 @@ async function postSelectorPick(session, payload, allowReconnect = true) {
         signal: AbortSignal.timeout(10000)
       })
     } catch (fetchError) {
+      if (!isBridgeContextCurrent(requestContext)) {
+        return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
+      }
       if (
         allowReconnect &&
         fetchError &&
@@ -807,7 +936,13 @@ async function postSelectorPick(session, payload, allowReconnect = true) {
         bridgePort = null
         selectorSupported = false
         await persistState({ bridgePort: null, bridgeInstanceId: null, [SELECTOR_SITES_KEY]: [] })
+        if (!isBridgeContextCurrent(requestContext)) {
+          return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
+        }
         const bridge = await resolveSelectorBridge()
+        if (!isBridgeContextCurrent(requestContext)) {
+          return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
+        }
         if (bridge.state === 'ok') {
           return postSelectorPick(session, payload, false)
         }
@@ -824,6 +959,9 @@ async function postSelectorPick(session, payload, allowReconnect = true) {
     } catch {
       result = null
     }
+    if (!isBridgeContextCurrent(requestContext)) {
+      return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
+    }
     const error = typeof result?.error === 'string' ? result.error : ''
 
     if (response.ok) {
@@ -838,9 +976,18 @@ async function postSelectorPick(session, payload, allowReconnect = true) {
       return { state: SELECTOR_REJECTED, message: 'Aktarım kaydedilmedi.' }
     }
     const authRefusal = await classifyBridgeAuthRefusal(response, result)
+    if (!isBridgeContextCurrent(requestContext)) {
+      return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
+    }
     if (authRefusal === 'unauthorized') return { state: SELECTOR_UNPAIRED }
     if (authRefusal === 'revoked') {
-      await setProfileRevoked(true)
+      if (!isBridgeContextCurrent(requestContext)) {
+        return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
+      }
+      await setProfileRevoked(true, requestContext)
+      if (!isBridgeContextCurrent(requestContext)) {
+        return { state: SELECTOR_REJECTED, message: 'Seçim oturumu iptal edildi.' }
+      }
       return { state: SELECTOR_REVOKED }
     }
     if (response.status === 409 && error === 'duplicate_request') {
@@ -864,7 +1011,7 @@ async function postSelectorPick(session, payload, allowReconnect = true) {
         message: 'Aktarım yarıda kesildi. Lütfen seçimi yeniden deneyin.'
       }
     }
-    if (response.status === 504 && error === 'request_timeout') {
+    if ((response.status === 408 || response.status === 504) && error === 'request_timeout') {
       return { state: SELECTOR_TIMEOUT }
     }
     if (error === 'save_failed') {
@@ -960,8 +1107,15 @@ function stripInputFingerprintText(fingerprint) {
 /** A result from one tab, bound to its own session and document. */
 async function handleSelectorPickResult(message, sender) {
   await stateReady
+  const handlerContext = captureBridgeContext()
+  if (!isBridgeContextCurrent(handlerContext)) {
+    return { ok: false, state: SELECTOR_REJECTED, message: 'Seçim oturumu bulunamadı.' }
+  }
   pruneSelectorSessions()
 
+  if (sender?.id !== undefined && sender.id !== chrome.runtime?.id) {
+    return { ok: false, state: SELECTOR_REJECTED, message: 'Seçim oturumu bulunamadı.' }
+  }
   const tabId = sender?.tab?.id
   const sessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
   if (!Number.isInteger(tabId) || !sessionId) {
@@ -976,11 +1130,7 @@ async function handleSelectorPickResult(message, sender) {
   if (!Number.isInteger(sender.frameId) || sender.frameId !== session.frameId) {
     return { ok: false, state: SELECTOR_REJECTED, message: 'Seçim başka bir çerçeveden geldi.' }
   }
-  if (
-    session.documentId &&
-    typeof sender.documentId === 'string' &&
-    sender.documentId !== session.documentId
-  ) {
+  if (session.documentId && sender.documentId !== session.documentId) {
     return { ok: false, state: SELECTOR_REJECTED, message: 'Seçim eski bir sayfadan geldi.' }
   }
 
@@ -1088,9 +1238,38 @@ async function handleSelectorPickResult(message, sender) {
       lastPayloadDigest: payloadDigest
     })
     const outcome = await postSelectorPick(session, normalizedPayload)
+    if (!isBridgeContextCurrent(handlerContext)) {
+      return {
+        ok: false,
+        state: SELECTOR_REJECTED,
+        retryable: false,
+        message: 'Seçim oturumu iptal edildi.'
+      }
+    }
 
     const current = selectorSessions.find((entry) => entry.sessionId === sessionId)
-    const wasCancelled = current?.state === 'cancelled'
+    if (!current) {
+      // The session was removed while the request was in flight (an
+      // environment switch clears them). Report the real transfer result to
+      // the caller but never write it into the new state or publish it.
+      if (outcome.state === SELECTOR_SAVED) {
+        return { ok: true, state: SELECTOR_SAVED, retryable: false }
+      }
+      const finalState =
+        outcome.state === SELECTOR_REJECTED ||
+        outcome.state === SELECTOR_UNPAIRED ||
+        outcome.state === SELECTOR_REVOKED
+          ? 'failed'
+          : 'retryable'
+      return {
+        ok: false,
+        state: outcome.state,
+        retryable: finalState === 'retryable',
+        ...(outcome.reason ? { reason: outcome.reason } : {}),
+        ...(outcome.message ? { message: outcome.message } : {})
+      }
+    }
+    const wasCancelled = current.state === 'cancelled'
     const hasNewerTabSession = selectorSessions.some(
       (entry) =>
         entry.tabId === session.tabId &&
@@ -1101,6 +1280,14 @@ async function handleSelectorPickResult(message, sender) {
 
     if (outcome.state === SELECTOR_SAVED) {
       await updateSelectorSession(sessionId, { state: 'saved', outcome: outcome.state })
+      if (!isBridgeContextCurrent(handlerContext)) {
+        return {
+          ok: false,
+          state: SELECTOR_REJECTED,
+          retryable: false,
+          message: 'Seçim oturumu iptal edildi.'
+        }
+      }
       if (!hasNewerTabSession) {
         const record = {
           state: outcome.state,
@@ -1149,6 +1336,14 @@ async function handleSelectorPickResult(message, sender) {
       ...(outcome.message ? { message: outcome.message } : {})
     }
     await updateSelectorSession(sessionId, { state: finalState, outcome: outcome.state })
+    if (!isBridgeContextCurrent(handlerContext)) {
+      return {
+        ok: false,
+        state: SELECTOR_REJECTED,
+        retryable: false,
+        message: 'Seçim oturumu iptal edildi.'
+      }
+    }
     if (!hasNewerTabSession) {
       selectorLastOutcome = record
       await persistState({ [SELECTOR_LAST_OUTCOME_KEY]: record })
@@ -1213,6 +1408,7 @@ async function buildSelectorState(tabId) {
       ? {
           sessionId: activeSession.sessionId,
           field: activeSession.field,
+          ...(activeSession.mode ? { mode: activeSession.mode } : {}),
           hostname: activeSession.hostname,
           startedAt: activeSession.startedAt
         }

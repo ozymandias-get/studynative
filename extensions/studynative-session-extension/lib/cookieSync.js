@@ -44,13 +44,17 @@ async function collectTargetPacket(target, options = {}) {
       for (const cookie of found) {
         // Partitioned third-party cookies cannot be flattened into the first-party jar.
         if (cookie.partitionKey) continue
+        // One cookie the app's packet parser refuses would reject the whole packet.
+        if (!isSendableCookie(cookie)) continue
         collected.set(cookieIdentity(cookie), cookie)
       }
     }
   }
 
   const cookies = [...collected.values()]
-  if (cookies.length === 0 && !(await hasPermission(target.cookieDomains))) {
+  // Re-check even when some cookies were read: a permission lost during the
+  // read would leave a partial packet the app would import as the whole site.
+  if (!(await hasPermission(target.cookieDomains))) {
     return { targetId: target.siteId, status: 'permission_missing', cookies: [] }
   }
 
@@ -98,9 +102,19 @@ async function postPacket(packet, port, secret) {
   const signingSecret = requestSecret(secret)
   try {
     const body = JSON.stringify(packet)
-    const headers = { ...baseHeaders(), 'Content-Type': 'application/json' }
+    // A fresh id per request makes the packet signature single-use: the app
+    // can refuse a replayed body even though it carries a valid HMAC.
+    const requestId = crypto.randomUUID()
+    const headers = {
+      ...baseHeaders(),
+      'Content-Type': 'application/json',
+      'x-studynative-request-id': requestId
+    }
     if (signingSecret) {
-      headers['x-hmac-signature'] = await computeHmac(signingPayload(body), signingSecret)
+      headers['x-hmac-signature'] = await computeHmac(
+        `${profileId || ''}\n${requestId}\n${body}`,
+        signingSecret
+      )
       // Lets the app record an early-rejected oversized packet before the
       // whole body has been read: only a signed target id may change state.
       headers['x-studynative-target-id'] = packet.targetId
@@ -310,14 +324,25 @@ async function pushTargets(targets, port, secret, options = {}) {
     tooLarge: 0,
     refused: 0,
     retry: 0,
-    storageIncomplete: 0
+    unreachable: 0,
+    storageIncomplete: 0,
+    canceled: false
   }
+  const isCanceled = typeof options.isCanceled === 'function' ? options.isCanceled : null
   for (const target of targets) {
+    if (isCanceled && isCanceled()) {
+      summary.canceled = true
+      return summary
+    }
     if (tooLargeSiteIds.has(target.siteId)) continue
     let packet
     try {
       packet = await collectTargetPacket(target, options)
     } catch (error) {
+      if (isCanceled && isCanceled()) {
+        summary.canceled = true
+        return summary
+      }
       console.warn(
         '[StudyNative Bridge] The packet of',
         target.siteId,
@@ -327,7 +352,17 @@ async function pushTargets(targets, port, secret, options = {}) {
       queueRetry(target.siteId, summary)
       continue
     }
+    if (isCanceled && isCanceled()) {
+      summary.canceled = true
+      return summary
+    }
     const outcome = await postPacket(packet, port, secret)
+    // The environment or pairing changed while the packet was in flight: the
+    // new state must not inherit the outcome of the old one.
+    if (isCanceled && isCanceled()) {
+      summary.canceled = true
+      return summary
+    }
     if (outcome === PACKET_SENT) {
       siteRetryAttempts.delete(target.siteId)
       pendingSiteIds.delete(target.siteId)
@@ -364,7 +399,7 @@ async function pushTargets(targets, port, secret, options = {}) {
     } else if (outcome === PACKET_UNREACHABLE) {
       // The connection is gone; the scan and the heartbeat own the retry.
       pendingSiteIds.add(target.siteId)
-      summary.retry += 1
+      summary.unreachable += 1
     } else {
       // Refused for good: retrying the same packet would only repeat it.
       siteRetryAttempts.delete(target.siteId)
@@ -403,11 +438,12 @@ function scheduleRetry(attempts = 1) {
  * report that never reached the app is lost otherwise, and the user is never
  * told to reload the extension.
  */
-async function reportOutdatedOnce(list, port, secret) {
+async function reportOutdatedOnce(list, port, secret, isCanceled = null) {
   const key = `${list.protocolVersion}:${targetsFingerprint(list.targets)}`
   if (outdatedState === key) return
   let isDelivered = true
   for (const target of list.targets) {
+    if (isCanceled && isCanceled()) return
     const outcome = await postPacket(
       { targetId: target.siteId, status: 'permission_missing', cookies: [] },
       port,
@@ -417,6 +453,7 @@ async function reportOutdatedOnce(list, port, secret) {
     // report still went through, so it is not repeated.
     if (outcome === PACKET_UNREACHABLE) isDelivered = false
   }
+  if (isCanceled && isCanceled()) return
   if (!isDelivered) {
     console.warn(
       '[StudyNative Bridge] The app was not told about the old protocol; the report is repeated'
@@ -425,6 +462,7 @@ async function reportOutdatedOnce(list, port, secret) {
   }
   outdatedState = key
   await persistState({ outdatedState: key })
+  if (isCanceled && isCanceled()) return
 }
 
 /**
@@ -434,15 +472,17 @@ async function reportOutdatedOnce(list, port, secret) {
  * so its own badge and mirrored field match; it never sends its stale value
  * back as a name update.
  */
-async function applyProfileIdentity(list) {
+async function applyProfileIdentity(list, isCanceled = null) {
+  if (isCanceled && isCanceled()) return false
   const number =
     typeof list.profileNumber === 'number' && Number.isInteger(list.profileNumber)
       ? list.profileNumber
       : null
   profileNumber = number
   const display = list.profileName || defaultProfileName(number)
-  if (!display || display === profileName) return
+  if (!display || display === profileName) return true
   await persistProfileName(display)
+  return !(isCanceled && isCanceled())
 }
 
 /**
@@ -456,6 +496,12 @@ async function applyProfileIdentity(list) {
 async function sendCookiesToApp(options) {
   const settings = options || {}
   await stateReady
+  // The environment may be switched while a request is in flight. The send
+  // belongs to the bridge context it started in and must not write the new
+  // one's state or push the old app's packets after the switch. The captured
+  // generation also catches A -> B -> A between two awaits.
+  const sendContext = captureBridgeContext()
+  const hasEnvironmentChanged = () => !isBridgeContextCurrent(sendContext)
   // A removed profile has nothing to deliver. Even its valid signature cannot
   // register it again; only the explicit pair action re-pairs it.
   if (isProfileRevoked) return SYNC_REVOKED
@@ -472,6 +518,7 @@ async function sendCookiesToApp(options) {
   if (!secret) return SYNC_UNREACHABLE
 
   const request = await requestSiteList(port, secret)
+  if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
   if (request.outcome === 'unauthorized') {
     // The app answered, so it is running; it does not know this pairing code.
     // This is not the same as "the app is not there", and the user can fix it
@@ -480,7 +527,9 @@ async function sendCookiesToApp(options) {
     return SYNC_UNAUTHORIZED
   }
   if (request.outcome === 'revoked') {
-    await setProfileRevoked(true)
+    if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
+    const saved = await setProfileRevoked(true, sendContext)
+    if (saved === false || hasEnvironmentChanged()) return SYNC_UNREACHABLE
     return SYNC_REVOKED
   }
   if (request.outcome !== 'ok') return SYNC_UNREACHABLE
@@ -498,16 +547,21 @@ async function sendCookiesToApp(options) {
   }
 
   if (list.outdated) {
-    await reportOutdatedOnce(list, port, secret)
+    await reportOutdatedOnce(list, port, secret, hasEnvironmentChanged)
+    if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
     return SYNC_OK
   }
 
   if (outdatedState !== null) {
+    if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
     outdatedState = null
     await persistState({ outdatedState: null })
+    if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
   }
 
-  await applyProfileIdentity(list)
+  if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
+  const hasIdentityApplied = await applyProfileIdentity(list, hasEnvironmentChanged)
+  if (!hasIdentityApplied || hasEnvironmentChanged()) return SYNC_UNREACHABLE
 
   const isSelected = Boolean(profileId) && list.selectedProfileId === profileId
   lastSelectionWasSource = isSelected
@@ -518,6 +572,7 @@ async function sendCookiesToApp(options) {
     isSelected && (lastSelectedProfileId !== profileId || lastSelectionVersion !== selectionVersion)
 
   if (!isSelected) {
+    if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
     // Another Chrome profile is the cookie source. Keep the site list so the
     // popup can still show permissions, but do not push anything: the app
     // would refuse the packets anyway.
@@ -534,18 +589,21 @@ async function sendCookiesToApp(options) {
       lastSelectedProfileId,
       lastSelectionVersion
     })
+    if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
     // A manual "sync now" from a profile that is not the source has nothing
     // to deliver; saying "ok" would tell the user the sessions were imported.
     return settings.forceAll === true ? SYNC_NOT_SELECTED : SYNC_OK
   }
 
   if (settings.forceAll === true) {
+    if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
     // The whole manual transfer pushes every site, so a retry queue is not
     // needed. A transfer for one site keeps the queue of the others.
     if (!settings.targetId) pendingSiteIds.clear()
   }
 
   if (!isAutoSyncEnabled && settings.forceAll !== true) {
+    if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
     // Auto-sync is off, so the selection markers are deliberately left alone:
     // when the user syncs manually or turns auto-sync back on, the profile
     // still sees that it has not pushed since it became the source.
@@ -553,9 +611,11 @@ async function sendCookiesToApp(options) {
     lastConfigVersion = list.configVersion
     applyWakeUpFilter()
     await persistState({ knownTargets, lastConfigVersion })
+    if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
     return SYNC_OK
   }
 
+  if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
   lastSelectedProfileId = profileId
   lastSelectionVersion = selectionVersion
 
@@ -622,6 +682,7 @@ async function sendCookiesToApp(options) {
   if (settings.forceAll === true && targets.length === 0) return SYNC_REFUSED
   if (targets.length === 0) {
     if (hasChanged) {
+      if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
       lastConfigVersion = list.configVersion
       knownTargets = list.targets
       applyWakeUpFilter()
@@ -632,10 +693,12 @@ async function sendCookiesToApp(options) {
         lastSelectedProfileId,
         lastSelectionVersion
       })
+      if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
     }
     return SYNC_OK
   }
 
+  if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
   // Remember the whole round before the first packet leaves. A worker that is
   // killed halfway through pushes the unfinished sites again on its next run;
   // the writes are idempotent, so retrying a sent site is safe.
@@ -646,6 +709,7 @@ async function sendCookiesToApp(options) {
     pendingSiteIds: [...pendingSiteIds],
     tooLargeSiteIds: [...tooLargeSiteIds]
   })
+  if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
 
   const summary = await pushTargets(targets, port, secret, {
     // An explicit "sync now", a single-site transfer, or a catalogue/selection
@@ -653,8 +717,10 @@ async function sendCookiesToApp(options) {
     // The automatic cookie poll never does: it only uses a tab the user already
     // has open, so a background cookie change cannot open tabs behind them.
     allowTemporaryTab:
-      settings.forceAll === true || Boolean(settings.targetId) || hasChanged || hasSelectionChanged
+      settings.forceAll === true || Boolean(settings.targetId) || hasChanged || hasSelectionChanged,
+    isCanceled: hasEnvironmentChanged
   })
+  if (summary.canceled || hasEnvironmentChanged()) return SYNC_UNREACHABLE
   let hasClearedChangedDomains = false
   for (const changedDomain of changedDomainsForSend) {
     if (
@@ -667,12 +733,14 @@ async function sendCookiesToApp(options) {
   if (hasClearedChangedDomains) {
     await persistChangedDomains()
   }
+  if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
   if (hasChanged) {
     lastConfigVersion = list.configVersion
     knownTargets = list.targets
     applyWakeUpFilter()
   }
-  const isIncomplete = summary.refused > 0 || summary.retry > 0 || summary.tooLarge > 0
+  const isIncomplete =
+    summary.refused > 0 || summary.retry > 0 || summary.tooLarge > 0 || summary.unreachable > 0
   if (!isIncomplete && targets.length === list.targets.length) {
     // The whole state reached the bridge: it does not have to be sent again.
     lastPush = {
@@ -690,7 +758,9 @@ async function sendCookiesToApp(options) {
     lastSelectedProfileId,
     lastSelectionVersion
   })
+  if (hasEnvironmentChanged()) return SYNC_UNREACHABLE
 
+  if (summary.unreachable > 0) return SYNC_UNREACHABLE
   if (isIncomplete) return SYNC_REFUSED
   if (summary.imported === 0) {
     // Nothing was written. The row of the site says why; a "success" here would

@@ -585,4 +585,204 @@ describe('behavioral learning content script', () => {
 
     expect(sent.some((entry) => entry.type === 'selector_learned_pair')).toBe(false)
   })
+
+  it('learns a send control rendered as an input[type=button]', async () => {
+    document.body.replaceChildren()
+    Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true })
+    const shell = document.createElement('div')
+    shell.setAttribute('data-composer-body', '')
+    const editor = document.createElement('div')
+    editor.setAttribute('contenteditable', 'true')
+    editor.setAttribute('role', 'textbox')
+    editor.setAttribute('data-testid', 'prompt-textarea')
+    editor.setAttribute('aria-label', 'Message')
+    const send = document.createElement('input')
+    send.setAttribute('type', 'button')
+    send.setAttribute('aria-label', 'Send message')
+    shell.append(editor, send)
+    const conversation = document.createElement('main')
+    document.body.append(shell, conversation)
+    stubRect(shell, 700, 0, 800, 120)
+    stubRect(editor, 720, 20, 600, 48)
+    stubRect(send, 722, 730, 40, 40)
+
+    for (const listener of listeners) {
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-input-button' })
+    }
+
+    editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
+    editor.textContent = 'mesaj'
+    editor.dispatchEvent(trusted(new InputEvent('input', { bubbles: true, composed: true })))
+    send.dispatchEvent(trusted(new MouseEvent('click', { bubbles: true })))
+    editor.textContent = ''
+    const userTurn = document.createElement('article')
+    userTurn.setAttribute('data-message-author-role', 'user')
+    userTurn.textContent = 'mesaj'
+    conversation.appendChild(userTurn)
+
+    await new Promise((resolve) => window.setTimeout(resolve, 1200))
+
+    const recorded = sent.find((entry) => entry.type === 'selector_learned_pair')
+    const buttonBundle = recorded?.payload?.button as
+      { fingerprint?: { tag?: string; ariaLabel?: string } } | undefined
+    expect(buttonBundle?.fingerprint?.tag).toBe('input')
+    expect(buttonBundle?.fingerprint?.ariaLabel).toBe('Send message')
+  })
+
+  it('does not learn when discovery resolves a different composer input', async () => {
+    const { editor, send, conversation } = buildPage()
+    for (const listener of listeners) {
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-mismatch' })
+    }
+
+    const engine = (globalThis as { StudyNativeSelectorEngine?: Record<string, unknown> })
+      .StudyNativeSelectorEngine as {
+      discoverComposerPair: () => {
+        result: Record<string, unknown>
+        inputElement: Element | null
+        buttonElement: Element | null
+      }
+    }
+    const initial = engine.discoverComposerPair()
+    const other = document.createElement('textarea')
+    other.setAttribute('data-testid', 'other-input')
+    document.body.appendChild(other)
+    const original = engine.discoverComposerPair
+    engine.discoverComposerPair = () => ({
+      inputElement: other,
+      buttonElement: initial.buttonElement,
+      result: {
+        ...initial.result,
+        input: {
+          selector: 'textarea[data-testid="other-input"]',
+          candidates: ['textarea[data-testid="other-input"]'],
+          fingerprint: {
+            tag: 'textarea',
+            dataTestId: 'other-input',
+            localPath: ['textarea:nth-child(2)', 'body']
+          }
+        }
+      }
+    })
+
+    try {
+      editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
+      editor.textContent = 'mesaj'
+      editor.dispatchEvent(trusted(new InputEvent('input', { bubbles: true, composed: true })))
+      send.dispatchEvent(trusted(new MouseEvent('click', { bubbles: true })))
+      editor.textContent = ''
+      const userTurn = document.createElement('article')
+      userTurn.setAttribute('data-message-author-role', 'user')
+      userTurn.textContent = 'mesaj'
+      conversation.appendChild(userTurn)
+
+      await new Promise((resolve) => window.setTimeout(resolve, 1200))
+
+      expect(sent.some((entry) => entry.type === 'selector_learned_pair')).toBe(false)
+    } finally {
+      engine.discoverComposerPair = original
+    }
+  })
+
+  it('closes the learning session after the worker records an incomplete Enter send', async () => {
+    document.body.replaceChildren()
+    Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true })
+    const shell = document.createElement('div')
+    shell.setAttribute('data-composer-body', '')
+    const editor = document.createElement('div')
+    editor.setAttribute('contenteditable', 'true')
+    editor.setAttribute('role', 'textbox')
+    editor.setAttribute('data-testid', 'prompt-textarea')
+    editor.setAttribute('aria-label', 'Message')
+    shell.appendChild(editor)
+    const conversation = document.createElement('main')
+    document.body.append(shell, conversation)
+    stubRect(shell, 700, 0, 800, 120)
+    stubRect(editor, 720, 20, 600, 48)
+
+    for (const listener of listeners) {
+      listener({ type: 'studynative_selector_learn', sessionId: 'learn-incomplete' })
+    }
+
+    editor.dispatchEvent(trusted(new FocusEvent('focusin', { bubbles: true })))
+    editor.textContent = 'mesaj'
+    editor.dispatchEvent(trusted(new InputEvent('input', { bubbles: true, composed: true })))
+    editor.dispatchEvent(
+      trusted(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    )
+    editor.textContent = ''
+    const userTurn = document.createElement('article')
+    userTurn.setAttribute('data-message-author-role', 'user')
+    userTurn.textContent = 'mesaj'
+    conversation.appendChild(userTurn)
+
+    await new Promise((resolve) => window.setTimeout(resolve, 700))
+
+    expect(
+      sent.some(
+        (entry) =>
+          entry.type === 'selector_learning_incomplete' &&
+          entry.reason === 'enter_without_button_evidence'
+      )
+    ).toBe(true)
+    expect(sent.some((entry) => entry.type === 'selector_learning_stopped')).toBe(false)
+    expect(document.querySelector('[data-studynative-learning-ui]')).toBeNull()
+  })
+
+  it('answers a stale learn init with start_href_mismatch and starts no learning session', () => {
+    const addSpy = vi.spyOn(document, 'addEventListener')
+    let response: unknown = null
+    let listenerCalls = 0
+    const listener = listeners[0] as (
+      message: unknown,
+      sender: unknown,
+      sendResponse: (value: unknown) => void
+    ) => void
+    try {
+      listener(
+        {
+          type: 'studynative_selector_learn',
+          sessionId: 'stale-learn',
+          startHref: 'https://example.invalid/old-page'
+        },
+        {},
+        (value) => {
+          response = value
+        }
+      )
+      listenerCalls = addSpy.mock.calls.length
+    } finally {
+      addSpy.mockRestore()
+    }
+
+    expect(response).toEqual({ ok: false, reason: 'start_href_mismatch' })
+    expect(document.querySelector('[data-studynative-learning-ui]')).toBeNull()
+    expect(listenerCalls).toBe(0)
+    expect(sent).toHaveLength(0)
+  })
+
+  it('answers a valid learn init with ok and starts learning', () => {
+    buildPage()
+    let response: unknown = null
+    const listener = listeners[0] as (
+      message: unknown,
+      sender: unknown,
+      sendResponse: (value: unknown) => void
+    ) => void
+
+    listener(
+      {
+        type: 'studynative_selector_learn',
+        sessionId: 'fresh-learn',
+        startHref: window.location.href
+      },
+      {},
+      (value) => {
+        response = value
+      }
+    )
+
+    expect(response).toEqual({ ok: true })
+    expect(document.querySelector('[data-studynative-learning-ui]')).not.toBeNull()
+  })
 })

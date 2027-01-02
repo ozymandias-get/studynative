@@ -130,7 +130,18 @@
     if (id) return `${tag} · #${id}`
     const label = shortValue(element.getAttribute('aria-label'), 48)
     if (label) return `${tag} · ${label}`
-    const text = shortValue(element.textContent, 48)
+    let text = ''
+    try {
+      // A contenteditable composer's textContent is the user's draft; never
+      // show message content in the picker UI.
+      if (!(
+        typeof ENGINE.isTextEntryControl === 'function' && ENGINE.isTextEntryControl(element)
+      )) {
+        text = shortValue(element.textContent, 48)
+      }
+    } catch {
+      text = ''
+    }
     return text ? `${tag} · ${text}` : tag
   }
 
@@ -1110,6 +1121,12 @@
           selection.removeAllRanges()
           selection.addRange(range)
         }
+      } else if (
+        typeof editable.value === 'string' &&
+        typeof editable.setSelectionRange === 'function'
+      ) {
+        const end = editable.value.length
+        editable.setSelectionRange(end, end)
       }
     } catch {
       // Focus may fail in restricted environments; non-fatal.
@@ -1283,7 +1300,9 @@
       // Keep the automatically found composer and let the user supply only the
       // missing part; re-selecting the input would be unnecessary work. The
       // composer stays marked as automatic so the mixed pair is not later
-      // reclassified as a fully manual (more trusted) selection.
+      // reclassified as a fully manual (more trusted) selection. Enter the
+      // typing stage so a send button that only appears once the composer holds
+      // text can still be revealed and picked.
       current.autoDiscovery = {
         stage: 'semantic',
         origin: 'auto_input',
@@ -1296,12 +1315,8 @@
         buttonGap: 0
       }
       current.mode = 'guided'
-      current.field = 'button'
-      current.stage = 'submit'
-      current.frozen = false
-      current.hovered = null
-      paintPersistentInputBox(current)
       hidePanel(current)
+      enterTypingStage(current)
       updateToolbarForStage(current, TEXTS.autoInputOnly, true)
       return
     }
@@ -1316,12 +1331,15 @@
     current.field = 'input'
     current.frozen = false
     current.hovered = null
+    current.element = null
     current.inputElement = null
     current.inputPayload = null
     current.buttonElement = null
     current.buttonPayload = null
     current.autoScore = null
     current.autoDiscovery = null
+    current.ui.box.style.display = 'none'
+    current.ui.label.style.display = 'none'
     hidePanel(current)
     updateToolbarForStage(current, message, true)
   }
@@ -1727,7 +1745,7 @@
     const blocked = blockEvent(event)
     if (!blocked) return
     if (event.button !== undefined && event.button !== 0) return
-    if (current.frozen) return
+    if (current.frozen || current.stage === 'auto') return
     if (!raw || !raw.isConnected) return
 
     let resolved
@@ -1828,17 +1846,20 @@
   }
 
   function onKeyDown(current, event) {
-    if (isOwnUi(event.target)) return
-    const path = typeof event.composedPath === 'function' ? event.composedPath() : []
-    const target = elementOf(path[0] || event.target)
-
     if (event.key === 'Escape') {
       if (!isUserEvent(event)) return
-      blockEvent(event)
+      // Escape must cancel even when keyboard focus is inside the picker's own
+      // shadow UI (where the retargeted event target is the host element).
+      if (typeof event.preventDefault === 'function') event.preventDefault()
+      if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation()
+      if (typeof event.stopPropagation === 'function') event.stopPropagation()
       sendToWorker({ type: 'selector_pick_cancelled', sessionId: current.sessionId })
       teardown()
       return
     }
+    if (isOwnUi(event.target)) return
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : []
+    const target = elementOf(path[0] || event.target)
 
     // NEVER let Enter submit a draft on the AI page while the picker is open.
     if (event.key === 'Enter' || event.key === 'NumpadEnter') {
@@ -1954,11 +1975,11 @@
   }
 
   function initSession(config) {
-    if (!ENGINE || typeof ENGINE.generateLocatorBundle !== 'function') {
-      return
-    }
     if (config.startHref && config.startHref !== window.location.href) {
-      return
+      return { ok: false, reason: 'start_href_mismatch' }
+    }
+    if (!ENGINE || typeof ENGINE.generateLocatorBundle !== 'function') {
+      return { ok: false, reason: 'engine_unavailable' }
     }
     disposeSession()
     const mode =
@@ -2080,22 +2101,24 @@
       // synchronous and bounded; it never waits for a network response.
       window.setTimeout(() => runAutoDiscovery(current), 60)
     }
+    return { ok: true }
   }
 
   globalThis.__studynativePickerCleanup = teardown
 
   if (chrome.runtime?.onMessage?.addListener) {
-    const listener = (message) => {
+    const listener = (message, _sender, sendResponse) => {
       if (!message || typeof message !== 'object') return
       if (message.type !== 'studynative_selector_init') return
       const sessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
       if (!sessionId) return
-      initSession({
+      const result = initSession({
         sessionId,
         mode: message.mode,
         field: message.field,
         startHref: typeof message.startHref === 'string' ? message.startHref : ''
       })
+      if (typeof sendResponse === 'function') sendResponse(result)
     }
     messageListener.set(listener)
     chrome.runtime.onMessage.addListener(listener)

@@ -195,6 +195,36 @@ describe('site session handlers', () => {
     expect(send).toHaveBeenCalledWith(APP_CONFIG.IPC_CHANNELS.SITE_SESSION_CHANGED, LIST_RESULT)
   })
 
+  it('sends the fresh list when a removal fails after some sessions were cleared', async () => {
+    const { registerSiteSessionHandlers } =
+      await import('../../../features/web-session/siteSessionHandlers.js')
+    registerSiteSessionHandlers()
+    removeExtensionProfile.mockResolvedValue({
+      success: false,
+      error: 'wipe_failed',
+      partial: true,
+      clearedSiteIds: ['chatgpt'],
+      failedSiteIds: ['claude']
+    })
+
+    const handler = getHandler(APP_CONFIG.IPC_CHANNELS.NATIVE_MESSAGING_REMOVE_PROFILE)
+    const result = await handler?.(trustedEvent, 'known-profile-1234')
+
+    expect(removeExtensionProfile).toHaveBeenCalledWith('known-profile-1234')
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        success: false,
+        error: 'wipe_failed',
+        partial: true,
+        clearedSiteIds: ['chatgpt'],
+        failedSiteIds: ['claude']
+      }
+    })
+    // The sessions of the cleared sites are gone even though the removal failed.
+    expect(send).toHaveBeenCalledWith(APP_CONFIG.IPC_CHANNELS.SITE_SESSION_CHANGED, LIST_RESULT)
+  })
+
   it('refuses to remove a profile id that is not a non-empty string', async () => {
     const { registerSiteSessionHandlers } =
       await import('../../../features/web-session/siteSessionHandlers.js')

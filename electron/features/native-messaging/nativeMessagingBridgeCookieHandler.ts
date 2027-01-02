@@ -3,6 +3,10 @@ import { TextDecoder } from 'node:util'
 import crypto from 'crypto'
 import type { IncomingMessage, ServerResponse } from 'http'
 
+import {
+  isSelectorRequestId,
+  SELECTOR_REQUEST_ID_HEADER
+} from '../../../shared/constants/selectorTransfer.js'
 import { Logger } from '../../core/logger.js'
 import {
   PACKET_TOO_LARGE,
@@ -18,6 +22,12 @@ import {
   type RequestProfile,
   sendJson
 } from './nativeMessagingBridgeRequestContext.js'
+import {
+  beginCookieRequest,
+  cookieBodyFingerprint,
+  cookieRequestKey,
+  lookupCookieReplay
+} from './nativeMessagingCookieReplay.js'
 import { MAX_COOKIE_BODY_SIZE, MAX_COOKIE_READ_SIZE } from './nativeMessagingTypes.js'
 
 /**
@@ -121,6 +131,19 @@ export function handleCookiePost(
     sendJson(res, 400, { error: 'Missing profile id' })
     return
   }
+  // Newer extensions always name each packet with a request id and sign it
+  // together with the profile id and body. Legacy headerless requests keep the
+  // old `${profileId}\n${body}` signature and therefore have no replay
+  // protection; this transitional path stays for older installed extensions.
+  const rawRequestId = req.headers[SELECTOR_REQUEST_ID_HEADER as never]
+  let requestId: string | null = null
+  if (rawRequestId !== undefined) {
+    if (typeof rawRequestId !== 'string' || !isSelectorRequestId(rawRequestId)) {
+      sendJson(res, 400, { error: 'invalid_request_id' })
+      return
+    }
+    requestId = rawRequestId
+  }
   const rawSignature = req.headers['x-hmac-signature' as never]
   const signatureValue = Array.isArray(rawSignature) ? rawSignature[0] : rawSignature
   const signature = typeof signatureValue === 'string' ? signatureValue.trim() : ''
@@ -148,7 +171,8 @@ export function handleCookiePost(
   // as a whole, and it is still signed. Only the bytes up to
   // `MAX_COOKIE_READ_SIZE` are ever hashed, see `stopReading` below.
   const digest = crypto.createHmac('sha256', sharedSecret)
-  digest.update(`${profileId}\n`)
+  if (requestId !== null) digest.update(`${profileId}\n${requestId}\n`)
+  else digest.update(`${profileId}\n`)
 
   const cleanup = () => {
     if (timer) {
@@ -274,11 +298,19 @@ export function handleCookiePost(
 
   const onEnd = async () => {
     cleanup()
+    if (hasAnswered) return
+    let replay: ReturnType<typeof beginCookieRequest> | null = null
+    let hasReplied = false
+    const reply = (status: number, body: unknown, isDeterministic = true): void => {
+      if (hasReplied) return
+      hasReplied = true
+      replay?.settle({ status, body }, isDeterministic)
+      sendJson(res, status, body)
+    }
     try {
-      if (hasAnswered) return
       if (!doesSignatureMatch(digest.digest('hex'), signature)) {
         Logger.warn('[NativeMessaging] Rejected cookie POST: invalid HMAC signature')
-        sendJson(res, 401, { error: 'Invalid signature' })
+        reply(401, { error: 'Invalid signature' })
         return
       }
       // A removed profile holds the same shared secret as every other one, so
@@ -299,19 +331,41 @@ export function handleCookiePost(
         // from one of another Chrome profile. Refusing is the only safe answer:
         // the next request retries the selection write.
         Logger.warn('[NativeMessaging] Refused a packet while no profile is selected')
-        sendJson(res, 409, { error: 'selection_unavailable', retryable: true })
+        reply(409, { error: 'selection_unavailable', retryable: true }, false)
         return
       }
       if (selectedProfileId !== profileId) {
         Logger.warn('[NativeMessaging] Refused a packet from a profile that is not selected')
-        sendJson(res, 403, { error: 'not_selected', retryable: false })
+        reply(403, { error: 'not_selected', retryable: false }, false)
         return
       }
       if (manager.isSelectionChanging?.()) {
         // The app is wiping the previous source's sessions. Accepting a packet
         // now would race the wipe, so the extension retries on its next poll.
-        sendJson(res, 409, { error: 'selection_changing', retryable: true })
+        reply(409, { error: 'selection_changing', retryable: true }, false)
         return
+      }
+
+      const bodyBuffer = Buffer.concat(chunks)
+      if (requestId !== null) {
+        const key = cookieRequestKey(profileId, requestId)
+        const hash = cookieBodyFingerprint(bodyBuffer)
+        const lookup = lookupCookieReplay(key, hash, Date.now())
+        if (lookup.state === 'conflict') {
+          sendJson(res, 409, { error: 'request_id_reuse', retryable: false })
+          return
+        }
+        if (lookup.state === 'in_flight') {
+          // The first copy still owns the import; its answer is cached when it
+          // finishes, so the extension's next retry gets that answer.
+          sendJson(res, 409, { error: 'duplicate_request', retryable: true })
+          return
+        }
+        if (lookup.state === 'answer') {
+          sendJson(res, lookup.answer.status, lookup.answer.body)
+          return
+        }
+        replay = beginCookieRequest(key, hash)
       }
 
       if (isOversized) {
@@ -320,19 +374,19 @@ export function handleCookiePost(
         // connection: a broken connection looks like a network that is down,
         // and the extension would push the same packet again and again.
         Logger.warn('[NativeMessaging] Rejected an oversized cookie payload')
-        const siteId = readTargetId(Buffer.concat(chunks).toString('utf8'))
+        const siteId = readTargetId(bodyBuffer.toString('utf8'))
         if (siteId) {
           await recordOversizedSiteSessionPacket(siteId)
         }
-        sendJson(res, PACKET_TOO_LARGE_STATUS, { error: PACKET_TOO_LARGE })
+        reply(PACKET_TOO_LARGE_STATUS, { error: PACKET_TOO_LARGE })
         return
       }
 
-      const body = Buffer.concat(chunks).toString('utf8')
+      const body = bodyBuffer.toString('utf8')
       const packet = parseSiteSessionPacket(body)
       if (!packet) {
         Logger.warn('[NativeMessaging] Rejected cookie POST: malformed packet')
-        sendJson(res, 400, { error: 'Malformed packet' })
+        reply(400, { error: 'Malformed packet' })
         return
       }
 
@@ -352,10 +406,14 @@ export function handleCookiePost(
         // that changed under the packet are retryable; after the retry the
         // extension sees the new source or the revocation and stops.
         const isRetryable = outcome.reason === 'stale_round' || outcome.reason === 'source_changed'
-        sendJson(res, outcome.reason === 'domain_mismatch' ? 400 : isRetryable ? 409 : 403, {
-          error: outcome.reason,
-          retryable: isRetryable
-        })
+        reply(
+          outcome.reason === 'domain_mismatch' ? 400 : isRetryable ? 409 : 403,
+          {
+            error: outcome.reason,
+            retryable: isRetryable
+          },
+          !isRetryable
+        )
         return
       }
 
@@ -364,30 +422,40 @@ export function handleCookiePost(
       // field is kept for the extension, but it now tells the truth about the
       // import instead of about the envelope.
       const hasImportSucceeded = outcome.importSucceeded ?? true
-      sendJson(res, 200, {
-        success: hasImportSucceeded,
-        accepted: true,
-        importSucceeded: hasImportSucceeded,
-        rolledBack: outcome.rolledBack === true,
-        rollbackFailed: outcome.rollbackFailed === true,
-        retryable: outcome.retryable === true,
-        imported: outcome.imported ?? 0,
-        failed: outcome.failed ?? 0,
-        ...(outcome.staleCookiesKept !== undefined
-          ? { staleCookiesKept: outcome.staleCookiesKept }
-          : {}),
-        ...(outcome.storageWritten !== undefined ? { storageWritten: outcome.storageWritten } : {}),
-        ...(outcome.storageFailed !== undefined ? { storageFailed: outcome.storageFailed } : {}),
-        ...(outcome.storageUncertain !== undefined
-          ? { storageUncertain: outcome.storageUncertain }
-          : {}),
-        ...(outcome.storageRollbackFailed !== undefined
-          ? { storageRollbackFailed: outcome.storageRollbackFailed }
-          : {})
-      })
+      reply(
+        200,
+        {
+          success: hasImportSucceeded,
+          accepted: true,
+          importSucceeded: hasImportSucceeded,
+          rolledBack: outcome.rolledBack === true,
+          rollbackFailed: outcome.rollbackFailed === true,
+          retryable: outcome.retryable === true,
+          imported: outcome.imported ?? 0,
+          failed: outcome.failed ?? 0,
+          ...(outcome.staleCookiesKept !== undefined
+            ? { staleCookiesKept: outcome.staleCookiesKept }
+            : {}),
+          ...(outcome.storageWritten !== undefined
+            ? { storageWritten: outcome.storageWritten }
+            : {}),
+          ...(outcome.storageFailed !== undefined ? { storageFailed: outcome.storageFailed } : {}),
+          ...(outcome.storageUncertain !== undefined
+            ? { storageUncertain: outcome.storageUncertain }
+            : {}),
+          ...(outcome.storageRollbackFailed !== undefined
+            ? { storageRollbackFailed: outcome.storageRollbackFailed }
+            : {})
+        },
+        outcome.retryable !== true
+      )
     } catch (error) {
       Logger.error('[NativeMessaging] Failed to handle the cookie packet:', error)
-      sendJson(res, 500, { error: 'Internal error' })
+      if (replay) {
+        reply(500, { error: 'Internal error' }, false)
+      } else {
+        sendJson(res, 500, { error: 'Internal error' })
+      }
     }
   }
 
@@ -401,11 +469,26 @@ export function handleCookiePost(
     hasAnswered = true
     chunks.length = 0
     cleanup()
+    let hasFlushed = false
     try {
-      sendJson(res, 408, { error: 'request_timeout' })
+      // The timeout is transient: the extension retries only a packet whose
+      // answer says so, and a socket reset before the response flushes would
+      // hide the 408 behind a network error.
+      sendJson(res, 408, { error: 'request_timeout', retryable: true })
+      if (typeof res.once === 'function' && res.writableFinished === false) {
+        res.once('finish', () => {
+          try {
+            req.destroy?.()
+          } catch {
+            // The peer may already have closed the socket.
+          }
+        })
+        hasFlushed = true
+      }
     } catch {
       // Response may already be closed.
     }
+    if (hasFlushed) return
     try {
       req.destroy?.()
     } catch {

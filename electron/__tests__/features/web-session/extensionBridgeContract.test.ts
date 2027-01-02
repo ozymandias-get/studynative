@@ -208,6 +208,14 @@ interface HarnessOptions {
   healthEnvironment?: 'dev' | 'prod' | 'legacy'
   /** The answer the fake bridge gives to a selector transfer. */
   selectorResponse?: { status: number; body: unknown }
+  /** The instance id the selector site list names, when it should differ from health. */
+  selectorInstanceId?: string
+  /** The answer the fake tab returns to the injected selector init message. */
+  initResponse?: { ok?: boolean; reason?: string }
+  /** Runs before the selector site list answer, so a test can hold it. */
+  beforeSelectorSites?: () => Promise<void> | void
+  /** Runs before the selector transfer answer, so a test can hold it. */
+  beforeSelectorTransferResponse?: () => Promise<void> | void
   /** The error `chrome.scripting.executeScript` throws, if any. */
   injectionError?: string
   /** The host patterns the fake manifest declares. Defaults to the shipped ones. */
@@ -220,7 +228,12 @@ interface Harness {
   ): Promise<Record<string, unknown> & { success: boolean; result?: string }>
   messageFromTab(
     message: Record<string, unknown>,
-    sender: { tab: { id: number }; frameId: number; documentId?: string }
+    sender: {
+      id?: string
+      tab: { id: number }
+      frameId?: number
+      documentId?: string
+    }
   ): Promise<Record<string, unknown>>
   readonly fetchCalls: FetchCall[]
   readonly cookieQueries: string[]
@@ -550,6 +563,7 @@ function createHarness(options: HarnessOptions = {}): Harness {
       remove: async () => undefined,
       sendMessage: async (tabId: number, message: Record<string, unknown>) => {
         tabMessages.push({ tabId, message })
+        return options.initResponse
       }
     },
     scripting: {
@@ -639,8 +653,10 @@ function createHarness(options: HarnessOptions = {}): Harness {
       if (headers['x-hmac-signature'] !== sign(SELECTOR_SITES_PATH)) {
         return jsonResponse({ error: 'Invalid signature' }, 401)
       }
+      if (options.beforeSelectorSites) await options.beforeSelectorSites()
       return jsonResponse({
         version: 1,
+        ...(options.selectorInstanceId ? { instanceId: options.selectorInstanceId } : {}),
         sites: [
           {
             siteId: 'chatgpt',
@@ -664,11 +680,19 @@ function createHarness(options: HarnessOptions = {}): Harness {
         return jsonResponse({ error: 'Invalid signature' }, 401)
       }
       selectorPosts.push({ body: String(init?.body ?? ''), headers })
+      if (options.beforeSelectorTransferResponse) await options.beforeSelectorTransferResponse()
       return jsonResponse(selectorResponseAnswer.body, selectorResponseAnswer.status)
     }
     if (target.endsWith(COOKIE_PATH)) {
-      const packet = JSON.parse(String(init?.body ?? '{}')) as Packet
+      const body = String(init?.body ?? '')
+      const packet = JSON.parse(body || '{}') as Packet
       attempts.push(packet)
+      if (!cookieSignatureMatches(headers, body)) {
+        return jsonResponse({ error: 'Invalid signature' }, 401)
+      }
+      if (!targetSignatureMatches(headers, packet.targetId)) {
+        return jsonResponse({ error: 'Invalid target signature' }, 401)
+      }
       if (failingPosts > 0) {
         failingPosts -= 1
         // The request never reaches the app.
@@ -809,6 +833,33 @@ function sign(payload: string): string {
   return createHmac('sha256', BRIDGE_SECRET).update(`${TEST_PROFILE_ID}\n${payload}`).digest('hex')
 }
 
+/** The signature the app expects for a cookie packet carrying its request id. */
+function signCookie(requestId: string, body: string): string {
+  return createHmac('sha256', BRIDGE_SECRET)
+    .update(`${TEST_PROFILE_ID}\n${requestId}\n${body}`)
+    .digest('hex')
+}
+
+/** The signature the app expects for a signed target id header. */
+function signTarget(targetId: string): string {
+  return createHmac('sha256', BRIDGE_SECRET).update(`${TEST_PROFILE_ID}\n${targetId}`).digest('hex')
+}
+
+/** Whether a cookie POST carries a replay id and the matching packet signature. */
+function cookieSignatureMatches(headers: Record<string, string>, body: string): boolean {
+  const requestId = headers['x-studynative-request-id']
+  if (typeof requestId === 'string' && requestId) {
+    return headers['x-hmac-signature'] === signCookie(requestId, body)
+  }
+  // Old senders without a request id keep their legacy signature.
+  return headers['x-hmac-signature'] === sign(body)
+}
+
+function targetSignatureMatches(headers: Record<string, string>, targetId: string): boolean {
+  if (headers['x-studynative-target-id'] !== targetId) return false
+  return headers['x-studynative-target-signature'] === signTarget(targetId)
+}
+
 /** The requests the extension sent to a path. */
 function callsTo(harness: Harness, pathname: string): FetchCall[] {
   return harness.fetchCalls.filter((entry) => entry.url.endsWith(pathname))
@@ -887,9 +938,17 @@ describe('extension bridge behaviour', () => {
       )
     }
     expect(harness.storage.get('knownTargets')).toEqual(targets)
-    for (const call of callsTo(harness, COOKIE_PATH)) {
-      expect(call.headers['x-hmac-signature']).toBe(sign(call.body))
+    const cookieCalls = callsTo(harness, COOKIE_PATH)
+    const requestIds = new Set<string>()
+    for (const call of cookieCalls) {
+      const requestId = call.headers['x-studynative-request-id'] ?? ''
+      expect(requestId).toMatch(/^[A-Za-z0-9_-]{16,64}$/)
+      requestIds.add(requestId)
+      expect(call.headers['x-hmac-signature']).toBe(signCookie(requestId, call.body))
+      const packet = JSON.parse(call.body) as Packet
+      expect(call.headers['x-studynative-target-signature']).toBe(signTarget(packet.targetId))
     }
+    expect(requestIds.size).toBe(cookieCalls.length)
   })
 
   it('reads and sends the allowlisted localStorage entries of a site', async () => {
@@ -1099,12 +1158,17 @@ describe('extension bridge behaviour', () => {
     expect(harness.packets.map((packet) => packet.targetId)).toEqual(['chatgpt', 'claude'])
 
     const call = callsTo(harness, COOKIE_PATH)[0]
+    const requestId = call?.headers['x-studynative-request-id'] ?? ''
     expect(call?.method).toBe('POST')
     expect(call?.headers['x-protocol-version']).toBe(String(SITE_SESSION_PROTOCOL_VERSION))
     expect(call?.headers['Origin']).toBe(EXTENSION_ORIGIN)
     expect(call?.headers['x-studynative-profile-id']).toBe(TEST_PROFILE_ID)
     expect(call?.headers['x-studynative-profile-name']).toBe(encodeURIComponent(TEST_PROFILE_NAME))
-    expect(call?.headers['x-hmac-signature']).toBe(sign(call?.body ?? ''))
+    expect(requestId).toMatch(/^[A-Za-z0-9_-]{16,64}$/)
+    expect(call?.headers['x-hmac-signature']).toBe(signCookie(requestId, call?.body ?? ''))
+    const packet = JSON.parse(call?.body ?? '{}') as Packet
+    expect(call?.headers['x-studynative-target-id']).toBe(packet.targetId)
+    expect(call?.headers['x-studynative-target-signature']).toBe(signTarget(packet.targetId))
   })
 
   it('puts only the cookies of its own site into a packet', async () => {
@@ -2237,5 +2301,343 @@ describe('extension magic selector', () => {
     expect(sentBody.field).toBe('pair')
     expect(sentBody.input.fingerprint.text).toBeUndefined()
     expect(sentBody.sourceUrl).toBe('https://chatgpt.com/c/1')
+  })
+
+  it('rejects a pick result that is not bound to the injected document or extension', async () => {
+    const harness = createHarness()
+    await harness.settle()
+    const started = await harness.message({ type: 'selector_start', tabId: 7, field: 'input' })
+    const payload = {
+      selector: '#composer',
+      candidates: ['#composer'],
+      fingerprint: { tag: 'textarea' },
+      sourceUrl: 'https://chatgpt.com/c/1'
+    }
+
+    const missingDocument = await harness.messageFromTab(
+      {
+        type: 'selector_pick_result',
+        sessionId: String(started.sessionId),
+        field: 'input',
+        payload
+      },
+      { tab: { id: 7 }, frameId: 0 }
+    )
+    expect(missingDocument).toMatchObject({ ok: false, state: 'rejected' })
+
+    const foreignSender = await harness.messageFromTab(
+      {
+        type: 'selector_pick_result',
+        sessionId: String(started.sessionId),
+        field: 'input',
+        payload
+      },
+      { id: 'another-extension', tab: { id: 7 }, frameId: 0, documentId: 'doc-1' }
+    )
+    expect(foreignSender).toMatchObject({ ok: false, state: 'rejected' })
+    expect(harness.selectorPosts).toHaveLength(0)
+  })
+
+  it('records a cancelled learning session and an incomplete one for the panel', async () => {
+    const sender = { tab: { id: 7 }, frameId: 0, documentId: 'doc-1' }
+
+    const cancelledHarness = createHarness()
+    await cancelledHarness.settle()
+    const cancelledStart = await cancelledHarness.message({ type: 'selector_learn', tabId: 7 })
+    const stopped = await cancelledHarness.messageFromTab(
+      {
+        type: 'selector_learning_stopped',
+        sessionId: cancelledStart.sessionId,
+        reason: 'user_cancelled'
+      },
+      sender
+    )
+    expect(stopped.ok).toBe(true)
+    expect(cancelledHarness.storage.get('selectorLastOutcome')).toMatchObject({
+      state: 'cancelled',
+      tabId: 7,
+      hostname: 'chatgpt.com',
+      field: 'pair'
+    })
+    const cancelledSessions = cancelledHarness.storage.get('selectorSessions') as Array<
+      Record<string, unknown>
+    >
+    expect(
+      cancelledSessions.find((entry) => entry.sessionId === cancelledStart.sessionId)
+    ).toMatchObject({ state: 'cancelled' })
+
+    const incompleteHarness = createHarness()
+    await incompleteHarness.settle()
+    const incompleteStart = await incompleteHarness.message({ type: 'selector_learn', tabId: 7 })
+    const incomplete = await incompleteHarness.messageFromTab(
+      {
+        type: 'selector_learning_incomplete',
+        sessionId: incompleteStart.sessionId,
+        reason: 'enter_without_button_evidence'
+      },
+      sender
+    )
+    expect(incomplete.ok).toBe(true)
+    expect(incompleteHarness.storage.get('selectorLastOutcome')).toMatchObject({
+      state: 'retryable',
+      tabId: 7,
+      hostname: 'chatgpt.com',
+      field: 'pair',
+      message: expect.stringContaining('Manuel')
+    })
+  })
+
+  it('treats the server transfer timeout status as a timeout, not a rejection', async () => {
+    for (const status of [408, 504]) {
+      const harness = createHarness()
+      await harness.settle()
+      harness.setSelectorResponse({
+        status,
+        body: { error: 'request_timeout', retryable: true }
+      })
+      const started = await harness.message({ type: 'selector_start', tabId: 7, field: 'input' })
+      const outcome = await sendPick(harness, started, '#composer')
+      expect(outcome).toMatchObject({ ok: false, state: 'timeout', retryable: true })
+    }
+  })
+
+  it('pushes the sessions again when selector discovery finds a restarted bridge instance', async () => {
+    const harness = createHarness({ selectorInstanceId: 'bridge-instance-2' })
+    await harness.settle()
+    expect(harness.packets).toHaveLength(2)
+
+    const state = await harness.message({ type: 'selector_state', tabId: 7 })
+    expect(state.success).toBe(true)
+    expect(harness.storage.get('bridgeInstanceId')).toBe('bridge-instance-2')
+
+    harness.fireAlarm(HEARTBEAT_ALARM)
+    await harness.settle()
+    expect(harness.packets).toHaveLength(4)
+  })
+
+  it('fails selector start and learn when the injected script refuses init', async () => {
+    for (const reason of ['start_href_mismatch', 'engine_unavailable']) {
+      const expected = reason === 'start_href_mismatch' ? 'target_changed' : 'cannot_inject'
+      for (const flow of ['start', 'learn'] as const) {
+        const harness = createHarness({ initResponse: { ok: false, reason } })
+        await harness.settle()
+        const response =
+          flow === 'start'
+            ? await harness.message({ type: 'selector_start', tabId: 7, field: 'input' })
+            : await harness.message({ type: 'selector_learn', tabId: 7 })
+
+        expect(response.success).toBe(false)
+        expect(response.error).toBe(expected)
+        expect(response.detail).toBe(reason)
+        const sessions = harness.storage.get('selectorSessions') as Array<Record<string, unknown>>
+        expect(sessions).toHaveLength(1)
+        expect(sessions[0]).toMatchObject({
+          state: 'failed',
+          outcome: expected,
+          field: flow === 'start' ? 'input' : 'pair'
+        })
+      }
+    }
+  })
+
+  it('keeps accepting an init answer without an ok:false refusal', async () => {
+    const harness = createHarness({ initResponse: { ok: true } })
+    await harness.settle()
+
+    const response = await harness.message({ type: 'selector_start', tabId: 7, field: 'input' })
+    expect(response.success).toBe(true)
+  })
+
+  it('does not apply a selector site list that arrives after the environment switches', async () => {
+    let releaseSites!: () => void
+    const sitesGate = new Promise<void>((resolve) => {
+      releaseSites = resolve
+    })
+    const gateState = { armed: false, gated: false }
+    const harness = createHarness({
+      selectorInstanceId: 'stale-instance',
+      storage: { bridgeSecretDev: BRIDGE_SECRET },
+      beforeSelectorSites: async () => {
+        if (!gateState.armed || gateState.gated) return
+        gateState.gated = true
+        await sitesGate
+      }
+    })
+    await harness.settle()
+
+    gateState.armed = true
+    const statePromise = harness.message({ type: 'selector_state', tabId: 7 })
+    for (let attempt = 0; attempt < 100 && !gateState.gated; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    expect(gateState.gated).toBe(true)
+
+    const switched = await harness.message({ type: 'set_target_environment', environment: 'dev' })
+    expect(switched.success).toBe(true)
+    releaseSites()
+    const state = await statePromise
+
+    expect(state.connection).toBe('unreachable')
+    expect(harness.storage.get('bridgePort')).toBeNull()
+    expect(harness.storage.get('bridgeInstanceId')).toBeNull()
+    expect(harness.storage.get('selectorSites')).toEqual([])
+    expect(harness.storage.get('profileRevoked')).toBe(false)
+  })
+
+  it('does not revoke the new environment when a selector transfer response arrives late', async () => {
+    let releaseTransfer!: () => void
+    const transferGate = new Promise<void>((resolve) => {
+      releaseTransfer = resolve
+    })
+    const gateState = { armed: false, gated: false }
+    const harness = createHarness({
+      selectorResponse: { status: 403, body: { error: 'profile_revoked', retryable: false } },
+      storage: { bridgeSecretDev: BRIDGE_SECRET },
+      beforeSelectorTransferResponse: async () => {
+        if (!gateState.armed || gateState.gated) return
+        gateState.gated = true
+        await transferGate
+      }
+    })
+    await harness.settle()
+    const started = await harness.message({ type: 'selector_start', tabId: 7, field: 'input' })
+    expect(started.success).toBe(true)
+
+    gateState.armed = true
+    const pickPromise = sendPick(harness, started, '#composer')
+    for (let attempt = 0; attempt < 100 && !gateState.gated; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    expect(gateState.gated).toBe(true)
+
+    const switched = await harness.message({ type: 'set_target_environment', environment: 'dev' })
+    expect(switched.success).toBe(true)
+    releaseTransfer()
+    const outcome = await pickPromise
+    await harness.settle()
+
+    expect(outcome).toMatchObject({ ok: false, state: 'rejected' })
+    expect(harness.storage.get('profileRevoked')).toBe(false)
+    expect(harness.storage.get('profileRevokedDev')).not.toBe(true)
+    expect(harness.storage.get('selectorLastOutcome')).toBeNull()
+    expect(harness.storage.get('bridgePort')).toBeNull()
+  })
+
+  it('exposes the active session mode for every selector flow and keeps legacy sessions valid', async () => {
+    const harness = createHarness()
+    await harness.settle()
+
+    const single = await harness.message({ type: 'selector_start', tabId: 7, field: 'input' })
+    expect(single.success).toBe(true)
+    expect(
+      (await harness.message({ type: 'selector_state', tabId: 7 })).activeSession
+    ).toMatchObject({
+      sessionId: single.sessionId,
+      field: 'input',
+      mode: 'single'
+    })
+
+    const guided = await harness.message({ type: 'selector_start', tabId: 8, field: 'pair' })
+    expect(guided.success).toBe(true)
+    expect(
+      (await harness.message({ type: 'selector_state', tabId: 8 })).activeSession
+    ).toMatchObject({
+      sessionId: guided.sessionId,
+      field: 'pair',
+      mode: 'guided'
+    })
+
+    const auto = await harness.message({ type: 'selector_autodiscover', tabId: 9 })
+    expect(auto.success).toBe(true)
+    expect(
+      (await harness.message({ type: 'selector_state', tabId: 9 })).activeSession
+    ).toMatchObject({
+      sessionId: auto.sessionId,
+      field: 'pair',
+      mode: 'auto'
+    })
+
+    const learn = await harness.message({ type: 'selector_learn', tabId: 10 })
+    expect(learn.success).toBe(true)
+    expect(
+      (await harness.message({ type: 'selector_state', tabId: 10 })).activeSession
+    ).toMatchObject({
+      sessionId: learn.sessionId,
+      field: 'pair',
+      mode: 'learn'
+    })
+
+    const legacyHarness = createHarness({
+      storage: {
+        selectorSessions: [
+          {
+            sessionId: 'legacy-session-no-mode',
+            requestId: 'req-legacy-00000001',
+            tabId: 7,
+            frameId: 0,
+            documentId: 'doc-1',
+            hostname: 'chatgpt.com',
+            siteId: 'chatgpt',
+            field: 'input',
+            startHref: 'https://chatgpt.com/c/1',
+            startedAt: Date.now(),
+            state: 'active',
+            outcome: null,
+            lastSelector: null,
+            lastPayloadDigest: null
+          }
+        ]
+      }
+    })
+    await legacyHarness.settle()
+    const legacyState = await legacyHarness.message({ type: 'selector_state', tabId: 7 })
+    expect(legacyState.activeSession).toMatchObject({ sessionId: 'legacy-session-no-mode' })
+    expect((legacyState.activeSession as { mode?: string } | null)?.mode).toBeUndefined()
+  })
+
+  it('clears selector sessions and the last outcome when switching target environment', async () => {
+    const now = Date.now()
+    const harness = createHarness({
+      targetEnvironment: 'prod',
+      bridgePort: 52012,
+      healthEnvironment: 'dev',
+      storage: {
+        bridgeSecretDev: BRIDGE_SECRET,
+        selectorSessions: [
+          {
+            sessionId: 'session-old-env',
+            requestId: 'request-old-env-0001',
+            tabId: 7,
+            frameId: 0,
+            documentId: 'doc-1',
+            hostname: 'chatgpt.com',
+            siteId: 'chatgpt',
+            field: 'input',
+            startHref: 'https://chatgpt.com/c/1',
+            startedAt: now,
+            state: 'active',
+            outcome: null,
+            lastSelector: null,
+            lastPayloadDigest: null
+          }
+        ],
+        selectorLastOutcome: {
+          state: 'saved',
+          tabId: 7,
+          hostname: 'chatgpt.com',
+          field: 'input',
+          selector: '#composer',
+          at: now
+        }
+      }
+    })
+    await harness.settle()
+
+    const switched = await harness.message({ type: 'set_target_environment', environment: 'dev' })
+    await harness.settle()
+
+    expect(switched.success).toBe(true)
+    expect(harness.storage.get('selectorSessions')).toEqual([])
+    expect(harness.storage.get('selectorLastOutcome')).toBeNull()
   })
 })

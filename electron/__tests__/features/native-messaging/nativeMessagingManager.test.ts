@@ -732,6 +732,40 @@ describe('NativeMessagingManager', () => {
       expect(last.nextProfileNumber).toBe(3)
     })
 
+    it('reports disconnected after the only registered profile is removed', async () => {
+      manager.markExtensionSeen('profile-a-1234')
+      await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(1))
+      await manager.markExtensionPaired('profile-a-1234')
+      expect(manager.getExtensionInfo().status).toBe('connected')
+
+      await expect(manager.removeProfile('profile-a-1234')).resolves.toBe(true)
+
+      const info = manager.getExtensionInfo()
+      expect(info.status).toBe('disconnected')
+      expect(info.paired).toBe(false)
+      expect(info.profiles).toEqual([])
+      expect(manager.connectionStatus).toBe('disconnected')
+    })
+
+    it('reports disconnected when the removed profile was the only connected one', async () => {
+      manager.markExtensionSeen('profile-a-1234')
+      manager.markExtensionSeen('profile-b-1234')
+      await vi.waitFor(() => expect(mockFsWriteFile).toHaveBeenCalledTimes(2))
+      await manager.markExtensionPaired('profile-b-1234')
+      // Profile A has lost its liveness tick; B is the selected and only
+      // connected profile.
+      const profiles = (manager as unknown as { _profiles: Map<string, { connected: boolean }> })
+        ._profiles
+      profiles.get('profile-a-1234')!.connected = false
+
+      await expect(manager.removeProfile('profile-b-1234')).resolves.toBe(true)
+
+      const info = manager.getExtensionInfo()
+      expect(info.status).toBe('disconnected')
+      expect(manager.connectionStatus).toBe('disconnected')
+      expect(info.profiles.map((profile) => profile.id)).toEqual(['profile-a-1234'])
+    })
+
     it('refuses a profile the app has never heard from', async () => {
       await expect(manager.removeProfile('ghost-profile-1234')).resolves.toBe(false)
       expect(mockFsWriteFile).not.toHaveBeenCalled()

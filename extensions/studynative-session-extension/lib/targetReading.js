@@ -12,14 +12,20 @@
  * gain top-level executable statements beyond its constants. The `vm` contract
  * tests evaluate the files in the same order.
  */
-/** The identity of a cookie: host, name, path and scope. */
+/**
+ * The identity of a cookie: host, name, path and scope.
+ *
+ * Encoded as one JSON array, like the app's cookie key: a cookie name or path
+ * may contain the delimiter, and two different cookies must never produce the
+ * same identity.
+ */
 function cookieIdentity(cookie) {
   const domain = typeof cookie.domain === 'string' ? cookie.domain.trim().toLowerCase() : ''
   const host = domain.replace(/^\.+/, '')
   const scope = domain.startsWith('.') ? 'domain' : 'host'
   const name = typeof cookie.name === 'string' ? cookie.name : ''
   const path = typeof cookie.path === 'string' && cookie.path ? cookie.path : '/'
-  return `${host}::${name}::${path}::${scope}`
+  return JSON.stringify([host, name, path, scope])
 }
 
 /**
@@ -77,6 +83,47 @@ async function hasPermission(domains) {
 /** The SameSite values Chrome reports and the app accepts. */
 const SAME_SITE_VALUES = new Set(['unspecified', 'no_restriction', 'lax', 'strict'])
 
+/** The cookie character rules the app packet parser/builder refuses. */
+const INVALID_COOKIE_NAME_PATTERN = /[\x00-\x1f\x7f;=]/
+const INVALID_COOKIE_VALUE_PATTERN = /[\x00-\x1f\x7f;]/
+const INVALID_COOKIE_DOMAIN_PATTERN = /[\x00-\x20\x7f@/?#:\\]/
+const INVALID_COOKIE_PATH_PATTERN = /[\x00-\x1f\x7f?#]/
+
+/** The normalized path of a cookie the app accepts, or null when it is invalid. */
+function normalizeSendableCookiePath(path) {
+  if (path === undefined || path === null || path === '') return '/'
+  if (typeof path !== 'string' || !path.startsWith('/')) return null
+  if (INVALID_COOKIE_PATH_PATTERN.test(path)) return null
+  return path
+}
+
+/**
+ * Whether one browser cookie fits the app's packet contract.
+ *
+ * The app refuses a whole packet when a single cookie does not fit, so one
+ * unusual cookie (a name with `=`, a path with a query, an insecure
+ * `SameSite=None`) would block every cookie of the site. Such cookies are
+ * dropped here instead of poisoning the packet.
+ */
+function isSendableCookie(cookie) {
+  if (!cookie || typeof cookie !== 'object') return false
+  const { name, value } = cookie
+  if (typeof name !== 'string' || typeof value !== 'string') return false
+  if (INVALID_COOKIE_NAME_PATTERN.test(name)) return false
+  if (INVALID_COOKIE_VALUE_PATTERN.test(value)) return false
+  const hasNamedCookie = name.trim().length > 0
+  const hasAnonymousValue = value.length > 0 && !value.includes('=')
+  if (!hasNamedCookie && !hasAnonymousValue) return false
+  if (typeof cookie.domain !== 'string') return false
+  const domain = cookie.domain.trim().toLowerCase()
+  if (!domain || INVALID_COOKIE_DOMAIN_PATTERN.test(domain)) return false
+  if (domain.includes('..') || domain.endsWith('.')) return false
+  if (normalizeSendableCookiePath(cookie.path) === null) return false
+  const sameSite = SAME_SITE_VALUES.has(cookie.sameSite) ? cookie.sameSite : 'unspecified'
+  if (sameSite === 'no_restriction' && cookie.secure !== true) return false
+  return true
+}
+
 /**
  * A cookie in the shape the app reads it.
  *
@@ -90,19 +137,26 @@ function normalizeCookie(cookie) {
     name: typeof cookie.name === 'string' ? cookie.name : '',
     value: typeof cookie.value === 'string' ? cookie.value : '',
     domain: typeof cookie.domain === 'string' ? cookie.domain : '',
-    path: typeof cookie.path === 'string' && cookie.path ? cookie.path : '/',
+    path: normalizeSendableCookiePath(cookie.path) || '/',
     secure: cookie.secure === true,
     httpOnly: cookie.httpOnly === true,
     sameSite: SAME_SITE_VALUES.has(sameSite) ? sameSite : 'unspecified',
     expires:
-      typeof cookie.expirationDate === 'number' ? Math.floor(cookie.expirationDate) : undefined
+      typeof cookie.expirationDate === 'number' &&
+      Number.isFinite(cookie.expirationDate) &&
+      cookie.expirationDate >= 0
+        ? Math.floor(cookie.expirationDate)
+        : undefined
   }
 }
 
-/** The largest value one storage entry may carry, in UTF-8 bytes. */
+/** The storage limits shared with the app's packet parser, in UTF-8 bytes. */
+const MAX_STORAGE_KEY_LENGTH = 128
 const MAX_STORAGE_VALUE_LENGTH = 32 * 1024
 /** The largest combined key + value size of one site's storage payload. */
 const MAX_STORAGE_TOTAL_LENGTH = 48 * 1024
+const MAX_STORAGE_KEYS = 16
+const PROHIBITED_STORAGE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 /** How long a temporary storage tab gets to finish loading. */
 const STORAGE_TAB_TIMEOUT_MS = 10_000
 /** How long the page may take to answer the storage read. */
@@ -172,10 +226,30 @@ async function waitForTabComplete(tabId, timeoutMs = STORAGE_TAB_TIMEOUT_MS) {
  * and a page that is not on the site's origin is never read.
  */
 async function readTargetLocalStorage(target, allowTemporaryTab = false) {
-  const keys = Array.isArray(target.storageKeys) ? target.storageKeys : []
+  const keys = []
+  let hasDroppedKey = false
+  const rawKeys = Array.isArray(target.storageKeys) ? target.storageKeys : []
+  for (const key of rawKeys) {
+    if (typeof key !== 'string' || !key || keys.includes(key)) continue
+    // A key the app refuses makes it refuse the whole packet, cookies included.
+    if (
+      keys.length >= MAX_STORAGE_KEYS ||
+      PROHIBITED_STORAGE_KEYS.has(key) ||
+      storageByteLength(key) > MAX_STORAGE_KEY_LENGTH
+    ) {
+      hasDroppedKey = true
+      continue
+    }
+    keys.push(key)
+  }
   const origins = Array.isArray(target.origins) ? target.origins : []
-  if (keys.length === 0 || origins.length === 0) return { entries: [], tabOpen: false }
-  if (!chrome.tabs || !chrome.scripting) return { entries: [], tabOpen: false }
+  if (keys.length === 0) {
+    return hasDroppedKey
+      ? { entries: [], tabOpen: false, incomplete: true }
+      : { entries: [], tabOpen: false }
+  }
+  if (origins.length === 0) return { entries: [], tabOpen: false, incomplete: true }
+  if (!chrome.tabs || !chrome.scripting) return { entries: [], tabOpen: false, incomplete: true }
 
   let tab = null
   let createdTabId = null
@@ -189,15 +263,18 @@ async function readTargetLocalStorage(target, allowTemporaryTab = false) {
       // A temporary tab is only opened for an explicit transfer. The automatic
       // cookie poll must not open the site behind the user's back; an already
       // open tab is still used, because the user already chose to have it.
+      // Skipping the read on purpose is not an incomplete payload.
       if (!allowTemporaryTab) return { entries: [], tabOpen: false }
       tab = await chrome.tabs.create({ url: origins[0], active: false })
       createdTabId = tab?.id ?? null
     }
-    if (!tab || typeof tab.id !== 'number') return { entries: [], tabOpen: false }
+    if (!tab || typeof tab.id !== 'number') {
+      return { entries: [], tabOpen: false, incomplete: true }
+    }
 
     if (tab.status !== 'complete') {
       const complete = await waitForTabComplete(tab.id)
-      if (!complete) return { entries: [], tabOpen: false }
+      if (!complete) return { entries: [], tabOpen: false, incomplete: true }
     }
 
     // Re-check the document origin after the wait: the tab may have navigated
@@ -207,10 +284,10 @@ async function readTargetLocalStorage(target, allowTemporaryTab = false) {
     try {
       currentTab = await chrome.tabs.get(tab.id)
     } catch {
-      return { entries: [], tabOpen: false }
+      return { entries: [], tabOpen: false, incomplete: true }
     }
     if (!currentTab || !urlMatchesTargetOrigins(currentTab.url, origins)) {
-      return { entries: [], tabOpen: false }
+      return { entries: [], tabOpen: false, incomplete: true }
     }
 
     const injection = await withTimeout(
@@ -234,10 +311,14 @@ async function readTargetLocalStorage(target, allowTemporaryTab = false) {
       'storage_read_timeout'
     )
     const result = Array.isArray(injection) ? injection[0] : null
-    const rawEntries = Array.isArray(result?.result) ? result.result : []
+    // No readable result is not proof that the allowlisted keys are empty.
+    if (!result || !Array.isArray(result.result)) {
+      return { entries: [], tabOpen: false, incomplete: true }
+    }
+    const rawEntries = result.result
     const entries = []
     let totalBytes = 0
-    let hasIncomplete = false
+    let hasIncomplete = hasDroppedKey
     for (const entry of rawEntries) {
       if (!entry || typeof entry !== 'object') continue
       if (!keys.includes(entry.key) || typeof entry.value !== 'string') continue
@@ -261,7 +342,7 @@ async function readTargetLocalStorage(target, allowTemporaryTab = false) {
     // The raw error can carry a page URL. The site id and the outcome are
     // enough for the log; no storage key or value is ever logged.
     console.warn('[StudyNative Bridge] The browser storage of', target.siteId, 'could not be read.')
-    return { entries: [], tabOpen: false }
+    return { entries: [], tabOpen: false, incomplete: true }
   } finally {
     if (createdTabId !== null) {
       try {

@@ -102,6 +102,43 @@ function updateSessionsBadge(missingCount) {
   }
 }
 
+/** Serializes the site-list renders so a stale slow render cannot win. */
+let sitesRenderRevision = 0
+
+/** Re-renders when the worker persists a new site list. */
+function initStorageSync() {
+  const onChanged = chrome.storage && chrome.storage.onChanged
+  if (!onChanged || typeof onChanged.addListener !== 'function') return
+  onChanged.addListener((changes, areaName) => {
+    if (!changes || (areaName !== 'local' && areaName !== 'session')) return
+    if (!Object.prototype.hasOwnProperty.call(changes, TARGETS_KEY)) return
+    if (typeof document.dispatchEvent === 'function') {
+      try {
+        document.dispatchEvent(new CustomEvent('studynative:targets-changed'))
+      } catch {
+        // Ignore in restricted contexts.
+      }
+    }
+    void render()
+  })
+}
+
+/** Re-renders when Chrome grants or removes a host permission. */
+function initPermissionSync() {
+  const onRemoved = chrome.permissions && chrome.permissions.onRemoved
+  if (onRemoved && typeof onRemoved.addListener === 'function') {
+    onRemoved.addListener(() => {
+      void render()
+    })
+  }
+  const onAdded = chrome.permissions && chrome.permissions.onAdded
+  if (onAdded && typeof onAdded.addListener === 'function') {
+    onAdded.addListener(() => {
+      void render()
+    })
+  }
+}
+
 function titleOf(site) {
   if (typeof site.label === 'string' && site.label.trim()) return site.label
   if (site.siteId.startsWith('custom:')) return site.hosts[0]
@@ -176,7 +213,9 @@ function onFailed(error) {
 }
 
 async function renderSites() {
+  const revision = (sitesRenderRevision += 1)
   const targets = await readTargets()
+  if (revision !== sitesRenderRevision) return
   if (targets === null) {
     clearList()
     updateSessionsBadge(0)
@@ -191,6 +230,7 @@ async function renderSites() {
     const hosts = hostsOf(target)
     if (hosts.length === 0) continue
     const missing = await missingHosts(hosts)
+    if (revision !== sitesRenderRevision) return
     sites.push({ siteId, hosts, missing, label: target.label })
   }
 
@@ -216,6 +256,22 @@ async function readTargetEnvironment() {
 async function readPairingCode(env) {
   try {
     const resolvedEnv = env === 'dev' || env === 'prod' ? env : await readTargetEnvironment()
+    // The worker keeps the verified code in the session store and falls back
+    // to the per-environment local copy only after a browser restart (or when
+    // the local write failed). Mirror that precedence here so a verified
+    // session pairing is never reported as unpaired.
+    const sessionArea = chrome.storage && chrome.storage.session
+    if (sessionArea && typeof sessionArea.get === 'function') {
+      try {
+        const session = await sessionArea.get(['targetEnvironment', 'bridgeSecret'])
+        const sessionEnv = session?.targetEnvironment === 'dev' ? 'dev' : 'prod'
+        if (sessionEnv === resolvedEnv && isPairingCode(session?.bridgeSecret)) {
+          return session.bridgeSecret.trim().toLowerCase()
+        }
+      } catch {
+        // Fall back to the local copy below.
+      }
+    }
     const key = resolvedEnv === 'dev' ? 'bridgeSecretDev' : 'bridgeSecret'
     const stored = await chrome.storage.local.get([key])
     const code = stored ? stored[key] : null
@@ -243,6 +299,8 @@ async function render() {
 async function initializePanel() {
   try {
     initNavigation()
+    initStorageSync()
+    initPermissionSync()
     await initEnvironmentControls()
     await initProfileControls()
     await initPairingControls()

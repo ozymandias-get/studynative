@@ -29,7 +29,7 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | Iliski turu        | Adet |
 | ------------------ | ---- |
 | dynamic            | 33   |
-| import             | 1692 |
+| import             | 1698 |
 | mixed              | 102  |
 | mixed-reexport     | 5    |
 | re-export          | 95   |
@@ -56,10 +56,10 @@ Statik bagimliliklar TypeScript AST uzerinden cikarilir; alias bilgisi tsconfig.
 | `electron-feature-ai-view -> shared-contracts`                      | 23     |
 | `electron-feature-web-session -> electron-core`                     | 23     |
 | `electron-feature-automation -> shared-contracts`                   | 22     |
-| `electron-feature-native-messaging -> shared-contracts`             | 21     |
+| `electron-feature-native-messaging -> electron-core`                | 22     |
+| `electron-feature-native-messaging -> shared-contracts`             | 22     |
 | `electron-feature-web-session -> shared-contracts`                  | 21     |
 | `electron-feature-ai-view -> electron-core`                         | 20     |
-| `electron-feature-native-messaging -> electron-core`                | 20     |
 | `feature-ai -> app-shell`                                           | 20     |
 | `app-shell -> feature-ai`                                           | 19     |
 | `app-shell -> feature-pdf`                                          | 16     |

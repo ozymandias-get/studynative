@@ -283,10 +283,11 @@ async function repairRevokedProfile(secret) {
       if (instanceId) bridgeInstanceId = instanceId
       await persistState({ bridgePort, bridgeInstanceId })
       const settingsSaved = await rememberSecret(secret)
-      await setProfileRevoked(false)
+      const repairedContext = captureBridgeContext()
+      await setProfileRevoked(false, repairedContext)
       // The repair request was signed with the new code and accepted, so the
       // old "pairing code rejected" warning is no longer true.
-      await setPairingInvalid(false)
+      await setPairingInvalid(false, repairedContext)
       if (typeof data.profileNumber === 'number') profileNumber = data.profileNumber
       await persistProfileName(defaultProfileName(data.profileNumber))
       return { outcome: 'ok', settingsSaved }
@@ -307,7 +308,10 @@ async function probeBridgeForEnvironment(secret, env) {
   for (let port = range.start; port <= range.end; port++) {
     const health = await fetchHealth(port, 2000, env)
     if (!health) continue
-    if (health[PROFILE_REVOKED_ERROR] === true) return 'revoked'
+    // The health answer is unsigned, so a revoked tombstone proves nothing
+    // about the candidate code. Ask for the signed site list instead: the app
+    // verifies the signature before it answers profile_revoked, so a wrong
+    // code still gets 401 and a correct one proves it belongs to this bridge.
     const request = await requestSiteList(port, secret, env)
     if (request.outcome === 'ok') return 'ok'
     if (request.outcome === 'revoked') return 'revoked'
@@ -324,6 +328,9 @@ async function probeBridgeForEnvironment(secret, env) {
  */
 async function rememberSecret(secret, env = targetEnvironment) {
   const storageKey = secretStorageKeyFor(env)
+  if (normalizeEnvironment(env) === targetEnvironment && bridgeSecret !== secret) {
+    bridgeContextGeneration += 1
+  }
   bridgeSecret = secret
   await persistState({ [TARGET_ENVIRONMENT_KEY]: normalizeEnvironment(env), bridgeSecret: secret })
   try {

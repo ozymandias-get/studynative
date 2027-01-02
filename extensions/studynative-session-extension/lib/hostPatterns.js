@@ -58,6 +58,16 @@ function hostIsCovered(host, patternHost) {
   return host === patternHost || host.endsWith(`.${patternHost}`)
 }
 
+/** Whether a host is an IPv4/IPv6 literal (bracketed IPv6 included). */
+function isIpLiteralHost(host) {
+  if (typeof host !== 'string') return false
+  if (host.includes(':')) return true
+  const octets = host.split('.')
+  return (
+    octets.length === 4 && octets.every((octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255)
+  )
+}
+
 /**
  * The URL schemes the manifest declares for a host.
  *
@@ -67,9 +77,12 @@ function hostIsCovered(host, patternHost) {
  * plain, so a manifest that declares only the https pattern can never see them
  * and the packet would be silently incomplete. The schemes are read from the
  * manifest instead of a table here, so a site that needs http access declares
- * it where its host permissions live. A site requested through the optional
- * wildcard has no manifest pattern of its own; it is read under https like
- * every other site.
+ * it where its host permissions live.
+ *
+ * A site requested through the optional wildcard has no manifest pattern of
+ * its own. Its optional host permissions grant both the http and https
+ * wildcards, so both schemes are required: an https-only grant would hide its
+ * plain cookies and the packet would be silently partial.
  */
 function declaredSchemes(host) {
   const schemes = new Set()
@@ -83,15 +96,29 @@ function declaredSchemes(host) {
       if (scheme) schemes.add(scheme)
     }
   }
-  if (schemes.size === 0) schemes.add('https')
+  if (schemes.size === 0) return ['https', 'http']
   return [...schemes]
 }
 
-/** The wildcard origins a host has to be granted under, one per declared scheme. */
+/**
+ * The origins a host has to be granted under, one per declared scheme.
+ *
+ * Normal domains use the wildcard host pattern so their subdomains are
+ * covered. IP literals and localhost have no subdomains to match, and manifest
+ * host permissions spell the exact host (`http://127.0.0.1/*`); a `*.` pattern
+ * is not contained by that grant, so those use the exact host instead. An
+ * unbracketed IPv6 host is wrapped in brackets for the URL pattern (`[::1]`).
+ */
 function hostPermissionPatterns(host) {
   const normalized = typeof host === 'string' ? host.trim().toLowerCase().replace(/^\.+/, '') : ''
   if (!normalized) return []
-  return declaredSchemes(normalized).map((scheme) => `${scheme}://*.${normalized}/*`)
+  const patternHost =
+    normalized.includes(':') && !normalized.startsWith('[') ? `[${normalized}]` : normalized
+  const isExact =
+    patternHost === 'localhost' || isLoopbackHost(patternHost) || isIpLiteralHost(patternHost)
+  return declaredSchemes(patternHost).map((scheme) =>
+    isExact ? `${scheme}://${patternHost}/*` : `${scheme}://*.${patternHost}/*`
+  )
 }
 
 /**
@@ -148,5 +175,8 @@ async function checkOriginPatterns(patterns, mode = 'all', logPrefix = null) {
  * Whether the extension may read one host under every scheme it declares.
  */
 async function hasHostPermission(host, logPrefix = '[StudyNative Bridge]') {
-  return checkOriginPatterns(hostPermissionPatterns(host), 'all', logPrefix)
+  const patterns = hostPermissionPatterns(host)
+  // A host without a pattern is not a host the extension may read.
+  if (patterns.length === 0) return false
+  return checkOriginPatterns(patterns, 'all', logPrefix)
 }

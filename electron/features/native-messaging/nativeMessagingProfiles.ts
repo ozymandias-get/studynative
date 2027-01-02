@@ -133,10 +133,9 @@ function readCustomName(profile: Record<string, unknown>, version: number): stri
  * highest number in the file. A broken file therefore cannot make two profiles
  * share one number or make a future profile reuse a removed one.
  */
-function normalizePersistedProfiles(raw: unknown): PersistedExtensionProfiles {
+function normalizePersistedProfiles(raw: unknown, version: 1 | 2): PersistedExtensionProfiles {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return emptyState()
   const source = raw as Record<string, unknown>
-  const version = source.version === 2 ? 2 : 1
 
   const candidates: Array<{ id: string; customName: string | null; number: number | null }> = []
   const seen = new Set<string>()
@@ -245,6 +244,32 @@ function normalizePersistedProfiles(raw: unknown): PersistedExtensionProfiles {
   }
 }
 
+/**
+ * Parses the stored format version in one place.
+ *
+ * Missing/undefined and 1 are version 1; 2 and numeric strings like "2" or
+ * "2.0" are version 2. A newer integer is reported separately so the caller
+ * can refuse it without touching the file; every other shape is invalid.
+ */
+function parseStoredProfileVersion(
+  value: unknown
+): { kind: 'known'; version: 1 | 2 } | { kind: 'newer'; version: number } {
+  if (value === undefined) return { kind: 'known', version: 1 }
+  let parsed: number
+  if (typeof value === 'number') {
+    parsed = value
+  } else if (typeof value === 'string' && /^[0-9]+(?:\.0+)?$/.test(value.trim())) {
+    parsed = Number(value.trim())
+  } else {
+    throw new Error('invalid format version')
+  }
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+    throw new Error('invalid format version')
+  }
+  if (parsed > 2) return { kind: 'newer', version: parsed }
+  return { kind: 'known', version: parsed === 2 ? 2 : 1 }
+}
+
 /** The file the profile names and the selection live in. */
 function getNativeMessagingProfilesPath(): string {
   return path.join(app.getPath('userData'), FILE_NAME)
@@ -293,12 +318,32 @@ export class NativeMessagingProfileStore {
       await this.preserveCorruptFile(new Error('The profile file is not a JSON object.'))
       return emptyState()
     }
-    const normalized = normalizePersistedProfiles(parsed)
-    // Persist a version 1 migration immediately. Reading alone would leave the
-    // old `name` schema on disk until the next unrelated profile write, and a
-    // renderer that expects permanent numbers would have nothing to show after
-    // a crash or an aborted upgrade.
-    if ((parsed as { version?: unknown }).version !== 2) {
+    // A file written by a newer app version may carry fields or semantics this
+    // build does not know, and an unreadable version could otherwise be taken
+    // for version 1 and overwritten. Refuse both without touching the file.
+    const rawVersion = (parsed as { version?: unknown }).version
+    let parsedVersion: ReturnType<typeof parseStoredProfileVersion>
+    try {
+      parsedVersion = parseStoredProfileVersion(rawVersion)
+    } catch (error) {
+      throw new Error(
+        `The Chrome profile file at ${this.filePath} has an invalid format version; ` +
+          `refusing to overwrite it.`,
+        { cause: error }
+      )
+    }
+    if (parsedVersion.kind === 'newer') {
+      throw new Error(
+        `The Chrome profile file at ${this.filePath} was written by a newer app version ` +
+          `(format ${parsedVersion.version}); refusing to overwrite it.`
+      )
+    }
+    const normalized = normalizePersistedProfiles(parsed, parsedVersion.version)
+    // Persist a format migration immediately (version 1, a missing version or
+    // a numeric string such as "2" that this build writes as the number 2).
+    // Reading alone would leave the old schema on disk until the next
+    // unrelated profile write.
+    if (rawVersion !== 2) {
       try {
         await this.save(normalized)
       } catch (error) {

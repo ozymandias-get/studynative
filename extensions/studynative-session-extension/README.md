@@ -4,30 +4,32 @@ The app's web chat services have local brand icons and Chrome session targets.
 Gemini, AI Studio, Google Drive and NotebookLM share the **Google** target and
 partition.
 
-## Two builds of one source
+## One extension, two app environments
 
-This folder is the only copy of the extension code. The app prepares one of two
-builds from it; the build is decided by the manifest `key`, because Chrome
-derives the extension id from that key:
+This folder is the only copy of the extension code. Both the installed release
+app (`prod`) and the development app (`npm run dev`) prepare the **same unified
+extension** from it: one manifest, one pinned key, one Chrome extension id
+(`follalbajmbjmkejipfikekdiodbkggp`), one display name and one shared install
+folder. The extension is loaded in Chrome once and can switch between the two
+apps from its side panel.
 
-|              | Release build                     | Development build                       |
-| ------------ | --------------------------------- | --------------------------------------- |
-| Chrome name  | `StudyNative Site Session Bridge` | `StudyNative Site Session Bridge (Dev)` |
-| Prepared by  | the installed app                 | `npm run dev`                           |
-| Bridge ports | `51999-52009`                     | `52010-52020`                           |
-| Pairs with   | the installed app only            | the development app only                |
+|              | Release environment               | Development environment           |
+| ------------ | --------------------------------- | --------------------------------- |
+| App          | the installed app                 | `npm run dev`                     |
+| Bridge ports | `51999-52009`                     | `52010-52020`                     |
+| Chrome name  | `StudyNative Site Session Bridge` | `StudyNative Site Session Bridge` |
 
-Both builds can be loaded in the same Chrome profile at the same time. They have
-different ids, so `chrome.storage.local` (pairing code, profile name, queue) is
-separate, and each one scans only its own port range. The bridge of each app
-accepts only its own extension origin, its own pairing secret and requests that
-name the matching environment, so a development extension cannot reach the
-installed app and vice versa.
+The environments stay isolated without separate extension ids: the extension
+stores the two pairing codes separately (`bridgeSecret` and `bridgeSecretDev`)
+and sends only one environment's requests at a time. Each app accepts the
+pinned extension origin only with its own pairing secret, its own port range
+and the matching `x-studynative-environment` header, so a request meant for one
+app is refused by the other. Each environment is paired once with its own code;
+after that, switching between them never requires loading or pairing the
+extension again.
 
-The public key of the development build lives in
-`shared/constants/extensionRelease.ts`. Its private half was discarded on
-purpose: an unpacked extension only needs the public key to pin its id, and no
-secret belongs in the repository.
+The manifest's public `key` pins the single extension id; no secret belongs in
+the repository and an unpacked extension needs no private key.
 
 ## Install the extension from the app
 

@@ -58,17 +58,20 @@ function runPairing(task) {
  * both alarms behind — a scan and a heartbeat that both keep the worker awake.
  * Every transition therefore runs after the previous one finished.
  */
-function switchAlarmMode(mode) {
+function switchAlarmMode(mode, context = null) {
   const next = alarmSwitch
     .catch(() => undefined)
     .then(async () => {
+      if (context && !isBridgeContextCurrent(context)) return
       if (mode === 'revoked') {
         isConnected = false
         await chrome.alarms.clear(HEARTBEAT_ALARM).catch(() => false)
+        if (context && !isBridgeContextCurrent(context)) return
         await chrome.alarms.clear(SCAN_ALARM).catch(() => false)
       } else if (mode === 'scan') {
         isConnected = false
         await chrome.alarms.clear(HEARTBEAT_ALARM).catch(() => false)
+        if (context && !isBridgeContextCurrent(context)) return
         // The scan alarm is periodic as well: a scan that cannot re-arm itself
         // (a worker killed mid-scan) would otherwise stop the reconnect loop.
         await chrome.alarms.create(SCAN_ALARM, {
@@ -78,6 +81,7 @@ function switchAlarmMode(mode) {
       } else {
         isConnected = true
         await chrome.alarms.clear(SCAN_ALARM).catch(() => false)
+        if (context && !isBridgeContextCurrent(context)) return
         await chrome.alarms.create(HEARTBEAT_ALARM, { periodInMinutes: POLL_INTERVAL_MIN })
       }
     })
@@ -85,31 +89,39 @@ function switchAlarmMode(mode) {
   return next
 }
 
-function enterScanMode() {
+function enterScanMode(context = null) {
+  if (context && !isBridgeContextCurrent(context)) return Promise.resolve(false)
   // A removed profile does not keep a reconnect loop alive. A scan that was
   // already in flight when the removal was learned must not re-arm it.
-  if (isProfileRevoked) return enterRevokedMode()
+  if (isProfileRevoked) return enterRevokedMode(context)
   // RULE: Always keep a scan alarm active when disconnected. This ensures the
   // service worker can be woken by the alarm system.
-  return switchAlarmMode('scan')
+  return switchAlarmMode('scan', context)
 }
 
-function setupHeartbeat() {
-  if (isProfileRevoked) return enterRevokedMode()
+function setupHeartbeat(context = null) {
+  if (context && !isBridgeContextCurrent(context)) return Promise.resolve(false)
+  if (isProfileRevoked) return enterRevokedMode(context)
   // RULE: Always keep a heartbeat alarm active when connected.
-  return switchAlarmMode('heartbeat')
+  return switchAlarmMode('heartbeat', context)
 }
 
 /** Remembers whether the app rejected the pairing code of this worker. */
-async function setPairingInvalid(invalid) {
-  if (isPairingInvalid === invalid) return
-  isPairingInvalid = invalid
-  await persistState({ pairingInvalid: invalid })
+async function setPairingInvalid(invalid, context = null) {
+  const expected = context || captureBridgeContext()
+  if (!isBridgeContextCurrent(expected)) return false
+  if (isPairingInvalid !== invalid) {
+    isPairingInvalid = invalid
+    await persistState({ pairingInvalid: invalid })
+    if (!isBridgeContextCurrent(expected)) return false
+  }
+  return isBridgeContextCurrent(expected)
 }
 
 /** Stops every automatic loop when StudyNative removed this profile. */
-function enterRevokedMode() {
-  return switchAlarmMode('revoked')
+function enterRevokedMode(context = null) {
+  if (context && !isBridgeContextCurrent(context)) return Promise.resolve(false)
+  return switchAlarmMode('revoked', context)
 }
 
 /**
@@ -119,29 +131,39 @@ function enterRevokedMode() {
  * kept polling would fill the bridge with refused requests. The state survives
  * a worker and browser restart, and only a successful repair clears it.
  */
-async function setProfileRevoked(revoked) {
+async function setProfileRevoked(revoked, context = null) {
+  const expected = context || captureBridgeContext()
+  if (!isBridgeContextCurrent(expected)) return false
   if (isProfileRevoked === revoked) {
-    if (revoked) await enterRevokedMode()
-    return
+    if (revoked) await enterRevokedMode(expected)
+    return isBridgeContextCurrent(expected)
   }
   isProfileRevoked = revoked
   await persistState({ profileRevoked: revoked })
+  if (!isBridgeContextCurrent(expected)) return false
   // The removal must survive a browser restart, not only a worker restart.
+  // The tombstone belongs to the captured environment, never the live one.
   try {
-    await chrome.storage.local.set({ [revokedStorageKeyFor(targetEnvironment)]: revoked })
+    await chrome.storage.local.set({ [revokedStorageKeyFor(expected.environment)]: revoked })
   } catch (error) {
     console.warn(
       '[StudyNative Bridge] The revoked profile state could not be saved:',
       errorMessage(error)
     )
   }
+  if (!isBridgeContextCurrent(expected)) return false
   await applyActionIdentity()
+  if (!isBridgeContextCurrent(expected)) return false
   if (revoked) {
     pendingSiteIds.clear()
     tooLargeSiteIds.clear()
+    if (!isBridgeContextCurrent(expected)) return false
     await persistState({ pendingSiteIds: [], tooLargeSiteIds: [] })
-    await enterRevokedMode()
+    if (!isBridgeContextCurrent(expected)) return false
+    await enterRevokedMode(expected)
+    if (!isBridgeContextCurrent(expected)) return false
   }
+  return true
 }
 
 /**
@@ -186,23 +208,38 @@ async function waitForScan(settings) {
 
 async function performScan(settings) {
   await stateReady
+  // Bind this scan to the environment and committed pairing code it started
+  // with. A scan that finishes after an environment switch or a pairing change
+  // must not commit its port, instance, pairing flag or alarms to the new state.
+  const scanContext = captureBridgeContext()
+  const scanRange = portRangeForEnvironment(scanContext.environment)
+  const isScanCurrent = () => isBridgeContextCurrent(scanContext)
   // A revoked profile does not scan or retry. The pair action repairs it first.
-  if (isProfileRevoked) return SYNC_REVOKED
+  if (isProfileRevoked) {
+    if (!isScanCurrent()) return SYNC_UNREACHABLE
+    await enterRevokedMode(scanContext)
+    return isScanCurrent() ? SYNC_REVOKED : SYNC_UNREACHABLE
+  }
   // A pairing scan signs with its candidate; every other scan signs with the
   // committed code.
   const secret = requestSecret(settings.secret)
   try {
-    for (let port = PORT_START; port <= PORT_END; port++) {
-      const health = await fetchHealth(port)
+    for (let port = scanRange.start; port <= scanRange.end; port++) {
+      if (!isScanCurrent()) return SYNC_UNREACHABLE
+      const health = await fetchHealth(port, 2000, scanContext.environment)
+      if (!isScanCurrent()) return SYNC_UNREACHABLE
       if (!health) continue
       if (health[PROFILE_REVOKED_ERROR] === true) {
-        await setProfileRevoked(true)
+        if (!isScanCurrent()) return SYNC_UNREACHABLE
+        const applied = await setProfileRevoked(true, scanContext)
+        if (!applied || !isScanCurrent()) return SYNC_UNREACHABLE
         return SYNC_REVOKED
       }
       if (!secret) {
         // The bridge is there, but the extension is not paired yet. Staying in
         // scan mode keeps the popup's pairing action the only way forward.
-        await enterScanMode()
+        if (!isScanCurrent()) return SYNC_UNREACHABLE
+        await enterScanMode(scanContext)
         return SYNC_UNREACHABLE
       }
 
@@ -228,6 +265,7 @@ async function performScan(settings) {
         // even when this bridge already had them.
         resync: settings.resync === true
       })
+      if (!isScanCurrent()) return SYNC_UNREACHABLE
       if (result === SYNC_REVOKED) return SYNC_REVOKED
       if (result === SYNC_UNREACHABLE || result === SYNC_UNAUTHORIZED) {
         // The app is up but did not confirm the connection. The worker must not
@@ -239,29 +277,40 @@ async function performScan(settings) {
         // the heartbeat alone keeps a wrong pairing attempt from disconnecting
         // a working extension.
         if (settings.probe !== true) {
-          if (result === SYNC_UNAUTHORIZED) await setPairingInvalid(true)
-          await enterScanMode()
+          if (result === SYNC_UNAUTHORIZED) {
+            if (!isScanCurrent()) return SYNC_UNREACHABLE
+            await setPairingInvalid(true, scanContext)
+            if (!isScanCurrent()) return SYNC_UNREACHABLE
+          }
+          if (!isScanCurrent()) return SYNC_UNREACHABLE
+          await enterScanMode(scanContext)
+          if (!isScanCurrent()) return SYNC_UNREACHABLE
         }
         return result
       }
 
       // The app answered with a signed list, so the port and the instance it
       // named are now the active connection.
+      if (!isScanCurrent()) return SYNC_UNREACHABLE
       bridgeInstanceId = candidateInstanceId
       bridgePort = candidatePort
       await persistState({ bridgePort, bridgeInstanceId })
-      await setPairingInvalid(false)
-      await setupHeartbeat()
+      if (!isScanCurrent()) return SYNC_UNREACHABLE
+      await setPairingInvalid(false, scanContext)
+      if (!isScanCurrent()) return SYNC_UNREACHABLE
+      await setupHeartbeat(scanContext)
+      if (!isScanCurrent()) return SYNC_UNREACHABLE
       return result
     }
 
     // No port answered. This also covers a worker that still believed it was
     // connected: a failed scan always means "disconnected now".
-    await enterScanMode()
+    if (!isScanCurrent()) return SYNC_UNREACHABLE
+    await enterScanMode(scanContext)
     return SYNC_UNREACHABLE
   } catch (error) {
     console.warn('[StudyNative Bridge] The bridge scan failed:', errorMessage(error))
-    await enterScanMode()
+    if (isScanCurrent()) await enterScanMode(scanContext)
     return SYNC_UNREACHABLE
   }
 }

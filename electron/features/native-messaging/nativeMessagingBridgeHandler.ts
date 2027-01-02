@@ -154,9 +154,9 @@ export function createBridgeRequestHandler(manager: BridgeRequestManager) {
       return
     }
 
-    // The extension names its build. A request that names the other environment
-    // is not answered at all, even when the origin check above already passed:
-    // the two builds are not interchangeable.
+    // The unified extension names the app environment it targets. A request
+    // that names the other environment is not answered at all, even when the
+    // origin check above already passed: the two apps are not interchangeable.
     const environment = readManagerEnvironment(manager)
     const declaredEnvironment = readDeclaredEnvironment(req)
     if (declaredEnvironment !== null && declaredEnvironment !== environment) {

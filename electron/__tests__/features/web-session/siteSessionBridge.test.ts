@@ -182,6 +182,172 @@ describe('site session packet parsing', () => {
     expect(packet?.cookies).toHaveLength(1)
   })
 
+  it('accepts cookie names with spaces, commas and brackets', () => {
+    for (const name of ['session id', 'a,b', 'prefs[theme]']) {
+      const packet = parseSiteSessionPacket(
+        JSON.stringify({
+          targetId: 'chatgpt',
+          status: 'ok',
+          cookies: [{ name, value: 'v', domain: '.chatgpt.com' }]
+        })
+      )
+      expect(packet?.cookies.map((cookie) => cookie.name)).toEqual([name])
+    }
+  })
+
+  it('refuses cookie names with control characters, semicolons or equals signs', () => {
+    for (const name of ['a\x01b', 'a;b', 'a=b', 'a\x7fb']) {
+      expect(
+        parseSiteSessionPacket(
+          JSON.stringify({
+            targetId: 'chatgpt',
+            status: 'ok',
+            cookies: [{ name, value: 'v', domain: '.chatgpt.com' }]
+          })
+        )
+      ).toBeNull()
+    }
+  })
+
+  it('accepts an empty cookie name only with an unambiguous non-empty value', () => {
+    const accepted = parseSiteSessionPacket(
+      JSON.stringify({
+        targetId: 'chatgpt',
+        status: 'ok',
+        cookies: [{ name: '', value: 'v', domain: '.chatgpt.com' }]
+      })
+    )
+    expect(accepted?.cookies).toEqual([{ name: '', value: 'v', domain: '.chatgpt.com' }])
+    const payload = buildElectronCookiePayload({ name: '', value: 'v', domain: '.chatgpt.com' }, [
+      '.chatgpt.com'
+    ])
+    expect(payload).toMatchObject({ name: '', value: 'v' })
+
+    for (const value of ['', 'a=b']) {
+      expect(
+        parseSiteSessionPacket(
+          JSON.stringify({
+            targetId: 'chatgpt',
+            status: 'ok',
+            cookies: [{ name: '', value, domain: '.chatgpt.com' }]
+          })
+        )
+      ).toBeNull()
+      expect(
+        buildElectronCookiePayload({ name: '', value, domain: '.chatgpt.com' }, ['.chatgpt.com'])
+      ).toBeNull()
+    }
+  })
+
+  it('refuses cookie values with control characters or semicolons', () => {
+    for (const value of ['a\x01b', 'a;b']) {
+      expect(
+        parseSiteSessionPacket(
+          JSON.stringify({
+            targetId: 'chatgpt',
+            status: 'ok',
+            cookies: [{ name: 'a', value, domain: '.chatgpt.com' }]
+          })
+        )
+      ).toBeNull()
+      expect(
+        buildElectronCookiePayload({ name: 'a', value, domain: '.chatgpt.com' }, ['.chatgpt.com'])
+      ).toBeNull()
+    }
+  })
+
+  it('rejects cookie paths that cannot be targeted safely in packets and payloads', () => {
+    for (const path of ['/a\x01b', '/a?b', '/a#b', 'app', '']) {
+      expect(
+        parseSiteSessionPacket(
+          JSON.stringify({
+            targetId: 'chatgpt',
+            status: 'ok',
+            cookies: [{ name: 'a', value: 'v', domain: '.chatgpt.com', path }]
+          })
+        )
+      ).toBeNull()
+      expect(
+        buildElectronCookiePayload({ name: 'a', value: 'v', domain: '.chatgpt.com', path }, [
+          '.chatgpt.com'
+        ])
+      ).toBeNull()
+    }
+    for (const path of ['/', '/app', '/a b']) {
+      expect(
+        parseSiteSessionPacket(
+          JSON.stringify({
+            targetId: 'chatgpt',
+            status: 'ok',
+            cookies: [{ name: 'a', value: 'v', domain: '.chatgpt.com', path }]
+          })
+        )
+      ).not.toBeNull()
+      expect(
+        buildElectronCookiePayload({ name: 'a', value: 'v', domain: '.chatgpt.com', path }, [
+          '.chatgpt.com'
+        ])
+      ).not.toBeNull()
+    }
+  })
+
+  it('rejects SameSite=None cookies without the Secure flag in packets and payloads', () => {
+    for (const secure of [undefined, false]) {
+      expect(
+        parseSiteSessionPacket(
+          JSON.stringify({
+            targetId: 'chatgpt',
+            status: 'ok',
+            cookies: [
+              { name: 'a', value: 'v', domain: '.chatgpt.com', sameSite: 'no_restriction', secure }
+            ]
+          })
+        )
+      ).toBeNull()
+      expect(
+        buildElectronCookiePayload(
+          { name: 'a', value: 'v', domain: '.chatgpt.com', sameSite: 'no_restriction', secure },
+          ['.chatgpt.com']
+        )
+      ).toBeNull()
+    }
+    expect(
+      parseSiteSessionPacket(
+        JSON.stringify({
+          targetId: 'chatgpt',
+          status: 'ok',
+          cookies: [
+            {
+              name: 'a',
+              value: 'v',
+              domain: '.chatgpt.com',
+              sameSite: 'no_restriction',
+              secure: true
+            }
+          ]
+        })
+      )
+    ).not.toBeNull()
+    expect(
+      buildElectronCookiePayload(
+        { name: 'a', value: 'v', domain: '.chatgpt.com', sameSite: 'None', secure: true },
+        ['.chatgpt.com']
+      )
+    ).not.toBeNull()
+  })
+
+  it('accepts more than five hundred cookies under the body limit', () => {
+    const cookies = Array.from({ length: 600 }, (_, index) => ({
+      name: `cookie_${index}`,
+      value: 'v',
+      domain: '.chatgpt.com'
+    }))
+    const packet = parseSiteSessionPacket(
+      JSON.stringify({ targetId: 'chatgpt', status: 'ok', cookies })
+    )
+    expect(packet?.cookies).toHaveLength(600)
+  })
+
   it('refuses a body that is not json', () => {
     expect(parseSiteSessionPacket('not json')).toBeNull()
   })

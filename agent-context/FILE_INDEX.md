@@ -10,21 +10,21 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | Browser extensions    | 25    |
 | Configuration         | 33    |
 | Documentation         | 10    |
-| Electron main process | 183   |
+| Electron main process | 185   |
 | Electron preload      | 3     |
 | Production source     | 253   |
 | Renderer              | 286   |
 | Scripts               | 14    |
 | Shared contracts      | 51    |
-| Tests                 | 447   |
+| Tests                 | 451   |
 
 ## Aciklama kaniti
 
 | Kanit                | Dosya |
 | -------------------- | ----- |
 | verified             | 116   |
-| source-documentation | 215   |
-| structural           | 990   |
+| source-documentation | 217   |
+| structural           | 994   |
 | unverified           | 1     |
 
 ## Bolunmus dosya listeleri
@@ -33,11 +33,11 @@ Eksiksiz dosya envanteri kategori/modul bazinda `files/*.md` dosyalarina bolunmu
 | --------------------------------------------------------------------------------------- | ----- |
 | [Renderer features](files/renderer-features.md)                                         | 253   |
 | [Renderer app shell, shared layer and platform bridge](files/renderer-shell-shared.md)  | 286   |
-| [Electron main process](files/electron-main.md)                                         | 183   |
+| [Electron main process](files/electron-main.md)                                         | 185   |
 | [Electron preload](files/electron-preload.md)                                           | 3     |
 | [Shared contracts](files/shared-contracts.md)                                           | 51    |
 | [Browser extensions](files/extensions.md)                                               | 25    |
-| [Tests](files/tests.md)                                                                 | 447   |
+| [Tests](files/tests.md)                                                                 | 451   |
 | [Scripts, configuration, documentation and assets](files/tooling-config-docs-assets.md) | 74    |
 
 ## Dosya aciklama kanitlari

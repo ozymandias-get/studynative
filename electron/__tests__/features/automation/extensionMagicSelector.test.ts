@@ -635,6 +635,168 @@ describe('chrome magic selector content script', () => {
     expect(ui?.panelMessage?.textContent).toContain('aynı mesaj alanına ait değil')
     expect(harness.sent.some((message) => message.type === 'selector_pick_result')).toBe(false)
   })
+
+  it('keeps a composer whose draft mentions sending classified as the message input', () => {
+    const harness = createHarness()
+    const composer = document.createElement('div')
+    composer.setAttribute('contenteditable', 'true')
+    composer.setAttribute('role', 'textbox')
+    composer.setAttribute('data-testid', 'prompt-textarea')
+    composer.textContent = 'please send this message'
+    document.body.appendChild(composer)
+
+    harness.init({ field: 'input' })
+    pointerDown(composer)
+    clickButton(shadowActionButton('confirm'))
+
+    const result = harness.sent.find((message) => message.type === 'selector_pick_result')
+    expect(result?.payload?.selector).toBe('div[data-testid="prompt-textarea"]')
+  })
+
+  it('refuses password and checkbox inputs as the message input', () => {
+    const harness = createHarness()
+    const password = document.createElement('input')
+    password.setAttribute('type', 'password')
+    const checkbox = document.createElement('input')
+    checkbox.setAttribute('type', 'checkbox')
+    document.body.append(password, checkbox)
+
+    harness.init({ field: 'input' })
+    pointerDown(password)
+    const ui = (
+      globalThis as {
+        __studynativePickerTestUi?: { panel?: HTMLElement; toolbarHint?: HTMLElement }
+      }
+    ).__studynativePickerTestUi
+    expect(ui?.panel?.style.display).toBe('none')
+    expect(ui?.toolbarHint?.textContent).toContain('uygun değil')
+
+    pointerDown(checkbox)
+    expect(ui?.panel?.style.display).toBe('none')
+    expect(ui?.toolbarHint?.textContent).toContain('uygun değil')
+    expect(harness.sent.some((message) => message.type === 'selector_pick_result')).toBe(false)
+  })
+
+  it('cancels with Escape while the event target is the picker host itself', () => {
+    const harness = createHarness()
+    const composer = document.createElement('textarea')
+    document.body.appendChild(composer)
+    harness.init({ field: 'input' })
+    pointerDown(composer)
+
+    const host = pickerHost() as HTMLElement
+    const event = new window.KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true
+    })
+    trustedEvent(event)
+    host.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(pickerHost()).toBeNull()
+    expect(harness.listeners).toHaveLength(0)
+    expect(harness.sent.some((message) => message.type === 'selector_pick_cancelled')).toBe(true)
+  })
+
+  it('places the caret at the end of an existing textarea draft before guided typing', () => {
+    const harness = createHarness()
+    const textarea = document.createElement('textarea')
+    textarea.setAttribute('data-testid', 'prompt')
+    textarea.value = 'existing draft'
+    textarea.setSelectionRange(0, 0)
+    document.body.appendChild(textarea)
+
+    harness.init({ field: 'pair', mode: 'guided' })
+    pointerDown(textarea)
+
+    expect(textarea.selectionStart).toBe('existing draft'.length)
+    expect(textarea.selectionEnd).toBe('existing draft'.length)
+  })
+
+  it('does not show a contenteditable draft in the technical details', () => {
+    const harness = createHarness()
+    const composer = document.createElement('div')
+    composer.setAttribute('contenteditable', 'true')
+    composer.setAttribute('role', 'textbox')
+    composer.textContent = 'gizli taslak metni'
+    document.body.appendChild(composer)
+
+    harness.init({ field: 'input' })
+    pointerDown(composer)
+    const ui = (
+      globalThis as { __studynativePickerTestUi?: { panel?: HTMLElement; techBody?: HTMLElement } }
+    ).__studynativePickerTestUi
+    expect(ui?.panel?.style.display).toBe('block')
+    expect(ui?.techBody?.textContent || '').not.toContain('gizli taslak')
+  })
+
+  it('answers a stale init with start_href_mismatch and leaves no picker running', () => {
+    const harness = createHarness()
+    const button = document.createElement('button')
+    document.body.appendChild(button)
+    let response: unknown = null
+    const listener = harness.listeners[0] as (
+      message: unknown,
+      sender: unknown,
+      sendResponse: (value: unknown) => void
+    ) => void
+
+    listener(
+      {
+        type: 'studynative_selector_init',
+        sessionId: 'stale-session',
+        mode: 'single',
+        field: 'button',
+        startHref: 'https://example.invalid/old-page'
+      },
+      {},
+      (value) => {
+        response = value
+      }
+    )
+
+    expect(response).toEqual({ ok: false, reason: 'start_href_mismatch' })
+    expect(pickerHost()).toBeNull()
+    const press = pointerDown(button)
+    expect(press.defaultPrevented).toBe(false)
+    expect(harness.sent).toHaveLength(0)
+  })
+
+  it('answers a valid init with ok and starts the picker', () => {
+    const harness = createHarness()
+    const button = document.createElement('button')
+    button.setAttribute('data-testid', 'send-button')
+    document.body.appendChild(button)
+    let response: unknown = null
+    const listener = harness.listeners[0] as (
+      message: unknown,
+      sender: unknown,
+      sendResponse: (value: unknown) => void
+    ) => void
+
+    listener(
+      {
+        type: 'studynative_selector_init',
+        sessionId: 'fresh-session',
+        mode: 'single',
+        field: 'button',
+        startHref: window.location.href
+      },
+      {},
+      (value) => {
+        response = value
+      }
+    )
+
+    expect(response).toEqual({ ok: true })
+    expect(pickerHost()).not.toBeNull()
+    pointerDown(button)
+    clickButton(shadowActionButton('confirm'))
+    const result = harness.sent.find((message) => message.type === 'selector_pick_result')
+    expect(result?.sessionId).toBe('fresh-session')
+    expect(result?.payload?.selector).toBe('button[data-testid="send-button"]')
+  })
 })
 
 describe('chrome magic selector automatic mode', () => {
@@ -708,5 +870,61 @@ describe('chrome magic selector automatic mode', () => {
     ).__studynativePickerTestUi
     expect(ui?.toolbarHint?.textContent || '').toContain('Manuel seçim')
     expect(harness.sent.some((entry) => entry.type === 'selector_pick_result')).toBe(false)
+  })
+
+  it('ignores page clicks while automatic discovery is still running', () => {
+    const harness = createHarness()
+    const { editor } = buildAutoPage()
+    harness.init({ mode: 'auto', field: 'pair' })
+
+    pointerDown(editor)
+    const ui = (globalThis as { __studynativePickerTestUi?: { panel?: HTMLElement } })
+      .__studynativePickerTestUi
+    expect(ui?.panel?.style.display).toBe('none')
+    expect(harness.sent.some((entry) => entry.type === 'selector_pick_result')).toBe(false)
+  })
+
+  it('lets the user type into an auto-found composer when the send button appears after text', async () => {
+    const harness = createHarness()
+    const shell = document.createElement('div')
+    shell.setAttribute('data-composer-body', '')
+    const editor = document.createElement('div')
+    editor.setAttribute('contenteditable', 'true')
+    editor.setAttribute('role', 'textbox')
+    editor.setAttribute('data-testid', 'prompt-textarea')
+    editor.setAttribute('aria-label', 'Message')
+    shell.appendChild(editor)
+    const send = document.createElement('button')
+    send.setAttribute('type', 'submit')
+    send.setAttribute('aria-label', 'Send message')
+    send.setAttribute('data-testid', 'send-button')
+    send.style.display = 'none'
+    shell.appendChild(send)
+    document.body.appendChild(shell)
+    stubRect(shell, 700, 0, 800, 120)
+    stubRect(editor, 720, 20, 600, 48)
+    stubRect(send, 722, 730, 40, 40)
+
+    harness.init({ mode: 'auto', field: 'pair' })
+    await new Promise((resolve) => window.setTimeout(resolve, 120))
+    const ui = (globalThis as { __studynativePickerTestUi?: { toolbarHint?: HTMLElement } })
+      .__studynativePickerTestUi
+    expect(ui?.toolbarHint?.textContent || '').toContain('otomatik bulundu')
+
+    const press = pointerDown(editor)
+    expect(press.defaultPrevented).toBe(false)
+    editor.textContent = 'deneme'
+    editor.dispatchEvent(trustedEvent(new InputEvent('input', { bubbles: true, composed: true })))
+    await new Promise((resolve) => window.setTimeout(resolve, 300))
+
+    send.style.display = ''
+    pointerDown(send)
+    clickButton(shadowActionButton('confirm'))
+    const result = harness.sent.find((entry) => entry.type === 'selector_pick_result')
+    expect(result?.field).toBe('pair')
+    expect(result?.payload?.input?.selector).toBeTruthy()
+    expect(result?.payload?.button?.selector).toBeTruthy()
+    harness.respond({ ok: true, state: 'saved' })
+    await Promise.resolve()
   })
 })

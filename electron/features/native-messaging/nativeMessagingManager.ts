@@ -50,6 +50,7 @@ import { NativeMessagingBridgeServer } from './nativeMessagingServerLifecycle.js
 import {
   BRIDGE_PORT,
   type BridgePortRange,
+  EXTENSION_LIVENESS_TIMEOUT_MS,
   resolveBridgePort,
   resolveBridgePortRange
 } from './nativeMessagingTypes.js'
@@ -483,7 +484,24 @@ class NativeMessagingManager implements BridgeRequestManager {
         this._selectionVersion = nextVersion
         this._autoSelectProfile = false
       }
-      this.broadcastExtensionConnected()
+      // Removing the only connected (or last) profile must not leave the
+      // manager reporting "connected" until the next liveness tick. A legacy
+      // extension without a profile id keeps its own connection state.
+      const now = Date.now()
+      const hasConnectedProfile = [...this._profiles.values()].some((profile) => profile.connected)
+      const hasLegacyConnection =
+        this._legacyConnectedAt > 0 &&
+        now >= this._legacyConnectedAt &&
+        now - this._legacyConnectedAt <= EXTENSION_LIVENESS_TIMEOUT_MS
+      if (!hasConnectedProfile && !hasLegacyConnection) {
+        if (this._connectionStatus !== 'error') {
+          this._connectionStatus = 'disconnected'
+          this._waitingSince = null
+        }
+        this.broadcastExtensionDisconnected()
+      } else {
+        this.broadcastExtensionConnected()
+      }
       return true
     })
   }

@@ -8,10 +8,11 @@ import {
  * Descriptor for the unified Chrome extension bundle prepared by the installer.
  *
  * Both the release app (`prod`) and the development app (`dev`) prepare the
- * same extension folder with the same manifest and pinned Chrome extension id.
- * The two apps keep separate user data directories, separate port ranges, and
- * separate pairing codes, so the single extension installed in Chrome can talk
- * to either app without a second extension install.
+ * same extension folder with the same manifest, pinned Chrome extension id and
+ * name. The two apps are kept apart by separate user data directories, port
+ * ranges, pairing codes and the `x-studynative-environment` request header, so
+ * the single extension installed in Chrome can talk to either app without a
+ * second extension install.
  */
 export interface ExtensionVariant {
   environment: StudyNativeEnvironment
@@ -25,7 +26,11 @@ export interface ExtensionVariant {
   manifestRewrite: null
   /** The install marker next to the target folder. */
   markerFileName: string
-  /** The staging and backup folders next to the target folder. */
+  /**
+   * The staging and backup folders next to the target folder. Both
+   * environments share these names and the target folder; the installer's
+   * on-disk lock serializes concurrent app processes.
+   */
   stagingFolderName: string
   backupFolderName: string
 }

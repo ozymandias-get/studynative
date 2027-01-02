@@ -112,7 +112,9 @@ export function registerSiteSessionHandlers(): void {
 
       const result = await siteSessionService.removeExtensionProfile(normalizedProfileId)
       // Removing the selected source clears its sessions, so the rows change.
-      if (result.success) await broadcastSiteSessionsChanged()
+      // A failed removal that already cleared some sites is partial (`partial`
+      // is set when anything changed), so its rows have to be refreshed too.
+      if (result.success || result.partial === true) await broadcastSiteSessionsChanged()
       return success(result)
     },
     hasTrustedIpcSender

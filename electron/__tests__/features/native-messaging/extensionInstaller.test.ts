@@ -32,6 +32,7 @@ import {
   BundledExtensionInstaller,
   ExtensionInstallError
 } from '../../../features/native-messaging/extensionInstaller.js'
+import { acquireInstallLock } from '../../../features/native-messaging/extensionInstallLock.js'
 import { deriveExtensionIdFromKey } from '../../../features/native-messaging/nativeMessagingOrigin.js'
 
 /** The public key of the extension this app accepts. */
@@ -230,6 +231,219 @@ describe('BundledExtensionInstaller', () => {
     expect(second).toEqual(first)
     expect(copy).toHaveBeenCalledTimes(1)
     await expect(readTarget('background.js')).resolves.toBe('// background\n')
+  })
+
+  it('serializes two separate installers that share the same target folder', async () => {
+    const lockOptions = {
+      sourceDirectory,
+      targetDirectory,
+      appVersion: '7.5.2',
+      lockRetryDelayMs: 5,
+      lockTimeoutMs: 2000
+    }
+    const realCp = fs.cp
+    let activeCopies = 0
+    let maxActiveCopies = 0
+    const cpSpy = vi.spyOn(fs, 'cp').mockImplementation((async (
+      source: string,
+      destination: string,
+      options?: unknown
+    ) => {
+      activeCopies += 1
+      maxActiveCopies = Math.max(maxActiveCopies, activeCopies)
+      await new Promise((resolve) => setTimeout(resolve, 15))
+      try {
+        return await realCp(source, destination, options as never)
+      } finally {
+        activeCopies -= 1
+      }
+    }) as unknown as typeof fs.cp)
+    try {
+      const first = new BundledExtensionInstaller(lockOptions)
+      const second = new BundledExtensionInstaller(lockOptions)
+      const results = await Promise.all([first.install(), second.install()])
+
+      expect(maxActiveCopies).toBe(1)
+      expect(results.filter((result) => result.refreshed)).toHaveLength(1)
+      await expect(readTarget('manifest.json')).resolves.toContain('1.4.0')
+      expect(await exists(path.join(root, 'user-data', 'extension', '.install.lock'))).toBe(false)
+    } finally {
+      cpSpy.mockRestore()
+    }
+  })
+
+  it('replaces a stale install lock left by an interrupted process', async () => {
+    const parent = path.join(root, 'user-data', 'extension')
+    const lockPath = path.join(parent, '.install.lock')
+    await fs.mkdir(lockPath, { recursive: true })
+    const stale = new Date(Date.now() - 120_000)
+    await fs.utimes(lockPath, stale, stale)
+
+    const result = await new BundledExtensionInstaller({
+      sourceDirectory,
+      targetDirectory,
+      appVersion: '7.5.2',
+      staleLockAgeMs: 1000,
+      lockRetryDelayMs: 5,
+      lockTimeoutMs: 2000
+    }).install()
+
+    expect(result.refreshed).toBe(true)
+    expect(await exists(lockPath)).toBe(false)
+    await expect(readTarget('manifest.json')).resolves.toContain('1.4.0')
+  })
+
+  it('releases the install lock after a failed install', async () => {
+    const lockPath = path.join(root, 'user-data', 'extension', '.install.lock')
+    const copy = vi.spyOn(fs, 'cp').mockRejectedValueOnce(new Error('ENOSPC: no space left'))
+    try {
+      await expect(installer().install()).rejects.toMatchObject({ failure: 'copy_failed' })
+      expect(await exists(lockPath)).toBe(false)
+    } finally {
+      copy.mockRestore()
+    }
+  })
+
+  it('respects the timeout when a stale lock cannot be moved aside', async () => {
+    const lockPath = path.join(root, 'user-data', 'extension', '.install.lock')
+    await fs.mkdir(lockPath, { recursive: true })
+    const stale = new Date(Date.now() - 120_000)
+    await fs.utimes(lockPath, stale, stale)
+    const rename = vi.spyOn(fs, 'rename').mockRejectedValue(lockedError())
+    try {
+      const startedAt = Date.now()
+      await expect(
+        acquireInstallLock(lockPath, { timeoutMs: 80, staleAgeMs: 1000, retryDelayMs: 5 })
+      ).rejects.toMatchObject({ failure: 'copy_failed' })
+      expect(Date.now() - startedAt).toBeGreaterThanOrEqual(50)
+      expect(rename.mock.calls.length).toBeGreaterThan(1)
+    } finally {
+      rename.mockRestore()
+      await fs.rm(lockPath, { recursive: true, force: true })
+    }
+  })
+
+  it('respects the timeout when a stale lock cannot be deleted', async () => {
+    const lockPath = path.join(root, 'user-data', 'extension', '.install.lock')
+    await fs.mkdir(lockPath, { recursive: true })
+    const stale = new Date(Date.now() - 120_000)
+    await fs.utimes(lockPath, stale, stale)
+    const realRm = fs.rm
+    const rmSpy = vi.spyOn(fs, 'rm').mockImplementation((async (
+      target: unknown,
+      options?: unknown
+    ) => {
+      if (String(target).includes('.install.lock.stale-')) throw new Error('locked')
+      return realRm(target as never, options as never)
+    }) as typeof fs.rm)
+    try {
+      const startedAt = Date.now()
+      await expect(
+        acquireInstallLock(lockPath, { timeoutMs: 80, staleAgeMs: 1000, retryDelayMs: 5 })
+      ).rejects.toMatchObject({ failure: 'copy_failed' })
+      expect(Date.now() - startedAt).toBeGreaterThanOrEqual(50)
+    } finally {
+      rmSpy.mockRestore()
+      await fs.rm(lockPath, { recursive: true, force: true })
+    }
+  })
+
+  it('does not let a waiting process delete a fresh lock', async () => {
+    const lockPath = path.join(root, 'user-data', 'extension', '.install.lock')
+    await fs.mkdir(lockPath, { recursive: true })
+    const stale = new Date(Date.now() - 120_000)
+    await fs.utimes(lockPath, stale, stale)
+    const options = { timeoutMs: 2000, staleAgeMs: 1000, retryDelayMs: 5 }
+    const firstPromise = acquireInstallLock(lockPath, options).then((handle) => ({
+      index: 1 as const,
+      handle
+    }))
+    const secondPromise = acquireInstallLock(lockPath, options).then((handle) => ({
+      index: 2 as const,
+      handle
+    }))
+    const first = await Promise.race([firstPromise, secondPromise])
+    const ownerPath = path.join(lockPath, 'owner.json')
+    try {
+      const firstOwner = JSON.parse(await fs.readFile(ownerPath, 'utf-8')) as { token: string }
+      await new Promise((resolve) => setTimeout(resolve, 30))
+      expect(await exists(lockPath)).toBe(true)
+      const currentOwner = JSON.parse(await fs.readFile(ownerPath, 'utf-8')) as { token: string }
+      expect(currentOwner.token).toBe(firstOwner.token)
+
+      await first.handle.release()
+      const second = await (first.index === 1 ? secondPromise : firstPromise)
+      const secondOwner = JSON.parse(await fs.readFile(ownerPath, 'utf-8')) as { token: string }
+      expect(secondOwner.token).not.toBe(firstOwner.token)
+      await second.handle.release()
+      expect(await exists(lockPath)).toBe(false)
+    } finally {
+      await fs.rm(lockPath, { recursive: true, force: true })
+    }
+  })
+
+  it('does not delete a lock whose owner token changed before release', async () => {
+    const lockPath = path.join(root, 'user-data', 'extension', '.install.lock')
+    const handle = await acquireInstallLock(lockPath, {
+      timeoutMs: 1000,
+      staleAgeMs: 1000,
+      retryDelayMs: 5
+    })
+    try {
+      const ownerPath = path.join(lockPath, 'owner.json')
+      await fs.writeFile(
+        ownerPath,
+        JSON.stringify({ token: 'someone-else', pid: 123, createdAt: Date.now() }),
+        'utf-8'
+      )
+      await handle.release()
+      const remaining = JSON.parse(await fs.readFile(ownerPath, 'utf-8')) as { token: string }
+      expect(remaining.token).toBe('someone-else')
+      expect(await exists(lockPath)).toBe(true)
+    } finally {
+      await fs.rm(lockPath, { recursive: true, force: true })
+    }
+  })
+
+  it('recovers a crashed owner lock and keeps a live lock fresh', async () => {
+    const lockPath = path.join(root, 'user-data', 'extension', '.install.lock')
+    const ownerPath = path.join(lockPath, 'owner.json')
+    await fs.mkdir(lockPath, { recursive: true })
+    await fs.writeFile(
+      ownerPath,
+      JSON.stringify({ token: 'dead-owner', pid: 999999, createdAt: 1 }),
+      'utf-8'
+    )
+    const stale = new Date(Date.now() - 120_000)
+    await fs.utimes(lockPath, stale, stale)
+    await fs.utimes(ownerPath, stale, stale)
+
+    const recovered = await acquireInstallLock(lockPath, {
+      timeoutMs: 200,
+      staleAgeMs: 1000,
+      retryDelayMs: 5
+    })
+    const recoveredToken = (JSON.parse(await fs.readFile(ownerPath, 'utf-8')) as { token: string })
+      .token
+    expect(recoveredToken).not.toBe('dead-owner')
+    await recovered.release()
+    expect(await exists(lockPath)).toBe(false)
+
+    const heartbeat = await acquireInstallLock(lockPath, {
+      timeoutMs: 1000,
+      staleAgeMs: 200,
+      retryDelayMs: 5,
+      heartbeatMs: 20
+    })
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 350))
+      await expect(
+        acquireInstallLock(lockPath, { timeoutMs: 60, staleAgeMs: 200, retryDelayMs: 5 })
+      ).rejects.toMatchObject({ failure: 'copy_failed' })
+    } finally {
+      await heartbeat.release()
+    }
+    expect(await exists(lockPath)).toBe(false)
   })
 
   it('keeps the working copy when the staging copy fails', async () => {

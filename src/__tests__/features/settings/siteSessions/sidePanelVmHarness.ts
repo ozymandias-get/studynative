@@ -78,6 +78,7 @@ export async function loadSidePanel(options: {
   const context = vm.createContext({
     document,
     console,
+    CustomEvent: globalThis.CustomEvent,
     ...options.extraGlobals,
     chrome: options.chrome
   })

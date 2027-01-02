@@ -157,6 +157,20 @@ export function canonicalSameSite(value: unknown): 'none' | 'lax' | 'strict' | '
   return 'unspecified'
 }
 
+/** Whether a SameSite value is one the packet parser or Electron reports. */
+function isKnownSameSite(value: unknown): boolean {
+  return (
+    value === 'Strict' ||
+    value === 'Lax' ||
+    value === 'None' ||
+    value === 'Unspecified' ||
+    value === 'strict' ||
+    value === 'lax' ||
+    value === 'no_restriction' ||
+    value === 'unspecified'
+  )
+}
+
 /**
  * The Electron payload of a browser cookie, or null when the cookie cannot be
  * written.
@@ -169,13 +183,25 @@ export function buildElectronCookiePayload(
   allowedDomains: readonly string[]
 ): Electron.CookiesSetDetails | null {
   const domain = normalizeCookieDomain(cookie.domain)
-  const rawName = typeof cookie.name === 'string' ? cookie.name : ''
-  if (/[\x00-\x1f\x7f]/.test(rawName)) return null
-  const name = rawName.trim()
-  if (!domain || !name) return null
+  if (typeof cookie.name !== 'string') return null
+  if (/[\x00-\x1f\x7f;=]/.test(cookie.name)) return null
+  const name = cookie.name.trim()
+  if (!domain) return null
   if (!isCookieDomainAllowed(domain, allowedDomains)) return null
   if (typeof cookie.value !== 'string') return null
-  if (/[\x00-\x1f\x7f]/.test(cookie.value)) return null
+  if (/[\x00-\x1f\x7f;]/.test(cookie.value)) return null
+  if (cookie.secure !== undefined && typeof cookie.secure !== 'boolean') return null
+  if (cookie.httpOnly !== undefined && typeof cookie.httpOnly !== 'boolean') return null
+  if (
+    cookie.expires !== undefined &&
+    (typeof cookie.expires !== 'number' || !Number.isFinite(cookie.expires) || cookie.expires < 0)
+  ) {
+    return null
+  }
+  if (cookie.sameSite !== undefined && !isKnownSameSite(cookie.sameSite)) return null
+  // Chromium allows an empty cookie name for a non-empty value, but an empty
+  // value or a value containing '=' cannot be represented without ambiguity.
+  if (name.length === 0 && (cookie.value.length === 0 || cookie.value.includes('='))) return null
   if (canonicalSameSite(cookie.sameSite) === 'none' && cookie.secure !== true) return null
 
   const host = domainHost(domain)
@@ -184,7 +210,7 @@ export function buildElectronCookiePayload(
     cookie.path !== undefined &&
     (typeof cookie.path !== 'string' ||
       !cookie.path.startsWith('/') ||
-      /[\x00-\x1f\x7f]/.test(cookie.path))
+      /[\x00-\x1f\x7f?#]/.test(cookie.path))
   ) {
     return null
   }

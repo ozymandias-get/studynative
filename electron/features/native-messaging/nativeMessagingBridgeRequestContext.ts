@@ -25,11 +25,13 @@ export const PROFILE_NAME_HEADER = 'x-studynative-profile-name'
 /**
  * The header an extension uses to name its own build.
  *
- * The port range and the pinned origin already separate the builds. This header
- * is a third, independent check: a request that says it comes from the other
- * environment is refused even if the origin check were ever misconfigured. An
- * extension that predates the header sends none, which stays acceptable for the
- * release build.
+ * The port range and the environment-specific userData folder already separate
+ * the apps; the pinned origin is the same unified extension for both. This
+ * header is a third, independent check: a request that says it comes from the
+ * other environment is refused even if the origin check were ever
+ * misconfigured. Legacy extensions without the header are accepted in both
+ * environments for backward compatibility (the missing header skips this
+ * check).
  */
 export const ENVIRONMENT_HEADER = 'x-studynative-environment'
 

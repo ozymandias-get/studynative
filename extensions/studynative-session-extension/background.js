@@ -40,6 +40,31 @@ const TARGET_ENVIRONMENT_KEY = 'targetEnvironment'
 let targetEnvironment = 'prod'
 let PORT_START = PROD_PORT_RANGE.start
 let PORT_END = PROD_PORT_RANGE.end
+/**
+ * Bumped whenever the active environment or committed pairing code changes.
+ *
+ * In-flight requests capture this context and must prove it is still current
+ * before writing state, so a response from the old environment cannot mutate
+ * the new one (even after an A -> B -> A switch with the same secret).
+ */
+let bridgeContextGeneration = 0
+
+function captureBridgeContext() {
+  return {
+    generation: bridgeContextGeneration,
+    environment: targetEnvironment,
+    secret: bridgeSecret
+  }
+}
+
+function isBridgeContextCurrent(context) {
+  return (
+    Boolean(context) &&
+    context.generation === bridgeContextGeneration &&
+    context.environment === targetEnvironment &&
+    context.secret === bridgeSecret
+  )
+}
 
 function normalizeEnvironment(value) {
   return value === 'dev' ? 'dev' : 'prod'
@@ -373,6 +398,28 @@ async function applyActionIdentity() {
   }
 }
 
+const MAX_TARGET_STORAGE_KEYS = 16
+const MAX_TARGET_STORAGE_KEY_BYTES = 128
+const PROHIBITED_TARGET_STORAGE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+/** Normalizes the allowlisted storage keys of one target like the packet parser. */
+function normalizeTargetStorageKeys(value) {
+  if (!Array.isArray(value)) return []
+  const keys = []
+  const seen = new Set()
+  for (const rawKey of value) {
+    if (typeof rawKey !== 'string') continue
+    const key = rawKey.trim()
+    if (!key || seen.has(key)) continue
+    if (PROHIBITED_TARGET_STORAGE_KEYS.has(key)) continue
+    if (new TextEncoder().encode(key).length > MAX_TARGET_STORAGE_KEY_BYTES) continue
+    if (keys.length >= MAX_TARGET_STORAGE_KEYS) break
+    seen.add(key)
+    keys.push(key)
+  }
+  return keys
+}
+
 function normalizeTargets(value) {
   if (!Array.isArray(value)) return []
   const targets = []
@@ -403,12 +450,7 @@ function normalizeTargets(value) {
         }
       }
     }
-    const storageKeys = Array.isArray(entry.storageKeys)
-      ? entry.storageKeys
-          .filter((key) => typeof key === 'string' && key.trim().length > 0)
-          .map((key) => key.trim())
-          .slice(0, 16)
-      : []
+    const storageKeys = normalizeTargetStorageKeys(entry.storageKeys)
     targets.push({
       siteId,
       cookieDomains: domains,
@@ -439,7 +481,6 @@ async function readPersistedState() {
     )
     applyTargetEnvironmentRange('prod')
   }
-  await applyActionIdentity()
 
   const area = storageArea()
   let hasSessionSecret = false
@@ -539,6 +580,9 @@ async function readPersistedState() {
       errorMessage(error)
     )
   }
+  // The name, the environment and the revoked state were all loaded above;
+  // update the toolbar identity now so a restored tombstone is visible too.
+  await applyActionIdentity()
   // The wake-up listens for the sites of the saved list until the app names
   // its own list.
   applyWakeUpFilter()
@@ -550,6 +594,8 @@ async function readPersistedState() {
  * clearing transient connection state from the other app.
  */
 async function switchTargetEnvironment(nextEnv, options = {}) {
+  bridgeContextGeneration += 1
+  const switchToken = bridgeContextGeneration
   const normalized = normalizeEnvironment(nextEnv)
   applyTargetEnvironmentRange(normalized)
   try {
@@ -560,6 +606,7 @@ async function switchTargetEnvironment(nextEnv, options = {}) {
       errorMessage(error)
     )
   }
+  if (bridgeContextGeneration !== switchToken) return
 
   const secretKey = secretStorageKeyFor(normalized)
   const revokedKey = revokedStorageKeyFor(normalized)
@@ -577,6 +624,7 @@ async function switchTargetEnvironment(nextEnv, options = {}) {
       errorMessage(error)
     )
   }
+  if (bridgeContextGeneration !== switchToken) return
 
   isConnected = false
   bridgeSecret = nextSecret
@@ -595,7 +643,19 @@ async function switchTargetEnvironment(nextEnv, options = {}) {
   lastPush = null
   selectorSites = []
   selectorSupported = null
+  selectorSessions = []
+  selectorLastOutcome = null
   siteRetryAttempts = new Map()
+  // Anything captured before the reset (including mid-switch readers) is stale
+  // from this point on, and the alarm/scan work below belongs to this context.
+  bridgeContextGeneration += 1
+  const switchContext = captureBridgeContext()
+  // Queued cookie changes belong to the environment they were collected for.
+  // Clear them and write the empty queue through the same serialized writer,
+  // so an older in-flight write cannot put the old domains back.
+  changedDomains.clear()
+  await persistChangedDomains()
+  if (!isBridgeContextCurrent(switchContext)) return
 
   await persistState({
     [TARGET_ENVIRONMENT_KEY]: normalized,
@@ -611,19 +671,23 @@ async function switchTargetEnvironment(nextEnv, options = {}) {
     outdatedState: null,
     lastSelectedProfileId: null,
     lastSelectionVersion: null,
-    [SELECTOR_SITES_KEY]: []
+    [SELECTOR_SITES_KEY]: [],
+    [SELECTOR_SESSIONS_KEY]: [],
+    [SELECTOR_LAST_OUTCOME_KEY]: null
   })
+  if (!isBridgeContextCurrent(switchContext)) return
 
   applyWakeUpFilter()
   await applyActionIdentity()
+  if (!isBridgeContextCurrent(switchContext)) return
 
   if (options.skipScan === true) return
   if (isProfileRevoked) {
-    await enterRevokedMode()
+    await enterRevokedMode(switchContext)
   } else if (bridgeSecret) {
     await scanForBridge({ force: true })
   } else {
-    await enterScanMode()
+    await enterScanMode(switchContext)
   }
 }
 
@@ -687,18 +751,25 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     // The heartbeat polls the site list of the bridge it knows. It only
     // pushes when the app asked for something else than it did the last time.
     void stateReady.then(() => {
-      const requestCode = bridgeSecret
+      const heartbeatContext = captureBridgeContext()
       return queueSend({}).then((result) => {
-        // A result produced while the pairing probe runs — or with a code the
-        // worker no longer holds — says nothing about the current pairing. A
-        // wrong code or a re-pairing must not disconnect a working extension.
-        if (isPairingInFlight || requestCode !== bridgeSecret) return
-        if (result === SYNC_REVOKED) return
+        // A result produced while the pairing probe runs — or after an
+        // environment/secret switch — says nothing about the current pairing.
+        // A wrong code or a re-pairing must not disconnect a working extension.
+        if (isPairingInFlight || !isBridgeContextCurrent(heartbeatContext)) return
+        if (result === SYNC_REVOKED) {
+          // Clear any alarm that survived a worker or browser restart with the
+          // persisted revoked state; a removed profile runs no automatic loop.
+          void enterRevokedMode(heartbeatContext)
+          return
+        }
         if (result === SYNC_UNREACHABLE || result === SYNC_UNAUTHORIZED) {
           // Re-enter scan mode when the bridge is gone so the reconnect loop
           // keeps running instead of silently stopping the session sync.
-          if (result === SYNC_UNAUTHORIZED) void setPairingInvalid(true)
-          void enterScanMode()
+          if (result === SYNC_UNAUTHORIZED) {
+            void setPairingInvalid(true, heartbeatContext)
+          }
+          void enterScanMode(heartbeatContext)
         }
       })
     })
@@ -978,23 +1049,32 @@ if (chrome.runtime?.onMessage?.addListener) {
       // written there and the local store only mirrors the answer.
       const name = normalizeProfileName(message.name)
       stateReady
-        .then(async () => {
-          if (isProfileRevoked) return { success: false, error: 'profile_revoked' }
-          if (!bridgeSecret || !bridgePort) return { success: false, error: 'bridge_unreachable' }
-          const result = await requestProfileName(name, bridgePort, bridgeSecret)
-          if (result.outcome === 'revoked') {
-            await setProfileRevoked(true)
-            return { success: false, error: 'profile_revoked' }
-          }
-          if (result.outcome === 'unauthorized') {
-            await setPairingInvalid(true)
-            return { success: false, error: 'unauthorized' }
-          }
-          if (result.outcome !== 'ok') return { success: false, error: 'bridge_unreachable' }
-          profileNumber = result.profileNumber
-          await persistProfileName(result.profileName || defaultProfileName(result.profileNumber))
-          return { success: true, profileName, profileNumber }
-        })
+        .then(() =>
+          runPairing(async () => {
+            if (isProfileRevoked) return { success: false, error: 'profile_revoked' }
+            if (!bridgeSecret || !bridgePort) return { success: false, error: 'bridge_unreachable' }
+            const requestContext = captureBridgeContext()
+            const result = await requestProfileName(name, bridgePort, bridgeSecret)
+            if (!isBridgeContextCurrent(requestContext)) {
+              return { success: false, error: 'bridge_unreachable' }
+            }
+            if (result.outcome === 'revoked') {
+              await setProfileRevoked(true, requestContext)
+              return { success: false, error: 'profile_revoked' }
+            }
+            if (result.outcome === 'unauthorized') {
+              await setPairingInvalid(true, requestContext)
+              return { success: false, error: 'unauthorized' }
+            }
+            if (result.outcome !== 'ok') return { success: false, error: 'bridge_unreachable' }
+            if (!isBridgeContextCurrent(requestContext)) {
+              return { success: false, error: 'bridge_unreachable' }
+            }
+            profileNumber = result.profileNumber
+            await persistProfileName(result.profileName || defaultProfileName(result.profileNumber))
+            return { success: true, profileName, profileNumber }
+          })
+        )
         .then(
           (response) => sendResponse(response),
           (error) => sendResponse({ success: false, error: errorMessage(error) })
@@ -1051,6 +1131,11 @@ if (chrome.runtime?.onMessage?.addListener) {
                   }
                   if (result === SYNC_UNREACHABLE) {
                     return { ok: false, error: 'bridge_unreachable' }
+                  }
+                  if (result === SYNC_REVOKED) {
+                    // The repair succeeded but the profile is still revoked
+                    // (or was removed again): never report a pairing success.
+                    return { ok: false, error: 'repair_failed' }
                   }
                 }
                 if (result === SYNC_UNAUTHORIZED) {
@@ -1159,6 +1244,8 @@ if (chrome.runtime?.onMessage?.addListener) {
       }
       void (async () => {
         await stateReady
+        const learningContext = captureBridgeContext()
+        if (!isBridgeContextCurrent(learningContext)) return false
         const session = selectorSessions.find((entry) => entry.sessionId === sessionId)
         // Only a still-running session can be stopped here. A session that
         // already has an outcome (saved, retryable or failed transfer) must
@@ -1167,17 +1254,29 @@ if (chrome.runtime?.onMessage?.addListener) {
         // A learner running in another tab, frame or document must not be able
         // to fail this session.
         if (!selectorSessionSenderMatches(sender, session, true)) return false
-        await updateSelectorSession(sessionId, { state: 'failed', outcome: reason })
-        broadcastSelectorOutcome({
-          state: message.type === 'selector_learning_incomplete' ? 'retryable' : 'failed',
+        const isIncomplete = message.type === 'selector_learning_incomplete'
+        const isUserCancelled = !isIncomplete && reason === 'user_cancelled'
+        const outcomeState = isIncomplete ? 'retryable' : isUserCancelled ? 'cancelled' : 'failed'
+        const outcomeMessage = isIncomplete
+          ? 'Gönderim butonu kanıtı yetersiz. Manuel Sihirli Seçici ile butonu seçin.'
+          : undefined
+        await updateSelectorSession(sessionId, {
+          state: isUserCancelled ? 'cancelled' : 'failed',
+          outcome: reason
+        })
+        if (!isBridgeContextCurrent(learningContext)) return false
+        const record = {
+          state: outcomeState,
           tabId: session.tabId,
           hostname: session.hostname,
           field: session.field,
-          message:
-            message.type === 'selector_learning_incomplete'
-              ? 'Gönderim butonu kanıtı yetersiz. Manuel Sihirli Seçici ile butonu seçin.'
-              : undefined
-        })
+          at: Date.now(),
+          ...(outcomeMessage ? { message: outcomeMessage } : reason ? { reason } : {})
+        }
+        selectorLastOutcome = record
+        await persistState({ [SELECTOR_LAST_OUTCOME_KEY]: record })
+        if (!isBridgeContextCurrent(learningContext)) return false
+        broadcastSelectorOutcome(record)
         return true
       })()
         .then((ok) => sendResponse({ ok }))
@@ -1197,6 +1296,8 @@ if (chrome.runtime?.onMessage?.addListener) {
       if (sessionId) {
         void (async () => {
           await stateReady
+          const cancelContext = captureBridgeContext()
+          if (!isBridgeContextCurrent(cancelContext)) return { ok: false }
           const session = selectorSessions.find((entry) => entry.sessionId === sessionId)
           if (!session) return { ok: false }
           if (!selectorSessionSenderMatches(sender, session, false)) {
@@ -1204,6 +1305,7 @@ if (chrome.runtime?.onMessage?.addListener) {
           }
           if (session.state === 'saved') return { ok: false, alreadySaved: true }
           await updateSelectorSession(sessionId, { state: 'cancelled' })
+          if (!isBridgeContextCurrent(cancelContext)) return { ok: false }
           broadcastSelectorOutcome({
             state: 'cancelled',
             tabId: session.tabId,

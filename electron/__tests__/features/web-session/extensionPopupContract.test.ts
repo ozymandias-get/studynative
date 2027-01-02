@@ -23,6 +23,7 @@ import {
 const EXT_DIR = path.join(process.cwd(), 'extensions/studynative-session-extension')
 const MANIFEST_PATH = path.join(EXT_DIR, 'manifest.json')
 const PANEL_HTML_PATH = path.join(EXT_DIR, 'sidepanel.html')
+const PANEL_CSS_PATH = path.join(EXT_DIR, 'sidepanel.css')
 const PANEL_JS_PATH = path.join(EXT_DIR, 'sidepanel.js')
 
 /**
@@ -116,6 +117,7 @@ function readManifest(): ExtensionManifest {
 
 const manifest = readManifest()
 const panelHtml = readExtensionFile(PANEL_HTML_PATH)
+const panelCss = readExtensionFile(PANEL_CSS_PATH)
 const panelJs = readExtensionFile(PANEL_JS_PATH)
 const panelControlsJs = readExtensionFile(path.join(EXT_DIR, 'lib/panelControls.js'))
 
@@ -183,16 +185,30 @@ function textOf(element: FakeElement): string {
 /**
  * Whether a granted origin pattern covers a requested one.
  *
- * A wildcard host covers the host itself and every subdomain of it, and the
- * blanket https pattern covers every https origin.
+ * A wildcard host covers the host itself and every subdomain of it under the
+ * same scheme, and a blanket `scheme://<any-host>/*` pattern covers every origin of
+ * that scheme. Optional hosts can be granted under both https and http.
  */
 function covers(granted: string, requested: string): boolean {
   if (granted === requested) return true
-  if (granted === 'https://*/*') return true
-  const wildcard = /^https:\/\/\*\.([^/]+)\/\*$/.exec(granted)
-  if (!wildcard) return false
-  const host = wildcard[1]
-  return requested === `https://${host}/*` || requested === `https://*.${host}/*`
+  const grantedMatch = /^(\*|https?):\/\/([^/]+)\/\*$/.exec(granted)
+  const requestedMatch = /^(\*|https?):\/\/([^/]+)\/\*$/.exec(requested)
+  if (!grantedMatch || !requestedMatch) return false
+  const grantedScheme = grantedMatch[1]
+  const requestedScheme = requestedMatch[1]
+  const grantedHost = grantedMatch[2]
+  const requestedHost = requestedMatch[2]
+  if (grantedScheme !== '*' && grantedScheme !== requestedScheme) return false
+  if (grantedHost === '*') return true
+  if (grantedHost.startsWith('*.')) {
+    const baseHost = grantedHost.slice(2)
+    return (
+      requestedHost === baseHost ||
+      requestedHost === `*.${baseHost}` ||
+      requestedHost.endsWith(`.${baseHost}`)
+    )
+  }
+  return requestedHost === grantedHost
 }
 
 interface PopupHarnessOptions {
@@ -295,7 +311,7 @@ function createHarness(options: PopupHarnessOptions = {}): PopupHarness {
   }
 
   const fakeChrome = {
-    runtime: { id: 'studynative-popup-test' },
+    runtime: { id: 'studynative-popup-test', getManifest: () => manifest },
     storage: buildStorage(),
     permissions: {
       contains: async (query: { origins?: string[] }) => {
@@ -417,6 +433,12 @@ describe('extension side panel', () => {
   it('is a plain page that loads nothing from the network', () => {
     expect(panelHtml).not.toMatch(/src="https?:/)
     expect(panelHtml).not.toMatch(/href="https?:/)
+  })
+
+  it('defines every custom property its stylesheet reads', () => {
+    const defined = new Set([...panelCss.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1]))
+    const used = [...panelCss.matchAll(/var\((--[a-z0-9-]+)/g)].map((match) => match[1])
+    expect(used.filter((name) => !defined.has(name))).toEqual([])
   })
 
   it('offers a pairing form for the separately installed extension', () => {
@@ -574,14 +596,50 @@ describe('extension side panel behaviour', () => {
     expect(textOf(chatgpt)).toContain('İzin verilmiş')
   })
 
-  it('asks for the wildcard pattern of the host', async () => {
+  it('asks for both the https and http wildcard patterns of an optional host', async () => {
     const harness = createHarness()
     await harness.settle()
 
     harness.click(buttonsOf(harness.list)[0])
 
     expect(harness.requestCalls).toHaveLength(1)
-    expect(harness.requestCalls[0].origins).toEqual(['https://*.wiki.example.com/*'])
+    expect(harness.requestCalls[0].origins).toEqual([
+      'https://*.wiki.example.com/*',
+      'http://*.wiki.example.com/*'
+    ])
+  })
+
+  it('requires both schemes for an optional host and requests both when one is missing', async () => {
+    const harness = createHarness({
+      targets: [{ siteId: 'custom:wiki', cookieDomains: ['.wiki.example.com'] }],
+      granted: ['https://*.wiki.example.com/*']
+    })
+    await harness.settle()
+
+    const buttons = buttonsOf(harness.list)
+    expect(buttons).toHaveLength(1)
+    expect(harness.permissionQueries).toEqual(
+      expect.arrayContaining(['https://*.wiki.example.com/*', 'http://*.wiki.example.com/*'])
+    )
+
+    harness.click(buttons[0])
+    expect(harness.requestCalls).toEqual([
+      {
+        origins: ['https://*.wiki.example.com/*', 'http://*.wiki.example.com/*'],
+        duringGesture: true
+      }
+    ])
+  })
+
+  it('treats an optional host with both scheme grants as granted', async () => {
+    const harness = createHarness({
+      targets: [{ siteId: 'custom:wiki', cookieDomains: ['.wiki.example.com'] }],
+      granted: ['https://*.wiki.example.com/*', 'http://*.wiki.example.com/*']
+    })
+    await harness.settle()
+
+    expect(buttonsOf(harness.list)).toHaveLength(0)
+    expect(textOf(harness.list)).toContain('İzin verilmiş')
   })
 
   it('asks for the permission inside the click handler', async () => {
@@ -606,7 +664,10 @@ describe('extension side panel behaviour', () => {
     expect(harness.requestCalls).toHaveLength(0)
     harness.click(buttonsOf(harness.list)[0])
     expect(harness.requestCalls).toEqual([
-      { origins: ['https://*.poe.com/*'], duringGesture: true }
+      {
+        origins: ['https://*.poe.com/*', 'http://*.poe.com/*'],
+        duringGesture: true
+      }
     ])
   })
 

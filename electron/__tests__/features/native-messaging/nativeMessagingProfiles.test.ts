@@ -264,6 +264,80 @@ describe('the Chrome profile store', () => {
     await expect(fs.readFile(path.join(tempDir, backups[0]), 'utf-8')).resolves.toBe('not json')
   })
 
+  it('refuses a profile file written by a newer version without overwriting it', async () => {
+    const newer = JSON.stringify({
+      version: 3,
+      profiles: [{ id: 'profile-a-1234', profileNumber: 1, customName: 'Yeni' }],
+      revokedProfiles: []
+    })
+    await fs.writeFile(filePath, newer, 'utf-8')
+    const store = new NativeMessagingProfileStore(filePath)
+
+    await expect(store.load()).rejects.toThrow(/newer app version/i)
+    await expect(fs.readFile(filePath, 'utf-8')).resolves.toBe(newer)
+    expect(
+      (await fs.readdir(tempDir)).filter((name) => name.startsWith('bridge-profiles.json.corrupt-'))
+    ).toEqual([])
+  })
+
+  it('reads a numeric-string version 2 as version 2 and saves it as the number 2', async () => {
+    const stored = {
+      ...STATE,
+      version: '2',
+      profiles: [{ id: 'profile-a-1234', profileNumber: 1, customName: 'Ana Chrome' }],
+      revokedProfiles: [{ id: 'profile-c-1234', revokedAt: 12 }]
+    }
+    await fs.writeFile(filePath, JSON.stringify(stored), 'utf-8')
+    const store = new NativeMessagingProfileStore(filePath)
+
+    const loaded = await store.load()
+
+    expect(loaded.version).toBe(2)
+    expect(loaded.profiles).toEqual([
+      { id: 'profile-a-1234', profileNumber: 1, customName: 'Ana Chrome' }
+    ])
+    expect(loaded.revokedProfiles).toEqual([{ id: 'profile-c-1234', revokedAt: 12 }])
+    const persisted = JSON.parse(await fs.readFile(filePath, 'utf-8')) as { version: unknown }
+    expect(persisted.version).toBe(2)
+  })
+
+  it('refuses invalid or newer version values without overwriting the file', async () => {
+    for (const [version, pattern] of [
+      ['3', /newer app version/i],
+      [3, /newer app version/i],
+      ['garbage', /invalid format version/i],
+      [null, /invalid format version/i],
+      [1.5, /invalid format version/i],
+      [0, /invalid format version/i]
+    ] as const) {
+      const raw = JSON.stringify({ version, profiles: [] })
+      await fs.writeFile(filePath, raw, 'utf-8')
+      const store = new NativeMessagingProfileStore(filePath)
+
+      await expect(store.load()).rejects.toThrow(pattern)
+      await expect(fs.readFile(filePath, 'utf-8')).resolves.toBe(raw)
+    }
+  })
+
+  it('treats a missing version as version 1 and migrates it', async () => {
+    await fs.writeFile(
+      filePath,
+      JSON.stringify({ profiles: [{ id: 'profile-a-1234', name: 'Chrome' }] }),
+      'utf-8'
+    )
+    const store = new NativeMessagingProfileStore(filePath)
+
+    const loaded = await store.load()
+
+    expect(loaded).toMatchObject({
+      version: 2,
+      profiles: [{ id: 'profile-a-1234', profileNumber: 1, customName: null }],
+      autoSelectProfile: false
+    })
+    const persisted = JSON.parse(await fs.readFile(filePath, 'utf-8')) as { version: unknown }
+    expect(persisted.version).toBe(2)
+  })
+
   it('reports a read error instead of claiming the user has no profiles', async () => {
     // A directory at the path makes readFile fail with a non-ENOENT error.
     await fs.mkdir(filePath)

@@ -97,6 +97,10 @@ interface BridgeState {
   /** How many signed name and repair requests the app received. */
   nameCalls: number
   repairCalls: number
+  /** The replay request id of every signed cookie packet the app received. */
+  cookieRequestIds: string[]
+  /** A hook that runs after a successful repair, for testing a still-revoked app. */
+  afterRepair?: () => void
 }
 
 interface HarnessOptions {
@@ -168,6 +172,7 @@ function createHarness(options: HarnessOptions = {}) {
   const cookies: FakeCookie[] = options.cookies ?? [createCookie()]
   const warnings: string[] = []
   let failLocalSet = options.failLocalSet ?? null
+  let actionTitle = ''
 
   const bridge: BridgeState = {
     active: true,
@@ -191,6 +196,7 @@ function createHarness(options: HarnessOptions = {}) {
     profileNumber: 1,
     nameCalls: 0,
     repairCalls: 0,
+    cookieRequestIds: [],
     answerPacket: (packet) =>
       packet.status === 'ok'
         ? {
@@ -269,7 +275,9 @@ function createHarness(options: HarnessOptions = {}) {
       contains: async () => !permissionDenied
     },
     action: {
-      setTitle: async () => {},
+      setTitle: async ({ title }: { title?: string }) => {
+        actionTitle = typeof title === 'string' ? title : ''
+      },
       setBadgeText: async () => {},
       setBadgeBackgroundColor: async () => {}
     },
@@ -351,6 +359,7 @@ function createHarness(options: HarnessOptions = {}) {
       bridge.profileNumber += 1
       bridge.customName = null
       bridge.repairChallenge = null
+      bridge.afterRepair?.()
       return respond(200, {
         success: true,
         profileNumber: bridge.profileNumber,
@@ -365,11 +374,11 @@ function createHarness(options: HarnessOptions = {}) {
       bridge.lastSitesHeaders = { ...headers }
       bridge.siteListSignatures.push(headers['x-hmac-signature'] ?? '')
       if (bridge.beforeSiteList) await bridge.beforeSiteList(headers)
-      if (bridge.revoked) return respond(403, { error: 'profile_revoked', retryable: false })
-      if (bridge.siteListStatus !== 200) return respond(bridge.siteListStatus, { error: 'nope' })
       if (headers['x-hmac-signature'] !== signatureOf(headers, SITES_PATH)) {
         return respond(401, { error: 'Invalid signature' })
       }
+      if (bridge.revoked) return respond(403, { error: 'profile_revoked', retryable: false })
+      if (bridge.siteListStatus !== 200) return respond(bridge.siteListStatus, { error: 'nope' })
       return respond(200, {
         protocolVersion: 4,
         configVersion: bridge.configVersion,
@@ -385,14 +394,26 @@ function createHarness(options: HarnessOptions = {}) {
       if (bridge.cookieStatus !== null) {
         return respond(bridge.cookieStatus, bridge.cookieStatusBody)
       }
-      if (headers['x-hmac-signature'] !== signatureOf(headers, init?.body ?? '')) {
+      const body = init?.body ?? ''
+      const requestId = headers['x-studynative-request-id'] ?? ''
+      const cookieSignature = requestId
+        ? signatureOf(headers, `${requestId}\n${body}`)
+        : signatureOf(headers, body)
+      if (headers['x-hmac-signature'] !== cookieSignature) {
         return respond(401, { error: 'Invalid signature' })
       }
-      const packet = JSON.parse(init?.body ?? '{}') as {
+      const packet = JSON.parse(body || '{}') as {
         targetId: string
         status: string
         cookies: unknown[]
       }
+      if (
+        headers['x-studynative-target-id'] !== packet.targetId ||
+        headers['x-studynative-target-signature'] !== signatureOf(headers, packet.targetId)
+      ) {
+        return respond(401, { error: 'Invalid target signature' })
+      }
+      bridge.cookieRequestIds.push(requestId)
       bridge.packets.push({
         targetId: packet.targetId,
         status: packet.status,
@@ -432,6 +453,9 @@ function createHarness(options: HarnessOptions = {}) {
     cookies,
     warnings,
     context,
+    get actionTitle(): string {
+      return actionTitle
+    },
     read<T>(expression: string): T {
       return vm.runInContext(expression, context) as T
     },
@@ -1384,5 +1408,362 @@ describe('the extension worker', () => {
     const response = await worker.send({ type: 'sync_now', targetId: 'chatgpt' })
     expect(response).toMatchObject({ success: true })
     expect(worker.read<string[]>('[...changedDomains]')).toEqual(['.claude.ai'])
+  })
+
+  it('verifies the pairing code before trusting a revoked health answer on another environment', async () => {
+    const worker = createHarness({ bridge: { revoked: true, repairChallenge: 'challenge-1' } })
+    await worker.settle()
+
+    // The health answer is unsigned; only the signed site-list answer proves
+    // that the candidate code belongs to this revoked bridge.
+    const wrong = await worker.read<Promise<string>>(
+      `probeBridgeForEnvironment('${OTHER_SECRET}', 'prod')`
+    )
+    expect(wrong).toBe('unauthorized')
+
+    const right = await worker.read<Promise<string>>(
+      `probeBridgeForEnvironment('${SECRET}', 'prod')`
+    )
+    expect(right).toBe('revoked')
+  })
+
+  it('clears stale alarms and shows the revoked identity after a restart', async () => {
+    const first = createHarness()
+    await first.settle()
+    first.bridge.revoked = true
+    first.fireAlarm(HEARTBEAT_ALARM)
+    await first.settle()
+    expect(first.storage.local.profileRevoked).toBe(true)
+
+    // Simulate alarms that outlived the worker while the revoked flag was saved.
+    const restarted = createHarness({ storage: first.storage })
+    restarted.alarms.set(HEARTBEAT_ALARM, { name: HEARTBEAT_ALARM })
+    restarted.alarms.set(SCAN_ALARM, { name: SCAN_ALARM })
+    await restarted.settle()
+
+    expect(restarted.actionTitle).toContain('kaldırıldı')
+    expect(restarted.alarms.size).toBe(0)
+
+    restarted.alarms.set(HEARTBEAT_ALARM, { name: HEARTBEAT_ALARM })
+    restarted.fireAlarm(HEARTBEAT_ALARM)
+    await restarted.settle()
+    expect(restarted.alarms.size).toBe(0)
+
+    restarted.alarms.set(SCAN_ALARM, { name: SCAN_ALARM })
+    restarted.fireAlarm(SCAN_ALARM)
+    await restarted.settle()
+    expect(restarted.alarms.size).toBe(0)
+  })
+
+  it('serializes a profile rename with pairing so it uses the verified code', async () => {
+    let releaseProbe!: () => void
+    const probeGate = new Promise<void>((resolve) => {
+      releaseProbe = resolve
+    })
+    const gateState = { armed: false, gated: false }
+    const worker = createHarness({
+      storage: {
+        local: {
+          profileId: PROFILE_ID,
+          profileName: PROFILE_NAME,
+          bridgeSecret: OTHER_SECRET
+        },
+        session: {}
+      },
+      bridge: { beforeSiteList: gatedBeforeSiteList(probeGate, gateState) }
+    })
+    await worker.settle()
+
+    gateState.armed = true
+    const pairing = worker.send({ type: 'pair', secret: SECRET })
+    await worker.settle()
+    let renameSettled = false
+    const rename = worker.send({ type: 'set_profile_name', name: 'Yeni' }).then((response) => {
+      renameSettled = true
+      return response
+    })
+    await worker.settle()
+    expect(renameSettled).toBe(false)
+
+    releaseProbe()
+    await expect(pairing).resolves.toMatchObject({ success: true })
+    const response = await rename
+
+    expect(response).toMatchObject({ success: true, profileName: 'Yeni' })
+    expect(worker.storage.local.bridgeSecret).toBe(SECRET)
+    expect(worker.storage.local.profileName).toBe('Yeni')
+    expect(worker.read<boolean>('isPairingInvalid')).toBe(false)
+  })
+
+  it('reports repair failure when the profile is still revoked after the repair scan', async () => {
+    let worker!: ReturnType<typeof createHarness>
+    worker = createHarness({
+      bridge: {
+        revoked: true,
+        repairChallenge: 'challenge-still-revoked',
+        afterRepair: () => {
+          worker.bridge.revoked = true
+        }
+      }
+    })
+    await worker.settle()
+    expect(worker.storage.local.profileRevoked).toBe(true)
+
+    const response = await worker.send({ type: 'pair', secret: SECRET })
+    await worker.settle()
+
+    expect(response).toEqual({ success: false, error: 'repair_failed' })
+  })
+
+  it('normalizes target storage keys with dedupe, prohibited and byte-length limits', async () => {
+    const worker = createHarness()
+    const normalized = worker.read<Array<{ storageKeys?: string[] }>>(
+      `normalizeTargets(${JSON.stringify([
+        {
+          siteId: 'deepseek',
+          cookieDomains: ['.deepseek.com'],
+          storageKeys: [
+            'userToken',
+            ' userToken ',
+            '__proto__',
+            'constructor',
+            'prototype',
+            'a'.repeat(129),
+            'é'.repeat(65),
+            'é'.repeat(64),
+            'settingsJwt',
+            ...Array.from({ length: 20 }, (_, index) => `extraKey${index}`)
+          ]
+        }
+      ])})`
+    )
+
+    expect(normalized[0].storageKeys).toEqual([
+      'userToken',
+      'é'.repeat(64),
+      'settingsJwt',
+      ...Array.from({ length: 13 }, (_, index) => `extraKey${index}`)
+    ])
+  })
+
+  it('clears queued cookie-change domains when the target environment switches', async () => {
+    const worker = createHarness()
+    await worker.settle()
+    worker.fireCookieChange({ domain: '.chatgpt.com', name: 'session', value: 'v2' })
+    await worker.settle()
+    expect(worker.read<string[]>('[...changedDomains]')).toEqual(['.chatgpt.com'])
+    expect(worker.storage.session.pendingChangedDomains).toEqual(['.chatgpt.com'])
+
+    await worker.read<Promise<void>>('switchTargetEnvironment("dev", { skipScan: true })')
+
+    expect(worker.read<string[]>('[...changedDomains]')).toEqual([])
+    expect(worker.storage.session.pendingChangedDomains).toEqual([])
+  })
+
+  it('does not commit a scan result that finishes after the target environment switched', async () => {
+    let releaseProbe!: () => void
+    const probeGate = new Promise<void>((resolve) => {
+      releaseProbe = resolve
+    })
+    const gateState = { armed: false, gated: false }
+    const worker = createHarness({
+      storage: {
+        local: {
+          profileId: PROFILE_ID,
+          profileName: PROFILE_NAME,
+          bridgeSecret: SECRET,
+          bridgeSecretDev: SECRET
+        },
+        session: {}
+      },
+      bridge: { beforeSiteList: gatedBeforeSiteList(probeGate, gateState) }
+    })
+    await worker.settle()
+    expect(worker.read<number>('bridgePort')).toBe(PORT)
+
+    worker.bridge.instanceId = 'instance-2'
+    gateState.armed = true
+    const scan = worker.read<Promise<string>>('scanForBridge({ force: true })')
+    await worker.settle()
+    expect(gateState.gated).toBe(true)
+
+    await worker.read<Promise<void>>('switchTargetEnvironment("dev", { skipScan: true })')
+    expect(worker.read<number | null>('bridgePort')).toBeNull()
+    expect(worker.read<string | null>('bridgeInstanceId')).toBeNull()
+
+    releaseProbe()
+    await expect(scan).resolves.toBe('unreachable')
+    await worker.settle()
+
+    expect(worker.read<number | null>('bridgePort')).toBeNull()
+    expect(worker.read<string | null>('bridgeInstanceId')).toBeNull()
+    expect(worker.storage.session.bridgePort).toBeNull()
+    expect(worker.storage.session.bridgeInstanceId).toBeNull()
+    expect(worker.storage.session.targetEnvironment).toBe('dev')
+    expect(worker.alarms.has(HEARTBEAT_ALARM)).toBe(true)
+    expect(worker.alarms.has(SCAN_ALARM)).toBe(false)
+  })
+
+  it('does not mark pairing invalid or switch alarms from a stale scan after an environment switch', async () => {
+    let releaseProbe!: () => void
+    const probeGate = new Promise<void>((resolve) => {
+      releaseProbe = resolve
+    })
+    const gateState = { armed: false, gated: false }
+    const worker = createHarness({
+      storage: {
+        local: {
+          profileId: PROFILE_ID,
+          profileName: PROFILE_NAME,
+          bridgeSecret: SECRET,
+          bridgeSecretDev: SECRET
+        },
+        session: {}
+      },
+      bridge: { beforeSiteList: gatedBeforeSiteList(probeGate, gateState) }
+    })
+    await worker.settle()
+    expect(worker.alarms.has(HEARTBEAT_ALARM)).toBe(true)
+
+    gateState.armed = true
+    const scan = worker.read<Promise<string>>('scanForBridge({ force: true })')
+    await worker.settle()
+    expect(gateState.gated).toBe(true)
+    worker.bridge.siteListStatus = 401
+
+    await worker.read<Promise<void>>('switchTargetEnvironment("dev", { skipScan: true })')
+    releaseProbe()
+    await expect(scan).resolves.toBe('unreachable')
+    await worker.settle()
+
+    expect(worker.read<boolean>('isPairingInvalid')).toBe(false)
+    expect(worker.storage.session.pairingInvalid).toBe(false)
+    expect(worker.alarms.has(HEARTBEAT_ALARM)).toBe(true)
+    expect(worker.alarms.has(SCAN_ALARM)).toBe(false)
+  })
+
+  it('signs every cookie packet with a fresh replay request id', async () => {
+    const worker = createHarness({
+      bridge: {
+        targets: [
+          { siteId: 'chatgpt', label: 'ChatGPT', cookieDomains: ['.chatgpt.com'] },
+          { siteId: 'claude', label: 'Claude', cookieDomains: ['.claude.ai'] }
+        ]
+      }
+    })
+    await worker.settle()
+
+    expect(worker.bridge.cookieRequestIds).toHaveLength(2)
+    for (const requestId of worker.bridge.cookieRequestIds) {
+      expect(requestId).toMatch(/^[A-Za-z0-9_-]{16,64}$/)
+    }
+    expect(new Set(worker.bridge.cookieRequestIds).size).toBe(worker.bridge.cookieRequestIds.length)
+  })
+
+  it('rejects a stale bridge context after switching environments', async () => {
+    const worker = createHarness({
+      storage: {
+        local: {
+          profileId: PROFILE_ID,
+          profileName: PROFILE_NAME,
+          bridgeSecret: SECRET,
+          bridgeSecretDev: SECRET
+        },
+        session: {}
+      }
+    })
+    await worker.settle()
+    const stale = worker.read<Record<string, unknown>>('captureBridgeContext()')
+
+    await worker.read<Promise<void>>('switchTargetEnvironment("dev", { skipScan: true })')
+
+    const staleRevoked = await worker.read<Promise<boolean>>(
+      `setProfileRevoked(true, ${JSON.stringify(stale)})`
+    )
+    expect(staleRevoked).toBe(false)
+    expect(worker.read<boolean>('isProfileRevoked')).toBe(false)
+    expect(worker.storage.local.profileRevokedDev).not.toBe(true)
+
+    const staleInvalid = await worker.read<Promise<boolean>>(
+      `setPairingInvalid(true, ${JSON.stringify(stale)})`
+    )
+    expect(staleInvalid).toBe(false)
+    expect(worker.storage.session.pairingInvalid).toBe(false)
+  })
+
+  it('ignores a stale heartbeat result after the target environment switches', async () => {
+    let releaseProbe!: () => void
+    const probeGate = new Promise<void>((resolve) => {
+      releaseProbe = resolve
+    })
+    const gateState = { armed: false, gated: false }
+    const worker = createHarness({
+      storage: {
+        local: {
+          profileId: PROFILE_ID,
+          profileName: PROFILE_NAME,
+          bridgeSecret: SECRET,
+          bridgeSecretDev: SECRET
+        },
+        session: {}
+      },
+      bridge: { beforeSiteList: gatedBeforeSiteList(probeGate, gateState) }
+    })
+    await worker.settle()
+    expect(worker.alarms.has(HEARTBEAT_ALARM)).toBe(true)
+
+    gateState.armed = true
+    worker.fireAlarm(HEARTBEAT_ALARM)
+    await worker.settle()
+    expect(gateState.gated).toBe(true)
+    worker.bridge.siteListStatus = 401
+
+    await worker.read<Promise<void>>('switchTargetEnvironment("dev", { skipScan: true })')
+    releaseProbe()
+    await worker.settle()
+
+    expect(worker.read<boolean>('isPairingInvalid')).toBe(false)
+    expect(worker.storage.session.pairingInvalid).toBe(false)
+    expect(worker.read<boolean>('isProfileRevoked')).toBe(false)
+    expect(worker.storage.local.profileRevokedDev).not.toBe(true)
+    expect(worker.alarms.has(HEARTBEAT_ALARM)).toBe(true)
+    expect(worker.alarms.has(SCAN_ALARM)).toBe(false)
+  })
+
+  it('does not revoke the new environment when an old requestSiteList answer is revoked', async () => {
+    let releaseProbe!: () => void
+    const probeGate = new Promise<void>((resolve) => {
+      releaseProbe = resolve
+    })
+    const gateState = { armed: false, gated: false }
+    const worker = createHarness({
+      storage: {
+        local: {
+          profileId: PROFILE_ID,
+          profileName: PROFILE_NAME,
+          bridgeSecret: SECRET,
+          bridgeSecretDev: SECRET
+        },
+        session: {}
+      },
+      bridge: { beforeSiteList: gatedBeforeSiteList(probeGate, gateState) }
+    })
+    await worker.settle()
+
+    gateState.armed = true
+    worker.fireAlarm(HEARTBEAT_ALARM)
+    await worker.settle()
+    expect(gateState.gated).toBe(true)
+    worker.bridge.revoked = true
+
+    await worker.read<Promise<void>>('switchTargetEnvironment("dev", { skipScan: true })')
+    releaseProbe()
+    await worker.settle()
+
+    expect(worker.read<boolean>('isProfileRevoked')).toBe(false)
+    expect(worker.storage.local.profileRevokedDev).not.toBe(true)
+    expect(worker.storage.session.profileRevoked).toBe(false)
+    expect(worker.alarms.has(HEARTBEAT_ALARM)).toBe(true)
+    expect(worker.alarms.has(SCAN_ALARM)).toBe(false)
   })
 })

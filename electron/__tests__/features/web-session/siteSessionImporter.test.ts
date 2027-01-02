@@ -420,6 +420,20 @@ describe('importExternalCookies', () => {
     expect(result).toMatchObject({ imported: 1, failed: 0, staleCookiesKept: 1 })
   })
 
+  it('keeps a stale cookie whose path cannot be targeted safely', async () => {
+    get.mockResolvedValue([
+      { name: 'old', domain: '.chatgpt.com', path: '/a?b', secure: true, hostOnly: false }
+    ])
+    const result = await importExternalCookies(
+      fakeSession(),
+      [{ name: 'session', value: 'v', domain: '.chatgpt.com', secure: true }],
+      ALLOWED
+    )
+
+    expect(remove).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ imported: 1, failed: 0, staleCookiesKept: 1 })
+  })
+
   it('keeps a cookie whose scope the session does not report', async () => {
     // Without the flag the two scopes cannot be told apart: the cookie is
     // kept rather than deleting a session the user may still need.
@@ -577,7 +591,7 @@ describe('importExternalCookies', () => {
 
     const result = await importExternalCookies(
       fakeSession(),
-      [{ name: '', value: 'super-secret-value', domain: '.chatgpt.com' }],
+      [{ name: 'bad;name', value: 'super-secret-value', domain: '.chatgpt.com' }],
       ALLOWED
     )
 

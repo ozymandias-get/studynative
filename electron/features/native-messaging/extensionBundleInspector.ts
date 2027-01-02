@@ -164,9 +164,10 @@ function normalizeBundlePath(raw: unknown): string | null {
  * covers the path and the bytes of every file, so a changed `background.js`
  * is detected even when the app and manifest versions are unchanged.
  *
- * `overrides` replaces the bytes of named files without writing them. The
- * development build is inspected that way: its generated manifest takes part
- * in the fingerprint and in the key check exactly like a file on disk.
+ * `overrides` replaces the bytes of named files without writing them, so an
+ * in-memory manifest or script takes part in the fingerprint and in the key
+ * check exactly like a file on disk. Both environments inspect the same
+ * unified extension manifest and pinned key.
  */
 export async function inspectExtensionBundle(
   directory: string,

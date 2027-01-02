@@ -212,7 +212,14 @@ export async function removeStaleCookies(
     const domain = normalizeCookieDomain(existing.domain) ?? ''
     const urls = [...new Set(cookieRemovalUrls(existing.domain, existing.path, existing.secure))]
     if (urls.length === 0) {
-      cookieRemovals.push({ domain, removal: Promise.resolve(false) })
+      // The removal URL cannot be built safely for this stale cookie (for
+      // example a path with `?`/`#`). Keep it instead of failing and rolling
+      // back every import because of one untouchable stale cookie.
+      kept += 1
+      Logger.warn(
+        `[SiteSessionImporter] A stale cookie of "${host}" was kept because its path ` +
+          `cannot be targeted safely.`
+      )
       continue
     }
     cookieRemovals.push({

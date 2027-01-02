@@ -32,11 +32,36 @@ export function inferSendLikeControl(el: Element): boolean {
     el.getAttribute('data-test-id') ||
     ''
   ).toLowerCase()
-  const text = String((el as HTMLElement).innerText || el.textContent || '')
-    .replaceAll(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120)
-    .toLowerCase()
+  // Never read the user's draft as a send signal: a composer (or any wrapper
+  // around one) whose text contains "send"/"submit" is still an input.
+  let text = ''
+  try {
+    const tagName = (el.tagName || '').toLowerCase()
+    const inputType = tagName === 'input' ? (el.getAttribute('type') || '').toLowerCase() : ''
+    const contentEditableAttr = el.getAttribute('contenteditable')
+    const isTextEntrySelf =
+      tagName === 'textarea' ||
+      (tagName === 'input' && inputType !== 'submit' && inputType !== 'button') ||
+      (contentEditableAttr !== null && contentEditableAttr.toLowerCase() !== 'false') ||
+      el.getAttribute('role') === 'textbox' ||
+      el.getAttribute('role') === 'searchbox'
+    const containsTextEntry =
+      typeof el.querySelector === 'function' &&
+      Boolean(
+        el.querySelector(
+          'textarea, input, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"]'
+        )
+      )
+    if (!isTextEntrySelf && !containsTextEntry) {
+      text = String((el as HTMLElement).innerText || el.textContent || '')
+        .replaceAll(/\s+/g, ' ')
+        .trim()
+        .slice(0, 120)
+        .toLowerCase()
+    }
+  } catch {
+    text = ''
+  }
   const cls =
     el instanceof HTMLElement && typeof el.className === 'string' ? el.className.toLowerCase() : ''
   const voiceSignals = [al, title, tid, text, cls].join(' ')
@@ -53,9 +78,15 @@ export function getElementInfo(el: PickerElement): PickerElementInfo {
   const tag = el.tagName.toLowerCase()
   const role = el.getAttribute('role')
   const type = el.getAttribute('type')
+  const normalizedType = (type || '').toLowerCase()
   const isContentEditable = isElementContentEditable(el)
+  const isTextEntryShape =
+    tag === 'textarea' ||
+    (tag === 'input' &&
+      ['', 'text', 'search', 'email', 'url', 'tel', 'number'].includes(normalizedType)) ||
+    (tag !== 'button' && role !== 'button' && (role === 'textbox' || isContentEditable))
 
-  if (inferSendLikeControl(el)) {
+  if (!isTextEntryShape && inferSendLikeControl(el)) {
     return {
       category: 'button',
       labelEN: 'Send Button',
@@ -82,7 +113,7 @@ export function getElementInfo(el: PickerElement): PickerElementInfo {
     .toLowerCase()
   const VOICE_CONTROL_REGEX =
     /(^|\s|-|_)(mikrofon|sesli|dikte|konuş|konus|mic|microphone|dictate|dictation|voice|speak|speech|talk|record|recording|transcribe|transcription|audio)(\s|-|_|$)/i
-  if (hasDictationAttr || VOICE_CONTROL_REGEX.test(voiceSignals)) {
+  if (!isTextEntryShape && (hasDictationAttr || VOICE_CONTROL_REGEX.test(voiceSignals))) {
     return {
       category: 'unknown',
       labelEN: 'Voice / Dictation Button',
@@ -100,19 +131,24 @@ export function getElementInfo(el: PickerElement): PickerElementInfo {
   let hintKey: string | undefined
 
   if (tag === 'input') {
-    if (type === 'text' || type === 'search' || !type) {
+    if (normalizedType === 'text' || normalizedType === 'search' || !normalizedType) {
       category = 'input'
       labelEN = 'Text Input'
       labelKey = 'picker_el_input'
       confidence = 'high'
       hintKey = 'picker_hint_input_correct'
-    } else if (type === 'submit' || type === 'button') {
+    } else if (normalizedType === 'submit' || normalizedType === 'button') {
       category = 'button'
       labelEN = 'Submit Button'
       labelKey = 'picker_el_submit'
       confidence = 'high'
       hintKey = 'picker_hint_submit_correct'
-    } else {
+    } else if (
+      normalizedType === 'email' ||
+      normalizedType === 'url' ||
+      normalizedType === 'tel' ||
+      normalizedType === 'number'
+    ) {
       category = 'input'
       labelEN = 'Input Field'
       labelKey = 'picker_el_input_field'

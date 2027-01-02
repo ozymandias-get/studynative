@@ -36,7 +36,7 @@ export function buildPickerTargetingBlock(): string {
                 var tag = (node.tagName || '').toLowerCase();
                 if (tag === 'button' || tag === 'a') return true;
                 if (tag === 'input') {
-                    var t = (node.getAttribute && node.getAttribute('type')) || '';
+                    var t = ((node.getAttribute && node.getAttribute('type')) || '').toLowerCase();
                     if (t === 'submit' || t === 'button') return true;
                 }
                 if (node.getAttribute && node.getAttribute('role') === 'button') return true;

@@ -111,30 +111,50 @@ const SAME_SITE_VALUES: ReadonlySet<string> = new Set([
 /**
  * The largest number of cookies one packet may carry.
  *
- * The bridge already bounds the request body, but a body of small cookies can
- * still carry thousands of entries and multiply the work of every layer after
- * parsing. A single site never needs more than this many cookies.
+ * The bridge already bounds the request body (512 KB). A shared site domain
+ * (for example `.google.com`) can hold well over 500 cookies in a real browser
+ * profile, so this bound stays above realistic jars while still limiting a
+ * packet of tiny cookies; the body limit remains the hard memory bound.
  */
-const MAX_COOKIES_PER_PACKET = 500
+const MAX_COOKIES_PER_PACKET = 5000
 
-/** Control characters, whitespace and separators forbidden in a cookie name. */
-const INVALID_COOKIE_NAME_PATTERN = /[\x00-\x20\x7f=;,\[\]]/
+/**
+ * CTLs and the delimiters Chromium's ParsedCookie::IsValidCookieName rejects.
+ * Spaces, commas and brackets are legal cookie-name octets.
+ */
+const INVALID_COOKIE_NAME_PATTERN = /[\x00-\x1f\x7f;=]/
 /** Control characters and separators forbidden in a cookie value. */
 const INVALID_COOKIE_VALUE_PATTERN = /[\x00-\x1f\x7f;]/
+
+/**
+ * Whether an empty cookie name is unambiguous.
+ *
+ * Chromium accepts an empty name for a non-empty `=value` cookie, but an
+ * empty name whose value is empty or contains `=` cannot be told apart from a
+ * malformed pair safely. The payload builder trims the name, so a name that is
+ * blank after trimming follows the same rule.
+ */
+function hasValidCookieNameAndValue(name: string, value: string): boolean {
+  if (INVALID_COOKIE_NAME_PATTERN.test(name)) return false
+  if (name.trim().length > 0) return true
+  return value.length > 0 && !value.includes('=')
+}
 
 /** A cookie of the shape the extension sends. */
 function isBrowserCookie(value: unknown): value is ChromeExtensionCookie {
   if (typeof value !== 'object' || value === null) return false
   const cookie = value as Partial<ChromeExtensionCookie>
   if (typeof cookie.name !== 'string' || typeof cookie.value !== 'string') return false
-  if (cookie.name.length === 0 || INVALID_COOKIE_NAME_PATTERN.test(cookie.name)) return false
+  if (!hasValidCookieNameAndValue(cookie.name, cookie.value)) return false
   if (INVALID_COOKIE_VALUE_PATTERN.test(cookie.value)) return false
   if (typeof cookie.domain !== 'string' || normalizeCookieDomain(cookie.domain) === null) {
     return false
   }
   if (
     cookie.path !== undefined &&
-    (typeof cookie.path !== 'string' || !cookie.path.startsWith('/'))
+    (typeof cookie.path !== 'string' ||
+      !cookie.path.startsWith('/') ||
+      /[\x00-\x1f\x7f?#]/.test(cookie.path))
   ) {
     return false
   }
@@ -147,6 +167,9 @@ function isBrowserCookie(value: unknown): value is ChromeExtensionCookie {
     return false
   }
   if (cookie.sameSite !== undefined && !SAME_SITE_VALUES.has(cookie.sameSite)) return false
+  // SameSite=None cookies must carry Secure; Electron refuses the write and
+  // the import would roll back the whole packet otherwise.
+  if (cookie.sameSite === 'no_restriction' && cookie.secure !== true) return false
   return true
 }
 

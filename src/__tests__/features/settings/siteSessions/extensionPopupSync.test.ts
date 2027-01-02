@@ -14,6 +14,10 @@ interface PopupOptions {
   stored?: Record<string, unknown>
   /** Holds every response until `resolvePending` is called. */
   deferred?: boolean
+  /** Makes `chrome.runtime.sendMessage` throw synchronously. */
+  sendThrows?: boolean
+  /** Overrides whether the host permission currently counts as granted. */
+  permissionsGranted?: () => boolean
 }
 
 async function popup(options: PopupOptions = {}) {
@@ -24,8 +28,13 @@ async function popup(options: PopupOptions = {}) {
     ...options.stored
   })
   const pending: Array<() => void> = []
+  const storageChangeListeners: Array<
+    (changes: Record<string, unknown>, areaName: string) => void
+  > = []
+  const permissionRemovedListeners: Array<() => void> = []
   const sendMessage = vi.fn(
     (message: Record<string, unknown>, callback: (value: unknown) => void) => {
+      if (options.sendThrows) throw new Error('extension context invalidated')
       const respond = () => {
         const response =
           typeof options.response === 'function'
@@ -40,9 +49,21 @@ async function popup(options: PopupOptions = {}) {
   await loadSidePanel({
     html,
     chrome: {
-      storage: { local: area, session: area },
+      storage: {
+        local: area,
+        session: area,
+        onChanged: {
+          addListener: (fn: (changes: Record<string, unknown>, areaName: string) => void) => {
+            storageChangeListeners.push(fn)
+          }
+        }
+      },
       runtime: { sendMessage, lastError: options.lastError },
-      permissions: { contains: async () => true }
+      permissions: {
+        contains: async () => (options.permissionsGranted ? options.permissionsGranted() : true),
+        onRemoved: { addListener: (fn: () => void) => permissionRemovedListeners.push(fn) },
+        onAdded: { addListener: () => {} }
+      }
     },
     waitForReady: async () => {
       await vi.waitFor(() =>
@@ -53,9 +74,16 @@ async function popup(options: PopupOptions = {}) {
   return {
     sendMessage,
     stored,
+    permissionRemovedListeners,
     resolvePending: () => {
       const responses = pending.splice(0, pending.length)
       for (const respond of responses) respond()
+    },
+    emitStorageChange: (
+      changes: Record<string, unknown>,
+      areaName: 'local' | 'session' = 'local'
+    ) => {
+      for (const fn of storageChangeListeners) fn(changes, areaName)
     }
   }
 }
@@ -279,11 +307,14 @@ describe('the profile name form', () => {
     expect(feedback.textContent).toBe('Profil adı kaydedilemedi.')
     expect(feedback.dataset.state).toBe('error')
   })
+})
 
-  it('refreshes the single-site transfer list after pairing', async () => {
+describe('manual transfer controls', () => {
+  it('refreshes the single-site transfer list after pairing and keeps the all-sites option', async () => {
     const { stored } = await popup()
     const select = document.getElementById('site-select') as HTMLSelectElement
-    expect([...select.options].map((option) => option.value)).toEqual(['claude'])
+    expect([...select.options].map((option) => option.value)).toEqual(['', 'claude'])
+    expect(select.options[0].textContent).toBe('Etkin tüm siteler')
 
     stored.knownTargets = [
       { siteId: 'claude', cookieDomains: ['.claude.ai'] },
@@ -292,8 +323,242 @@ describe('the profile name form', () => {
     document.dispatchEvent(new CustomEvent('studynative:paired'))
 
     await vi.waitFor(() =>
-      expect([...select.options].map((option) => option.value)).toEqual(['claude', 'chatgpt'])
+      expect([...select.options].map((option) => option.value)).toEqual(['', 'claude', 'chatgpt'])
     )
+  })
+
+  it('transfers every active site when the all-sites option is selected', async () => {
+    const { sendMessage } = await popup({ response: { success: true, autoSync: true } })
+    const select = document.getElementById('site-select') as HTMLSelectElement
+    expect(select.value).toBe('')
+
+    document.getElementById('sync-btn')!.click()
+
+    const call = sendMessage.mock.calls.find(
+      ([message]) => (message as Record<string, unknown>).type === 'sync_now'
+    )
+    expect(call).toBeDefined()
+    expect((call?.[0] as Record<string, unknown>).targetId).toBeUndefined()
+    expect(document.getElementById('sync-feedback')?.textContent).toContain('Aktarım tamamlandı')
+  })
+
+  it('refreshes the transfer site list when the target environment changes', async () => {
+    let storedTargets: Record<string, unknown> | undefined
+    const { stored } = await popup({
+      response: (message) => {
+        if (message.type === 'set_target_environment') {
+          if (storedTargets) {
+            storedTargets.knownTargets = [
+              { siteId: 'devsite', label: 'Dev Site', cookieDomains: ['.dev.example'] }
+            ]
+          }
+          return { success: true, environment: 'dev', paired: true, revoked: false }
+        }
+        return { success: true }
+      }
+    })
+    storedTargets = stored
+    const select = document.getElementById('site-select') as HTMLSelectElement
+    expect([...select.options].map((option) => option.value)).toEqual(['', 'claude'])
+
+    document.getElementById('env-dev-btn')!.click()
+
+    await vi.waitFor(() =>
+      expect([...select.options].map((option) => option.value)).toEqual(['', 'devsite'])
+    )
+    await vi.waitFor(() => expect(document.getElementById('sites')?.children.length).toBe(1))
+    expect(document.getElementById('env-badge')?.hidden).toBe(false)
+  })
+
+  it('re-enables the transfer button and reports a synchronous messaging failure', async () => {
+    const { sendMessage } = await popup({ sendThrows: true })
+    const syncBtn = document.getElementById('sync-btn') as HTMLButtonElement
+
+    syncBtn.click()
+
+    expect(sendMessage).toHaveBeenCalledTimes(1)
+    expect(syncBtn.disabled).toBe(false)
+    expect(document.getElementById('sync-feedback')?.textContent).toContain('Aktarım tamamlanamadı')
+  })
+
+  it('reports a revoked profile returned by a manual transfer', async () => {
+    await popup({ response: { success: false, result: 'revoked', autoSync: true } })
+
+    document.getElementById('sync-btn')!.click()
+
+    expect(document.getElementById('sync-feedback')?.textContent).toContain('kaldırıldı')
+  })
+
+  it('re-renders permissions when a host permission is removed', async () => {
+    let granted = true
+    const { permissionRemovedListeners } = await popup({
+      permissionsGranted: () => granted
+    })
+    expect(document.querySelector('#sites .grant')).toBeNull()
+
+    granted = false
+    for (const listener of permissionRemovedListeners) listener()
+
+    await vi.waitFor(() =>
+      expect(document.getElementById('status')?.textContent).toContain('izin gerekiyor')
+    )
+    expect(document.querySelector('#sites .grant')).not.toBeNull()
+  })
+})
+
+describe('storage updates and profile state sync', () => {
+  it('reflects a profile revoked by the background worker and restores the saved state when cleared', async () => {
+    const { stored, emitStorageChange } = await popup()
+    const banner = document.getElementById('profile-revoked') as HTMLElement
+    const state = document.getElementById('profile-state') as HTMLElement
+    expect(banner.hidden).toBe(true)
+
+    stored.profileRevoked = true
+    emitStorageChange({ profileRevoked: { newValue: true } }, 'local')
+    await vi.waitFor(() => expect(banner.hidden).toBe(false))
+    expect((document.getElementById('sync-btn') as HTMLButtonElement).disabled).toBe(true)
+    expect((document.getElementById('profile-name-btn') as HTMLButtonElement).disabled).toBe(true)
+    expect(state.textContent).toContain('kaldırıldı')
+
+    stored.profileRevoked = false
+    emitStorageChange({ profileRevoked: { newValue: false } }, 'local')
+    await vi.waitFor(() => expect(banner.hidden).toBe(true))
+    expect((document.getElementById('profile-name-btn') as HTMLButtonElement).disabled).toBe(false)
+    expect(state.textContent).toBe('Kaydedildi')
+    expect(state.dataset.saved).toBe('true')
+  })
+
+  it('restores the saved profile state when switching to an environment without a revoked profile', async () => {
+    await popup({
+      stored: { profileRevoked: true },
+      response: (message) =>
+        message.type === 'set_target_environment'
+          ? { success: true, environment: 'dev', paired: true, revoked: false }
+          : { success: true }
+    })
+    expect(document.getElementById('profile-state')?.textContent).toContain('kaldırıldı')
+
+    document.getElementById('env-dev-btn')!.click()
+
+    await vi.waitFor(() => expect(document.getElementById('profile-revoked')?.hidden).toBe(true))
+    expect(document.getElementById('profile-state')?.textContent).toBe('Kaydedildi')
+  })
+
+  it('re-renders the site list and transfer selector when the worker updates its targets', async () => {
+    const { stored, emitStorageChange } = await popup()
+    stored.knownTargets = [
+      { siteId: 'claude', cookieDomains: ['.claude.ai'] },
+      { siteId: 'chatgpt', cookieDomains: ['.chatgpt.com'] }
+    ]
+    emitStorageChange({ knownTargets: { newValue: stored.knownTargets } }, 'session')
+
+    await vi.waitFor(() => expect(document.getElementById('sites')?.children.length).toBe(2))
+    await vi.waitFor(() =>
+      expect(
+        [...(document.getElementById('site-select') as HTMLSelectElement).options].map(
+          (option) => option.value
+        )
+      ).toEqual(['', 'claude', 'chatgpt'])
+    )
+  })
+
+  it('shows a sanitized profile name without bidi control characters', async () => {
+    await popup({ stored: { profileName: 'Old\u202E Chrome\u0000' } })
+
+    expect(document.getElementById('profile-label')?.textContent).toContain('Old Chrome')
+    expect(document.getElementById('profile-label')?.textContent).not.toContain('\u202E')
+    expect((document.getElementById('profile-name-input') as HTMLInputElement).value).toBe(
+      'Old Chrome'
+    )
+    expect(document.title).not.toContain('\u202E')
+  })
+
+  it('uses the verified session pairing code when the local copy is missing', async () => {
+    const local = createSidePanelStorage({
+      autoSync: true,
+      profileName: 'Old Chrome',
+      targetEnvironment: 'prod',
+      knownTargets: [{ siteId: 'claude', cookieDomains: ['.claude.ai'] }]
+    })
+    const session = createSidePanelStorage({
+      targetEnvironment: 'prod',
+      bridgeSecret: 'c'.repeat(64),
+      knownTargets: [{ siteId: 'claude', cookieDomains: ['.claude.ai'] }]
+    })
+    await loadSidePanel({
+      html,
+      chrome: {
+        storage: { local: local.area, session: session.area },
+        runtime: { sendMessage: vi.fn() },
+        permissions: { contains: async () => true }
+      },
+      waitForReady: async () => {
+        await vi.waitFor(() =>
+          expect(document.getElementById('status')?.textContent).toContain('izin verilmiş')
+        )
+      }
+    })
+
+    expect(document.getElementById('settings-drawer')?.hidden).toBe(true)
+    expect(document.getElementById('pair-state')?.textContent).toBe('Eşleştirildi')
+  })
+
+  it('submits the pairing code with Enter', async () => {
+    const { sendMessage } = await popup({
+      response: (message) =>
+        message.type === 'pair'
+          ? { success: true, result: 'partial', settingsSaved: true }
+          : { success: true }
+    })
+    const input = document.getElementById('pairing-code-input') as HTMLInputElement
+    input.value = 'a'.repeat(64)
+
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    )
+
+    await vi.waitFor(() =>
+      expect(
+        sendMessage.mock.calls.some(
+          ([message]) =>
+            (message as Record<string, unknown>).type === 'pair' &&
+            (message as Record<string, unknown>).secret === 'a'.repeat(64)
+        )
+      ).toBe(true)
+    )
+  })
+
+  it('still renders the panel when reading the automatic sync preference fails', async () => {
+    const { area } = createSidePanelStorage({
+      autoSync: true,
+      profileName: 'Old Chrome',
+      bridgeSecret: 'a'.repeat(64),
+      knownTargets: [{ siteId: 'claude', cookieDomains: ['.claude.ai'] }]
+    })
+    const failingArea = {
+      get: async (keys: string | string[]) => {
+        const list = Array.isArray(keys) ? keys : [keys]
+        if (list.length === 1 && list[0] === 'autoSync') throw new Error('storage unavailable')
+        return area.get(keys)
+      },
+      set: (values: Record<string, unknown>) => area.set(values)
+    }
+    await loadSidePanel({
+      html,
+      chrome: {
+        storage: { local: failingArea, session: area },
+        runtime: { sendMessage: vi.fn() },
+        permissions: { contains: async () => true }
+      },
+      waitForReady: async () => {
+        await vi.waitFor(() =>
+          expect(document.getElementById('status')?.textContent).toContain('izin verilmiş')
+        )
+      }
+    })
+
+    expect(document.getElementById('sites')?.children.length).toBe(1)
+    expect((document.getElementById('auto-sync') as HTMLInputElement).checked).toBe(true)
   })
 
   it('keeps the persisted name when the rename cannot be saved', async () => {

@@ -724,8 +724,11 @@ The extension is installed separately and paired by pasting the code from
 Settings into its side panel. The code is the HMAC secret; it is stored in
 `chrome.storage.local` and never served over HTTP. The extension pushes a
 packet only when something changed, so the app learns that it is alive from
-the requests themselves: a request from the pinned extension origin marks the
-bridge as connected, and a valid signature marks it as paired.
+the requests themselves. An unsigned request from the pinned extension origin
+(including the health probe) only proves the caller can reach the bridge; it
+never marks the bridge as connected or paired. Only a request whose HMAC
+signature verifies against the pairing secret marks the profile as connected
+and paired and may register it.
 
 A Chrome profile is a separate extension storage, so the same folder can be
 loaded in several profiles. Each copy generates a profile id, carries it (and

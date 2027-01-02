@@ -26,10 +26,12 @@ export interface NativeMessagingExtensionProfile {
 export interface NativeMessagingExtensionInfo {
   status: NativeMessagingConnectionStatus
   /**
-   * Which app this bridge belongs to.
+   * Which app environment this bridge belongs to.
    *
-   * The settings page uses it to name the build the user has to load: the
-   * development app only talks to its own development extension.
+   * The settings page uses it to name the environment the extension is
+   * targeting. Both environments use the same unified extension and pinned
+   * origin; the port range, separate pairing codes and the environment header
+   * keep their bridges and sessions apart.
    */
   environment: StudyNativeEnvironment
   /**

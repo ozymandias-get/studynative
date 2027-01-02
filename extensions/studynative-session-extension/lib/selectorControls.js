@@ -40,6 +40,8 @@ const SELECTOR_TEXTS = {
   unknownField: 'Bu site bu alanı desteklemiyor.',
   permissionDeclined: 'İzin verilmedi. Seçim başlatılamadı.',
   cannotInject: 'Bu sayfaya erişilemedi. Sayfayı yenileyip tekrar deneyin.',
+  tabChanged: 'Aktif sekme değişti. Seçim başlatılmadı; sekmeyi kontrol edip yeniden deneyin.',
+  pageChanged: 'Sayfa seçim sırasında değişti. Seçimi yeniden başlatın.',
   startedInput: 'Seçim modu açıldı: Mesaj giriş alanı. Sayfada elementi seçin; ESC ile iptal edin.',
   startedButton: 'Seçim modu açıldı: Gönderme butonu. Sayfada elementi seçin; ESC ile iptal edin.',
   startedPair:
@@ -56,7 +58,9 @@ const SELECTOR_TEXTS = {
     'Otomatik tespit açıldı: mesaj alanı ve gönderme butonu sayfadan aranıyor. Bulunamazsa manuel seçim sunulur.',
   autoInputOnly: 'Mesaj alanı bulundu. Gönderme butonu için manuel seçim gerekiyor.',
   learnStarted:
-    'Öğrenme açıldı: bu sekmede normal şekilde mesaj yazıp gönderin. Yalnızca element kimliği öğrenilir; mesaj içeriği okunmaz.'
+    'Öğrenme açıldı: bu sekmede normal şekilde mesaj yazıp gönderin. Yalnızca element kimliği öğrenilir; mesaj içeriği okunmaz.',
+  learnTimeout: 'Öğrenme süresi doldu. Normal kullanımda yeniden başlatabilirsiniz.',
+  learnStopped: 'Öğrenme oturumu tamamlanamadı. Normal kullanımda yeniden başlatabilirsiniz.'
 }
 
 function readActiveTab() {
@@ -217,6 +221,16 @@ async function initSelectorControls() {
   let isPickStartInFlight = false
   let isEmptyPermissionRequestInFlight = false
   let refreshRevision = 0
+  const activeSessionModes = new Map()
+
+  const rememberActiveSessionMode = (sessionId, mode) => {
+    if (!sessionId || !mode) return
+    activeSessionModes.set(sessionId, mode)
+    if (activeSessionModes.size > 8) {
+      const oldest = activeSessionModes.keys().next().value
+      if (oldest !== undefined) activeSessionModes.delete(oldest)
+    }
+  }
 
   const showFeedback = (text, tone) => {
     if (!feedback) return
@@ -320,13 +334,25 @@ async function initSelectorControls() {
   const renderActiveSession = (activeSession) => {
     if (!activeBanner || !activeText) return
     if (activeSession && activeSession.sessionId) {
-      const label =
-        activeSession.field === 'pair'
-          ? 'Tam kurulum (Giriş + Deneme yazımı + Gönder)'
-          : activeSession.field === 'button'
-            ? 'Gönderme butonu'
-            : 'Mesaj giriş alanı'
-      activeText.textContent = `Seçim modu aktif: ${label}. Sayfada adımları izleyin veya ESC ile iptal edin.`
+      const mode =
+        activeSession.mode === 'learning'
+          ? 'learn'
+          : activeSession.mode || activeSessionModes.get(activeSession.sessionId) || ''
+      if (mode === 'learn') {
+        activeText.textContent =
+          'Öğrenme modu aktif: bu sekmede normal şekilde mesaj yazıp gönderin. Durdurmak için sayfadaki öğrenme rozetindeki Durdur’a basın.'
+      } else if (mode === 'auto') {
+        activeText.textContent =
+          'Otomatik tespit açık: mesaj alanı ve gönder butonu sayfada aranıyor.'
+      } else {
+        const label =
+          activeSession.field === 'pair'
+            ? 'Tam kurulum (Giriş + Deneme yazımı + Gönder)'
+            : activeSession.field === 'button'
+              ? 'Gönderme butonu'
+              : 'Mesaj giriş alanı'
+        activeText.textContent = `Seçim modu aktif: ${label}. Sayfada adımları izleyin veya ESC ile iptal edin.`
+      }
       activeBanner.hidden = false
     } else {
       activeBanner.hidden = true
@@ -334,7 +360,6 @@ async function initSelectorControls() {
   }
 
   const renderOutcome = (lastOutcome, hostname, site) => {
-    hideNextStep()
     if (!lastOutcome || typeof lastOutcome !== 'object') return
     if (!hostname || !lastOutcome.hostname || lastOutcome.hostname !== hostname) return
     if (lastOutcome.state === 'cancelled') return
@@ -399,6 +424,13 @@ async function initSelectorControls() {
       showFeedback(SELECTOR_TEXTS.revoked, 'error')
     } else if (lastOutcome.state === 'rejected') {
       showFeedback(SELECTOR_TEXTS.rejected, 'error')
+    } else if (lastOutcome.state === 'failed' || lastOutcome.state === 'retryable') {
+      showFeedback(
+        lastOutcome.reason === 'timeout'
+          ? SELECTOR_TEXTS.learnTimeout
+          : SELECTOR_TEXTS.learnStopped,
+        'error'
+      )
     } else {
       showFeedback(SELECTOR_TEXTS.retry, 'error')
     }
@@ -463,6 +495,7 @@ async function initSelectorControls() {
     }
 
     // Determine empty/error states vs ready target cards
+    hideNextStep()
     if (currentConnection === 'unpaired') {
       if (targetsWrap) targetsWrap.hidden = true
       showEmptyState('Eşleştirme gerekli', SELECTOR_TEXTS.emptyUnpaired, 'Eşleştirmeyi Aç', () => {
@@ -572,19 +605,20 @@ async function initSelectorControls() {
         showFeedback(SELECTOR_TEXTS.unknownTab, 'error')
         return
       }
-      currentOriginScheme = activeTab ? originSchemeOfTabUrl(activeTab.url) : 'https'
-
+      const activeScheme = activeTab ? originSchemeOfTabUrl(activeTab.url) : 'https'
       const activeHost = activeTab ? hostnameOfTabUrl(activeTab.url) : null
-      // If the active tab (or the URL inside the same tab) changed since the
-      // last refresh, refresh first so we never request permissions or start
-      // a pick against stale host state.
-      if (activeId !== tabId || activeHost !== currentHost) {
+      const hostBeforePick = currentHost
+      // A pick started from a card of the previous tab must not silently run
+      // on whatever supported site the user switched to. Refresh the panel to
+      // the new tab and stop; the user can start the pick from its own card.
+      // An unavailable tab URL (activeTab before the host grant) is unknown,
+      // not a host mismatch.
+      if (activeId !== tabId || (activeHost !== null && activeHost !== currentHost)) {
         await refresh()
-        if (tabId !== activeId || currentConnection !== 'ok' || !currentSite) {
-          showFeedback(SELECTOR_TEXTS.retry, 'info')
-          return
-        }
+        showFeedback(SELECTOR_TEXTS.tabChanged, 'info')
+        return
       }
+      currentOriginScheme = activeScheme
 
       if (isCurrentPermissionGranted === false && currentHost) {
         try {
@@ -614,6 +648,20 @@ async function initSelectorControls() {
         field
       })
       if (response && response.success === true) {
+        const isTabChanged = tabId !== activeId
+        const isPageChanged =
+          !isTabChanged &&
+          ((activeHost !== null && currentHost !== activeHost) || currentHost !== hostBeforePick)
+        if (isTabChanged || isPageChanged) {
+          // The user moved to another tab or page while the worker answered.
+          // The session belongs to the old tab, so do not announce it here.
+          showFeedback(
+            isTabChanged ? SELECTOR_TEXTS.tabChanged : SELECTOR_TEXTS.pageChanged,
+            'info'
+          )
+          void refresh()
+          return
+        }
         showFeedback(
           learn
             ? SELECTOR_TEXTS.learnStarted
@@ -626,7 +674,9 @@ async function initSelectorControls() {
                   : SELECTOR_TEXTS.startedInput,
           'info'
         )
-        renderActiveSession({ sessionId: response.sessionId, field })
+        const mode = learn ? 'learn' : auto ? 'auto' : 'guided'
+        rememberActiveSessionMode(response.sessionId, mode)
+        renderActiveSession({ sessionId: response.sessionId, field, mode })
         return
       }
 
@@ -641,6 +691,8 @@ async function initSelectorControls() {
       else if (error === 'unsupported')
         showFeedback(SELECTOR_TEXTS.emptyUnsupportedVersion, 'error')
       else if (error === 'permission_missing') showFeedback(SELECTOR_TEXTS.emptyPermission, 'error')
+      else if (error === 'unreachable') showFeedback(SELECTOR_TEXTS.retry, 'error')
+      else if (error === 'target_changed') showFeedback(SELECTOR_TEXTS.pageChanged, 'error')
       else {
         showFeedback(SELECTOR_TEXTS.cannotInject, 'error')
         if (response && typeof response.detail === 'string' && response.detail) {
@@ -680,6 +732,12 @@ async function initSelectorControls() {
     document.addEventListener('studynative:paired', () => {
       void refresh()
     })
+    document.addEventListener('studynative:environment-changed', () => {
+      clearFeedback()
+      setTechPreview('')
+      hideNextStep()
+      void refresh()
+    })
   }
 
   if (chrome.tabs && chrome.tabs.onActivated) {
@@ -697,6 +755,31 @@ async function initSelectorControls() {
   if (chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((message) => {
       if (message && message.type === 'selector_outcome') void refresh()
+    })
+  }
+  if (chrome.permissions) {
+    if (chrome.permissions.onRemoved && chrome.permissions.onRemoved.addListener) {
+      chrome.permissions.onRemoved.addListener(() => {
+        void refresh()
+      })
+    }
+    if (chrome.permissions.onAdded && chrome.permissions.onAdded.addListener) {
+      chrome.permissions.onAdded.addListener(() => {
+        void refresh()
+      })
+    }
+  }
+  const selectorStorageChanges = chrome.storage && chrome.storage.onChanged
+  if (selectorStorageChanges && selectorStorageChanges.addListener) {
+    selectorStorageChanges.addListener((changes, areaName) => {
+      if (!changes || areaName !== 'local') return
+      if (
+        Object.prototype.hasOwnProperty.call(changes, 'profileRevoked') ||
+        Object.prototype.hasOwnProperty.call(changes, 'profileRevokedDev') ||
+        Object.prototype.hasOwnProperty.call(changes, 'targetEnvironment')
+      ) {
+        void refresh()
+      }
     })
   }
 

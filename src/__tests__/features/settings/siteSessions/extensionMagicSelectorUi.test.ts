@@ -77,6 +77,7 @@ async function setupSidePanel(options: PanelSetupOptions = {}) {
   })
   const tabListeners: Array<() => void> = []
   const runtimeListeners: Array<(msg: unknown) => void> = []
+  const permissionRemovedListeners: Array<() => void> = []
 
   await loadSidePanel({
     html: sidepanelHtml,
@@ -102,7 +103,9 @@ async function setupSidePanel(options: PanelSetupOptions = {}) {
       },
       permissions: {
         contains: async () => true,
-        request: permissionsRequest
+        request: permissionsRequest,
+        onRemoved: { addListener: (fn: () => void) => permissionRemovedListeners.push(fn) },
+        onAdded: { addListener: () => {} }
       }
     },
     waitForReady: async () => {
@@ -114,7 +117,13 @@ async function setupSidePanel(options: PanelSetupOptions = {}) {
     }
   })
 
-  return { sendMessage, permissionsRequest, tabListeners, runtimeListeners }
+  return {
+    sendMessage,
+    permissionsRequest,
+    tabListeners,
+    runtimeListeners,
+    permissionRemovedListeners
+  }
 }
 
 describe('Side Panel Magic Selector UI & state consistency', () => {
@@ -285,6 +294,239 @@ describe('Side Panel Magic Selector UI & state consistency', () => {
     expect(
       sendMessage.mock.calls.some(([m]) => (m as { type: string }).type === 'selector_start')
     ).toBe(false)
+  })
+
+  it('does not start a pick on a different supported site when the tab changes before click', async () => {
+    let activeTab = 10
+    const siteState = (host: string, displayName: string) => ({
+      connection: 'ok',
+      supported: 'selectors',
+      host,
+      permission: true,
+      site: {
+        siteId: host,
+        displayName,
+        hostname: host,
+        fields: ['input', 'button'],
+        status: { input: 'missing', button: 'missing' }
+      }
+    })
+    const { sendMessage, permissionsRequest } = await setupSidePanel({
+      activeTabId: () => activeTab,
+      selectorState: (tabId) =>
+        tabId === 10 ? siteState('chatgpt.com', 'ChatGPT') : siteState('claude.ai', 'Claude')
+    })
+
+    activeTab = 20
+    document.getElementById('pick-input-btn')!.click()
+
+    await vi.waitFor(() =>
+      expect(document.getElementById('selector-feedback')?.textContent).toContain(
+        'Aktif sekme değişti'
+      )
+    )
+    expect(
+      sendMessage.mock.calls.some(([m]) => (m as { type: string }).type === 'selector_start')
+    ).toBe(false)
+    expect(permissionsRequest).not.toHaveBeenCalled()
+  })
+
+  it('starts a pick when the active tab URL is unavailable', async () => {
+    const { sendMessage } = await setupSidePanel({
+      onMessage: (message) =>
+        message.type === 'selector_start'
+          ? { success: true, sessionId: 'sess-no-url', field: 'input' }
+          : { success: true }
+    })
+
+    document.getElementById('pick-input-btn')!.click()
+
+    await vi.waitFor(() =>
+      expect(
+        sendMessage.mock.calls.some(
+          ([message]) =>
+            (message as { type: string }).type === 'selector_start' &&
+            (message as { tabId: number }).tabId === 10
+        )
+      ).toBe(true)
+    )
+    await vi.waitFor(() =>
+      expect(document.getElementById('selector-active-banner')?.hidden).toBe(false)
+    )
+  })
+
+  it('reports an unreachable bridge as a connection problem, not a page access problem', async () => {
+    await setupSidePanel({
+      onMessage: (message) =>
+        message.type === 'selector_start'
+          ? { success: false, error: 'unreachable' }
+          : { success: true }
+    })
+
+    document.getElementById('pick-input-btn')!.click()
+
+    await vi.waitFor(() =>
+      expect(document.getElementById('selector-feedback')?.textContent).toContain(
+        'bağlantısı kurulamadı'
+      )
+    )
+    expect(document.getElementById('selector-feedback')?.textContent).not.toContain(
+      'sayfaya erişilemedi'
+    )
+  })
+
+  it('refreshes the selector state after the target environment changes', async () => {
+    let connection = 'ok'
+    const { sendMessage } = await setupSidePanel({
+      stored: { targetEnvironment: 'prod' },
+      onMessage: (message) => {
+        if (message.type === 'set_target_environment') {
+          connection = 'unpaired'
+          return { success: true, environment: 'dev', paired: false, revoked: false }
+        }
+        return { success: true }
+      },
+      selectorState: () =>
+        connection === 'ok'
+          ? {
+              connection: 'ok',
+              supported: 'selectors',
+              host: 'chatgpt.com',
+              permission: true,
+              site: {
+                siteId: 'chatgpt',
+                displayName: 'ChatGPT',
+                hostname: 'chatgpt.com',
+                fields: ['input', 'button'],
+                status: { input: 'missing', button: 'missing' }
+              }
+            }
+          : { connection: 'unpaired', supported: 'selectors', site: null }
+    })
+    const selectorStateCalls = () =>
+      sendMessage.mock.calls.filter(
+        ([message]) => (message as { type: string }).type === 'selector_state'
+      ).length
+    const callsBefore = selectorStateCalls()
+
+    document.getElementById('env-dev-btn')!.click()
+
+    await vi.waitFor(() =>
+      expect(document.getElementById('selector-empty-desc')?.textContent).toContain('eşleştir')
+    )
+    expect(selectorStateCalls()).toBeGreaterThan(callsBefore)
+  })
+
+  it('hides the next-step card when the site state needs a permission', async () => {
+    let permission = true
+    const { tabListeners } = await setupSidePanel({
+      selectorState: () => ({
+        connection: 'ok',
+        supported: 'selectors',
+        host: 'chatgpt.com',
+        permission,
+        site: {
+          siteId: 'chatgpt',
+          displayName: 'ChatGPT',
+          hostname: 'chatgpt.com',
+          fields: ['input', 'button'],
+          status: { input: 'ready', button: 'missing' }
+        },
+        lastOutcome: {
+          state: 'saved',
+          hostname: 'chatgpt.com',
+          field: 'input',
+          selector: '#prompt-textarea'
+        }
+      })
+    })
+    expect(document.getElementById('selector-next-step')?.hidden).toBe(false)
+
+    permission = false
+    tabListeners[0]()
+
+    await vi.waitFor(() => expect(document.getElementById('selector-next-step')?.hidden).toBe(true))
+    expect(document.getElementById('selector-empty-title')?.textContent).toBe('İzin gerekli')
+  })
+
+  it('refreshes the selector state when a host permission is removed', async () => {
+    let permission = true
+    const { permissionRemovedListeners } = await setupSidePanel({
+      selectorState: () => ({
+        connection: 'ok',
+        supported: 'selectors',
+        host: 'chatgpt.com',
+        permission,
+        site: {
+          siteId: 'chatgpt',
+          displayName: 'ChatGPT',
+          hostname: 'chatgpt.com',
+          fields: ['input', 'button'],
+          status: { input: 'missing', button: 'missing' }
+        }
+      })
+    })
+    expect(document.getElementById('selector-targets')?.hidden).toBe(false)
+
+    permission = false
+    for (const listener of permissionRemovedListeners) listener()
+
+    await vi.waitFor(() =>
+      expect(document.getElementById('selector-empty-title')?.textContent).toBe('İzin gerekli')
+    )
+  })
+
+  it('reports a stopped learning session without calling it a connection failure', async () => {
+    await setupSidePanel({
+      selectorState: {
+        connection: 'ok',
+        supported: 'selectors',
+        host: 'chatgpt.com',
+        permission: true,
+        site: {
+          siteId: 'chatgpt',
+          displayName: 'ChatGPT',
+          hostname: 'chatgpt.com',
+          fields: ['input', 'button'],
+          status: { input: 'ready', button: 'ready' }
+        },
+        lastOutcome: {
+          state: 'failed',
+          hostname: 'chatgpt.com',
+          field: 'pair',
+          reason: 'timeout'
+        }
+      }
+    })
+
+    const feedback = document.getElementById('selector-feedback')?.textContent ?? ''
+    expect(feedback).toContain('Öğrenme süresi doldu')
+    expect(feedback).not.toContain('bağlantısı kurulamadı')
+  })
+
+  it('labels learning mode correctly in the active session banner', async () => {
+    const { sendMessage } = await setupSidePanel({
+      onMessage: (message) =>
+        message.type === 'selector_learn'
+          ? { success: true, sessionId: 'learn-1' }
+          : { success: true }
+    })
+
+    document.getElementById('learn-normal-btn')!.click()
+
+    await vi.waitFor(() =>
+      expect(document.getElementById('selector-active-banner')?.hidden).toBe(false)
+    )
+    const bannerText = document.getElementById('selector-active-text')?.textContent ?? ''
+    expect(bannerText).toContain('Öğrenme modu')
+    expect(bannerText).not.toContain('Tam kurulum')
+    expect(
+      sendMessage.mock.calls.some(
+        ([message]) =>
+          (message as { type: string }).type === 'selector_learn' &&
+          (message as { tabId: number }).tabId === 10
+      )
+    ).toBe(true)
   })
 })
 

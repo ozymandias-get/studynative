@@ -74,6 +74,7 @@ function initNavigation() {
   }
   tabSelector.addEventListener('keydown', handleKey)
   tabSessions.addEventListener('keydown', handleKey)
+  activate('selector')
 }
 
 function applyEnvironmentIndicator(env) {
@@ -198,10 +199,13 @@ async function initProfileControls() {
   }
   const readRevoked = async () => {
     try {
-      const env = await readTargetEnvironment()
-      const key = env === 'dev' ? 'profileRevokedDev' : 'profileRevoked'
-      const stored = await chrome.storage.local.get([key])
-      return stored[key] === true
+      const stored = await chrome.storage.local.get([
+        'targetEnvironment',
+        'profileRevoked',
+        'profileRevokedDev'
+      ])
+      const key = stored?.targetEnvironment === 'dev' ? 'profileRevokedDev' : 'profileRevoked'
+      return stored?.[key] === true
     } catch {
       return false
     }
@@ -209,6 +213,8 @@ async function initProfileControls() {
 
   let storedName = await readStoredName()
   let hasStoredName = storedName !== DEFAULT_PROFILE_NAME
+  let isRevoked = false
+  let isSavingName = false
   input.value = storedName
   applyProfileLabel(storedName)
   if (state) {
@@ -217,14 +223,20 @@ async function initProfileControls() {
   }
 
   const applyRevokedState = (revoked) => {
-    if (revokedBanner) revokedBanner.hidden = !revoked
-    if (syncButton) syncButton.disabled = revoked
-    if (autoCheckbox) autoCheckbox.disabled = revoked
-    if (input) input.disabled = revoked
-    if (button) button.disabled = revoked
-    if (revoked && state) {
-      state.textContent = "StudyNative'den kaldırıldı"
-      state.dataset.saved = 'false'
+    isRevoked = revoked === true
+    if (revokedBanner) revokedBanner.hidden = !isRevoked
+    if (syncButton) syncButton.disabled = isRevoked
+    if (autoCheckbox) autoCheckbox.disabled = isRevoked
+    if (input) input.disabled = isRevoked
+    if (button) button.disabled = isRevoked || isSavingName
+    if (state) {
+      if (isRevoked) {
+        state.textContent = "StudyNative'den kaldırıldı"
+        state.dataset.saved = 'false'
+      } else {
+        state.textContent = hasStoredName ? 'Kaydedildi' : 'Kaydedilmedi'
+        state.dataset.saved = hasStoredName ? 'true' : 'false'
+      }
     }
   }
   applyRevokedState(await readRevoked())
@@ -239,7 +251,8 @@ async function initProfileControls() {
     // An empty field is a real choice: it clears the custom name and the app
     // falls back to the automatic numbered name.
     const name = normalizeProfileName(input.value)
-    if (button.disabled) return
+    if (button.disabled || isSavingName || isRevoked) return
+    isSavingName = true
     button.disabled = true
     new Promise((resolve) => {
       chrome.runtime.sendMessage({ type: 'set_profile_name', name }, (response) => {
@@ -247,15 +260,18 @@ async function initProfileControls() {
       })
     })
       .then(async (response) => {
-        button.disabled = false
+        isSavingName = false
+        button.disabled = isRevoked
         if (response && response.success) {
           storedName = normalizeProfileName(response.profileName) || (await readStoredName())
           hasStoredName = storedName !== DEFAULT_PROFILE_NAME
           input.value = storedName
           applyProfileLabel(storedName)
-          if (state) {
-            state.textContent = 'Kaydedildi'
-            state.dataset.saved = 'true'
+          if (isRevoked) {
+            applyRevokedState(true)
+          } else if (state) {
+            state.textContent = hasStoredName ? 'Kaydedildi' : 'Kaydedilmedi'
+            state.dataset.saved = hasStoredName ? 'true' : 'false'
           }
           showFeedback('Profil adı kaydedildi.', true)
           return
@@ -277,14 +293,15 @@ async function initProfileControls() {
           return
         }
         applyProfileLabel(storedName)
-        if (state) {
+        if (state && !isRevoked) {
           state.textContent = hasStoredName ? 'Kaydedildi' : 'Kaydedilmedi'
           state.dataset.saved = hasStoredName ? 'true' : 'false'
         }
         showFeedback('Profil adı kaydedilemedi.', false)
       })
       .catch((error) => {
-        button.disabled = false
+        isSavingName = false
+        button.disabled = isRevoked
         applyProfileLabel(storedName)
         console.warn(
           '[StudyNative Panel] The profile name could not be saved:',
@@ -306,15 +323,13 @@ async function initProfileControls() {
   // has to reflect that without a reload.
   document.addEventListener('studynative:paired', () => {
     void (async () => {
-      applyRevokedState(await readRevoked())
+      const revoked = await readRevoked()
       storedName = await readStoredName()
       storedName = storedName || DEFAULT_PROFILE_NAME
+      hasStoredName = storedName !== DEFAULT_PROFILE_NAME
       input.value = storedName
       applyProfileLabel(storedName)
-      if (state) {
-        state.textContent = storedName !== DEFAULT_PROFILE_NAME ? 'Kaydedildi' : 'Kaydedilmedi'
-        state.dataset.saved = storedName !== DEFAULT_PROFILE_NAME ? 'true' : 'false'
-      }
+      applyRevokedState(revoked)
       // Pairing feedback belongs to the pairing form; overwriting the profile
       // feedback here hid real warnings such as settingsSaved:false or
       // notSelected with a misleading success message.
@@ -324,6 +339,32 @@ async function initProfileControls() {
     const revoked = event?.detail?.revoked === true
     applyRevokedState(revoked)
   })
+
+  const onStorageChanged = chrome.storage && chrome.storage.onChanged
+  if (onStorageChanged && typeof onStorageChanged.addListener === 'function') {
+    onStorageChanged.addListener((changes, areaName) => {
+      if (!changes || areaName !== 'local') return
+      const has = (key) => Object.prototype.hasOwnProperty.call(changes, key)
+      if (has('profileRevoked') || has('profileRevokedDev') || has('targetEnvironment')) {
+        void (async () => {
+          applyRevokedState(await readRevoked())
+        })()
+      }
+      if (has('profileName')) {
+        const nextName =
+          normalizeProfileName(changes.profileName && changes.profileName.newValue) ||
+          DEFAULT_PROFILE_NAME
+        storedName = nextName
+        hasStoredName = storedName !== DEFAULT_PROFILE_NAME
+        input.value = storedName
+        applyProfileLabel(storedName)
+        if (state && !isRevoked) {
+          state.textContent = hasStoredName ? 'Kaydedildi' : 'Kaydedilmedi'
+          state.dataset.saved = hasStoredName ? 'true' : 'false'
+        }
+      }
+    })
+  }
 }
 
 async function initPairingControls() {
@@ -369,20 +410,50 @@ async function initPairingControls() {
     feedback.dataset.state = isSuccess ? 'success' : 'error'
   }
 
-  if (rejected) {
+  const showRejectedPairingFeedback = () => {
     showFeedback(
       'StudyNative bu eklentinin eşleştirme kodunu kabul etmiyor. Uygulamadaki yeni kodu yapıştırın.',
       false
     )
   }
 
-  button.addEventListener('click', () => {
+  if (rejected) {
+    showRejectedPairingFeedback()
+  }
+
+  const refreshStoredPairingStatus = async (showRejectedNow) => {
+    const [existingCode, rejectedNow] = await Promise.all([
+      readPairingCode(),
+      readPairingRejected()
+    ])
+    applyPairingStatus(Boolean(existingCode), rejectedNow)
+    if (rejectedNow && showRejectedNow) showRejectedPairingFeedback()
+  }
+
+  const onPairingStorageChanged = chrome.storage && chrome.storage.onChanged
+  if (onPairingStorageChanged && typeof onPairingStorageChanged.addListener === 'function') {
+    onPairingStorageChanged.addListener((changes, areaName) => {
+      if (!changes) return
+      const has = (key) => Object.prototype.hasOwnProperty.call(changes, key)
+      const pairingInvalidChanged =
+        has('pairingInvalid') && (areaName === 'session' || areaName === 'local')
+      const pairingChanged =
+        areaName === 'local' &&
+        (has('bridgeSecret') || has('bridgeSecretDev') || has('targetEnvironment'))
+      if (!pairingInvalidChanged && !pairingChanged) return
+      const becameRejected =
+        pairingInvalidChanged && changes.pairingInvalid && changes.pairingInvalid.newValue === true
+      void refreshStoredPairingStatus(becameRejected)
+    })
+  }
+
+  const submitPairing = () => {
+    if (button.disabled) return
     const code = typeof input.value === 'string' ? input.value.trim().toLowerCase() : ''
     if (!isPairingCode(code)) {
       showFeedback('Kod 64 karakterlik olmalı. Kodu uygulamadan kopyalayın.', false)
       return
     }
-    if (button.disabled) return
     button.disabled = true
     showFeedback('Eşleştiriliyor...', true)
     new Promise((resolve) => {
@@ -417,6 +488,11 @@ async function initPairingControls() {
           if (response.settingsSaved === false) {
             showFeedback(
               'Eşleştirildi ancak kod kalıcı olarak kaydedilemedi. Tarayıcı yeniden başlarsa yeniden eşleştirin.',
+              false
+            )
+          } else if (response.result === 'revoked') {
+            showFeedback(
+              'Bu Chrome profili StudyNative’den kaldırıldı. Yeniden kullanmak için eşleştirme kodunu güncelleyin.',
               false
             )
           } else if (response.notSelected) {
@@ -467,6 +543,14 @@ async function initPairingControls() {
         console.warn('[StudyNative Panel] The pairing failed:', errorMessage(error))
         showFeedback('Eşleştirilemedi.', false)
       })
+  }
+
+  button.addEventListener('click', submitPairing)
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      submitPairing()
+    }
   })
 }
 
@@ -478,35 +562,68 @@ async function initImportControls() {
   if (!syncBtn || syncBtn.dataset.initialized) return
   syncBtn.dataset.initialized = 'true'
   const area = chrome.storage?.local
-  const stored = area ? await area.get(['autoSync']) : {}
+  let stored = {}
+  if (area) {
+    try {
+      stored = await area.get(['autoSync'])
+    } catch (error) {
+      console.warn(
+        '[StudyNative Panel] The automatic sync preference could not be read:',
+        errorMessage(error)
+      )
+    }
+  }
   let isSavedAutoSyncEnabled = stored?.autoSync !== false
   if (auto) auto.checked = isSavedAutoSyncEnabled
+  const defaultSiteOptionLabel =
+    (siteSelect?.querySelector?.('option[value=""]')?.textContent || '').trim() ||
+    'Etkin tüm siteler'
   const populateSiteSelect = async () => {
     if (!siteSelect) return
     const targets = await readTargets()
     const previousValue = siteSelect.value
     const options = []
+    const allOption = document.createElement('option')
+    allOption.value = ''
+    allOption.textContent = defaultSiteOptionLabel
+    options.push(allOption)
     for (const target of targets || []) {
+      const siteId = typeof target?.siteId === 'string' ? target.siteId.trim() : ''
+      if (!siteId) continue
       const option = document.createElement('option')
-      option.value = target.siteId
-      option.textContent = titleOf({ ...target, hosts: hostsOf(target) })
+      option.value = siteId
+      option.textContent = titleOf({ ...target, siteId, hosts: hostsOf(target) })
       options.push(option)
     }
     siteSelect.replaceChildren(...options)
     if (previousValue && options.some((option) => option.value === previousValue)) {
       siteSelect.value = previousValue
+    } else {
+      siteSelect.value = ''
     }
   }
   await populateSiteSelect()
-  if (typeof document.addEventListener === 'function') {
-    document.addEventListener('studynative:paired', () => {
-      void populateSiteSelect()
-    })
-  }
   const showFeedback = (text, isSuccess) => {
     if (!feedback) return
     feedback.textContent = text
     feedback.dataset.state = isSuccess ? 'success' : 'error'
+  }
+  const clearFeedback = () => {
+    if (!feedback) return
+    feedback.textContent = ''
+    delete feedback.dataset.state
+  }
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('studynative:paired', () => {
+      void populateSiteSelect()
+    })
+    document.addEventListener('studynative:targets-changed', () => {
+      void populateSiteSelect()
+    })
+    document.addEventListener('studynative:environment-changed', () => {
+      clearFeedback()
+      void populateSiteSelect()
+    })
   }
   let isAutoSyncPending = false
   const applyAutoSync = (value) => {
@@ -535,6 +652,8 @@ async function initImportControls() {
         applyAutoSync(next)
         if (!response.success) {
           showFeedback('Eşitleme ayarı kaydedildi ancak aktarım tamamlanamadı.', false)
+        } else {
+          clearFeedback()
         }
       })
     } catch (error) {
@@ -549,48 +668,68 @@ async function initImportControls() {
     if (syncBtn.disabled) return
     syncBtn.disabled = true
     showFeedback('Site oturumları aktarılıyor...', true)
-    chrome.runtime.sendMessage(
-      { type: 'sync_now', targetId: siteSelect?.value || undefined },
-      (response) => {
-        const error = chrome.runtime.lastError
-        syncBtn.disabled = false
-        if (auto && !error && typeof response?.autoSync === 'boolean') {
-          applyAutoSync(response.autoSync)
-        }
-        if (!error && response?.result === 'not_selected') {
-          showFeedback(
-            'Bu Chrome profili StudyNative’de seçili değil. StudyNative → Ayarlar → AI Platformları → Oturum panelinden bu profili seçin, sonra burada yeniden Aktar’a basın.',
-            false
-          )
-        } else if (!error && response?.result === 'no_cookies') {
-          showFeedback(
-            'Aktarım için Chrome’da oturum çerezi bulunamadı. Sitede oturum açık mı kontrol edin.',
-            false
-          )
-        } else if (!error && response?.result === 'permission_missing') {
-          showFeedback('Bu siteler için izin eksik. Aşağıdaki site listesinden izin verin.', false)
-        } else if (!error && response?.result === 'partial') {
-          showFeedback(
-            'Bazı oturumlar aktarıldı; bazı sitelerde Chrome oturumu yok ya da izin eksik.',
-            false
-          )
-        } else if (!error && response?.result === 'storage_incomplete') {
-          showFeedback(
-            'Çerezler aktarıldı ancak oturum verisi doğrulanamadı. StudyNative’deki site satırındaki durumu kontrol edin.',
-            false
-          )
-        } else if (!error && response?.success) {
-          showFeedback(
-            'Aktarım tamamlandı. Giriş durumu StudyNative’deki site satırında görünür.',
-            true
-          )
-        } else {
-          showFeedback(
-            'Aktarım tamamlanamadı. StudyNative açık olmalı; site izinini ve Chrome oturumunu kontrol edin.',
-            false
-          )
-        }
+    const handleResponse = (response) => {
+      const error = chrome.runtime.lastError
+      syncBtn.disabled = false
+      if (auto && !error && typeof response?.autoSync === 'boolean') {
+        applyAutoSync(response.autoSync)
       }
-    )
+      if (!error && response?.result === 'not_selected') {
+        showFeedback(
+          'Bu Chrome profili StudyNative’de seçili değil. StudyNative → Ayarlar → AI Platformları → Oturum panelinden bu profili seçin, sonra burada yeniden Aktar’a basın.',
+          false
+        )
+      } else if (!error && response?.result === 'revoked') {
+        showFeedback(
+          'Bu Chrome profili StudyNative’den kaldırıldı. Yeniden kullanmak için eşleştirin.',
+          false
+        )
+      } else if (!error && response?.result === 'unauthorized') {
+        showFeedback(
+          'Eşleştirme kodu StudyNative tarafından kabul edilmedi. Panelden yeniden eşleştirin.',
+          false
+        )
+      } else if (!error && response?.result === 'no_cookies') {
+        showFeedback(
+          'Aktarım için Chrome’da oturum çerezi bulunamadı. Sitede oturum açık mı kontrol edin.',
+          false
+        )
+      } else if (!error && response?.result === 'permission_missing') {
+        showFeedback('Bu siteler için izin eksik. Aşağıdaki site listesinden izin verin.', false)
+      } else if (!error && response?.result === 'partial') {
+        showFeedback(
+          'Bazı oturumlar aktarıldı; bazı sitelerde Chrome oturumu yok ya da izin eksik.',
+          false
+        )
+      } else if (!error && response?.result === 'storage_incomplete') {
+        showFeedback(
+          'Çerezler aktarıldı ancak oturum verisi doğrulanamadı. StudyNative’deki site satırındaki durumu kontrol edin.',
+          false
+        )
+      } else if (!error && response?.success) {
+        showFeedback(
+          'Aktarım tamamlandı. Giriş durumu StudyNative’deki site satırında görünür.',
+          true
+        )
+      } else {
+        showFeedback(
+          'Aktarım tamamlanamadı. StudyNative açık olmalı; site izinini ve Chrome oturumunu kontrol edin.',
+          false
+        )
+      }
+    }
+    try {
+      chrome.runtime.sendMessage(
+        { type: 'sync_now', targetId: siteSelect?.value || undefined },
+        handleResponse
+      )
+    } catch (error) {
+      syncBtn.disabled = false
+      console.warn('[StudyNative Panel] The session transfer failed:', errorMessage(error))
+      showFeedback(
+        'Aktarım tamamlanamadı. StudyNative açık olmalı; site izinini ve Chrome oturumunu kontrol edin.',
+        false
+      )
+    }
   })
 }

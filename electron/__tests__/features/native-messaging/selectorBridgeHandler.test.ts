@@ -715,7 +715,7 @@ describe('selector bridge routes', () => {
     vi.advanceTimersByTime(10_001)
 
     expect(response.status).toBe(408)
-    expect(response.body).toMatchObject({ error: 'request_timeout' })
+    expect(response.body).toEqual({ error: 'request_timeout', retryable: true })
     expect(request.listenerCount('data')).toBe(0)
     expect(request.listenerCount('aborted')).toBe(0)
     expect(request.listenerCount('error')).toBe(0)

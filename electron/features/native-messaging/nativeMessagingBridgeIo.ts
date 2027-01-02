@@ -53,8 +53,6 @@ export interface BoundedHttpBodyOptions {
   onReadOverflow?: (req: IncomingMessage, res: ServerResponse) => void
   /** Destroy the request after the refusal response has flushed. */
   destroyAfterOverflow?: boolean
-  /** Destroy the request socket immediately on timeout instead of after flush. */
-  destroyOnTimeoutImmediately?: boolean
 }
 
 export type BoundedHttpBodyResult =
@@ -170,16 +168,13 @@ export function readBoundedHttpBody(
     timer = setTimeout(() => {
       if (isSettled) return
       try {
-        sendJson(res, 408, { error: 'request_timeout' })
+        sendJson(res, 408, { error: 'request_timeout', retryable: true })
       } catch {
         // Response may already be closed.
       }
-      if (options.destroyOnTimeoutImmediately) {
-        destroyRequest()
-        finish({ timedOut: true })
-      } else {
-        finish({ timedOut: true }, destroyAfterResponse)
-      }
+      // Let the timeout answer flush before the socket is destroyed: a reset
+      // would hide the refusal behind a network error on the client.
+      finish({ timedOut: true }, destroyAfterResponse)
     }, options.timeoutMs)
     if (timer && typeof (timer as { unref?: () => void }).unref === 'function') {
       ;(timer as { unref: () => void }).unref()

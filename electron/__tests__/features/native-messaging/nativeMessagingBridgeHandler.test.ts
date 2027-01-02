@@ -89,6 +89,11 @@ function signTarget(targetId: string): string {
   return createHmac('sha256', SECRET).update(`${PROFILE_ID}\n${targetId}`).digest('hex')
 }
 
+/** The signature an extension with request ids sends for a cookie body. */
+function signWithRequestId(body: string, requestId: string): string {
+  return createHmac('sha256', SECRET).update(`${PROFILE_ID}\n${requestId}\n${body}`).digest('hex')
+}
+
 /** The headers every request of the extension carries for its profile. */
 function profileHeaders(): Record<string, string> {
   return {
@@ -183,6 +188,21 @@ describe('the bridge of the site session', () => {
       body,
       // A request that is answered with a broken connection never ends: the
       // test fails fast instead of waiting for the timeout of the runner.
+      signal: AbortSignal.timeout(2000)
+    })
+  }
+
+  /** Posts a body signed with the request-id payload. */
+  async function postWithRequestId(body: string, requestId: string): Promise<Response> {
+    return fetch(`http://127.0.0.1:${port}${COOKIE_PATH}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...profileHeaders(),
+        'x-studynative-request-id': requestId,
+        'x-hmac-signature': signWithRequestId(body, requestId)
+      },
+      body,
       signal: AbortSignal.timeout(2000)
     })
   }
@@ -478,6 +498,10 @@ describe('the bridge of the site session', () => {
 
     expect(response.writeHead).toHaveBeenCalledWith(408, expect.anything())
     expect(response.end).toHaveBeenCalled()
+    expect(JSON.parse(String(response.end.mock.calls[0]?.[0]))).toEqual({
+      error: 'request_timeout',
+      retryable: true
+    })
     expect(request.listenerCount('data')).toBe(0)
     expect(request.listenerCount('aborted')).toBe(0)
     expect(request.listenerCount('error')).toBe(0)
@@ -663,6 +687,50 @@ describe('the bridge of the site session', () => {
     expect(response.status).toBe(200)
     expect(acceptPacket).toHaveBeenCalledTimes(1)
     expect(recordOversizedSiteSessionPacket).not.toHaveBeenCalled()
+  })
+
+  it('accepts a cookie packet signed with a request id', async () => {
+    const response = await postWithRequestId(OK_BODY, 'cookie-request-00000001')
+
+    expect(response.status).toBe(200)
+    expect(acceptPacket).toHaveBeenCalledTimes(1)
+  })
+
+  it('replays the cached answer of a repeated cookie request without importing twice', async () => {
+    const requestId = 'cookie-replay-00000001'
+    const first = await postWithRequestId(OK_BODY, requestId)
+    expect(first.status).toBe(200)
+    const firstBody = await first.json()
+
+    const second = await postWithRequestId(OK_BODY, requestId)
+
+    expect(second.status).toBe(200)
+    await expect(second.json()).resolves.toEqual(firstBody)
+    expect(acceptPacket).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses the same request id with a different cookie body', async () => {
+    const requestId = 'cookie-conflict-00000001'
+    await postWithRequestId(OK_BODY, requestId)
+
+    const second = await postWithRequestId(packetBody(64), requestId)
+
+    expect(second.status).toBe(409)
+    await expect(second.json()).resolves.toEqual({
+      error: 'request_id_reuse',
+      retryable: false
+    })
+    expect(acceptPacket).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects a malformed cookie request id header', async () => {
+    for (const requestId of ['short', '']) {
+      const response = await postWithRequestId(OK_BODY, requestId)
+
+      expect(response.status).toBe(400)
+      await expect(response.json()).resolves.toEqual({ error: 'invalid_request_id' })
+    }
+    expect(acceptPacket).not.toHaveBeenCalled()
   })
 
   it('does not report a failed import as a successful transfer', async () => {

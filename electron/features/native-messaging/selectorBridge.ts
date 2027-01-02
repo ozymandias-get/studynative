@@ -267,7 +267,6 @@ async function handleSelectorTransfer(
     maxBodySize: MAX_SELECTOR_BODY_SIZE,
     maxReadSize: MAX_SELECTOR_READ_SIZE,
     timeoutMs: SELECTOR_BODY_TIMEOUT_MS,
-    destroyOnTimeoutImmediately: true,
     onReadOverflow: (overflowReq, overflowRes) => {
       // Nothing past the read budget is kept or hashed; the answer is final.
       // Let the response finish flushing before ending the socket: destroying

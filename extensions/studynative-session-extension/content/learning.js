@@ -398,6 +398,10 @@
   function beginAttempt(current, kind, discovered) {
     const result = discovered && discovered.result
     if (!result || !result.input) return false
+    // The attempt is bound to the composer this session started with. A
+    // discovery pass that resolved another composer must not lend its input
+    // bundle to this one.
+    if (!discovered || discovered.inputElement !== current.inputElement) return false
     if (!current.inputElement || !current.inputElement.isConnected) return false
     // The attempt is only meaningful if the composer actually held user input
     // when the send started. The content itself is never read or stored.
@@ -494,14 +498,18 @@
     const inputBundle = attempt.inputBundle
     const buttonBundle = attempt.buttonBundle
     if (!inputBundle || !buttonBundle) {
+      clearAttempt(current)
       if (attempt.kind === 'enter') {
-        sendToWorker({
+        await sendToWorker({
           type: 'selector_learning_incomplete',
           sessionId: current.sessionId,
           reason: 'enter_without_button_evidence'
         })
+        // The worker closed this session with a real outcome; stop the local
+        // observer/badge so it no longer claims to be learning. As with a
+        // successful transfer, no stop reason is sent that could overwrite it.
+        if (active === current) stopActive()
       }
-      clearAttempt(current)
       return
     }
     if (!bundleHasIdentity(inputBundle) || !bundleHasIdentity(buttonBundle)) {
@@ -656,7 +664,7 @@
       'keydown',
       (event) => {
         if (!isUserEvent(event)) return
-        if (event.key !== 'Enter' || event.isComposing) return
+        if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return
         if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return
         if (!composerEdge(current, eventTargetElement(event))) return
         let discovered = null
@@ -680,7 +688,9 @@
         if (!target) return
         let control = null
         try {
-          control = target.closest('button, [role="button"], input[type="submit"]')
+          control = target.closest(
+            'button, [role="button"], input[type="submit"], input[type="button"]'
+          )
         } catch {
           control = null
         }
@@ -812,13 +822,25 @@
   globalThis.__studynativeLearningCleanup = teardown
 
   if (chrome.runtime?.onMessage?.addListener) {
-    const listener = (message) => {
+    const listener = (message, _sender, sendResponse) => {
       if (!message || typeof message !== 'object') return
       if (message.type !== 'studynative_selector_learn') return
       const sessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
       if (!sessionId) return
-      if (message.startHref && message.startHref !== location.href) return
+      if (message.startHref && message.startHref !== location.href) {
+        if (typeof sendResponse === 'function') {
+          sendResponse({ ok: false, reason: 'start_href_mismatch' })
+        }
+        return
+      }
+      if (!ENGINE || typeof ENGINE.discoverComposerPair !== 'function') {
+        if (typeof sendResponse === 'function') {
+          sendResponse({ ok: false, reason: 'engine_unavailable' })
+        }
+        return
+      }
       start({ sessionId })
+      if (typeof sendResponse === 'function') sendResponse({ ok: true })
     }
     messageListener.set(listener)
     chrome.runtime.onMessage.addListener(listener)

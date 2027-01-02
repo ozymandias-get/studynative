@@ -2,19 +2,19 @@
 
 TypeScript Compiler API (AST) ile cikarilan public ve internal top-level semboller, class methodlari, re-exportlar ve CommonJS export bicimleri. Tam kayit: `manifest.json` (`symbols`). Sorgu: `npm run agent:query -- symbol <ad>`.
 
-Toplam sembol: **3257** (public: **2242**, internal: **1015**)
+Toplam sembol: **3286** (public: **2251**, internal: **1035**)
 
 ## Tur dagilimi
 
 | Kind          | Adet |
 | ------------- | ---- |
-| Function      | 1816 |
+| Function      | 1841 |
+| Interface     | 255  |
 | Component     | 254  |
-| Interface     | 252  |
 | Constant      | 238  |
 | ReExport      | 182  |
 | Hook          | 152  |
-| Type          | 125  |
+| Type          | 126  |
 | Method        | 71   |
 | TypeReExport  | 67   |
 | DefaultExport | 55   |
@@ -29,7 +29,7 @@ Toplam sembol: **3257** (public: **2242**, internal: **1015**)
 
 | Module      | Sembol |
 | ----------- | ------ |
-| `undefined` | 3257   |
+| `undefined` | 3286   |
 
 ## Public barrel ve giris noktasi sembolleri
 
@@ -207,13 +207,13 @@ Toplam sembol: **3257** (public: **2242**, internal: **1015**)
 - `SelectorRepairState` — TypeReExport (line 41, type-only) -> `shared/types/automation.ts:131`
 - `SubmitMode` — TypeReExport (line 42, type-only) -> `shared/types/automation.ts:5`
 - `CacheCleanupResult` — TypeReExport (line 44, type-only) -> `shared/types/electronApi.ts:64`
-- `ChromeExtensionCookie` — TypeReExport (line 46, type-only) -> `shared/types/nativeMessaging.ts:123`
+- `ChromeExtensionCookie` — TypeReExport (line 46, type-only) -> `shared/types/nativeMessaging.ts:125`
 - `NativeMessagingConnectionStatus` — TypeReExport (line 47, type-only) -> `shared/types/nativeMessaging.ts:4`
 - `NativeMessagingExtensionInfo` — TypeReExport (line 48, type-only) -> `shared/types/nativeMessaging.ts:26`
-- `NativeMessagingExtensionInstallResult` — TypeReExport (line 49, type-only) -> `shared/types/nativeMessaging.ts:141`
+- `NativeMessagingExtensionInstallResult` — TypeReExport (line 49, type-only) -> `shared/types/nativeMessaging.ts:143`
 - `NativeMessagingExtensionProfile` — TypeReExport (line 50, type-only) -> `shared/types/nativeMessaging.ts:14`
-- `NativeMessagingProfileRemovalResult` — TypeReExport (line 51, type-only) -> `shared/types/nativeMessaging.ts:108`
-- `NativeMessagingProfileRenameResult` — TypeReExport (line 52, type-only) -> `shared/types/nativeMessaging.ts:118`
+- `NativeMessagingProfileRemovalResult` — TypeReExport (line 51, type-only) -> `shared/types/nativeMessaging.ts:110`
+- `NativeMessagingProfileRenameResult` — TypeReExport (line 52, type-only) -> `shared/types/nativeMessaging.ts:120`
 - `PdfActionPoint` — TypeReExport (line 55, type-only) -> `shared/types/pdf.ts:61`
 - `PdfFile` — TypeReExport (line 56, type-only) -> `shared/types/pdf.ts:9`
 - `PdfSelection` — TypeReExport (line 57, type-only) -> `shared/types/pdf.ts:6`

@@ -30,17 +30,18 @@ export function deriveExtensionIdFromKey(publicKeyBase64: string): string {
 /**
  * Origin allowlist policy for the native-messaging bridge.
  *
- * PRODUCTION (isDev=false): only the extension origin may reach the bridge.
- * The origin is pinned to the extension id from the release manifest, so no
- * localhost or arbitrary web origin is allowed.
+ * PRODUCTION (isDev=false): only the pinned extension origin may reach the
+ * bridge. The origin is the id derived from the manifest key, so no localhost
+ * or arbitrary web origin is allowed.
  *
- * DEVELOPMENT (isDev=true): the development extension origin plus the exact dev
- * server origin (e.g. http://localhost:5173, derived from the Vite config).
+ * DEVELOPMENT (isDev=true): the same unified extension origin plus the exact
+ * dev server origin (e.g. http://localhost:5173, derived from the Vite config).
  * Matches are exact — "any port" on localhost is never allowed.
  *
- * `isDev` is the environment of the running bridge, so the development app pins
- * its own extension id. The two builds never accept each other's origin, even
- * though they run on the same machine.
+ * Both apps accept the same unified extension origin. The release and
+ * development apps stay apart through disjoint port ranges, separate userData
+ * directories and pairing secrets, and the `x-studynative-environment` request
+ * header — not through different extension ids.
  */
 export interface BridgeOriginPolicy {
   expectedExtensionOrigin: string | null
